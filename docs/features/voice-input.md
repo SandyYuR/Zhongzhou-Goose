@@ -34,7 +34,7 @@ Rime 输入引擎已经内置。外部语音识别提供方使用 Android 接口
 
 纯云端协议、想快速换服务商时，用 [JS 语音插件](./voice-input-js.md) 通常比做一个 AIDL APK 更省事；需要本地模型或厂商 SDK 时仍应走 AIDL。
 
-第三方实现方式见代码仓库的[中文 AIDL 接入协议](https://github.com/SandyYuR/fcitx5-android/blob/fx-rime-only/ASR_VOICE_INPUT_AIDL_INTEGRATION.md)。协议修订与当前版本的对应关系见[提交对照](/maintainer/changes/)。
+第三方实现方式见代码仓库的[中文 AIDL 接入协议](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/ASR_VOICE_INPUT_AIDL_INTEGRATION.md)。协议修订与当前版本的对应关系见[提交对照](/maintainer/changes/)。
 
 
 ## 工具栏和设置入口

@@ -104,8 +104,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：11-28 修复分支文档覆盖', link: '/maintainer/changes/2026-11-28-review-hardening' },
+    { text: '最新：11-29 更名与发布', link: '/maintainer/changes/2026-11-29-project-identity' },
     { text: '2026-11', collapsed: true, items: [
+      { text: '仓库、包名与手动发布 · 2026-11-29', link: '/maintainer/changes/2026-11-29-project-identity' },
       { text: '审阅修复分支与文档覆盖 · 2026-11-28', link: '/maintainer/changes/2026-11-28-review-hardening' },
       { text: '空格长按、剪贴板收藏与句号键 · 2026-11-27', link: '/maintainer/changes/2026-11-27-keyboard-clipboard' },
       { text: '粘滞修饰键编辑与点亮 · 2026-11-27', link: '/maintainer/changes/2026-11-27-sticky-modifier-polish' },

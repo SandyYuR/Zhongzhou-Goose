@@ -4,11 +4,11 @@
 
 | 项目 | 包名 / 用途 |
 | --- | --- |
-| 中州鹅 Release 主应用 | `org.fcitx.fcitx5.android.fx.rime`，完整键盘和设置，日常使用 |
-| 中州鹅 Debug 主应用 | `org.fcitx.fcitx5.android.fx.rime.debug`，可与 Release 共存，数据独立 |
-| 旧 Fcitx 版 | 与主应用同包名，同签名时覆盖升级，不能同时安装 |
+| 中州鹅 Release 主应用 | `io.github.sandyyur.zhongzhougoose`，完整键盘和设置，日常使用 |
+| 中州鹅 Debug 主应用 | `io.github.sandyyur.zhongzhougoose.debug`，可与 Release 共存，数据独立 |
+| 更名前的中州鹅／本仓库旧 Fcitx 版 | `org.fcitx.fcitx5.android.fx.rime`，与新主包不同，不能覆盖升级或自动迁移 |
 | 旧直连测试包 | `io.github.sandyyur.rime.direct`，与当前主包数据隔离，需迁移 |
-| 引擎诊断工具 | `org.fcitx.fcitx5.android.fx.rime.lab`，仅用于验证引擎 |
+| 引擎诊断工具 | `io.github.sandyyur.zhongzhougoose.lab`，仅用于验证引擎 |
 | 上游 / fxliang | 通常为 `org.fcitx.fcitx5.android` / `org.fcitx.fcitx5.android.fx`，与主包不同 |
 
 安装包以实际 manifest 中的包名和签名为准，不用 Debug/Release 文件名推断是否可并存。

@@ -2,7 +2,7 @@
 
 主应用的输入路径是 Android 前端 → Kotlin 单一 owner → JNI → librime。`FcitxAPI`、`FcitxEvent` 和服务类名保留前端协议兼容用途，不表示仍有原生 Fcitx 引擎运行。本页说明协作方式；具体失效条件和验收入口以[正确性契约](./correctness-contracts.md)为准。
 
-后端职责说明对应 [PR #35](https://github.com/SandyYuR/fcitx5-android/pull/35)，候选分发、字形选择及字体缓存说明对应 [PR #32](https://github.com/SandyYuR/fcitx5-android/pull/32)；具体源码与合入映射见[本次收尾记录](../changes/2026-11-14-pr32-squash-merge.md)。日期实测不能自动成为所有设备的性能保证。
+后端职责说明对应 [PR #35](https://github.com/SandyYuR/Zhongzhou-Goose/pull/35)，候选分发、字形选择及字体缓存说明对应 [PR #32](https://github.com/SandyYuR/Zhongzhou-Goose/pull/32)；具体源码与合入映射见[本次收尾记录](../changes/2026-11-14-pr32-squash-merge.md)。日期实测不能自动成为所有设备的性能保证。
 
 ## 一次按键如何到达编辑器
 
@@ -10,7 +10,7 @@
 
 `InputKeyGate` 的 ticket 在排队之前取得。只在 native 调用前检查当前编辑器，无法分辨“先进入队列的旧按键”与“新编辑器的按键”；ticket、generation 和候选版本共同解决这个问题。维护、停止或新编辑器会使旧请求失效，不能为提高吞吐绕过校验。
 
-`FcitxInputMethodService` 使用单个 FIFO Channel 串联服务任务。队列消费者在 `rime-main` 上逐项 `join`，各任务在出队后启动。按键、候选点选和音节标签与消费者使用同一个 owner 调度器，绑定等普通操作在生命周期作用域执行。等待 Ready 的任务恢复时经 owner 队列派发，使就绪回调和 Ready 事件先完成。引擎结果由原事件排空协程交付至主线程。[PR #50](https://github.com/SandyYuR/fcitx5-android/pull/50) · [顺序回归与调度对照](../perf/input-fluency-2026-11-22/#输入任务排队)
+`FcitxInputMethodService` 使用单个 FIFO Channel 串联服务任务。队列消费者在 `rime-main` 上逐项 `join`，各任务在出队后启动。按键、候选点选和音节标签与消费者使用同一个 owner 调度器，绑定等普通操作在生命周期作用域执行。等待 Ready 的任务恢复时经 owner 队列派发，使就绪回调和 Ready 事件先完成。引擎结果由原事件排空协程交付至主线程。[PR #50](https://github.com/SandyYuR/Zhongzhou-Goose/pull/50) · [顺序回归与调度对照](../perf/input-fluency-2026-11-22/#输入任务排队)
 
 JNI 返回的 `Snapshot` 同时包含本次 commit 和对应展示。提交先成为有序事件，再由原输入连接交付；刷新界面不能重放旧 commit，也不能提前拿候选文字替代引擎真正提交。
 

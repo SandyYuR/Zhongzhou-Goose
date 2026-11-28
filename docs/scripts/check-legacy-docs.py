@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile
+from site_routes import SITE_BASE
 
 TEXT_SUFFIXES = {'.md', '.json', '.txt', '.html', '.css', '.js', '.ts', '.svg', '.yaml', '.yml'}
 
@@ -50,7 +51,7 @@ class Links(HTMLParser):
         if tag == 'a' and href:
             url = urlsplit(href)
             if not url.scheme and not url.netloc:
-                self.paths.add(unquote(url.path).removeprefix('/fcitx5-android'))
+                self.paths.add(unquote(url.path).removeprefix(SITE_BASE.rstrip('/')))
 
 def links(file):
     parser = Links()

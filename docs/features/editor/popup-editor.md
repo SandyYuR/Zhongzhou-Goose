@@ -11,7 +11,7 @@
 ## 入口
 
 - **应用主页 → 键盘 → 键盘布局自定义 → 弹出字符设定**（2026-09-29 起归入本页——它改的是长按按键弹出的字符，属键盘的内容定义）
-- 也可以在电脑浏览器中使用 [在线编辑器](https://sandyyur.github.io/f5a-see-me/){target="_blank" rel="noopener"} 修改 Popup 预设，再通过二维码导入到手机端。
+- 也可以在电脑浏览器中使用 [在线编辑器](https://sandyyur.github.io/ZzG-see-me/){target="_blank" rel="noopener"} 修改 Popup 预设，再通过二维码导入到手机端。
 
 ## 配置文件
 

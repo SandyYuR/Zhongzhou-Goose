@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { nav, sidebar } from './navigation'
 import { fileURLToPath } from 'node:url'
 import { tokenizeSearch } from './search-shared.mjs'
+import { preserveArchivedLinks, publishedLink, siteBase } from './project-links.mjs'
 
 export default defineConfig({
   // Public Markdown files are downloads, not additional documentation routes.
@@ -20,18 +21,19 @@ export default defineConfig({
     if (pageData.relativePath.startsWith('legacy/fcitx/')) {
       pageData.title = `靓企鹅中州韵（历史） · ${pageData.title}`
       pageData.frontmatter.editLink = false
+      for (const action of pageData.frontmatter.hero?.actions ?? []) action.link = publishedLink(action.link)
     } else if (/^maintainer\/(history|audit|perf)\//.test(pageData.relativePath)) {
       pageData.title = `中州鹅历史记录 · ${pageData.title}`
     }
   },
 
-  // 部署到 https://sandyyur.github.io/fcitx5-android/ 时使用此 base
-  base: '/fcitx5-android/',
+  base: siteBase,
+  markdown: { config: preserveArchivedLinks },
 
   head: [
-    ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: '/fcitx5-android/favicon-32.png' }],
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/fcitx5-android/logo.svg' }],
-    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: '/fcitx5-android/apple-touch-icon.png' }],
+    ['link', { rel: 'icon', type: 'image/png', sizes: '32x32', href: `${siteBase}favicon-32.png` }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${siteBase}logo.svg` }],
+    ['link', { rel: 'apple-touch-icon', sizes: '180x180', href: `${siteBase}apple-touch-icon.png` }],
     ['meta', { name: 'theme-color', content: '#176b68' }],
     ['script', { defer: '', src: 'https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js' }],
   ],
@@ -42,7 +44,7 @@ export default defineConfig({
     sidebar,
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/SandyYuR/fcitx5-android' },
+      { icon: 'github', link: 'https://github.com/SandyYuR/Zhongzhou-Goose' },
     ],
 
     footer: {
@@ -53,7 +55,7 @@ export default defineConfig({
     },
 
     editLink: {
-      pattern: 'https://github.com/SandyYuR/fcitx5-android/edit/docs/docs/:path',
+      pattern: 'https://github.com/SandyYuR/Zhongzhou-Goose/edit/docs/docs/:path',
       text: '在 GitHub 上编辑此页',
     },
 

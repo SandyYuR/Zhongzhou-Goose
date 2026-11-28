@@ -10,7 +10,7 @@ In the current 中州鹅 settings UI, ordinary service fields, credentials, and 
 This is the updated **Foxy JavaScript Plugin Reference** supplied as `js-plugin-README.md`, replacing the older voice-only guide.
 It describes Foxy's API, rather than a promise that every API is implemented in 中州鹅.
 
-The AI assistant and JS App support were merged into 中州鹅's default `fx-rime-only` branch on November 5, 2026.
+The AI assistant and JS App support were merged into 中州鹅's default branch on November 5, 2026 (then `fx-rime-only`, now `Zhongzhou-Goose`).
 Older APKs need an update. See the [current host implementation](/maintainer/implementation/js-voice-plugins#js-app-test-branch) and [installation and AI workflow](/features/voice-input-js#ai-assistant).
 
 | Area | Current 中州鹅 host |
@@ -25,7 +25,7 @@ The maintained assistant shows **Send to AI** before generation and **Insert** a
 The example links at the end point to this repository's adaptations.
 :::
 
-[中文版](/features/voice-input-js-reference-zh-CN) · <a href="/fcitx5-android/reference/js-plugin-README.md" download>Download the supplied English README</a>
+[中文版](/features/voice-input-js-reference-zh-CN) · <a href="../reference/js-plugin-README.md" download>Download the supplied English README</a>
 
 
 Foxy imports one self-contained JavaScript source file from **Settings > JavaScript plugins**. Files under `plugins/` are source examples and are not bundled into the APK. Sharing a JavaScript file to Foxy also installs it. A plugin that declares network hosts asks the user to approve them during import.
@@ -437,8 +437,8 @@ These namespaces are provided to plugin runtimes that need them:
 
 ## Example Plugins
 
-- [LLM Assistant](https://github.com/SandyYuR/fcitx5-android/blob/fx-rime-only/app/src/main/assets/bundled/js-apps/llm-assistant.js): plugin-owned declarative UI, multiple provider settings, API credentials, editor composition, confirm, and clear.
-- [Qwen ASR](https://github.com/SandyYuR/fcitx5-android/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/qwen-asr.js): WebSocket recognition, bounded single-request mode, provider response parsing, localized settings.
-- [Doubao ASR](https://github.com/SandyYuR/fcitx5-android/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/doubao-asr.js): V3 secret-backed handshake and gzip binary frames. Legacy V2 credentials in request bodies are intentionally unsupported.
-- [Tencent ASR](https://github.com/SandyYuR/fcitx5-android/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/tencent-asr.js): URL signing via `foxy.crypto`, bounded audio backlog, server-side punctuation filtering.
-- [Bilibili Translate](https://github.com/SandyYuR/fcitx5-android/blob/fx-rime-only/app/src/main/assets/bundled/js-apps/bilibili-translate.js): `foxy.http.request` translation app that also provides a `text.translate` v1 service for voice plugins.
+- [LLM Assistant](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/app/src/main/assets/bundled/js-apps/llm-assistant.js): plugin-owned declarative UI, multiple provider settings, API credentials, editor composition, confirm, and clear.
+- [Qwen ASR](https://github.com/SandyYuR/Zhongzhou-Goose/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/qwen-asr.js): WebSocket recognition, bounded single-request mode, provider response parsing, localized settings.
+- [Doubao ASR](https://github.com/SandyYuR/Zhongzhou-Goose/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/doubao-asr.js): V3 secret-backed handshake and gzip binary frames. Legacy V2 credentials in request bodies are intentionally unsupported.
+- [Tencent ASR](https://github.com/SandyYuR/Zhongzhou-Goose/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/tencent-asr.js): URL signing via `foxy.crypto`, bounded audio backlog, server-side punctuation filtering.
+- [Bilibili Translate](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/app/src/main/assets/bundled/js-apps/bilibili-translate.js): `foxy.http.request` translation app that also provides a `text.translate` v1 service for voice plugins.

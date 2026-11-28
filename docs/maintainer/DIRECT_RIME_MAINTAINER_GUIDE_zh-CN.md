@@ -1,6 +1,6 @@
 # 中州鹅直连版维护手册
 
-本页描述默认分支 `fx-rime-only` 的现行维护方式；本轮范围与固定提交见[2026-11-05 代码与文档核对](changes/2026-11-05.md)，此前的完整基线见[2026-10-30 对照](changes/2026-10-30.md)。功能操作见[用户手册](../manual/DIRECT_RIME_USER_GUIDE_zh-CN.md)。
+本页描述默认分支 `Zhongzhou-Goose` 的现行维护方式；本轮范围与固定提交见[2026-11-05 代码与文档核对](changes/2026-11-05.md)，此前的完整基线见[2026-10-30 对照](changes/2026-10-30.md)。功能操作见[用户手册](../manual/DIRECT_RIME_USER_GUIDE_zh-CN.md)。
 历史实验、阶段结论和当时的测试数量在[直连版历史](history/index.md)中保留，含 Fcitx 层的旧版资料在[靓企鹅中州韵档案](../legacy/index.md)中保留。
 
 ## 仓库与模块
@@ -66,9 +66,9 @@ python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 
 | 包 | 包名 | 用途 |
 | --- | --- | --- |
-| Release 主应用 | `org.fcitx.fcitx5.android.fx.rime` | 日常使用，需要有效签名 |
-| Debug 主应用 | `org.fcitx.fcitx5.android.fx.rime.debug` | 完整功能调试，数据与 Release 独立 |
-| 独立诊断 APK | `org.fcitx.fcitx5.android.fx.rime.lab` | 最小引擎诊断，不是日用输入法 |
+| Release 主应用 | `io.github.sandyyur.zhongzhougoose` | 日常使用，需要有效签名 |
+| Debug 主应用 | `io.github.sandyyur.zhongzhougoose.debug` | 完整功能调试，数据与 Release 独立 |
+| 独立诊断 APK | `io.github.sandyyur.zhongzhougoose.lab` | 最小引擎诊断，不是日用输入法 |
 
 普通构建固定为直连，不需要选择后端。旧参数 `-PdirectRimeFrontend=true` 只作兼容，显式 `false` 会报错；`-PdirectRimePrototype=true` 才额外包含诊断模块。
 `-PinputDiagnostics=true` 开启细粒度输入统计，日常构建避免承担这些统计开销。
@@ -114,7 +114,7 @@ bash .devcontainer/test.sh           # 全量 JVM 与严格 JUnit 校验
 ```
 
 `FcitxInputMethodService` 等保留的类名、兼容键名和布局字段不代表旧原生后端仍在运行。
-自 [PR #50](https://github.com/SandyYuR/fcitx5-android/pull/50) 起，服务队列的消费者 `startFcitxJobQueue` 与按键、候选点选、音节标签任务（均经 `postFcitxKeyJob`）都使用后端提供的 `interactiveDispatcher`（即 `rime-main` owner），等待 Ready 的任务也经 owner 队列恢复；绑定等普通操作仍在连接的生命周期作用域执行。队列仍是同一条 FIFO，ticket 与代次校验不变。
+自 [PR #50](https://github.com/SandyYuR/Zhongzhou-Goose/pull/50) 起，服务队列的消费者 `startFcitxJobQueue` 与按键、候选点选、音节标签任务（均经 `postFcitxKeyJob`）都使用后端提供的 `interactiveDispatcher`（即 `rime-main` owner），等待 Ready 的任务也经 owner 队列恢复；绑定等普通操作仍在连接的生命周期作用域执行。队列仍是同一条 FIFO，ticket 与代次校验不变。
 
 | 必须保持 | 源码 / 验证入口 |
 | --- | --- |
@@ -207,7 +207,7 @@ AIDL 外部提供方与 JS 插件共用会话、录音、静音判定和回填�
 
 APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 和 `dmrules.txt` 姓名匹配规则，压缩依赖及实际解包能力仍保留。过时 `assets/README.md` 不再进入 APK 和 `descriptor.json`。旧输入法选择弹窗、Table 文件选择页、弃用分隔线及 Fcitx `punctuation`/`chttrans` UI 和回调已移除；`tools/verify-direct-rime-apk.py` 检查退休前端类及闲置资源不能回到产物中，静态链接审计仍由 `tools/audit-direct-rime-link.py` 检查实际库和 linkmap。
 
-以下 Fcitx 名称仍有生产用途，不能据名字继续删除：`FcitxInputMethodService`、`FcitxAPI`、`FcitxEvent` 和队列/连接接口承载直连前端；包名、AIDL、IPC 权限、备份格式与 `fcitx://` 路由用于已有客户端兼容。`direct-rime/src/engine/java` 的 `Native`/`Snapshot` 及 `direct-rime/src/main/cpp` 同时供主应用使用，独立 `.lab` 诊断入口也保留。Rime 通用预设、OpenCC、内置布局/主题/符号及语音/AI 脚本均继续由生产入口加载。
+以下 Fcitx 名称仍有生产用途，不能据名字继续删除：`FcitxInputMethodService`、`FcitxAPI`、`FcitxEvent` 和队列/连接接口承载直连前端。Kotlin/Java 命名空间、AIDL 描述符、备份归档字段与 `fcitx://` 路由不是 Android 安装包名；这些兼容标识仍保留。`direct-rime/src/engine/java` 的 `Native`/`Snapshot` 及 `direct-rime/src/main/cpp` 同时供主应用使用，独立 `.lab` 诊断入口也保留。Rime 通用预设、OpenCC、内置布局/主题/符号及语音/AI 脚本均继续由生产入口加载。
 
 语音宿主的密钥、逐插件主机授权、prelude/stub 双侧接口和收尾预算见[JS 宿主协议](implementation/js-voice-plugins.md)。
 目标测试加载真实 bundled 脚本；JVM 使用 `quickjs-kt-jvm` 替换 Android native 依赖。
@@ -235,7 +235,11 @@ tools/test-material-settings.sh
 
 `DirectRimeFrontendTest` 要求稳定内置引擎，不能把外置引擎上的前置拒绝记成产品功能失败。`ReviewNativeConfigDeviceTest` 在无 daemon 的独立进程中使用自己的 smoke 目录；`ReviewSessionFixesDeviceTest` 必须显式传 `-e expectedEngineKind BUILTIN` 或 `PLUGIN`，并先确认当前已授权引擎与参数一致。会话夹具临时注册独立方案，保持唯一 owner；结束时先等待 native 停止，再逐字归还当次捕获的目录及引擎记录、核对原方案文件并删除自有目录。保留用户随后部署或修改的新数据，不以更早快照覆盖。每组核对实际逐例结果、零失败／错误／跳过，以及设置和记录归还；失败前置、连接中断、重复运行和恢复夹具分别记录，不累计为功能通过。具体覆盖与限制见[2026-11-28 对照记录](changes/2026-11-28-review-hardening)。
 
-默认分支当前的 PR CI 运行 ARM64 Debug、全量 JVM、`lintFxDebug`、AndroidTest 节拍探针编译、`tools/input-perf` 工具单测及 APK/链接门禁（推送 `fix/**` 分支也会触发）；Commit CI 同时构建签名 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` Release（`fail-fast`，四路与 JVM 全部成功才发布 Nightly；产物名为 `direct-rime-frontend-<abi>-release`，Release 资产经 `tools/foxy-perf/prepare-release-assets.py` 校验后统一命名为 `zhongzhoue-<versionName>-<abi>.apk`），运行 ART profile 审计与 JVM；Codespaces CI 在容器改动时以普通开发用户执行初始化、ARM64 APK 与审计、JVM 及严格 JUnit 校验；Direct Rime CI 在 PR 上覆盖原生诊断、引擎设备冒烟与核心前端设备回归，完整前端构建、全量 JVM 与 APK/链接审计由 PR CI 负责，需要时手动选择 `all` 运行完整诊断。Material settings UI 覆盖 MD3 页面。
+默认分支的 PR CI 运行 ARM64 Debug、全量 JVM、`lintFxDebug`、AndroidTest 节拍探针编译、`tools/input-perf` 工具单测及 APK/链接门禁（推送 `fix/**` 分支也会触发）。Codespaces CI 在容器改动时以普通开发用户执行初始化、ARM64 APK 与审计、JVM 及严格 JUnit 校验；Direct Rime CI 在 PR 上覆盖原生诊断、引擎设备冒烟与核心前端设备回归，需要时手动选择 `all` 运行完整诊断。Material settings UI 覆盖 MD3 页面。
+
+默认分支的 **Commit CI** 构建签名的 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` Release，运行 ART profile 审计与 JVM 测试，并上传 `direct-rime-frontend-<abi>-release`。推送不会创建标签或 GitHub Release。
+
+发布时进入 [Actions → Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/ci.yml) → **Run workflow**，选择默认分支 `Zhongzhou-Goose`，勾选 `publish_release`（默认不勾选）后运行。只有此次运行的四路签名构建与 JVM 门禁全部成功，才创建 Nightly 预发布；资产由 `tools/foxy-perf/prepare-release-assets.py` 校验，文件名为 `zhongzhoue-<versionName>-<abi>.apk`。不勾选仅运行构建与验证。
 实际执行项以 workflow 内容为准；`lintFxDebug` 通过不等于所有构建变体的 lint 均已执行。测试类“仍在仓库里”不等于仍被 CI 执行。
 
 Commit CI 与 PR CI 在调用 `prepare_personal_build.sh` 前先执行 `gradle/actions/setup-gradle`，使脚本里的首次 Gradle 调用能够使用恢复的缓存；随后由 `tools/prepare-ci-ndk.py` 在 AGP 配置应用前按 `Versions.kt` 安装固定 NDK，下载有限次重试。缓存未命中时，Wrapper 按 `gradle/wrapper/gradle-wrapper.properties` 中固定的官方地址下载 Gradle，网络超时为 60 秒。若日志停在 `Downloading ...gradle-...zip` 并报网络超时，失败发生在 Gradle 启动前；应检查分发包下载与缓存恢复步骤，不能当作编译或业务测试失败。

@@ -1,6 +1,6 @@
 # 直连版现状与迁移
 
-中州鹅的默认分支 `fx-rime-only` 直接使用 librime，保留 Android 键盘、候选、主题、布局编辑器和常用工具。旧 Fcitx 原生后端已经移除，文档站独立维护在 `docs` 分支。
+中州鹅的默认分支 `Zhongzhou-Goose` 直接使用 librime，保留 Android 键盘、候选、主题、布局编辑器和常用工具。旧 Fcitx 原生后端已经移除，文档站独立维护在 `docs` 分支。
 
 ## 应该阅读哪套文档
 
@@ -17,7 +17,7 @@
 
 ## 迁移与数据
 
-Release 使用 `org.fcitx.fcitx5.android.fx.rime`，同包名同签名且版本允许时可以覆盖旧 Fcitx 版。先在旧版备份，升级后核对方案、用户词库、布局和主题。
+Release 使用 `io.github.sandyyur.zhongzhougoose`。更名前的中州鹅和旧 Fcitx 版使用另一包名，不能覆盖升级；请在旧版导出备份，到新版手动恢复并核对方案、用户词库、布局和主题。
 Debug 使用 `.debug` 后缀，与 Release 数据独立；旧 `io.github.sandyyur.rime.direct` 测试包也需要手动迁移。
 完整步骤见[迁移说明](/guide/migrate-from-upstream)，多个输入法分别使用独立 Rime 工作目录。
 

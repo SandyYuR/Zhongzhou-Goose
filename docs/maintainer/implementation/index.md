@@ -10,7 +10,7 @@
 | [自定义 hosts 下载任务](hosts-downloads.md) | 持久任务、断点续传、取消和 MediaStore 发布恢复 |
 | [加密备份格式](protected-backup-format.md) | `.fcbak` 文件头、密钥派生、分块认证与旧 ZIP 兼容 |
 | [整包恢复事务](user-data-restore.md) | 独立恢复进程、目录所有权、恢复日志与偏好／WAL 处理 |
-| [语音 AIDL 接入协议](https://github.com/SandyYuR/fcitx5-android/blob/fx-rime-only/ASR_VOICE_INPUT_AIDL_INTEGRATION.md) | 随源码维护的接口契约；浮窗回退须遵守会话令牌约定 |
+| [语音 AIDL 接入协议](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/ASR_VOICE_INPUT_AIDL_INTEGRATION.md) | 随源码维护的接口契约；浮窗回退须遵守会话令牌约定 |
 
 ## 文档放在哪里
 

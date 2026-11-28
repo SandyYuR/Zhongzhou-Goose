@@ -1,5 +1,6 @@
 {
-  "name": "fcitx5-android-docs",
+  "name": "zhongzhou-goose-docs",
+  "homepage": "https://sandyyur.github.io/Zhongzhou-Goose/",
   "private": true,
   "type": "module",
   "scripts": {

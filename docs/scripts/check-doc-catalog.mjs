@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { collectCatalog, docsRoot } from './build-catalog.mjs'
+import { siteBase } from '../.vitepress/project-links.mjs'
 
 const actual = collectCatalog()
 const currentFeatures = actual.entries.filter(entry => entry.source.startsWith('features/') && !entry.archived)
@@ -16,8 +17,9 @@ assert.deepEqual(generated, actual, 'Catalog is stale; rebuild after adding or c
 const page = readFileSync(join(docsRoot, '.vitepress/dist/contents.html'), 'utf8')
 const maintenance = readFileSync(join(docsRoot, '.vitepress/dist/maintainer/catalog.html'), 'utf8')
 for (const entry of actual.entries) {
-  assert(page.includes(`href="/fcitx5-android${entry.url}"`), `Not reachable from the complete directory: ${entry.source}`)
-  if (entry.maintenance) assert(maintenance.includes(`href="/fcitx5-android${entry.url}"`), `Missing maintenance entry: ${entry.source}`)
+  const href = `href="${siteBase}${entry.url.slice(1)}"`
+  assert(page.includes(href), `Not reachable from the complete directory: ${entry.source}`)
+  if (entry.maintenance) assert(maintenance.includes(href), `Missing maintenance entry: ${entry.source}`)
 }
 
 const migration = JSON.parse(readFileSync(join(docsRoot, 'maintainer/site-reorganization-2026-10-30.json'), 'utf8'))

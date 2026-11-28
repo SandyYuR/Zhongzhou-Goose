@@ -8,7 +8,7 @@
 
 `input/FcitxInputMethodService.kt` 的 `postFcitxKeyJob` 在入队前取得 ticket，再复用 `postFcitxJob` 的串行队列。`core/DirectRimeBackend.kt` 在单一 owner 线程操作 librime，并校验输入会话代次。
 
-自 [PR #50](https://github.com/SandyYuR/fcitx5-android/pull/50) 起，`startFcitxJobQueue` 在 `fcitx.interactiveDispatcher` 上逐项 `join` 服务任务；`DirectRimeBackend.interactiveDispatcher` 就是 `rime-main` owner。经 `postFcitxKeyJob` 的按键、候选点选与音节标签任务也在该调度器上启动，`postFcitxJob` 的普通任务仍在连接的生命周期作用域执行。等待 Ready 的任务经 owner 队列恢复，使 Ready 回调与 ReadyEvent 先完成。这一调整不改变单一 FIFO、ticket、代次与 `canDeliverInputKey` 校验；不得为此新增第二条按键队列或在 owner 内等待 UI 消费。
+自 [PR #50](https://github.com/SandyYuR/Zhongzhou-Goose/pull/50) 起，`startFcitxJobQueue` 在 `fcitx.interactiveDispatcher` 上逐项 `join` 服务任务；`DirectRimeBackend.interactiveDispatcher` 就是 `rime-main` owner。经 `postFcitxKeyJob` 的按键、候选点选与音节标签任务也在该调度器上启动，`postFcitxJob` 的普通任务仍在连接的生命周期作用域执行。等待 Ready 的任务经 owner 队列恢复，使 Ready 回调与 ReadyEvent 先完成。这一调整不改变单一 FIFO、ticket、代次与 `canDeliverInputKey` 校验；不得为此新增第二条按键队列或在 owner 内等待 UI 消费。
 
 当前事件载体是 `core/InputEventQueue.kt`，不是早期报告中的 `Channel(UNLIMITED)`：
 
@@ -318,7 +318,7 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 
 ## 输入统计与键盘测试
 
-本节功能已于 2026-11-07 合入默认分支，对应 [`fx-rime-only@2e48466ef`](https://github.com/SandyYuR/fcitx5-android/tree/2e48466efdb6bf600302eea1dae898acf0b3d18c)。行为参考固定在 [`qxm888/trime-mie@415ff9c37f5c9b439e8455316b64d7fffe3cffc9`](https://github.com/qxm888/trime-mie/tree/415ff9c37f5c9b439e8455316b64d7fffe3cffc9)，数据层、表单和图表按行为规格独立实现，不包含上游统计实现代码。
+本节功能已于 2026-11-07 合入默认分支，对应 [`fx-rime-only@2e48466ef`](https://github.com/SandyYuR/Zhongzhou-Goose/tree/2e48466efdb6bf600302eea1dae898acf0b3d18c)。行为参考固定在 [`qxm888/trime-mie@415ff9c37f5c9b439e8455316b64d7fffe3cffc9`](https://github.com/qxm888/trime-mie/tree/415ff9c37f5c9b439e8455316b64d7fffe3cffc9)，数据层、表单和图表按行为规格独立实现，不包含上游统计实现代码。
 
 - 输入统计入口位于“设置 → 便捷功能”列表最下方；`SettingsGroupSpecs` 与 `SettingsSearchIndex` 的入口和搜索面包屑必须一致。统计卡片将数值、单位和标签分层排布。
 - 热力图收紧键间距与文字内边距，键面文字使用基于屏幕密度的固定字号，不随应用或系统字体缩放；键行高度也不因字号设置而放大。固定字号例外不扩展到普通页面文字、分布图或按键频次条形图。最小宽度按实际完整占比、键宽比例与内外间距计算，保留捕获的物理键位、分离空隙和左右方向。完整显示格式化后的百分比，非零且不足 0.1% 时显示为 `<0.1%`，不因窄键截断占比。

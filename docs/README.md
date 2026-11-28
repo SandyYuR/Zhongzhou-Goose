@@ -1,6 +1,6 @@
 # 文档工作区
 
-本站源码在 `docs` 分支；默认代码分支 `fx-rime-only` 不包含 `docs/`。站点默认介绍中州鹅 Rime 直连版。
+本站源码在 `docs` 分支；默认代码分支 `Zhongzhou-Goose` 不包含 `docs/`。站点默认介绍中州鹅 Rime 直连版。
 
 - [快速参与](/about/contribute-docs)
 - [分类、旧链接与检查约定](/maintainer/documentation)

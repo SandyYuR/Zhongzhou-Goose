@@ -18,7 +18,7 @@ Foxy 要求请求主机在静态 `hosts` 中声明。中州鹅的 App 扩展还�
 中州鹅的插件设置页把普通服务参数、密钥和授权分组显示；条件可见与联动默认值仍按插件声明，密钥计数只表示当前显示字段的保存状态，不代表远端服务已验证。
 :::
 
-[安装与 AI 助手操作流程](./voice-input-js#ai-assistant) · <a href="/fcitx5-android/reference/js-plugin-README.md" download>下载原始英文 README</a>
+[安装与 AI 助手操作流程](./voice-input-js#ai-assistant) · <a href="../reference/js-plugin-README.md" download>下载原始英文 README</a>
 
 Foxy 从 **设置 → JavaScript plugins** 导入一个自包含的 JavaScript 源文件。`plugins/` 里的文件是源码示例，不会随 Foxy APK 打包；把 JavaScript 文件分享到 Foxy 也能安装。声明了网络主机的插件，会在导入时请求用户批准。
 
@@ -446,8 +446,8 @@ Foxy 回调的等待上限分别是：`start` 10 秒、`audio` 3 秒、`onMessag
 
 以下链接指向本仓库的维护版本：
 
-- [LLM 助手](https://github.com/SandyYuR/fcitx5-android/blob/fx-rime-only/app/src/main/assets/bundled/js-apps/llm-assistant.js)：声明式界面、多服务配置、密钥别名、编辑器预览与确认上屏。
-- [通义千问识别](https://github.com/SandyYuR/fcitx5-android/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/qwen-asr.js)：WebSocket 识别、有界单次请求、本地化设置。
-- [豆包识别](https://github.com/SandyYuR/fcitx5-android/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/doubao-asr.js)：V3 密钥握手、gzip 二进制帧；不支持将 V2 凭据写入请求体。
-- [腾讯云识别](https://github.com/SandyYuR/fcitx5-android/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/tencent-asr.js)：HMAC URL 签名、有界音频队列、服务端标点处理。
-- [哔哩哔哩翻译](https://github.com/SandyYuR/fcitx5-android/blob/fx-rime-only/app/src/main/assets/bundled/js-apps/bilibili-translate.js)：`foxy.http.request` 翻译 App，同时提供 `text.translate` v1 服务供语音插件调用。
+- [LLM 助手](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/app/src/main/assets/bundled/js-apps/llm-assistant.js)：声明式界面、多服务配置、密钥别名、编辑器预览与确认上屏。
+- [通义千问识别](https://github.com/SandyYuR/Zhongzhou-Goose/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/qwen-asr.js)：WebSocket 识别、有界单次请求、本地化设置。
+- [豆包识别](https://github.com/SandyYuR/Zhongzhou-Goose/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/doubao-asr.js)：V3 密钥握手、gzip 二进制帧；不支持将 V2 凭据写入请求体。
+- [腾讯云识别](https://github.com/SandyYuR/Zhongzhou-Goose/blob/7cb141aa1e9ebf110e6a8a7e4059fb2095209989/app/src/main/assets/bundled/js-voice/tencent-asr.js)：HMAC URL 签名、有界音频队列、服务端标点处理。
+- [哔哩哔哩翻译](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/app/src/main/assets/bundled/js-apps/bilibili-translate.js)：`foxy.http.request` 翻译 App，同时提供 `text.translate` v1 服务供语音插件调用。

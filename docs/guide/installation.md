@@ -2,9 +2,8 @@
 
 ## 下载主应用
 
-日常安装选择成功的 Commit CI 生成的签名主应用，或 [Releases](https://github.com/SandyYuR/fcitx5-android/releases) 的中州鹅 Nightly。
-默认分支已合入直连版，历史 Fcitx 发行包仍保留；安装时核对 Release 的提交、包名与签名，历史归档不是当前下载推荐。
-Actions 产物需要登录 GitHub，且有保留期限。
+日常安装从 [Releases](https://github.com/SandyYuR/Zhongzhou-Goose/releases) 选择新包名的中州鹅 Nightly，或从成功的 [Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/ci.yml) 下载签名主应用。默认分支每次推送只构建、验证并保留 Actions 产物；维护者手动发布后，Releases 和应用内更新器才会看到对应版本。
+Actions 产物需要登录 GitHub，且有保留期限。仓库改名不会重打包已发布的 APK；更名前的 Release 附件仍使用旧包名。安装时核对提交、包名与签名，不要只看仓库的新名称。
 
 日常使用完整 `:app` 主应用。名称为“中州鹅引擎诊断”、包名带 `.lab` 的 APK 用于引擎诊断。
 按设备 ABI 选择安装包，常见设备使用 arm64-v8a，模拟器可用 x86_64。Nightly 同时提供 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 四种资产，文件名形如 `zhongzhoue-<版本>-<abi>.apk`；四个 ABI 须全部构建成功才会发布。Commit CI 的对应产物名为 `direct-rime-frontend-<abi>-release`。最低 Android 6.0/API 23。
@@ -12,9 +11,8 @@ Actions 产物需要登录 GitHub，且有保留期限。
 
 ## 升级前备份
 
-Release 主包名为 `org.fcitx.fcitx5.android.fx.rime`，与本仓库旧 Fcitx 版相同。
-同包名、同签名且版本允许时可覆盖安装；换签名、换包名或卸载前先导出完整备份。
-旧直连测试包的数据按[迁移说明](/guide/migrate-from-upstream)恢复。
+Release 主包名为 `io.github.sandyyur.zhongzhougoose`。Android 将它与旧包 `org.fcitx.fcitx5.android.fx.rime` 视为两个应用，即使签名相同也不会覆盖安装或自动迁移数据。
+请先在旧应用导出完整备份到应用目录以外，在新应用恢复、重新启用输入法并验证数据后，再决定是否卸载旧包。旧直连测试包也按[迁移说明](/guide/migrate-from-upstream)恢复。
 
 ## 启用与首次输入
 

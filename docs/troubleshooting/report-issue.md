@@ -4,7 +4,7 @@
 
 请先确认反馈的应用、包名和构建类型；Debug、Release、旧测试包及上游版本的数据可能相互独立：
 
-- **中州鹅（本版）**：包名 `org.fcitx.fcitx5.android.fx.rime`，Debug 主应用另带 `.debug` 后缀，版本号见应用内 **关于 → 当前版本**，与 [本仓库 Release](https://github.com/SandyYuR/fcitx5-android/releases) 一致
+- **中州鹅（本版）**：包名 `io.github.sandyyur.zhongzhougoose`，Debug 主应用另带 `.debug` 后缀，版本号见应用内 **关于 → 当前版本**，与 [本仓库 Release](https://github.com/SandyYuR/Zhongzhou-Goose/releases) 一致
 - **fxliang fx 构建**：包名 `org.fcitx.fcitx5.android.fx`，见 [fxliang Releases](https://github.com/fxliang/fcitx5-android/releases)
 - **上游官方**：包名 `org.fcitx.fcitx5.android`，见 [上游 Releases](https://github.com/fcitx5-android/fcitx5-android/releases)
 
@@ -12,11 +12,11 @@
 
 | 问题类型 | 应提交到 |
 |---------|----------|
-| Rime 专版行为（方案部署、语言键、候选手势、退格行为等） | [SandyYuR/fcitx5-android/issues](https://github.com/SandyYuR/fcitx5-android/issues) |
-| 本分支新增功能（设置搜索、符号面板、分体布局配置、剪贴板搜索等） | [SandyYuR/fcitx5-android/issues](https://github.com/SandyYuR/fcitx5-android/issues) |
-| 继承自 fx 分支的功能且在本版可复现 | 先提到 [本仓库 issues](https://github.com/SandyYuR/fcitx5-android/issues)，会按需转向 |
+| Rime 专版行为（方案部署、语言键、候选手势、退格行为等） | [SandyYuR/Zhongzhou-Goose/issues](https://github.com/SandyYuR/Zhongzhou-Goose/issues) |
+| 本分支新增功能（设置搜索、符号面板、分体布局配置、剪贴板搜索等） | [SandyYuR/Zhongzhou-Goose/issues](https://github.com/SandyYuR/Zhongzhou-Goose/issues) |
+| 继承自 fx 分支的功能且在本版可复现 | 先提到 [本仓库 issues](https://github.com/SandyYuR/Zhongzhou-Goose/issues)，会按需转向 |
 | 纯 fx 分支 / 上游的问题（本版未涉及） | [fxliang issues](https://github.com/fxliang/fcitx5-android/issues) / [上游 issues](https://github.com/fcitx5-android/fcitx5-android/issues) |
-| 不确定 | 先提到 [本仓库 issues](https://github.com/SandyYuR/fcitx5-android/issues) |
+| 不确定 | 先提到 [本仓库 issues](https://github.com/SandyYuR/Zhongzhou-Goose/issues) |
 
 ## 在提交 issue 前
 
@@ -47,7 +47,7 @@
 
 ## 取得日志
 
-从“设置 → 高级 → 开发者 → 实时日志”进入日志页。对应 [PR #55](https://github.com/SandyYuR/fcitx5-android/pull/55) 的版本将搜索、过滤、刷新、清空和导出集中在顶栏，日志内容使用可点击展开的紧凑列表。
+从“设置 → 高级 → 开发者 → 实时日志”进入日志页。对应 [PR #55](https://github.com/SandyYuR/Zhongzhou-Goose/pull/55) 的版本将搜索、过滤、刷新、清空和导出集中在顶栏，日志内容使用可点击展开的紧凑列表。
 
 打开页面会合并保留的应用日志与当前 logcat 快照。文件保留能帮助查看较早的应用事件，但仅写入 logcat 的原生或系统记录仍可能已被覆盖；遇到问题后尽早导出。顶栏“导出”可以保存文件或分享，采用当前筛选结果的固定快照，并附加仍保留的崩溃报告。先核对报告中的时间、构建和进程，再脱敏后提交。
 

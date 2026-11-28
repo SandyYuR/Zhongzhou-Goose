@@ -83,7 +83,7 @@ git diff --check
 
 `check-evidence-index.py` 不需要先构建：它按 `copy-downloads.mjs` 的规则列出 `maintainer/` 下实际发布的附件目录，要求每个目录都在[验证证据目录](/maintainer/evidence)中登记，登记方式有两种：逐文件小节（2026-11-06 前的旧目录），或标记块内表格的一行（之后的报告目录，由报告逐项链接附件）。不在 `audit/`、`perf/` 下的目录，如果其中文件已被页面链接或嵌入（如实现页旁的示意图），可以不登记。新增附件目录后运行 `python docs/scripts/check-evidence-index.py --write` 追加表格行，再核对自动选取的说明链接；逐文件小节缺文件、列出不存在的文件、表格行对应目录已删除或链接页面不存在时都会失败。
 
-`check-coverage-sources.py` 把[覆盖表](/maintainer/changes/feature-coverage)中链接的本仓库源码路径与代码分支的文件列表对照：现行各节须使用固定提交 SHA，分支链接或缺失路径会失败；「增量记录」保留当时的事实，这两种情况只提示。本地可用 `--code-dir` 指向代码仓库，默认检查其 `HEAD`，也可加 `--ref origin/fx-rime-only` 对照已获取的远端默认分支。和 CI 一样，这个检查只读取 Git 跟踪树。也可用 `--code-tree` 传入 `git -c core.quotePath=false ls-tree -r --name-only fx-rime-only` 的输出；两者都不传时跳过。Docs 工作流会以无 blob 的浅克隆取得 `fx-rime-only` 的文件列表，并以 `--require` 运行。代码改名或删除文件后，下一次文档 PR 需要先更新覆盖表。
+`check-coverage-sources.py` 把[覆盖表](/maintainer/changes/feature-coverage)中链接的本仓库源码路径与代码分支的文件列表对照：现行各节须使用固定提交 SHA，分支链接或缺失路径会失败；「增量记录」保留当时的事实，这两种情况只提示。本地可用 `--code-dir` 指向代码仓库，默认检查其 `HEAD`，也可加 `--ref origin/Zhongzhou-Goose` 对照已获取的远端默认分支。和 CI 一样，这个检查只读取 Git 跟踪树。也可用 `--code-tree` 传入 `git -c core.quotePath=false ls-tree -r --name-only Zhongzhou-Goose` 的输出；两者都不传时跳过。Docs 工作流会以无 blob 的浅克隆取得 `Zhongzhou-Goose` 的文件列表，并以 `--require` 运行。代码改名或删除文件后，下一次文档 PR 需要先更新覆盖表。
 
 目录的“主题”由 `build-catalog.mjs` 的 `topicFor` 决定：先按目录（`maintainer/perf/` 一律归“性能与诊断”），再按路径关键词表，都不匹配时维护资料归“构建与审阅”、用户页面归“使用与维护”。新增一类页面时优先在关键词表里补规则，不要依赖兜底分类。
 
@@ -106,6 +106,7 @@ git diff --check
 ## 发布与历史解释
 
 Docs 工作流在 PR 中构建并运行检查，合入 `docs` 后部署。外部推送、PR、发布和工作流调度需符合工作区授权约定，文档编辑本身不代表已经发布。
+文档站项目路径从 `docs/package.json` 的 `homepage` 读取；证据目录的下载链接相对本页解析。历史快照、原始日志、提交号和 ZIP 均不因仓库更名而改写；发布时只将历史页面上指向本项目的旧链接目标换到新地址，保留其他作者的上游地址、原文与源码校验。旧 GitHub Pages 前缀不是新站承诺提供的重定向。
 日期报告中写“当时通过”的结果继续保留；现行手册只链接它的条件与证据，不自动继承其测试结论。
 
 获准整理主分支历史时，另建旧新 SHA 对应表并记录最终内容树是否一致，不批量改写旧报告的来源和验收结果。应保留原发布标签供追溯，并分别核对本地与远端状态；已缺失的远端标签如实登记，不自动重建发布。纯提交归并仍会影响 Git 距离生成的版本名，应同时核对应用更新器的数字比较规则。实例见[2026-11-07 提交分类整理](changes/2026-11-07-history-squash.md)。

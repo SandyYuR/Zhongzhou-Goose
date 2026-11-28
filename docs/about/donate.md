@@ -14,4 +14,4 @@
 
 ## 反馈本分支
 
-使用中遇到的问题请到 [SandyYuR/fcitx5-android/issues](https://github.com/SandyYuR/fcitx5-android/issues) 反馈，方式见 [反馈问题](/troubleshooting/report-issue)。
+使用中遇到的问题请到 [SandyYuR/Zhongzhou-Goose/issues](https://github.com/SandyYuR/Zhongzhou-Goose/issues) 反馈，方式见 [反馈问题](/troubleshooting/report-issue)。

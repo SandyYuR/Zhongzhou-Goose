@@ -1,6 +1,6 @@
 # 输入统计与键盘测试
 
-默认分支 [`fx-rime-only`](https://github.com/SandyYuR/fcitx5-android/tree/fx-rime-only) 已集成输入统计与键盘测试；需使用包含这些改动的构建。界面和设备行为仍需按实际构建验证。
+默认分支 [`Zhongzhou-Goose`](https://github.com/SandyYuR/Zhongzhou-Goose/tree/Zhongzhou-Goose) 已集成输入统计与键盘测试；需使用包含这些改动的构建。界面和设备行为仍需按实际构建验证。
 
 ## 开启与查看
 

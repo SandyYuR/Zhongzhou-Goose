@@ -3,6 +3,7 @@ from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import urlsplit,unquote
 import json
+from site_routes import SITE_BASE,retired_project_url
 root=Path(__file__).resolve().parents[1] / '.vitepress/dist'
 class Page(HTMLParser):
  def __init__(self):super().__init__();self.ids=set();self.links=[];self.generated=False
@@ -10,8 +11,8 @@ class Page(HTMLParser):
   a=dict(attrs)
   if 'id' in a:self.ids.add(a['id'])
   if tag=='meta' and a.get('name')=='generator' and a.get('content','').startswith('VitePress'):self.generated=True
-  if tag=='a' and 'href' in a:self.links.append(a['href'])
-  if tag=='img' and 'src' in a:self.links.append(a['src'])
+  if tag in ('a','link') and 'href' in a:self.links.append(a['href'])
+  if tag in ('img','script') and 'src' in a:self.links.append(a['src'])
 pages={}
 for p in root.rglob('*.html'):
  doc=Page();doc.feed(p.read_text(encoding='utf-8'));pages[p.resolve()]=doc
@@ -20,10 +21,12 @@ errors=[];checked=0;assets=0
 for p,doc in pages.items():
  for href in doc.links:
   url=urlsplit(href)
-  if url.scheme or url.netloc:continue
+  if url.scheme or url.netloc:
+   if doc.generated and retired_project_url(url):errors.append({'page':str(p.relative_to(root)),'href':href,'reason':'retired project URL'})
+   continue
   path=unquote(url.path)
   if not path:target=p
-  elif path.startswith('/fcitx5-android/'):target=root/path[len('/fcitx5-android/'):]
+  elif path.startswith(SITE_BASE):target=root/path[len(SITE_BASE):]
   elif path.startswith('/'):
    if doc.generated:errors.append({'page':str(p.relative_to(root)),'href':href,'reason':'link escapes configured site base'})
    continue

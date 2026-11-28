@@ -16,7 +16,7 @@
 
 ::: details 原始文件（1 个）
 
-- <a href="/fcitx5-android/maintainer/archive/direct-rime-rebase-ready-before-docs-split-2026-10-21.json" download>direct-rime-rebase-ready-before-docs-split-2026-10-21.json</a>
+- <a href="./archive/direct-rime-rebase-ready-before-docs-split-2026-10-21.json" download>direct-rime-rebase-ready-before-docs-split-2026-10-21.json</a>
 
 :::
 
@@ -24,19 +24,19 @@
 
 ::: details 原始文件（13 个）
 
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/apk-inventory-after-local.json" download>apk-inventory-after-local.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/apk-inventory-before.json" download>apk-inventory-before.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/checker-tests.json" download>checker-tests.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/checksums.sha256" download>checksums.sha256</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/debug-apk-audit-local.jsonl" download>debug-apk-audit-local.jsonl</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/debug-native-link-audit-local.json" download>debug-native-link-audit-local.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/dependency-summary.json" download>dependency-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/local-test-counts.json" download>local-test-counts.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/release-apk-audit-local.jsonl" download>release-apk-audit-local.jsonl</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/release-native-link-audit-local.json" download>release-native-link-audit-local.json</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/runtime-dependencies-after.txt" download>runtime-dependencies-after.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/runtime-dependencies-before.txt" download>runtime-dependencies-before.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/2026-10-19-final-review/validation.json" download>validation.json</a>
+- <a href="./audit/2026-10-19-final-review/apk-inventory-after-local.json" download>apk-inventory-after-local.json</a>
+- <a href="./audit/2026-10-19-final-review/apk-inventory-before.json" download>apk-inventory-before.json</a>
+- <a href="./audit/2026-10-19-final-review/checker-tests.json" download>checker-tests.json</a>
+- <a href="./audit/2026-10-19-final-review/checksums.sha256" download>checksums.sha256</a>
+- <a href="./audit/2026-10-19-final-review/debug-apk-audit-local.jsonl" download>debug-apk-audit-local.jsonl</a>
+- <a href="./audit/2026-10-19-final-review/debug-native-link-audit-local.json" download>debug-native-link-audit-local.json</a>
+- <a href="./audit/2026-10-19-final-review/dependency-summary.json" download>dependency-summary.json</a>
+- <a href="./audit/2026-10-19-final-review/local-test-counts.json" download>local-test-counts.json</a>
+- <a href="./audit/2026-10-19-final-review/release-apk-audit-local.jsonl" download>release-apk-audit-local.jsonl</a>
+- <a href="./audit/2026-10-19-final-review/release-native-link-audit-local.json" download>release-native-link-audit-local.json</a>
+- <a href="./audit/2026-10-19-final-review/runtime-dependencies-after.txt" download>runtime-dependencies-after.txt</a>
+- <a href="./audit/2026-10-19-final-review/runtime-dependencies-before.txt" download>runtime-dependencies-before.txt</a>
+- <a href="./audit/2026-10-19-final-review/validation.json" download>validation.json</a>
 
 :::
 
@@ -46,14 +46,14 @@
 
 ::: details 原始文件（8 个）
 
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/android-tests.txt" download>android-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/packaging-tests.txt" download>packaging-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/rules-source.json" download>rules-source.json</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/touch-ni.png" download>touch-ni.png</a>
-- <a href="/fcitx5-android/maintainer/audit/clearurls-2026-10-25/touch-rebind.json" download>touch-rebind.json</a>
+- <a href="./audit/clearurls-2026-10-25/android-tests.txt" download>android-tests.txt</a>
+- <a href="./audit/clearurls-2026-10-25/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/clearurls-2026-10-25/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/clearurls-2026-10-25/packaging-tests.txt" download>packaging-tests.txt</a>
+- <a href="./audit/clearurls-2026-10-25/provenance.json" download>provenance.json</a>
+- <a href="./audit/clearurls-2026-10-25/rules-source.json" download>rules-source.json</a>
+- <a href="./audit/clearurls-2026-10-25/touch-ni.png" download>touch-ni.png</a>
+- <a href="./audit/clearurls-2026-10-25/touch-rebind.json" download>touch-rebind.json</a>
 
 :::
 
@@ -63,14 +63,14 @@
 
 ::: details 原始文件（8 个）
 
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/mode-hint-failure.txt" download>mode-hint-failure.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/native-contracts.txt" download>native-contracts.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/touch-candidates.png" download>touch-candidates.png</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/touch-rebind.json" download>touch-rebind.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/touch-rebind.txt" download>touch-rebind.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/two-editors.json" download>two-editors.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-2026-10-25/two-editors.png" download>two-editors.png</a>
+- <a href="./audit/direct-rime-2026-10-25/mode-hint-failure.txt" download>mode-hint-failure.txt</a>
+- <a href="./audit/direct-rime-2026-10-25/native-contracts.txt" download>native-contracts.txt</a>
+- <a href="./audit/direct-rime-2026-10-25/provenance.json" download>provenance.json</a>
+- <a href="./audit/direct-rime-2026-10-25/touch-candidates.png" download>touch-candidates.png</a>
+- <a href="./audit/direct-rime-2026-10-25/touch-rebind.json" download>touch-rebind.json</a>
+- <a href="./audit/direct-rime-2026-10-25/touch-rebind.txt" download>touch-rebind.txt</a>
+- <a href="./audit/direct-rime-2026-10-25/two-editors.json" download>two-editors.json</a>
+- <a href="./audit/direct-rime-2026-10-25/two-editors.png" download>two-editors.png</a>
 
 :::
 
@@ -78,24 +78,24 @@
 
 ::: details 原始文件（18 个）
 
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/android-smoke-results.zip" download>android-smoke-results.zip</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/build-metadata.json" download>build-metadata.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/evidence-manifest.json" download>evidence-manifest.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/frontend-android-results.zip" download>frontend-android-results.zip</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/librime-host-test-results.zip" download>librime-host-test-results.zip</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/material-layout-verification.json" download>material-layout-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/material-settings-ui-results.zip" download>material-settings-ui-results.zip</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/merged-engine-rebuild-verification.json" download>merged-engine-rebuild-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/native-link-audit.json" download>native-link-audit.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/packaged-profile-audit.json" download>packaged-profile-audit.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/resolved-baseline-prof.txt" download>resolved-baseline-prof.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/sha256.txt" download>sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/signing.txt" download>signing.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/source.txt" download>source.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/unit-test-reports.zip" download>unit-test-reports.zip</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/verification.json" download>verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/verified-engine-inputs.json" download>verified-engine-inputs.json</a>
-- <a href="/fcitx5-android/maintainer/audit/direct-rime-final-delivery-2026-10-21/verified-test-summary.json" download>verified-test-summary.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/android-smoke-results.zip" download>android-smoke-results.zip</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/build-metadata.json" download>build-metadata.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/evidence-manifest.json" download>evidence-manifest.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/frontend-android-results.zip" download>frontend-android-results.zip</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/librime-host-test-results.zip" download>librime-host-test-results.zip</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/material-layout-verification.json" download>material-layout-verification.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/material-settings-ui-results.zip" download>material-settings-ui-results.zip</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/merged-engine-rebuild-verification.json" download>merged-engine-rebuild-verification.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/native-link-audit.json" download>native-link-audit.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/packaged-profile-audit.json" download>packaged-profile-audit.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/resolved-baseline-prof.txt" download>resolved-baseline-prof.txt</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/sha256.txt" download>sha256.txt</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/signing.txt" download>signing.txt</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/source.txt" download>source.txt</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/unit-test-reports.zip" download>unit-test-reports.zip</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/verification.json" download>verification.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/verified-engine-inputs.json" download>verified-engine-inputs.json</a>
+- <a href="./audit/direct-rime-final-delivery-2026-10-21/verified-test-summary.json" download>verified-test-summary.json</a>
 
 :::
 
@@ -105,13 +105,13 @@
 
 ::: details 原始文件（7 个）
 
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/ci-result.json" download>ci-result.json</a>
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/integrity-tests.txt" download>integrity-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/json-tests.txt" download>json-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/packaging-tests.txt" download>packaging-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/draft-persistence-2026-10-26/provenance.json" download>provenance.json</a>
+- <a href="./audit/draft-persistence-2026-10-26/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/draft-persistence-2026-10-26/ci-result.json" download>ci-result.json</a>
+- <a href="./audit/draft-persistence-2026-10-26/integrity-tests.txt" download>integrity-tests.txt</a>
+- <a href="./audit/draft-persistence-2026-10-26/json-tests.txt" download>json-tests.txt</a>
+- <a href="./audit/draft-persistence-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/draft-persistence-2026-10-26/packaging-tests.txt" download>packaging-tests.txt</a>
+- <a href="./audit/draft-persistence-2026-10-26/provenance.json" download>provenance.json</a>
 
 :::
 
@@ -121,28 +121,28 @@
 
 ::: details 原始文件（22 个）
 
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/android-crash.txt" download>android-crash.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/android-tests.txt" download>android-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/binding-lifecycle.txt" download>binding-lifecycle.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/ci.json" download>ci.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/final-combined.txt" download>final-combined.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/final-crash.txt" download>final-crash.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/final-isolated.txt" download>final-isolated.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/first-invalid-fixture.txt" download>first-invalid-fixture.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/first-key-before-binding-check.json" download>first-key-before-binding-check.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/first-key-before-binding-check.txt" download>first-key-before-binding-check.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/fixture-corrected-crash.txt" download>fixture-corrected-crash.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/fixture-corrected-tests.txt" download>fixture-corrected-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/input-diagnostics-failed.txt" download>input-diagnostics-failed.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/input-isolated.txt" download>input-isolated.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/packaging-tests.txt" download>packaging-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/touch-combined.json" download>touch-combined.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/touch-failure.json" download>touch-failure.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/touch-failure.png" download>touch-failure.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-results-2026-10-26/touch-isolated.json" download>touch-isolated.json</a>
+- <a href="./audit/editor-results-2026-10-26/android-crash.txt" download>android-crash.txt</a>
+- <a href="./audit/editor-results-2026-10-26/android-tests.txt" download>android-tests.txt</a>
+- <a href="./audit/editor-results-2026-10-26/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/editor-results-2026-10-26/binding-lifecycle.txt" download>binding-lifecycle.txt</a>
+- <a href="./audit/editor-results-2026-10-26/ci.json" download>ci.json</a>
+- <a href="./audit/editor-results-2026-10-26/final-combined.txt" download>final-combined.txt</a>
+- <a href="./audit/editor-results-2026-10-26/final-crash.txt" download>final-crash.txt</a>
+- <a href="./audit/editor-results-2026-10-26/final-isolated.txt" download>final-isolated.txt</a>
+- <a href="./audit/editor-results-2026-10-26/first-invalid-fixture.txt" download>first-invalid-fixture.txt</a>
+- <a href="./audit/editor-results-2026-10-26/first-key-before-binding-check.json" download>first-key-before-binding-check.json</a>
+- <a href="./audit/editor-results-2026-10-26/first-key-before-binding-check.txt" download>first-key-before-binding-check.txt</a>
+- <a href="./audit/editor-results-2026-10-26/fixture-corrected-crash.txt" download>fixture-corrected-crash.txt</a>
+- <a href="./audit/editor-results-2026-10-26/fixture-corrected-tests.txt" download>fixture-corrected-tests.txt</a>
+- <a href="./audit/editor-results-2026-10-26/input-diagnostics-failed.txt" download>input-diagnostics-failed.txt</a>
+- <a href="./audit/editor-results-2026-10-26/input-isolated.txt" download>input-isolated.txt</a>
+- <a href="./audit/editor-results-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/editor-results-2026-10-26/packaging-tests.txt" download>packaging-tests.txt</a>
+- <a href="./audit/editor-results-2026-10-26/provenance.json" download>provenance.json</a>
+- <a href="./audit/editor-results-2026-10-26/touch-combined.json" download>touch-combined.json</a>
+- <a href="./audit/editor-results-2026-10-26/touch-failure.json" download>touch-failure.json</a>
+- <a href="./audit/editor-results-2026-10-26/touch-failure.png" download>touch-failure.png</a>
+- <a href="./audit/editor-results-2026-10-26/touch-isolated.json" download>touch-isolated.json</a>
 
 :::
 
@@ -152,15 +152,15 @@
 
 ::: details 原始文件（9 个）
 
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/clipboard-after-save.png" download>clipboard-after-save.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/clipboard-before.png" download>clipboard-before.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/clipboard-draft.png" download>clipboard-draft.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/macro-after-cancel.png" download>macro-after-cancel.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/macro-b-selected.png" download>macro-b-selected.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/macro-initial.png" download>macro-initial.png</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/editor-saves-2026-10-25/results.json" download>results.json</a>
+- <a href="./audit/editor-saves-2026-10-25/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/editor-saves-2026-10-25/clipboard-after-save.png" download>clipboard-after-save.png</a>
+- <a href="./audit/editor-saves-2026-10-25/clipboard-before.png" download>clipboard-before.png</a>
+- <a href="./audit/editor-saves-2026-10-25/clipboard-draft.png" download>clipboard-draft.png</a>
+- <a href="./audit/editor-saves-2026-10-25/macro-after-cancel.png" download>macro-after-cancel.png</a>
+- <a href="./audit/editor-saves-2026-10-25/macro-b-selected.png" download>macro-b-selected.png</a>
+- <a href="./audit/editor-saves-2026-10-25/macro-initial.png" download>macro-initial.png</a>
+- <a href="./audit/editor-saves-2026-10-25/provenance.json" download>provenance.json</a>
+- <a href="./audit/editor-saves-2026-10-25/results.json" download>results.json</a>
 
 :::
 
@@ -170,16 +170,16 @@
 
 ::: details 原始文件（10 个）
 
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/targeted-tests.txt" download>targeted-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadPublisherTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadPublisherTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadStartupPolicyTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadStartupPolicyTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadsLifecycleTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadsLifecycleTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadWorkerTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadWorkerTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.ResumableAssetDownloadTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.ResumableAssetDownloadTest.xml</a>
+- <a href="./audit/hosts-downloads-2026-10-27/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/hosts-downloads-2026-10-27/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/hosts-downloads-2026-10-27/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/hosts-downloads-2026-10-27/provenance.json" download>provenance.json</a>
+- <a href="./audit/hosts-downloads-2026-10-27/targeted-tests.txt" download>targeted-tests.txt</a>
+- <a href="./audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadPublisherTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadPublisherTest.xml</a>
+- <a href="./audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadStartupPolicyTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.DownloadStartupPolicyTest.xml</a>
+- <a href="./audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadsLifecycleTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadsLifecycleTest.xml</a>
+- <a href="./audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadWorkerTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.HostsDownloadWorkerTest.xml</a>
+- <a href="./audit/hosts-downloads-2026-10-27/TEST-org.fcitx.fcitx5.android.ui.main.update.ResumableAssetDownloadTest.xml" download>TEST-org.fcitx.fcitx5.android.ui.main.update.ResumableAssetDownloadTest.xml</a>
 
 :::
 
@@ -189,10 +189,10 @@
 
 ::: details 原始文件（4 个）
 
-- <a href="/fcitx5-android/maintainer/audit/input-reliability-20261110/candidate-commit.png" download>candidate-commit.png</a>
-- <a href="/fcitx5-android/maintainer/audit/input-reliability-20261110/candidate-highlight.png" download>candidate-highlight.png</a>
-- <a href="/fcitx5-android/maintainer/audit/input-reliability-20261110/history-rewrite.json" download>history-rewrite.json</a>
-- <a href="/fcitx5-android/maintainer/audit/input-reliability-20261110/summary.json" download>summary.json</a>
+- <a href="./audit/input-reliability-20261110/candidate-commit.png" download>candidate-commit.png</a>
+- <a href="./audit/input-reliability-20261110/candidate-highlight.png" download>candidate-highlight.png</a>
+- <a href="./audit/input-reliability-20261110/history-rewrite.json" download>history-rewrite.json</a>
+- <a href="./audit/input-reliability-20261110/summary.json" download>summary.json</a>
 
 :::
 
@@ -202,11 +202,11 @@
 
 ::: details 原始文件（5 个）
 
-- <a href="/fcitx5-android/maintainer/audit/merge-prep-2026-10-27/arm64-apk-verification.json" download>arm64-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/merge-prep-2026-10-27/ci-jvm-summary.json" download>ci-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/merge-prep-2026-10-27/ci-summary.json" download>ci-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/merge-prep-2026-10-27/documentation-migration.json" download>documentation-migration.json</a>
-- <a href="/fcitx5-android/maintainer/audit/merge-prep-2026-10-27/pr-debug-apk-verification.json" download>pr-debug-apk-verification.json</a>
+- <a href="./audit/merge-prep-2026-10-27/arm64-apk-verification.json" download>arm64-apk-verification.json</a>
+- <a href="./audit/merge-prep-2026-10-27/ci-jvm-summary.json" download>ci-jvm-summary.json</a>
+- <a href="./audit/merge-prep-2026-10-27/ci-summary.json" download>ci-summary.json</a>
+- <a href="./audit/merge-prep-2026-10-27/documentation-migration.json" download>documentation-migration.json</a>
+- <a href="./audit/merge-prep-2026-10-27/pr-debug-apk-verification.json" download>pr-debug-apk-verification.json</a>
 
 :::
 
@@ -216,14 +216,14 @@
 
 ::: details 原始文件（8 个）
 
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/after-boot.json" download>after-boot.json</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/before.json" download>before.json</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/composing.png" download>composing.png</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/learn-interrupted.txt" download>learn-interrupted.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/shutdown-system-excerpt.txt" download>shutdown-system-excerpt.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/verified.json" download>verified.json</a>
-- <a href="/fcitx5-android/maintainer/audit/native-shutdown-2026-10-27/verify.txt" download>verify.txt</a>
+- <a href="./audit/native-shutdown-2026-10-27/after-boot.json" download>after-boot.json</a>
+- <a href="./audit/native-shutdown-2026-10-27/before.json" download>before.json</a>
+- <a href="./audit/native-shutdown-2026-10-27/composing.png" download>composing.png</a>
+- <a href="./audit/native-shutdown-2026-10-27/learn-interrupted.txt" download>learn-interrupted.txt</a>
+- <a href="./audit/native-shutdown-2026-10-27/provenance.json" download>provenance.json</a>
+- <a href="./audit/native-shutdown-2026-10-27/shutdown-system-excerpt.txt" download>shutdown-system-excerpt.txt</a>
+- <a href="./audit/native-shutdown-2026-10-27/verified.json" download>verified.json</a>
+- <a href="./audit/native-shutdown-2026-10-27/verify.txt" download>verify.txt</a>
 
 :::
 
@@ -233,16 +233,16 @@
 
 ::: details 原始文件（10 个）
 
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/arm64-apk-verification.json" download>arm64-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/ci-jvm-summary.json" download>ci-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/ci-key-editor-cases.txt" download>ci-key-editor-cases.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/ci-summary.json" download>ci-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/commit-map.json" download>commit-map.json</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/device-summary.json" download>device-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/local-build.txt" download>local-build.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/local-jvm-summary.json" download>local-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/row-header-device-passed.txt" download>row-header-device-passed.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/perf-rebase-2026-10-27/tree-verification.json" download>tree-verification.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/arm64-apk-verification.json" download>arm64-apk-verification.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/ci-jvm-summary.json" download>ci-jvm-summary.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/ci-key-editor-cases.txt" download>ci-key-editor-cases.txt</a>
+- <a href="./audit/perf-rebase-2026-10-27/ci-summary.json" download>ci-summary.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/commit-map.json" download>commit-map.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/device-summary.json" download>device-summary.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/local-build.txt" download>local-build.txt</a>
+- <a href="./audit/perf-rebase-2026-10-27/local-jvm-summary.json" download>local-jvm-summary.json</a>
+- <a href="./audit/perf-rebase-2026-10-27/row-header-device-passed.txt" download>row-header-device-passed.txt</a>
+- <a href="./audit/perf-rebase-2026-10-27/tree-verification.json" download>tree-verification.json</a>
 
 :::
 
@@ -252,14 +252,14 @@
 
 ::: details 原始文件（8 个）
 
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/before-fix-crash.txt" download>before-fix-crash.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/device-results.json" download>device-results.json</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/keyboard-ready.png" download>keyboard-ready.png</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/touch-commit.png" download>touch-commit.png</a>
-- <a href="/fcitx5-android/maintainer/audit/queued-layout-2026-10-25/touch-ni-candidate.png" download>touch-ni-candidate.png</a>
+- <a href="./audit/queued-layout-2026-10-25/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/queued-layout-2026-10-25/before-fix-crash.txt" download>before-fix-crash.txt</a>
+- <a href="./audit/queued-layout-2026-10-25/device-results.json" download>device-results.json</a>
+- <a href="./audit/queued-layout-2026-10-25/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/queued-layout-2026-10-25/keyboard-ready.png" download>keyboard-ready.png</a>
+- <a href="./audit/queued-layout-2026-10-25/provenance.json" download>provenance.json</a>
+- <a href="./audit/queued-layout-2026-10-25/touch-commit.png" download>touch-commit.png</a>
+- <a href="./audit/queued-layout-2026-10-25/touch-ni-candidate.png" download>touch-ni-candidate.png</a>
 
 :::
 
@@ -267,9 +267,9 @@
 
 ::: details 原始文件（3 个）
 
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/backup/TEST-org.fcitx.fcitx5.android.data.ProtectedBackupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.ProtectedBackupTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/backup/TEST-org.fcitx.fcitx5.android.data.UiSettingsBackupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UiSettingsBackupTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/backup/TEST-org.fcitx.fcitx5.android.data.UserDataBackupArchiveTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataBackupArchiveTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/backup/TEST-org.fcitx.fcitx5.android.data.ProtectedBackupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.ProtectedBackupTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/backup/TEST-org.fcitx.fcitx5.android.data.UiSettingsBackupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UiSettingsBackupTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/backup/TEST-org.fcitx.fcitx5.android.data.UserDataBackupArchiveTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataBackupArchiveTest.xml</a>
 
 :::
 
@@ -279,18 +279,18 @@
 
 ::: details 原始文件（12 个）
 
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/backup-tests.txt" download>backup-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/first-full-tests.txt" download>first-full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/first-unsupported-alphabet-fixture.xml" download>first-unsupported-alphabet-fixture.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/https-tests.txt" download>https-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/packaging-tests.txt" download>packaging-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/published-apk-verification.json" download>published-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/published-ea16-apk-verification.json" download>published-ea16-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/robolectric-unicode-asset-fixture.xml" download>robolectric-unicode-asset-fixture.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/second-matrix-heap-limit.xml" download>second-matrix-heap-limit.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/backup-tests.txt" download>backup-tests.txt</a>
+- <a href="./audit/remaining-checklist-2026-10-26/first-full-tests.txt" download>first-full-tests.txt</a>
+- <a href="./audit/remaining-checklist-2026-10-26/first-unsupported-alphabet-fixture.xml" download>first-unsupported-alphabet-fixture.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/remaining-checklist-2026-10-26/https-tests.txt" download>https-tests.txt</a>
+- <a href="./audit/remaining-checklist-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/remaining-checklist-2026-10-26/packaging-tests.txt" download>packaging-tests.txt</a>
+- <a href="./audit/remaining-checklist-2026-10-26/provenance.json" download>provenance.json</a>
+- <a href="./audit/remaining-checklist-2026-10-26/published-apk-verification.json" download>published-apk-verification.json</a>
+- <a href="./audit/remaining-checklist-2026-10-26/published-ea16-apk-verification.json" download>published-ea16-apk-verification.json</a>
+- <a href="./audit/remaining-checklist-2026-10-26/robolectric-unicode-asset-fixture.xml" download>robolectric-unicode-asset-fixture.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/second-matrix-heap-limit.xml" download>second-matrix-heap-limit.xml</a>
 
 :::
 
@@ -298,10 +298,10 @@
 
 ::: details 原始文件（4 个）
 
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.MainServiceStopTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.MainServiceStopTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.network.SyncServerAddressTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.SyncServerAddressTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.SyncServerPreferencesTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.SyncServerPreferencesTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.MainServiceStopTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.MainServiceStopTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.network.SyncServerAddressTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.SyncServerAddressTest.xml</a>
+- <a href="./audit/remaining-checklist-2026-10-26/https/TEST-org.fcitx.fcitx5.android.clipboardsync.SyncServerPreferencesTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.SyncServerPreferencesTest.xml</a>
 
 :::
 
@@ -311,31 +311,31 @@
 
 ::: details 原始文件（25 个）
 
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/after-api-delegate.txt" download>after-api-delegate.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/after-release-timing.json" download>after-release-timing.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/after-ui-timing.json" download>after-ui-timing.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/api-before-forwarding-failure.txt" download>api-before-forwarding-failure.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/api-expiry-passed.txt" download>api-expiry-passed.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/api-initial-release-failure.txt" download>api-initial-release-failure.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/arm64-apk-verification.json" download>arm64-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/before-209-repeat.txt" download>before-209-repeat.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/before-api-delegate.txt" download>before-api-delegate.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/before-device.txt" download>before-device.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/before-ui-timing.json" download>before-ui-timing.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/ci-jvm-summary.json" download>ci-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/clean-debug-build.txt" download>clean-debug-build.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/commit.png" download>commit.png</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/composing.png" download>composing.png</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/emulator-apk-verification.json" download>emulator-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/emulator-left-running.png" download>emulator-left-running.png</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/InputEngineApiTest-ci.txt" download>InputEngineApiTest-ci.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/keyboard-ack-passed.txt" download>keyboard-ack-passed.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/local-1024m-compile-failure.txt" download>local-1024m-compile-failure.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/release-catalogue-timing.json" download>release-catalogue-timing.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/StatusHintLifetimeTest-ci.txt" download>StatusHintLifetimeTest-ci.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/touch-rebind-passed.txt" download>touch-rebind-passed.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/touch-rebind.json" download>touch-rebind.json</a>
+- <a href="./audit/status-hints-2026-10-27/after-api-delegate.txt" download>after-api-delegate.txt</a>
+- <a href="./audit/status-hints-2026-10-27/after-release-timing.json" download>after-release-timing.json</a>
+- <a href="./audit/status-hints-2026-10-27/after-ui-timing.json" download>after-ui-timing.json</a>
+- <a href="./audit/status-hints-2026-10-27/api-before-forwarding-failure.txt" download>api-before-forwarding-failure.txt</a>
+- <a href="./audit/status-hints-2026-10-27/api-expiry-passed.txt" download>api-expiry-passed.txt</a>
+- <a href="./audit/status-hints-2026-10-27/api-initial-release-failure.txt" download>api-initial-release-failure.txt</a>
+- <a href="./audit/status-hints-2026-10-27/arm64-apk-verification.json" download>arm64-apk-verification.json</a>
+- <a href="./audit/status-hints-2026-10-27/before-209-repeat.txt" download>before-209-repeat.txt</a>
+- <a href="./audit/status-hints-2026-10-27/before-api-delegate.txt" download>before-api-delegate.txt</a>
+- <a href="./audit/status-hints-2026-10-27/before-device.txt" download>before-device.txt</a>
+- <a href="./audit/status-hints-2026-10-27/before-ui-timing.json" download>before-ui-timing.json</a>
+- <a href="./audit/status-hints-2026-10-27/ci-jvm-summary.json" download>ci-jvm-summary.json</a>
+- <a href="./audit/status-hints-2026-10-27/clean-debug-build.txt" download>clean-debug-build.txt</a>
+- <a href="./audit/status-hints-2026-10-27/commit.png" download>commit.png</a>
+- <a href="./audit/status-hints-2026-10-27/composing.png" download>composing.png</a>
+- <a href="./audit/status-hints-2026-10-27/emulator-apk-verification.json" download>emulator-apk-verification.json</a>
+- <a href="./audit/status-hints-2026-10-27/emulator-left-running.png" download>emulator-left-running.png</a>
+- <a href="./audit/status-hints-2026-10-27/InputEngineApiTest-ci.txt" download>InputEngineApiTest-ci.txt</a>
+- <a href="./audit/status-hints-2026-10-27/keyboard-ack-passed.txt" download>keyboard-ack-passed.txt</a>
+- <a href="./audit/status-hints-2026-10-27/local-1024m-compile-failure.txt" download>local-1024m-compile-failure.txt</a>
+- <a href="./audit/status-hints-2026-10-27/provenance.json" download>provenance.json</a>
+- <a href="./audit/status-hints-2026-10-27/release-catalogue-timing.json" download>release-catalogue-timing.json</a>
+- <a href="./audit/status-hints-2026-10-27/StatusHintLifetimeTest-ci.txt" download>StatusHintLifetimeTest-ci.txt</a>
+- <a href="./audit/status-hints-2026-10-27/touch-rebind-passed.txt" download>touch-rebind-passed.txt</a>
+- <a href="./audit/status-hints-2026-10-27/touch-rebind.json" download>touch-rebind.json</a>
 
 :::
 
@@ -343,9 +343,9 @@
 
 ::: details 原始文件（3 个）
 
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/pre-forwarding-local/full-tests-and-debug-build.txt" download>full-tests-and-debug-build.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/pre-forwarding-local/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/status-hints-2026-10-27/pre-forwarding-local/TEST-org.fcitx.fcitx5.android.core.StatusHintLifetimeTest.xml" download>TEST-org.fcitx.fcitx5.android.core.StatusHintLifetimeTest.xml</a>
+- <a href="./audit/status-hints-2026-10-27/pre-forwarding-local/full-tests-and-debug-build.txt" download>full-tests-and-debug-build.txt</a>
+- <a href="./audit/status-hints-2026-10-27/pre-forwarding-local/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/status-hints-2026-10-27/pre-forwarding-local/TEST-org.fcitx.fcitx5.android.core.StatusHintLifetimeTest.xml" download>TEST-org.fcitx.fcitx5.android.core.StatusHintLifetimeTest.xml</a>
 
 :::
 
@@ -355,27 +355,27 @@
 
 ::: details 原始文件（21 个）
 
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/229-apk-verification.json" download>229-apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/229-jvm-summary.json" download>229-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/229-mirror-device.txt" download>229-mirror-device.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/build-logic-jvm-summary.json" download>build-logic-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/bundle-abi-plan.txt" download>bundle-abi-plan.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/c80-device-tests.txt" download>c80-device-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/c80-jvm-summary.json" download>c80-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/candidate-focus-before.txt" download>candidate-focus-before.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/candidate-menu-invalidated.png" download>candidate-menu-invalidated.png</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/candidate-menu.png" download>candidate-menu.png</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/final-app-jvm-summary.json" download>final-app-jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/final-device-first-attempt.txt" download>final-device-first-attempt.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/invalid-abi-config.txt" download>invalid-abi-config.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/mirror-navigation-229.png" download>mirror-navigation-229.png</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/schema-no-touch-repeat.txt" download>schema-no-touch-repeat.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/schema-touch-device.txt" download>schema-touch-device.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/touch-commit.png" download>touch-commit.png</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/touch-host-state.json" download>touch-host-state.json</a>
-- <a href="/fcitx5-android/maintainer/audit/sync-candidates-2026-10-25/touch-ni.png" download>touch-ni.png</a>
+- <a href="./audit/sync-candidates-2026-10-25/229-apk-verification.json" download>229-apk-verification.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/229-jvm-summary.json" download>229-jvm-summary.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/229-mirror-device.txt" download>229-mirror-device.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/build-logic-jvm-summary.json" download>build-logic-jvm-summary.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/bundle-abi-plan.txt" download>bundle-abi-plan.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/c80-device-tests.txt" download>c80-device-tests.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/c80-jvm-summary.json" download>c80-jvm-summary.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/candidate-focus-before.txt" download>candidate-focus-before.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/candidate-menu-invalidated.png" download>candidate-menu-invalidated.png</a>
+- <a href="./audit/sync-candidates-2026-10-25/candidate-menu.png" download>candidate-menu.png</a>
+- <a href="./audit/sync-candidates-2026-10-25/final-app-jvm-summary.json" download>final-app-jvm-summary.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/final-device-first-attempt.txt" download>final-device-first-attempt.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/invalid-abi-config.txt" download>invalid-abi-config.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/mirror-navigation-229.png" download>mirror-navigation-229.png</a>
+- <a href="./audit/sync-candidates-2026-10-25/provenance.json" download>provenance.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/schema-no-touch-repeat.txt" download>schema-no-touch-repeat.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/schema-touch-device.txt" download>schema-touch-device.txt</a>
+- <a href="./audit/sync-candidates-2026-10-25/touch-commit.png" download>touch-commit.png</a>
+- <a href="./audit/sync-candidates-2026-10-25/touch-host-state.json" download>touch-host-state.json</a>
+- <a href="./audit/sync-candidates-2026-10-25/touch-ni.png" download>touch-ni.png</a>
 
 :::
 
@@ -385,13 +385,13 @@
 
 ::: details 原始文件（7 个）
 
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/handoff-excerpt.txt" download>handoff-excerpt.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/prepare-interrupted.txt" download>prepare-interrupted.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/prepared.json" download>prepared.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/success.png" download>success.png</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/verified.json" download>verified.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/android-handoff/verify.txt" download>verify.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/handoff-excerpt.txt" download>handoff-excerpt.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/prepare-interrupted.txt" download>prepare-interrupted.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/prepared.json" download>prepared.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/provenance.json" download>provenance.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/success.png" download>success.png</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/verified.json" download>verified.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/android-handoff/verify.txt" download>verify.txt</a>
 
 :::
 
@@ -401,17 +401,17 @@
 
 ::: details 原始文件（11 个）
 
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.core.DirectRimeConfigSafetyTest.xml" download>TEST-org.fcitx.fcitx5.android.core.DirectRimeConfigSafetyTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml" download>TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataClipboardImportTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataClipboardImportTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreProcessTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreProcessTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreTransactionTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreTransactionTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/provenance.json" download>provenance.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.core.DirectRimeConfigSafetyTest.xml" download>TEST-org.fcitx.fcitx5.android.core.DirectRimeConfigSafetyTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml" download>TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataClipboardImportTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataClipboardImportTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreProcessTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreProcessTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreTransactionTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreTransactionTest.xml</a>
 
 :::
 
@@ -421,14 +421,14 @@
 
 ::: details 原始文件（8 个）
 
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/apk-verification.json" download>apk-verification.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/ci-before-failure.txt" download>ci-before-failure.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/ci-before.json" download>ci-before.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/targeted-summary.json" download>targeted-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/background-boundary/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/apk-verification.json" download>apk-verification.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/ci-before-failure.txt" download>ci-before-failure.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/ci-before.json" download>ci-before.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/targeted-summary.json" download>targeted-summary.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/background-boundary/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml</a>
 
 :::
 
@@ -438,9 +438,9 @@
 
 ::: details 原始文件（3 个）
 
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/preferences-types/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/preferences-types/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/preferences-types/TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml" download>TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/preferences-types/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/preferences-types/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/preferences-types/TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml" download>TEST-org.fcitx.fcitx5.android.data.SharedPreferencesRestoreTest.xml</a>
 
 :::
 
@@ -450,10 +450,10 @@
 
 ::: details 原始文件（4 个）
 
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/startup-cleanup/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/startup-cleanup/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/startup-cleanup/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/user-data-restore-2026-10-27/startup-cleanup/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/startup-cleanup/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/user-data-restore-2026-10-27/startup-cleanup/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/user-data-restore-2026-10-27/startup-cleanup/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreJournalTest.xml</a>
+- <a href="./audit/user-data-restore-2026-10-27/startup-cleanup/TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml" download>TEST-org.fcitx.fcitx5.android.data.UserDataRestoreStartupTest.xml</a>
 
 :::
 
@@ -463,10 +463,10 @@
 
 ::: details 原始文件（4 个）
 
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/full-tests.txt" download>full-tests.txt</a>
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/targeted-tests.txt" download>targeted-tests.txt</a>
+- <a href="./audit/websocket-receive-2026-10-26/full-tests.txt" download>full-tests.txt</a>
+- <a href="./audit/websocket-receive-2026-10-26/jvm-summary.json" download>jvm-summary.json</a>
+- <a href="./audit/websocket-receive-2026-10-26/provenance.json" download>provenance.json</a>
+- <a href="./audit/websocket-receive-2026-10-26/targeted-tests.txt" download>targeted-tests.txt</a>
 
 :::
 
@@ -474,7 +474,7 @@
 
 ::: details 原始文件（1 个）
 
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/pool-assertion-failure/TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml</a>
+- <a href="./audit/websocket-receive-2026-10-26/pool-assertion-failure/TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.OneClipConnectionTest.xml</a>
 
 :::
 
@@ -482,8 +482,8 @@
 
 ::: details 原始文件（2 个）
 
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/prototype-failure/TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/prototype-failure/TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml</a>
+- <a href="./audit/websocket-receive-2026-10-26/prototype-failure/TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml</a>
+- <a href="./audit/websocket-receive-2026-10-26/prototype-failure/TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml</a>
 
 :::
 
@@ -491,9 +491,9 @@
 
 ::: details 原始文件（3 个）
 
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/targeted/TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/targeted/TEST-org.fcitx.fcitx5.android.clipboardsync.network.ClipCascadePayloadBudgetTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.ClipCascadePayloadBudgetTest.xml</a>
-- <a href="/fcitx5-android/maintainer/audit/websocket-receive-2026-10-26/targeted/TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml</a>
+- <a href="./audit/websocket-receive-2026-10-26/targeted/TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.BoundedWebSocketTransportTest.xml</a>
+- <a href="./audit/websocket-receive-2026-10-26/targeted/TEST-org.fcitx.fcitx5.android.clipboardsync.network.ClipCascadePayloadBudgetTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.ClipCascadePayloadBudgetTest.xml</a>
+- <a href="./audit/websocket-receive-2026-10-26/targeted/TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml" download>TEST-org.fcitx.fcitx5.android.clipboardsync.network.WebSocketFrameGuardTest.xml</a>
 
 :::
 
@@ -503,12 +503,12 @@
 
 ::: details 原始文件（6 个）
 
-- <a href="/fcitx5-android/maintainer/changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
-- <a href="/fcitx5-android/maintainer/changes/commit-map-2026-11-05.json" download>commit-map-2026-11-05.json</a>
-- <a href="/fcitx5-android/maintainer/changes/commit-map-2026-11-22.json" download>commit-map-2026-11-22.json</a>
-- <a href="/fcitx5-android/maintainer/changes/commit-map-2026-11-26.json" download>commit-map-2026-11-26.json</a>
-- <a href="/fcitx5-android/maintainer/changes/commit-map-2026-11-27.json" download>commit-map-2026-11-27.json</a>
-- <a href="/fcitx5-android/maintainer/changes/commit-map-2026-11-28.json" download>commit-map-2026-11-28.json</a>
+- <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
+- <a href="./changes/commit-map-2026-11-05.json" download>commit-map-2026-11-05.json</a>
+- <a href="./changes/commit-map-2026-11-22.json" download>commit-map-2026-11-22.json</a>
+- <a href="./changes/commit-map-2026-11-26.json" download>commit-map-2026-11-26.json</a>
+- <a href="./changes/commit-map-2026-11-27.json" download>commit-map-2026-11-27.json</a>
+- <a href="./changes/commit-map-2026-11-28.json" download>commit-map-2026-11-28.json</a>
 
 :::
 
@@ -518,26 +518,26 @@
 
 ::: details 原始文件（20 个）
 
-- <a href="/fcitx5-android/maintainer/direct-rime-candidate-validation-2026-10-18.json" download>direct-rime-candidate-validation-2026-10-18.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-cleanup-validation-2026-10-17.json" download>direct-rime-cleanup-validation-2026-10-17.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-documentation-split-2026-10-21.json" download>direct-rime-documentation-split-2026-10-21.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-engine-update-2026-10-21.json" download>direct-rime-engine-update-2026-10-21.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-final-merge-2026-10-21.json" download>direct-rime-final-merge-2026-10-21.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-frontend-validation-2026-10-16.json" download>direct-rime-frontend-validation-2026-10-16.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-legacy-review-comparison-2026-10-24.json" download>direct-rime-legacy-review-comparison-2026-10-24.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-merge-preparation-2026-10-19.json" download>direct-rime-merge-preparation-2026-10-19.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-rebase-ready-2026-10-21.json" download>direct-rime-rebase-ready-2026-10-21.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-release-ready-2026-10-21.json" download>direct-rime-release-ready-2026-10-21.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-responsiveness-validation-2026-10-18.json" download>direct-rime-responsiveness-validation-2026-10-18.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-runtime-audit-2026-10-17.json" download>direct-rime-runtime-audit-2026-10-17.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-settings-validation-2026-10-17.json" download>direct-rime-settings-validation-2026-10-17.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-source-maintenance-2026-10-21.json" download>direct-rime-source-maintenance-2026-10-21.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-unused-code-ci-2026-10-17.json" download>direct-rime-unused-code-ci-2026-10-17.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-unused-code-validation-2026-10-17.json" download>direct-rime-unused-code-validation-2026-10-17.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-user-log-analysis-2026-10-18.json" download>direct-rime-user-log-analysis-2026-10-18.json</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-validation-2026-10-16.json" download>direct-rime-validation-2026-10-16.json</a>
-- <a href="/fcitx5-android/maintainer/site-reorganization-2026-10-30.json" download>site-reorganization-2026-10-30.json</a>
-- <a href="/fcitx5-android/maintainer/workspace-cleanup-2026-10-17.json" download>workspace-cleanup-2026-10-17.json</a>
+- <a href="./direct-rime-candidate-validation-2026-10-18.json" download>direct-rime-candidate-validation-2026-10-18.json</a>
+- <a href="./direct-rime-cleanup-validation-2026-10-17.json" download>direct-rime-cleanup-validation-2026-10-17.json</a>
+- <a href="./direct-rime-documentation-split-2026-10-21.json" download>direct-rime-documentation-split-2026-10-21.json</a>
+- <a href="./direct-rime-engine-update-2026-10-21.json" download>direct-rime-engine-update-2026-10-21.json</a>
+- <a href="./direct-rime-final-merge-2026-10-21.json" download>direct-rime-final-merge-2026-10-21.json</a>
+- <a href="./direct-rime-frontend-validation-2026-10-16.json" download>direct-rime-frontend-validation-2026-10-16.json</a>
+- <a href="./direct-rime-legacy-review-comparison-2026-10-24.json" download>direct-rime-legacy-review-comparison-2026-10-24.json</a>
+- <a href="./direct-rime-merge-preparation-2026-10-19.json" download>direct-rime-merge-preparation-2026-10-19.json</a>
+- <a href="./direct-rime-rebase-ready-2026-10-21.json" download>direct-rime-rebase-ready-2026-10-21.json</a>
+- <a href="./direct-rime-release-ready-2026-10-21.json" download>direct-rime-release-ready-2026-10-21.json</a>
+- <a href="./direct-rime-responsiveness-validation-2026-10-18.json" download>direct-rime-responsiveness-validation-2026-10-18.json</a>
+- <a href="./direct-rime-runtime-audit-2026-10-17.json" download>direct-rime-runtime-audit-2026-10-17.json</a>
+- <a href="./direct-rime-settings-validation-2026-10-17.json" download>direct-rime-settings-validation-2026-10-17.json</a>
+- <a href="./direct-rime-source-maintenance-2026-10-21.json" download>direct-rime-source-maintenance-2026-10-21.json</a>
+- <a href="./direct-rime-unused-code-ci-2026-10-17.json" download>direct-rime-unused-code-ci-2026-10-17.json</a>
+- <a href="./direct-rime-unused-code-validation-2026-10-17.json" download>direct-rime-unused-code-validation-2026-10-17.json</a>
+- <a href="./direct-rime-user-log-analysis-2026-10-18.json" download>direct-rime-user-log-analysis-2026-10-18.json</a>
+- <a href="./direct-rime-validation-2026-10-16.json" download>direct-rime-validation-2026-10-16.json</a>
+- <a href="./site-reorganization-2026-10-30.json" download>site-reorganization-2026-10-30.json</a>
+- <a href="./workspace-cleanup-2026-10-17.json" download>workspace-cleanup-2026-10-17.json</a>
 
 :::
 
@@ -545,10 +545,10 @@
 
 ::: details 原始文件（4 个）
 
-- <a href="/fcitx5-android/maintainer/direct-rime-frontend/commit.png" download>commit.png</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-frontend/layout-editor.png" download>layout-editor.png</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-frontend/rime-settings.png" download>rime-settings.png</a>
-- <a href="/fcitx5-android/maintainer/direct-rime-frontend/settings.png" download>settings.png</a>
+- <a href="./direct-rime-frontend/commit.png" download>commit.png</a>
+- <a href="./direct-rime-frontend/layout-editor.png" download>layout-editor.png</a>
+- <a href="./direct-rime-frontend/rime-settings.png" download>rime-settings.png</a>
+- <a href="./direct-rime-frontend/settings.png" download>settings.png</a>
 
 :::
 
@@ -556,22 +556,22 @@
 
 ::: details 原始文件（16 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/profile-direct-instrumentation.txt" download>profile-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/profile-direct.json" download>profile-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round1-direct-instrumentation.txt" download>round1-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round1-direct.json" download>round1-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round1-fcitx-instrumentation.txt" download>round1-fcitx-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round1-fcitx.json" download>round1-fcitx.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round2-direct-instrumentation.txt" download>round2-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round2-direct.json" download>round2-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round2-fcitx-instrumentation.txt" download>round2-fcitx-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round2-fcitx.json" download>round2-fcitx.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round3-direct-instrumentation.txt" download>round3-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round3-direct.json" download>round3-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round3-fcitx-instrumentation.txt" download>round3-fcitx-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-default-wanxiang/round3-fcitx.json" download>round3-fcitx.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/profile-direct-instrumentation.txt" download>profile-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/profile-direct.json" download>profile-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round1-direct-instrumentation.txt" download>round1-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round1-direct.json" download>round1-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round1-fcitx-instrumentation.txt" download>round1-fcitx-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round1-fcitx.json" download>round1-fcitx.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round2-direct-instrumentation.txt" download>round2-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round2-direct.json" download>round2-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round2-fcitx-instrumentation.txt" download>round2-fcitx-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round2-fcitx.json" download>round2-fcitx.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round3-direct-instrumentation.txt" download>round3-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round3-direct.json" download>round3-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round3-fcitx-instrumentation.txt" download>round3-fcitx-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-default-wanxiang/round3-fcitx.json" download>round3-fcitx.json</a>
 
 :::
 
@@ -579,26 +579,26 @@
 
 ::: details 原始文件（20 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/apk-audit.json" download>apk-audit.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/profile-direct-instrumentation.txt" download>profile-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/profile-direct.json" download>profile-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round1-direct-instrumentation.txt" download>round1-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round1-direct.json" download>round1-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round1-fcitx-instrumentation.txt" download>round1-fcitx-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round1-fcitx.json" download>round1-fcitx.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round2-direct-instrumentation.txt" download>round2-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round2-direct.json" download>round2-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round2-fcitx-instrumentation.txt" download>round2-fcitx-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round2-fcitx.json" download>round2-fcitx.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round3-direct-instrumentation.txt" download>round3-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round3-direct.json" download>round3-direct.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round3-fcitx-instrumentation.txt" download>round3-fcitx-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/round3-fcitx.json" download>round3-fcitx.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/traced-profile-direct-instrumentation.txt" download>traced-profile-direct-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-fcitx-user-wanxiang/traced-profile-direct.json" download>traced-profile-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/apk-audit.json" download>apk-audit.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/profile-direct-instrumentation.txt" download>profile-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/profile-direct.json" download>profile-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/provenance.json" download>provenance.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round1-direct-instrumentation.txt" download>round1-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round1-direct.json" download>round1-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round1-fcitx-instrumentation.txt" download>round1-fcitx-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round1-fcitx.json" download>round1-fcitx.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round2-direct-instrumentation.txt" download>round2-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round2-direct.json" download>round2-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round2-fcitx-instrumentation.txt" download>round2-fcitx-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round2-fcitx.json" download>round2-fcitx.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round3-direct-instrumentation.txt" download>round3-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round3-direct.json" download>round3-direct.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round3-fcitx-instrumentation.txt" download>round3-fcitx-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/round3-fcitx.json" download>round3-fcitx.json</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/traced-profile-direct-instrumentation.txt" download>traced-profile-direct-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-fcitx-user-wanxiang/traced-profile-direct.json" download>traced-profile-direct.json</a>
 
 :::
 
@@ -606,14 +606,14 @@
 
 ::: details 原始文件（8 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-after-smoke-instrumentation.txt" download>direct-stable-after-smoke-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-after-smoke.json" download>direct-stable-after-smoke.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-after-wanxiang-instrumentation.txt" download>direct-stable-after-wanxiang-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-after-wanxiang.json" download>direct-stable-after-wanxiang.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-before-smoke-instrumentation.txt" download>direct-stable-before-smoke-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-before-smoke.json" download>direct-stable-before-smoke.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-before-wanxiang-instrumentation.txt" download>direct-stable-before-wanxiang-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-direct/direct-stable-before-wanxiang.json" download>direct-stable-before-wanxiang.json</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-after-smoke-instrumentation.txt" download>direct-stable-after-smoke-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-after-smoke.json" download>direct-stable-after-smoke.json</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-after-wanxiang-instrumentation.txt" download>direct-stable-after-wanxiang-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-after-wanxiang.json" download>direct-stable-after-wanxiang.json</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-before-smoke-instrumentation.txt" download>direct-stable-before-smoke-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-before-smoke.json" download>direct-stable-before-smoke.json</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-before-wanxiang-instrumentation.txt" download>direct-stable-before-wanxiang-instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-direct/direct-stable-before-wanxiang.json" download>direct-stable-before-wanxiang.json</a>
 
 :::
 
@@ -623,20 +623,20 @@
 
 ::: details 原始文件（14 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/actions-artifacts.json" download>actions-artifacts.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/apk-sha256.txt" download>apk-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/archive-source.json" download>archive-source.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/cpu.txt" download>cpu.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/display.txt" download>display.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/properties.txt" download>properties.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/provenance.json" download>provenance.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/runs.json" download>runs.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/runtime-user.yaml" download>runtime-user.yaml</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/screen-wanxiang.manifest.json" download>screen-wanxiang.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/sensitivity.json" download>sensitivity.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/SHA256SUMS" download>SHA256SUMS</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/verification.json" download>verification.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/actions-artifacts.json" download>actions-artifacts.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/apk-sha256.txt" download>apk-sha256.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/archive-source.json" download>archive-source.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/cpu.txt" download>cpu.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/display.txt" download>display.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/properties.txt" download>properties.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/provenance.json" download>provenance.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/runs.json" download>runs.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/runtime-user.yaml" download>runtime-user.yaml</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/screen-wanxiang.manifest.json" download>screen-wanxiang.manifest.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/sensitivity.json" download>sensitivity.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/SHA256SUMS" download>SHA256SUMS</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/verification.json" download>verification.json</a>
 
 :::
 
@@ -644,21 +644,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-direct/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-direct/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -666,21 +666,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/fast-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/fast-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -688,15 +688,15 @@
 
 ::: details 原始文件（9 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-direct/schedule.json.gz" download>schedule.json.gz</a>
 
 :::
 
@@ -704,15 +704,15 @@
 
 ::: details 原始文件（9 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-1-fcitx/schedule.json.gz" download>schedule.json.gz</a>
 
 :::
 
@@ -720,15 +720,15 @@
 
 ::: details 原始文件（9 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-direct/schedule.json.gz" download>schedule.json.gz</a>
 
 :::
 
@@ -736,15 +736,15 @@
 
 ::: details 原始文件（9 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/groundtruth-2-fcitx/schedule.json.gz" download>schedule.json.gz</a>
 
 :::
 
@@ -752,21 +752,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-direct/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-direct/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -774,21 +774,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/jitter-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/jitter-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -796,23 +796,23 @@
 
 ::: details 原始文件（17 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/after.png" download>after.png</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/before.png" download>before.png</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-direct/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/after.png" download>after.png</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/before.png" download>before.png</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-direct/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -820,23 +820,23 @@
 
 ::: details 原始文件（17 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/after.png" download>after.png</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/before.png" download>before.png</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/after.png" download>after.png</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/before.png" download>before.png</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r1-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -844,21 +844,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-direct/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-direct/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -866,21 +866,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r2-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -888,21 +888,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-direct/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-direct/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -910,21 +910,21 @@
 
 ::: details 原始文件（15 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/host-after.json" download>host-after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/host-before.json" download>host-before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/instrumentation.txt" download>instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/memory-after.txt" download>memory-after.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/memory-before.txt" download>memory-before.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/pts.txt.gz" download>pts.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/ready.json.gz" download>ready.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/result.json.gz" download>result.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/schedule.json.gz" download>schedule.json.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/screenrecord.txt" download>screenrecord.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/effective-schema.yaml.gz" download>effective-schema.yaml.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/ffprobe.json.gz" download>ffprobe.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/host-after.json" download>host-after.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/host-before.json" download>host-before.json</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/instrumentation.txt" download>instrumentation.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/marker.rgb.gz" download>marker.rgb.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/memory-after.txt" download>memory-after.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/memory-before.txt" download>memory-before.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/pts.txt.gz" download>pts.txt.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/ready.json.gz" download>ready.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/result.json.gz" download>result.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/schedule.json.gz" download>schedule.json.gz</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/screenrecord.txt" download>screenrecord.txt</a>
+- <a href="./perf/2026-10-17-wanxiang-screen/steady-r3-fcitx/trace.tsv.gz" download>trace.tsv.gz</a>
 
 :::
 
@@ -932,8 +932,8 @@
 
 ::: details 原始文件（2 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/calibration/fallback-ime-timeout.txt" download>fallback-ime-timeout.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/calibration/notes.json" download>notes.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/calibration/fallback-ime-timeout.txt" download>fallback-ime-timeout.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/calibration/notes.json" download>notes.json</a>
 
 :::
 
@@ -941,45 +941,45 @@
 
 ::: details 原始文件（39 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-1.instrumentation.txt" download>after-1.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-1.json" download>after-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-1.logcat.txt.gz" download>after-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-2.instrumentation.txt" download>after-2.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-2.json" download>after-2.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-2.logcat.txt.gz" download>after-2.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-3.instrumentation.txt" download>after-3.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-3.json" download>after-3.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-3.logcat.txt.gz" download>after-3.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-commit.txt" download>after-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/after-prepare.txt" download>after-prepare.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/apk-sha256.txt" download>apk-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-1.instrumentation.txt" download>before-1.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-1.json" download>before-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-1.logcat.txt.gz" download>before-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-2.instrumentation.txt" download>before-2.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-2.json" download>before-2.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-2.logcat.txt.gz" download>before-2.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-3.instrumentation.txt" download>before-3.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-3.json" download>before-3.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-3.logcat.txt.gz" download>before-3.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-commit.txt" download>before-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/before-prepare.txt" download>before-prepare.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/candidate-fixture.manifest.json" download>candidate-fixture.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-1.instrumentation.txt" download>fcitx-1.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-1.json" download>fcitx-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-1.logcat.txt.gz" download>fcitx-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-2.instrumentation.txt" download>fcitx-2.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-2.json" download>fcitx-2.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-2.logcat.txt.gz" download>fcitx-2.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-3.instrumentation.txt" download>fcitx-3.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-3.json" download>fcitx-3.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-3.logcat.txt.gz" download>fcitx-3.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-commit.txt" download>fcitx-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-prepare.txt" download>fcitx-prepare.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/harness-sha256.txt" download>harness-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/sha256.json" download>sha256.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/final-9d5c7992/summary.json" download>summary.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-1.instrumentation.txt" download>after-1.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-1.json" download>after-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-1.logcat.txt.gz" download>after-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-2.instrumentation.txt" download>after-2.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-2.json" download>after-2.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-2.logcat.txt.gz" download>after-2.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-3.instrumentation.txt" download>after-3.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-3.json" download>after-3.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-3.logcat.txt.gz" download>after-3.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-commit.txt" download>after-commit.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/after-prepare.txt" download>after-prepare.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/apk-sha256.txt" download>apk-sha256.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-1.instrumentation.txt" download>before-1.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-1.json" download>before-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-1.logcat.txt.gz" download>before-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-2.instrumentation.txt" download>before-2.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-2.json" download>before-2.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-2.logcat.txt.gz" download>before-2.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-3.instrumentation.txt" download>before-3.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-3.json" download>before-3.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-3.logcat.txt.gz" download>before-3.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-commit.txt" download>before-commit.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/before-prepare.txt" download>before-prepare.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/candidate-fixture.manifest.json" download>candidate-fixture.manifest.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-1.instrumentation.txt" download>fcitx-1.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-1.json" download>fcitx-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-1.logcat.txt.gz" download>fcitx-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-2.instrumentation.txt" download>fcitx-2.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-2.json" download>fcitx-2.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-2.logcat.txt.gz" download>fcitx-2.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-3.instrumentation.txt" download>fcitx-3.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-3.json" download>fcitx-3.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-3.logcat.txt.gz" download>fcitx-3.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-commit.txt" download>fcitx-commit.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/fcitx-prepare.txt" download>fcitx-prepare.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/harness-sha256.txt" download>harness-sha256.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/sha256.json" download>sha256.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/final-9d5c7992/summary.json" download>summary.json</a>
 
 :::
 
@@ -987,45 +987,45 @@
 
 ::: details 原始文件（39 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-1.instrumentation.txt" download>after-1.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-1.json" download>after-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-1.logcat.txt.gz" download>after-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-2.instrumentation.txt" download>after-2.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-2.json" download>after-2.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-2.logcat.txt.gz" download>after-2.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-3.instrumentation.txt" download>after-3.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-3.json" download>after-3.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-3.logcat.txt.gz" download>after-3.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-commit.txt" download>after-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-prepare.txt" download>after-prepare.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/apk-sha256.txt" download>apk-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-1.instrumentation.txt" download>before-1.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-1.json" download>before-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-1.logcat.txt.gz" download>before-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-2.instrumentation.txt" download>before-2.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-2.json" download>before-2.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-2.logcat.txt.gz" download>before-2.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-3.instrumentation.txt" download>before-3.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-3.json" download>before-3.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-3.logcat.txt.gz" download>before-3.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-commit.txt" download>before-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-prepare.txt" download>before-prepare.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/candidate-fixture.manifest.json" download>candidate-fixture.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-1.instrumentation.txt" download>fcitx-1.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-1.json" download>fcitx-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-1.logcat.txt.gz" download>fcitx-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-2.instrumentation.txt" download>fcitx-2.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-2.json" download>fcitx-2.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-2.logcat.txt.gz" download>fcitx-2.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-3.instrumentation.txt" download>fcitx-3.instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-3.json" download>fcitx-3.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-3.logcat.txt.gz" download>fcitx-3.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-commit.txt" download>fcitx-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-prepare.txt" download>fcitx-prepare.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/harness-sha256.txt" download>harness-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/sha256.json" download>sha256.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/summary.json" download>summary.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-1.instrumentation.txt" download>after-1.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-1.json" download>after-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-1.logcat.txt.gz" download>after-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-2.instrumentation.txt" download>after-2.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-2.json" download>after-2.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-2.logcat.txt.gz" download>after-2.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-3.instrumentation.txt" download>after-3.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-3.json" download>after-3.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-3.logcat.txt.gz" download>after-3.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-commit.txt" download>after-commit.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/after-prepare.txt" download>after-prepare.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/apk-sha256.txt" download>apk-sha256.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-1.instrumentation.txt" download>before-1.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-1.json" download>before-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-1.logcat.txt.gz" download>before-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-2.instrumentation.txt" download>before-2.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-2.json" download>before-2.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-2.logcat.txt.gz" download>before-2.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-3.instrumentation.txt" download>before-3.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-3.json" download>before-3.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-3.logcat.txt.gz" download>before-3.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-commit.txt" download>before-commit.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/before-prepare.txt" download>before-prepare.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/candidate-fixture.manifest.json" download>candidate-fixture.manifest.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-1.instrumentation.txt" download>fcitx-1.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-1.json" download>fcitx-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-1.logcat.txt.gz" download>fcitx-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-2.instrumentation.txt" download>fcitx-2.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-2.json" download>fcitx-2.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-2.logcat.txt.gz" download>fcitx-2.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-3.instrumentation.txt" download>fcitx-3.instrumentation.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-3.json" download>fcitx-3.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-3.logcat.txt.gz" download>fcitx-3.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-commit.txt" download>fcitx-commit.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/fcitx-prepare.txt" download>fcitx-prepare.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/harness-sha256.txt" download>harness-sha256.txt</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/sha256.json" download>sha256.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/initial-cache-f184f1e7/summary.json" download>summary.json</a>
 
 :::
 
@@ -1033,24 +1033,24 @@
 
 ::: details 原始文件（18 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/after-1.json" download>after-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/after-1.logcat.txt.gz" download>after-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/after-slices.csv" download>after-slices.csv</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/analysis.json" download>analysis.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/before-1.json" download>before-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/before-1.logcat.txt.gz" download>before-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/candidate-fixture.manifest.json" download>candidate-fixture.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/editor-first-select.csv" download>editor-first-select.csv</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/editor-first-select.sql" download>editor-first-select.sql</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/fcitx-1.json" download>fcitx-1.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/fcitx-1.logcat.txt.gz" download>fcitx-1.logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/first-key-thread-state.sql" download>first-key-thread-state.sql</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/first-key.csv" download>first-key.csv</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/first-select.csv" download>first-select.csv</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/first-select.sql" download>first-select.sql</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/sha256.json" download>sha256.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-candidate-tap/trace-f184f1e7/trace-files.json" download>trace-files.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/after-1.json" download>after-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/after-1.logcat.txt.gz" download>after-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/after-slices.csv" download>after-slices.csv</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/analysis.json" download>analysis.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/before-1.json" download>before-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/before-1.logcat.txt.gz" download>before-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/candidate-fixture.manifest.json" download>candidate-fixture.manifest.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/editor-first-select.csv" download>editor-first-select.csv</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/editor-first-select.sql" download>editor-first-select.sql</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/fcitx-1.json" download>fcitx-1.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/fcitx-1.logcat.txt.gz" download>fcitx-1.logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/first-key-thread-state.sql" download>first-key-thread-state.sql</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/first-key.csv" download>first-key.csv</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/first-select.csv" download>first-select.csv</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/first-select.sql" download>first-select.sql</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/sha256.json" download>sha256.json</a>
+- <a href="./perf/2026-10-18-candidate-tap/trace-f184f1e7/trace-files.json" download>trace-files.json</a>
 
 :::
 
@@ -1060,32 +1060,32 @@
 
 ::: details 原始文件（26 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/apk-sha256.txt" download>apk-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/apk-signature-verification.txt" download>apk-signature-verification.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/build-metadata.json" download>build-metadata.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/checksums.sha256" download>checksums.sha256</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/current-binding-validation.zip" download>current-binding-validation.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/early-input-incomplete.json" download>early-input-incomplete.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/early-input-incomplete.zip" download>early-input-incomplete.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/fresh-and-invalid-rebind-send.json" download>fresh-and-invalid-rebind-send.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/fresh-and-invalid-rebind-send.zip" download>fresh-and-invalid-rebind-send.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/fresh-records.json" download>fresh-records.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/fresh-summary.json" download>fresh-summary.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/guard-send-observations.json" download>guard-send-observations.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/guard-send-summary.json" download>guard-send-summary.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/guard-timed-records.json" download>guard-timed-records.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/guard-timed-summary.json" download>guard-timed-summary.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/late-commit-log-timings.json" download>late-commit-log-timings.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/packaged-profile-audit.json" download>packaged-profile-audit.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/preedit-observer-invalid.json" download>preedit-observer-invalid.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/preedit-observer-invalid.zip" download>preedit-observer-invalid.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/resolved-baseline-prof.txt" download>resolved-baseline-prof.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/send-precondition-audit.json" download>send-precondition-audit.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/signing.txt" download>signing.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/source.txt" download>source.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/temporary-fixture-cleanup.json" download>temporary-fixture-cleanup.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/user-log-timings.json" download>user-log-timings.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-fixes/validation.json" download>validation.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/apk-sha256.txt" download>apk-sha256.txt</a>
+- <a href="./perf/2026-10-18-foxy-fixes/apk-signature-verification.txt" download>apk-signature-verification.txt</a>
+- <a href="./perf/2026-10-18-foxy-fixes/build-metadata.json" download>build-metadata.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/checksums.sha256" download>checksums.sha256</a>
+- <a href="./perf/2026-10-18-foxy-fixes/current-binding-validation.zip" download>current-binding-validation.zip</a>
+- <a href="./perf/2026-10-18-foxy-fixes/early-input-incomplete.json" download>early-input-incomplete.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/early-input-incomplete.zip" download>early-input-incomplete.zip</a>
+- <a href="./perf/2026-10-18-foxy-fixes/fresh-and-invalid-rebind-send.json" download>fresh-and-invalid-rebind-send.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/fresh-and-invalid-rebind-send.zip" download>fresh-and-invalid-rebind-send.zip</a>
+- <a href="./perf/2026-10-18-foxy-fixes/fresh-records.json" download>fresh-records.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/fresh-summary.json" download>fresh-summary.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/guard-send-observations.json" download>guard-send-observations.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/guard-send-summary.json" download>guard-send-summary.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/guard-timed-records.json" download>guard-timed-records.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/guard-timed-summary.json" download>guard-timed-summary.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/late-commit-log-timings.json" download>late-commit-log-timings.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/packaged-profile-audit.json" download>packaged-profile-audit.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/preedit-observer-invalid.json" download>preedit-observer-invalid.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/preedit-observer-invalid.zip" download>preedit-observer-invalid.zip</a>
+- <a href="./perf/2026-10-18-foxy-fixes/resolved-baseline-prof.txt" download>resolved-baseline-prof.txt</a>
+- <a href="./perf/2026-10-18-foxy-fixes/send-precondition-audit.json" download>send-precondition-audit.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/signing.txt" download>signing.txt</a>
+- <a href="./perf/2026-10-18-foxy-fixes/source.txt" download>source.txt</a>
+- <a href="./perf/2026-10-18-foxy-fixes/temporary-fixture-cleanup.json" download>temporary-fixture-cleanup.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/user-log-timings.json" download>user-log-timings.json</a>
+- <a href="./perf/2026-10-18-foxy-fixes/validation.json" download>validation.json</a>
 
 :::
 
@@ -1093,9 +1093,9 @@
 
 ::: details 原始文件（3 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-review/apk-audit.json" download>apk-audit.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-review/inspect_apk.py" download>inspect_apk.py</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-foxy-review/source-audit.json" download>source-audit.json</a>
+- <a href="./perf/2026-10-18-foxy-review/apk-audit.json" download>apk-audit.json</a>
+- <a href="./perf/2026-10-18-foxy-review/inspect_apk.py" download>inspect_apk.py</a>
+- <a href="./perf/2026-10-18-foxy-review/source-audit.json" download>source-audit.json</a>
 
 :::
 
@@ -1105,19 +1105,19 @@
 
 ::: details 原始文件（13 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/after-commit.txt" download>after-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/after-instrumentation.txt" download>after-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/after-logcat.txt.gz" download>after-logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/after.json" download>after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/apk-sha256.txt" download>apk-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/before-commit.txt" download>before-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/before-instrumentation.txt" download>before-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/before-logcat.txt.gz" download>before-logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/before.json" download>before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/harness-sha256.txt" download>harness-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/rebind-fixture.manifest.json" download>rebind-fixture.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/final-e6d31718/summary.json" download>summary.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/after-commit.txt" download>after-commit.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/after-instrumentation.txt" download>after-instrumentation.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/after-logcat.txt.gz" download>after-logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/after.json" download>after.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/apk-sha256.txt" download>apk-sha256.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/before-commit.txt" download>before-commit.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/before-instrumentation.txt" download>before-instrumentation.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/before-logcat.txt.gz" download>before-logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/before.json" download>before.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/harness-sha256.txt" download>harness-sha256.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/rebind-fixture.manifest.json" download>rebind-fixture.manifest.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/final-e6d31718/summary.json" download>summary.json</a>
 
 :::
 
@@ -1125,20 +1125,20 @@
 
 ::: details 原始文件（14 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/after-commit.txt" download>after-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/after-instrumentation.txt" download>after-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/after-logcat.txt.gz" download>after-logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/after.json" download>after.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/apk-sha256.txt" download>apk-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/before-commit.txt" download>before-commit.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/before-instrumentation.txt" download>before-instrumentation.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/before-logcat.txt.gz" download>before-logcat.txt.gz</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/before.json" download>before.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/comparison.json" download>comparison.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/harness-sha256.txt" download>harness-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/rebind-fixture.manifest.json" download>rebind-fixture.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/summary.json" download>summary.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-18-rime-rebind/initial-e65cee02/validation.json" download>validation.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/after-commit.txt" download>after-commit.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/after-instrumentation.txt" download>after-instrumentation.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/after-logcat.txt.gz" download>after-logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/after.json" download>after.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/apk-sha256.txt" download>apk-sha256.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/before-commit.txt" download>before-commit.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/before-instrumentation.txt" download>before-instrumentation.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/before-logcat.txt.gz" download>before-logcat.txt.gz</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/before.json" download>before.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/comparison.json" download>comparison.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/harness-sha256.txt" download>harness-sha256.txt</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/rebind-fixture.manifest.json" download>rebind-fixture.manifest.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/summary.json" download>summary.json</a>
+- <a href="./perf/2026-10-18-rime-rebind/initial-e65cee02/validation.json" download>validation.json</a>
 
 :::
 
@@ -1148,28 +1148,28 @@
 
 ::: details 原始文件（22 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/checksums.sha256" download>checksums.sha256</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39178602959.json" download>cold-probe-39178602959.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39178602959.zip" download>cold-probe-39178602959.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39179387776-result.json" download>cold-probe-39179387776-result.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39179387776.zip" download>cold-probe-39179387776.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39180494011-fixture.json" download>cold-probe-39180494011-fixture.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39180494011-result.json" download>cold-probe-39180494011-result.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39180494011-timing.json" download>cold-probe-39180494011-timing.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/cold-probe-39180494011.zip" download>cold-probe-39180494011.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/frontend-9adb-results.zip" download>frontend-9adb-results.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/leveldb-reuse-host-ci.json" download>leveldb-reuse-host-ci.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/leveldb-reuse-host-contract.json" download>leveldb-reuse-host-contract.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/phone-9adb-0117-sanitized.json" download>phone-9adb-0117-sanitized.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/release-build-metadata.json" download>release-build-metadata.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/release-packaged-profile-audit.json" download>release-packaged-profile-audit.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/release-sha256.txt" download>release-sha256.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/release-signing.txt" download>release-signing.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/release-source.txt" download>release-source.txt</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/release-verification.json" download>release-verification.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/sanitized-phone-timing.json" download>sanitized-phone-timing.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/unit-tests-9adb.zip" download>unit-tests-9adb.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-10-19-cold-io/validation.json" download>validation.json</a>
+- <a href="./perf/2026-10-19-cold-io/checksums.sha256" download>checksums.sha256</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39178602959.json" download>cold-probe-39178602959.json</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39178602959.zip" download>cold-probe-39178602959.zip</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39179387776-result.json" download>cold-probe-39179387776-result.json</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39179387776.zip" download>cold-probe-39179387776.zip</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39180494011-fixture.json" download>cold-probe-39180494011-fixture.json</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39180494011-result.json" download>cold-probe-39180494011-result.json</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39180494011-timing.json" download>cold-probe-39180494011-timing.json</a>
+- <a href="./perf/2026-10-19-cold-io/cold-probe-39180494011.zip" download>cold-probe-39180494011.zip</a>
+- <a href="./perf/2026-10-19-cold-io/frontend-9adb-results.zip" download>frontend-9adb-results.zip</a>
+- <a href="./perf/2026-10-19-cold-io/leveldb-reuse-host-ci.json" download>leveldb-reuse-host-ci.json</a>
+- <a href="./perf/2026-10-19-cold-io/leveldb-reuse-host-contract.json" download>leveldb-reuse-host-contract.json</a>
+- <a href="./perf/2026-10-19-cold-io/phone-9adb-0117-sanitized.json" download>phone-9adb-0117-sanitized.json</a>
+- <a href="./perf/2026-10-19-cold-io/release-build-metadata.json" download>release-build-metadata.json</a>
+- <a href="./perf/2026-10-19-cold-io/release-packaged-profile-audit.json" download>release-packaged-profile-audit.json</a>
+- <a href="./perf/2026-10-19-cold-io/release-sha256.txt" download>release-sha256.txt</a>
+- <a href="./perf/2026-10-19-cold-io/release-signing.txt" download>release-signing.txt</a>
+- <a href="./perf/2026-10-19-cold-io/release-source.txt" download>release-source.txt</a>
+- <a href="./perf/2026-10-19-cold-io/release-verification.json" download>release-verification.json</a>
+- <a href="./perf/2026-10-19-cold-io/sanitized-phone-timing.json" download>sanitized-phone-timing.json</a>
+- <a href="./perf/2026-10-19-cold-io/unit-tests-9adb.zip" download>unit-tests-9adb.zip</a>
+- <a href="./perf/2026-10-19-cold-io/validation.json" download>validation.json</a>
 
 :::
 
@@ -1214,12 +1214,12 @@
 
 ::: details 原始文件（7 个）
 
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/forward-results.zip" download>forward-results.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/reverse-results.zip" download>reverse-results.zip</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/products.json" download>products.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/fixture.manifest.json" download>fixture.manifest.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/download-verification.json" download>download-verification.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/recalculation.json" download>recalculation.json</a>
-- <a href="/fcitx5-android/maintainer/perf/2026-11-14-refactor-comparison/evidence.json" download>evidence.json</a>
+- <a href="./perf/2026-11-14-refactor-comparison/forward-results.zip" download>forward-results.zip</a>
+- <a href="./perf/2026-11-14-refactor-comparison/reverse-results.zip" download>reverse-results.zip</a>
+- <a href="./perf/2026-11-14-refactor-comparison/products.json" download>products.json</a>
+- <a href="./perf/2026-11-14-refactor-comparison/fixture.manifest.json" download>fixture.manifest.json</a>
+- <a href="./perf/2026-11-14-refactor-comparison/download-verification.json" download>download-verification.json</a>
+- <a href="./perf/2026-11-14-refactor-comparison/recalculation.json" download>recalculation.json</a>
+- <a href="./perf/2026-11-14-refactor-comparison/evidence.json" download>evidence.json</a>
 
 :::

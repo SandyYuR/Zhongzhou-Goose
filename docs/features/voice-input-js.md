@@ -3,7 +3,7 @@
 JS 插件把语音识别或文本处理逻辑写在一个 `.js` 文件中，在输入法内置 QuickJS 中运行。语音引擎使用 `voice.asr`；带界面的文本工具使用 `foxy.app.register(...)`。
 
 ::: info AI 功能版本
-AI 助手、JS App 界面和动态端点授权已于 2026-11-05 合入默认分支 `fx-rime-only`。较早的 APK 需更新后使用；语音插件的配置仍见下文。
+AI 助手、JS App 界面和动态端点授权已于 2026-11-05 合入默认分支（当时名为 `fx-rime-only`，现为 `Zhongzhou-Goose`）。较早的 APK 需更新后使用；语音插件的配置仍见下文。
 :::
 
 新版接口手册：[中文完整参考](./voice-input-js-reference-zh-CN) · [English reference](./voice-input-js-en)。两份参考均已按本次提供的 `js-plugin-README.md` 更新；原版 Foxy 与中州鹅的差异在页首标注。

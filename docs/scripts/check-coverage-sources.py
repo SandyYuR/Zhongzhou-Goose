@@ -12,7 +12,7 @@ Links to other repositories (for example SandyYuR/librime) are not checked.
 
 Usage:
   python3 docs/scripts/check-coverage-sources.py --code-tree code-tree.txt --require
-  python3 docs/scripts/check-coverage-sources.py --code-dir ../fx-rime-only --ref origin/fx-rime-only
+  python3 docs/scripts/check-coverage-sources.py --code-dir ../fx-rime-only --ref origin/Zhongzhou-Goose
 code-tree.txt holds one path per line, e.g. from `git ls-tree -r --name-only <branch>`.
 Without --code-tree/--code-dir the check is skipped (exit 0) unless --require is given.
 """
@@ -26,10 +26,12 @@ from urllib.parse import unquote
 
 docs = Path(__file__).resolve().parents[1]
 COVERAGE = docs / 'maintainer/changes/feature-coverage.md'
-REPOSITORY = 'SandyYuR/fcitx5-android'
+REPOSITORY = 'SandyYuR/Zhongzhou-Goose'
+FORMER_REPOSITORY = 'SandyYuR/fcitx5-android'
 HISTORICAL_SECTIONS = {'增量记录'}
 LINK = re.compile(
-    r'https://github\.com/' + re.escape(REPOSITORY) + r'/(blob|tree)/([^/)\s#?]+)/([^)\s#?]+)'
+    r'https://github\.com/(' + '|'.join(map(re.escape, (REPOSITORY, FORMER_REPOSITORY))) +
+    r')/(blob|tree)/([^/)\s#?]+)/([^)\s#?]+)', re.I
 )
 COMMIT_SHA = re.compile(r'[0-9a-fA-F]{7,40}')
 MINIMUM_TREE_SIZE = 100
@@ -76,11 +78,13 @@ def check(text, files):
     locate = section_locator(text)
     errors, warnings, paths = [], [], set()
     for match in LINK.finditer(text):
-        kind, ref, raw = match.groups()
+        repository, kind, ref, raw = match.groups()
         section = locate(match.start())
         line = text.count('\n', 0, match.start()) + 1
         issues = warnings if section in HISTORICAL_SECTIONS else errors
         row = {'line': line, 'section': section, 'ref': ref, 'kind': kind}
+        if repository.casefold() == FORMER_REPOSITORY.casefold():
+            issues.append({**row, 'reason': 'source link uses the former repository name', 'link': match.group(0)})
         if not COMMIT_SHA.fullmatch(ref):
             issues.append({**row, 'reason': 'source link must use a pinned commit SHA', 'link': match.group(0)})
             continue

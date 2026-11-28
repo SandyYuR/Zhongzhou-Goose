@@ -112,7 +112,7 @@
 ## 入口
 
 - **应用主页 → 外观 → 主题**：对已有主题卡片点 **编辑** 进入编辑器；键盘样式页管理全局显示参数
-- 也可以在电脑浏览器中使用 [在线编辑器](https://sandyyur.github.io/f5a-see-me/){target="_blank" rel="noopener"} 修改主题，再通过二维码导入到手机端。
+- 也可以在电脑浏览器中使用 [在线编辑器](https://sandyyur.github.io/ZzG-see-me/){target="_blank" rel="noopener"} 修改主题，再通过二维码导入到手机端。
 
 ## 相关页面
 

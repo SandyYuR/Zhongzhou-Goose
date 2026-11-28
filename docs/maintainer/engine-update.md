@@ -116,8 +116,8 @@ Android 构建的依赖版本以 `sources.lock.json` 为准，不能只改 libri
 设备门禁的两个 `RimeEngineVariantDeviceTest` 方法必须用两次独立 instrumentation 启动；同一 runner 进程不会卸载第一个 DSO，连续执行会污染第二项。2026-11-12 本机固定的 x86_64 夹具为：内置 SDK 最终链接 DSO SHA-256 `401da5c080b00876e173c9b351c881888f6c0eedc278728aba88ca15df7fabaf`，`librime-evo@8727992e` provider APK SHA-256 `75638150c5d273dc9a497d7b1a91ba51316e1129474cca114e9d7ad59a041f36`，可运行万象 profile ZIP SHA-256 `1bfe7d8652a71977b3cb67aaaefdcd0efc7c71f874c90eb1a615bea968a70788`（方案基线 `45eeda12`）。运行前逐项复核摘要、安装 provider，并把 DSO/ZIP 放到下列固定设备路径；不能用同名未核验文件替代。
 
 ```sh
-runner='org.fcitx.fcitx5.android.fx.rime.debug.test/androidx.test.runner.AndroidJUnitRunner'
-target='org.fcitx.fcitx5.android.fx.rime.debug'
+runner='io.github.sandyyur.zhongzhougoose.debug.test/androidx.test.runner.AndroidJUnitRunner'
+target='io.github.sandyyur.zhongzhougoose.debug'
 class='org.fcitx.fcitx5.android.core.engine.RimeEngineVariantDeviceTest'
 
 adb shell am force-stop "$target"
@@ -141,7 +141,7 @@ adb shell am instrument -w -r \
 ```sh
 adb -s emulator-5574 shell am instrument -w -r \
   -e class org.fcitx.fcitx5.android.core.engine.RimeEvoOrderingDeviceTest#installedEvoPersistsActualManualOrdering \
-  org.fcitx.fcitx5.android.fx.rime.debug.test/androidx.test.runner.AndroidJUnitRunner
+  io.github.sandyyur.zhongzhougoose.debug.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
 该测试要求已安装通过身份校验的 EVO provider，使用独立临时 profile，不修改用户方案或引擎选择设置。核对实际候选顺序、页内／全局目标与跨页落点、陈旧请求拒绝、空提交、两类重置的 UserDB 字段和引擎 stop/finalize/start 后的持久化；不能只凭 ready 或按键返回 handled 判定排序成功。2026-11-26 在 `rime` 上为 `OK (1 test)`，固定引擎、APK 摘要与覆盖边界见[日期记录](changes/2026-11-26-evo-candidate-ordering)。
@@ -289,7 +289,7 @@ git push origin refs/tags/android-sdk-20261105-2
 
 3. 检查 APK 原生白名单、链接贡献和所用 SDK 来源；按变更运行设备回归。`PluginSdkSmokeTest` 联合检查 Lua 翻译器、Memory 用户词库、OpenCC、残留 `.temp.userdb` 下的真实同步及关闭重启后的持久化。`Direct Rime CI` 对 JVM 和设备报告运行 `tools/check-junit-results.py`，要求实际执行且失败、错误、跳过均为零，并上传 XML 供核对；编译成功不能替代这些运行结果。
 4. Linux 上可运行 `python3 tools/input-perf/test-leveldb-open.py build/leveldb-check`，它读取已准备 SDK 的来源清单，测试同版本 LevelDB 的日志复用、持久化、显式同步和恢复。若以后新增 LevelDB 补丁，需同步让探针应用并验证补丁。
-5. 输入法的依赖升级单独提交，正常推送默认分支 `fx-rime-only`。默认 Commit CI 构建签名 Release，运行单元测试和 SDK 下载器测试；单元报告必须实际执行且无失败、错误、跳过，全部构建与测试门禁成功后才发布 Nightly。发布 ABI 与资产命名见[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)。
+5. 输入法的依赖升级单独提交。推送默认分支 `Zhongzhou-Goose` 时，Commit CI 构建签名 Release，运行单元测试和 SDK 下载器测试；单元报告必须实际执行且无失败、错误、跳过。推送不发布 Nightly，需发布时按[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)从 Actions 手动运行发布门禁。
 
 引擎 SDK 覆盖四 ABI；Commit CI 的发布矩阵见维护手册，PR CI 与 Direct Rime CI 只构建 ARM64。`Direct Rime CI` 的 `engine-smoke` 只运行引擎设备检查，其余三个诊断任务会跳过；完整前端 ARM64 APK（`frontend`）只在手动 `all` 时运行，PR 上的完整构建、全量 JVM 与 APK 审计由 PR CI 负责；全量前端触摸、真机锁屏、语音服务等需要分别选择相应验证。
 

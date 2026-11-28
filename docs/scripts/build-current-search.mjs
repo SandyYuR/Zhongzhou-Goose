@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import MiniSearch from 'minisearch'
 import { docsRoot } from './build-catalog.mjs'
 import { searchIndexOptions } from '../.vitepress/search-shared.mjs'
+import { searchRoute } from '../.vitepress/project-links.mjs'
 
 const chunks = join(docsRoot, '.vitepress/dist/assets/chunks')
 const destination = join(docsRoot, '.vitepress/dist/search')
@@ -20,8 +21,7 @@ for (const name of readdirSync(chunks)) {
   const index = await MiniSearch.loadJSONAsync(full, { ...searchIndexOptions, autoVacuum: false })
   const ids = Object.values(JSON.parse(full).documentIds)
   const archived = ids.filter(id => {
-    const path = id.split('#')[0].replace(/^\/fcitx5-android\//, '/').replace(/\.html$/, '')
-    return entries.get(path)?.archived !== false
+    return entries.get(searchRoute(id))?.archived !== false
   })
   index.discardAll(archived)
   await index.vacuum({ batchSize: 1000, batchWait: 0 })

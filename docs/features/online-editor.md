@@ -2,7 +2,9 @@
 
 「中州鹅」网页编辑器使用用户确认的白鹅矢量图标，可在电脑浏览器中编辑键盘布局、主题和图标（应用内置了 LAN 编辑桥，页面由本 fork 自己的站点提供）：
 
-[打开在线编辑器](https://sandyyur.github.io/f5a-see-me/){target="_blank" rel="noopener"}
+[打开在线编辑器](https://sandyyur.github.io/ZzG-see-me/){target="_blank" rel="noopener"}
+
+原站点书签请改用上面的新地址。旧 APK 内置的局域网编辑桥仍会请求旧页面，改浏览器书签不能修复手机端取页；使用局域网直连需要安装已更新地址的中州鹅。过渡期间可用新网站离线编辑，再用文件或二维码导入。
 
 本页的层子布局、行设置、宏键类型和预览方向说明对应 2026-11-21 的源码修订。线上站点的可用功能以实际控件为准；对应提交、核对范围与验证结果见[网页编辑器源码对齐记录](/maintainer/changes/2026-11-21-web-editor-parity)。
 
@@ -122,7 +124,7 @@ PC 窗口变窄、右侧属性窗改为底部面板时，预览保持同一套�
 - 服务改用**有界线程池**，并发连接数上限 8、请求队列上限 16，拒绝超限连接——修复旧实现无界线程可被局域网内连接耗尽进程资源的问题；
 - 请求体上限 4 MB（承载布局 / 主题 JSON 足够，防御异常请求）；
 - 修复了局域网无法访问的线程池饥饿回归；
-- 编辑器页面由本 fork 的 GitHub Pages（`sandyyur.github.io/f5a-see-me`）提供（包含布局编辑的分叉改进：NumPadKey / MiniSpaceKey 编辑、LayoutSwitchKey 切换目标等）。
+- 编辑器页面由本 fork 的 GitHub Pages（`sandyyur.github.io/ZzG-see-me`）提供（包含布局编辑的分叉改进：NumPadKey / MiniSpaceKey 编辑、LayoutSwitchKey 切换目标等）。
 
 ## 相关页面
 

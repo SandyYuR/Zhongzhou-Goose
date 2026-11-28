@@ -5,13 +5,13 @@
 ## 准备工作区
 
 ```sh
-git clone --depth 1 --single-branch --branch docs https://github.com/SandyYuR/fcitx5-android.git
-cd fcitx5-android
+git clone --depth 1 --single-branch --branch docs https://github.com/SandyYuR/Zhongzhou-Goose.git
+cd Zhongzhou-Goose
 npm --prefix docs ci
 npm --prefix docs run dev
 ```
 
-跟随命令输出打开本地地址；站点路径带 `/fcitx5-android/`。已有完整工作区时使用独立的 `docs` worktree，不在代码分支新建 `docs/`。
+跟随命令输出打开本地地址；站点路径带 `/Zhongzhou-Goose/`。已有完整工作区时使用独立的 `docs` worktree，不在代码分支新建 `docs/`。
 
 ## 先选择资料类型
 

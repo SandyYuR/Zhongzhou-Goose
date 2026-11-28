@@ -6,11 +6,11 @@
 | --- | --- | --- |
 | 引擎链路 | Kotlin → JNI → librime | Android 前端 → Fcitx 层 → Rime |
 | 文档用途 | 目前功能、操作与维护 | 历史功能、设计、审阅和迁移追溯 |
-| 代码定位 | 默认分支 `fx-rime-only` | 归档标签 `v0-archive-fcitx-before-direct-20261019` |
+| 代码定位 | 默认分支 `Zhongzhou-Goose` | 归档标签 `v0-archive-fcitx-before-direct-20261019` |
 | 用户入口 | [当前用户手册](/manual/DIRECT_RIME_USER_GUIDE_zh-CN) | [旧版用户手册](/legacy/fcitx/manual/RIME_ONLY_USER_GUIDE_zh-CN) |
 | 维护入口 | [现行维护](/maintainer/) · [直连版历史](/maintainer/history/) | [原站维护报告](/legacy/fcitx/maintainer/) |
 
-旧版曾经也使用 `fx-rime-only` 分支名，包名也可能与 Release 相同；**“只支持 Rime”不等于“已经移除 Fcitx”**。判断资料要看架构、日期、代码提交与归档来源。
+历史上两代应用都使用过 `fx-rime-only` 分支名和 `org.fcitx.fcitx5.android.fx.rime` 包名；**“只支持 Rime”不等于“已经移除 Fcitx”**。判断资料要看架构、日期、代码提交与归档来源。更名后的包名与安装方式见[安装与升级](/guide/installation)。
 
 ## 靓企鹅中州韵：原站快照
 

@@ -151,7 +151,7 @@ modifier 键 + 主键的组合，比手写 `down`/`up` 简单且自动处理释�
 
 ### 7. `app` 应用内动作
 
-触发 Fcitx5-android 内置的应用级动作，`id` 为动作标识。常见用法：打开特定设置页、切换主题、触发字体集等。具体 id 列表以 [MacroKey 编辑器](/features/editor/macrokey-editor) 中可选项为准。
+触发中州鹅内置的应用级动作，`id` 为动作标识。常见用法：打开特定设置页、切换主题、触发字体集等。具体 id 列表以 [MacroKey 编辑器](/features/editor/macrokey-editor) 中可选项为准。
 
 本版给「应用操作」新增了两个动作，可把方案切换挂到任意按键上：
 

@@ -27,13 +27,13 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import unquote
+from site_routes import SITE_BASE
 
 docs = Path(__file__).resolve().parents[1]
 EVIDENCE = 'maintainer/evidence.md'
 START, END = '<!-- evidence-roots:start -->', '<!-- evidence-roots:end -->'
 SKIP_NAMES = {'node_modules', '__pycache__'}
 SKIP_TOP = {'scripts', 'public'}
-SITE_BASE = '/fcitx5-android/'
 FENCED_CODE = re.compile(
     r'^ {0,3}(\x60{3,})[^\n]*\n.*?(?:^ {0,3}\1\x60*[ \t]*$|\Z)'
     r'|^ {0,3}(~{3,})[^\n]*\n.*?(?:^ {0,3}\2~*[ \t]*$|\Z)',
@@ -135,7 +135,8 @@ def parse_index(text):
         body_end = scope.find('\n### ', match.end())
         body = scope[match.end():body_end if body_end > 0 else len(scope)]
         directory = 'maintainer' if match.group(1) == 'maintainer' else f'maintainer/{match.group(1)}'
-        sections[directory] = set(re.findall(r'href="' + re.escape(SITE_BASE) + r'([^"]+)"\s+download', body))
+        sections[directory] = {posixpath.normpath(posixpath.join('maintainer', path))
+                               for path in re.findall(r'href="\./([^"]+)"\s+download', body)}
     if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
         raise SystemExit(f'{EVIDENCE} must contain exactly one {START} … {END} block around the directory table.')
     table = text[text.index(START):text.index(END)]

@@ -1,17 +1,17 @@
-# fcitx5-android docs branch（中州鹅文档站）
+# Zhongzhou-Goose docs branch（中州鹅文档站）
 
-这是 `SandyYuR/fcitx5-android` 的文档协作分支（`docs`），用于低门槛参与文档编写。站点整理中州鹅直连版的使用和维护文档，对应代码默认分支 `fx-rime-only`；安装包以 Release 或成功 CI 的源码提交、包名和签名为准。旧 Fcitx 版说明保留历史入口。
+这是 `SandyYuR/Zhongzhou-Goose` 的文档协作分支（`docs`），用于低门槛参与文档编写。站点整理中州鹅直连版的使用和维护文档，对应代码默认分支 `Zhongzhou-Goose`；安装包以 Release 或成功 CI 的源码提交、包名和签名为准。旧 Fcitx 版说明保留历史入口。
 
 ## 快速开始（只拉 docs 分支最新提交）
 
 ```bash
-git clone --depth 1 --single-branch --branch docs https://github.com/SandyYuR/fcitx5-android.git
-cd fcitx5-android
+git clone --depth 1 --single-branch --branch docs https://github.com/SandyYuR/Zhongzhou-Goose.git
+cd Zhongzhou-Goose
 npm --prefix docs ci
 npm --prefix docs run dev
 ```
 
-默认本地地址通常为：`http://localhost:5173/fcitx5-android/`
+默认本地地址通常为：`http://localhost:5173/Zhongzhou-Goose/`
 
 ## 提交前检查
 

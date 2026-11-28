@@ -43,7 +43,7 @@ jobs:
 
       - name: List code branch files for the coverage check
         env:
-          CODE_BRANCH: fx-rime-only
+          CODE_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git clone --quiet --depth 1 --filter=blob:none --no-checkout --branch "$CODE_BRANCH" \
             "${{ github.server_url }}/${{ github.repository }}.git" "$RUNNER_TEMP/code"

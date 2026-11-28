@@ -1,13 +1,13 @@
 # 更新检查器与镜像
 
-中州鹅内置 **GitHub Release 更新检查器**，直接从本仓库 [SandyYuR/fcitx5-android Releases](https://github.com/SandyYuR/fcitx5-android/releases) 拉取最新版本并安装。
+中州鹅内置 **GitHub Release 更新检查器**，直接从本仓库 [SandyYuR/Zhongzhou-Goose Releases](https://github.com/SandyYuR/Zhongzhou-Goose/releases) 拉取最新版本并安装。
 
 ## 能力
 
 - 检查本仓库的最新 GitHub Release（`releases` 列表最新一条，**含 Nightly 预发布**）
 - 查看 Release 说明并下载主程序 APK。更新页逐个列出 Release 的全部资产，不会自动挑选；请下载文件名中 ABI 与设备一致的那个，多数手机为 arm64-v8a。可选 ABI 与资产命名见[安装与升级](/guide/installation#下载主应用)
 - 校验资产 SHA-256 摘要（Release 附带时）
-- 调用系统安装器完成升级（保留配置）
+- 调用系统安装器安装下载的 APK；只有包名、签名和版本条件均相符时才能覆盖升级。旧包改用新包前需[手动备份和恢复](/guide/migrate-from-upstream)
 - **镜像规则**：用正则替换改写下载地址，可配置代理 / 镜像加速器；保存前会用示例 Release 下载地址校验正则与替换串能否生成地址（只做本地格式校验，不联网测试连通性），正则长度上限 256 字符
 - **自定义 hosts**：可从 `https://` 来源拉取 hosts 映射，改写 GitHub API 与下载的 DNS 解析，改善直连失败。更改来源会清除旧映射及其更新时间；旧来源或较早刷新请求的迟到结果不会覆盖新来源，也不会改回用户当前的开关设置
 
@@ -53,7 +53,9 @@ Android 可能延后后台工作；强行停止应用后，需要重新打开应
 
 ## 与其他渠道的区别
 
-- 本检查器**只追踪本仓库**（SandyYuR/fcitx5-android）的 Release，不会切换到 fxliang 或上游
+默认分支的推送只产生 Actions 构建产物，不会更新 Releases；应用内只有在维护者手动发布新 Release 后才会看到它。
+
+- 本检查器**只追踪本仓库**（SandyYuR/Zhongzhou-Goose）的 Release，不会切换到 fxliang 或上游
 - 如需使用其他发行版（fxliang / 上游），属于**不同包名的并存应用**，请分别安装，见 [构建版本与数据共存](/guide/builds-and-plugins)
 
 ## 相关页面
