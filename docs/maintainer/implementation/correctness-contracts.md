@@ -262,6 +262,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 | `AlphabetKey.displayText` 是否显式设置按 JSON 字段存在性判断，不用值是否等于字符判断 | 显式文本不作 Shift/Caps 改写 |
 | 默认子模式可合法映射 null，不以 null 判越界 | `SubModeManager.isValidSpinnerPosition`、`SubModeSpinnerSelectionTest` |
 | 分体行标记只位于行首，首键隐藏或被移动/删除/替换时仍保留；复制单键不复制整行设置 | `SplitRowLayoutPolicy`、`LayoutKeyOperations`、`LayoutJsonUtils.parseKeyJsonArray` |
+| 编辑器按键／整行互换上下滑时，动作与副标签分别按方向成对交换，单侧移到另一侧；只修改当前条目里的有效方向字段和对应合成态覆盖，不改行元数据、默认手势或保存时序 | `LayoutKeyOperationsTest`、`LegacySwipeEditorRoundTripTest` |
+| 向下浏览编辑列表时可收起应用标题栏，反向立即可找回保存/返回，系统状态栏保留；预览只随标题让出的高度上移，继续滚动列表时不动。预览内部的滑动与编辑列表独立，短窗不压扁键帽，点击仍按原始键索引选中 | `KeyboardEditorWorkspace`、`KeyboardEditorWorkspaceTest`、`LayoutSwipeWorkspaceDeviceTest` |
 | “合成中”只作用于普通键盘布局预览，不修改保存内容或实际输入状态；常规文本编辑布局与 Foxy `text_editor` 的专用面板预览都不叠加合成态 | `KeyboardPreviewManager`、`TextKeyboardLayoutEditorActivity` |
 | 候选预设是写值动作，不切换模式，数值保持偏好允许范围 | `AppPrefs.Candidates`、`CandidatesPresetsTest` |
 | 符号、表情、颜文字使用 catalog 与 locale 回退，面板独占键盘区；长按浮层仅在有效抬手时提交，取消触摸只关闭浮层 | 不改 `recentKey` / `Emoticon`；中文术语用“自定义/自訂”；`SymbolPanelUi` 的取消分支派发 `DismissAction`，不触发选中项 |
