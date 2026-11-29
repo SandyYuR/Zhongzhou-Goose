@@ -1,0 +1,144 @@
+{
+  "base": "d9f53b63e955b151bb4ad981c5240a457e03f351",
+  "head": "035920090e3fa4f9f4416901025eae435baee233",
+  "source": "Zhongzhou-Goose",
+  "documentation_baseline": "docs@1d80893efd704327213702e77a02c7e92e862295",
+  "generated": "2026-11-29",
+  "note": "六笔分类提交的最终 Git tree 与分类前验证过的最终工作树一致，不代表每个中间提交都已独立构建或重测。代码路径取各提交与其父提交的实际差异；文档列到现行说明，不累加不同构建的测试结果。",
+  "commits": [
+    {
+      "sha": "dfa108a35f30d410667ba2cf5de365ce0b34e747",
+      "subject": "功能(键面图标): 适配宽 SVG 并按原尺寸并排显示双字母",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/ThemeLabelsDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/KeyFaceLetterPair.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/IconTextKeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDef.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconLayer.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/NumericKeyIconSlots.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/KeyFaceIconRenderingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/BundledKeyFaceIconTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/ComposeKeyFaceGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconSemanticsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/LetterIconKeyTest.kt"
+      ],
+      "documentation": [
+        "features/theme/icon-themes.md",
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "dc72e349aafd4fd2ddb6a5e045e1cb519cad744c",
+      "subject": "功能(按键反馈): 支持无动画、扩散和键内三种水波纹模式",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/ThemeLabelsDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/editing/TextEditingWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/preview/KeyboardPreviewManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values-de/strings.xml",
+        "app/src/main/res/values-es/strings.xml",
+        "app/src/main/res/values-ja/strings.xml",
+        "app/src/main/res/values-ko/strings.xml",
+        "app/src/main/res/values-ru/strings.xml",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values-zh-rTW/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/KeyRipplePreferenceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyPressHighlightGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyRippleModeRenderingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/WaterRippleOcclusionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelTabRadiusTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md"
+      ]
+    },
+    {
+      "sha": "2ee1ddae33d55d64127096902ffa0b1d0429e850",
+      "subject": "功能(布局编辑器): 支持互换单键和整行的上下滑绑定",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/adapter/KeyboardLayoutAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardKeyInspector.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/LayoutKeyOperations.kt",
+        "app/src/main/res/values-de/layout_editor_strings.xml",
+        "app/src/main/res/values-es/layout_editor_strings.xml",
+        "app/src/main/res/values-ja/layout_editor_strings.xml",
+        "app/src/main/res/values-ko/layout_editor_strings.xml",
+        "app/src/main/res/values-ru/layout_editor_strings.xml",
+        "app/src/main/res/values-zh-rCN/layout_editor_strings.xml",
+        "app/src/main/res/values-zh-rTW/layout_editor_strings.xml",
+        "app/src/main/res/values/layout_editor_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyEditorFormTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/LayoutKeyOperationsTest.kt"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/keyboard/swipe-actions.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "f43e40d2668af78033f91d6ec6825bf9f63d4b62",
+      "subject": "优化(宏编辑器): 按上滑和下滑分组显示标签与动作",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyEditorForm.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyEditorFormTest.kt"
+      ],
+      "documentation": [
+        "features/editor/macrokey-editor.md",
+        "features/editor/layout-editor.md"
+      ]
+    },
+    {
+      "sha": "dbf52cb25378124b81c4c69aee85e824f4b130ba",
+      "subject": "优化(布局编辑器): 固定键盘预览并随列表滚动收放标题栏",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorChrome.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorWorkspace.kt",
+        "app/src/main/res/values/ids.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorWorkspaceTest.kt"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "035920090e3fa4f9f4416901025eae435baee233",
+      "subject": "测试(布局编辑器): 验证手势互换、方向分组与固定预览",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/LayoutSwipeWorkspaceDeviceTest.kt"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/editor/macrokey-editor.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    }
+  ]
+}
