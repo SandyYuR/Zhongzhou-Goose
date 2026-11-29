@@ -804,7 +804,14 @@ class TextKeyboard private constructor(
                     ?.coerceIn(5f, 95f)
                     ?: return null
             }
-            return AuxBarConfig(position, sizePercent)
+            return AuxBarConfig(
+                position,
+                sizePercent,
+                AuxBarConfig.normalizeTabVisibleCount(
+                    auxBarConfig["tab_visible_count"]?.jsonPrimitive?.floatOrNull
+                ),
+                auxBarConfig["pin_last_key"]?.jsonPrimitive?.booleanOrNull ?: false
+            )
         }
 
         /**

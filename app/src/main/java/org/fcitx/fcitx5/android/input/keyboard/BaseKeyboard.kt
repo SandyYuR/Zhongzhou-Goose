@@ -434,6 +434,16 @@ abstract class BaseKeyboard(
     private val auxBarScrollableItemViews = mutableListOf<View>()
     // 与 [auxBarScrollableItemViews] 一一对应的自定义行高（KeyDef.rowHeightPercent）。
     private val auxBarScrollableItemRowHeights = mutableListOf<Float?>()
+    // 有编码（显示音节 tabs）时，固定在 tabs 下方的“最后一个自定义按键”承载容器；
+    // 高度取该键在无编码时的原始高度。
+    private var auxBarLastKeyHolder: LinearLayout? = null
+    private var auxBarLastKeyDef: KeyDef? = null
+    // 全部可见自定义按键的 rowHeightPercent，用于换算最后一个键的原始高度。
+    private var auxBarCustomRowHeights: List<Float?> = emptyList()
+    private val auxBarInnerLayoutListener =
+        View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            relayoutAuxBarLastKeyHolder()
+        }
     // scrollable 容器高度变化时重排自定义按键高度；挂在容器自身上，随容器一起回收。
     private val auxBarScrollableContainerLayoutListener =
         View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
@@ -552,6 +562,9 @@ abstract class BaseKeyboard(
         return buildString {
             append(currentLayoutSignature())
             append("|split:").append(variant.isSplit)
+            auxBarConfig?.let {
+                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey)
+            }
             // 分体中间键复制开关影响行结构，纳入签名以免切换后复用到旧的行集合。
             append("|splitDup:").append(
                 variant.isSplit && AppPrefs.getInstance().keyboard.splitKeyboardDuplicateMiddleKey.getValue()
@@ -568,6 +581,7 @@ abstract class BaseKeyboard(
             append("|border:").append(prefs.keyBorder.getValue()).append(prefs.keyBorderStroke.getValue())
             append("|ripple:").append(prefs.keyRippleMode.getValue())
             append("|radius:").append(prefs.keyRadius.getValue())
+            append("|auxRadius:").append(prefs.auxBarRadius.getValue())
             append("|oval:").append(prefs.specialKeyOvalShape.getValue())
             append("|hMargins:").append(prefs.keyHorizontalMargin.getValue())
                 .append(",").append(prefs.keyHorizontalMarginLandscape.getValue())
@@ -673,6 +687,9 @@ abstract class BaseKeyboard(
         auxBarScrollableContainer = null
         auxBarScrollableItemViews.clear()
         auxBarScrollableItemRowHeights.clear()
+        auxBarLastKeyHolder = null
+        auxBarLastKeyDef = null
+        auxBarCustomRowHeights = emptyList()
         auxBarKeyAdapter = null
         mainGridContainer = null
         cachedWaterRippleColor = null
@@ -759,9 +776,13 @@ abstract class BaseKeyboard(
                 }
                 isNestedScrollingEnabled = isVertical
                 overScrollMode = OVER_SCROLL_NEVER
+                // 系统滚动条会缩进到按钮内侧，改为自绘并贴靠最右边缘（超过 5 个音节才会出现）。
                 isVerticalScrollBarEnabled = false
                 isHorizontalScrollBarEnabled = false
-                if (isVertical) addOnLayoutChangeListener(auxBarScrollableRvLayoutListener)
+                if (isVertical) {
+                    addOnLayoutChangeListener(auxBarScrollableRvLayoutListener)
+                    addItemDecoration(EdgeScrollBarDecoration(this, dp(2), dp(1), dp(6)))
+                }
             }
             // Use the dominant text size in the current layout instead of the first
             // textual key, which may be a small special key.
@@ -814,9 +835,18 @@ abstract class BaseKeyboard(
                 auxBarScrollableContainer = scrollableContainer
                 auxBarScrollableItemViews.clear()
                 auxBarScrollableItemRowHeights.clear()
-                auxBarInnerLayout.add(scrollableRv, lParams {
+                // 底部：有编码时展示“最后一个自定义按键”（原位置、原大小）。
+                val lastKeyHolder = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    visibility = View.GONE
+                }
+                auxBarLastKeyHolder = lastKeyHolder
+                auxBarInnerLayout.addOnLayoutChangeListener(auxBarInnerLayoutListener)
+                // 注意：scrollable 区只约束 top 与 above(pinned)，不能再 bottomOfParent，
+                // 否则会撑满整个高度、把 pinned 与最后一个按键挤出可视区。
+                // 宽度撑满辅助栏，滚动条才会贴在栏的最右边。
+                auxBarInnerLayout.add(scrollableRv, lParams(width = matchParent, height = 0) {
                     topOfParent()
-                    bottomOfParent()
                     centerHorizontally()
                     above(pinnedRv)
                 })
@@ -826,8 +856,12 @@ abstract class BaseKeyboard(
                     centerHorizontally()
                     above(pinnedRv)
                 })
-                auxBarInnerLayout.add(pinnedRv, lParams(height = wrapContent) {
+                auxBarInnerLayout.add(lastKeyHolder, lParams(height = wrapContent) {
                     bottomOfParent()
+                    centerHorizontally()
+                })
+                auxBarInnerLayout.add(pinnedRv, lParams(height = wrapContent) {
+                    above(lastKeyHolder)
                     centerHorizontally()
                     topMargin = vMargin
                 })
@@ -1012,10 +1046,12 @@ abstract class BaseKeyboard(
                 tabsRv.stopScroll()
                 tabsRv.scrollToPosition(0)
             }
+            showAuxBarLastKey(if (auxBarConfig?.pinLastKey == true) customKeys else emptyList())
             relayoutVerticalAuxBarTabs()
             return
         }
 
+        showAuxBarLastKey(emptyList())
         tabsRv.stopScroll()
         tabsRv.visibility = View.GONE
         container.visibility = View.VISIBLE
@@ -1040,8 +1076,66 @@ abstract class BaseKeyboard(
     }
 
     /**
-     * 根据纵向 tabs RecyclerView 当前高度设置 item 高度。六个及以下 tab 均分可用高度；
-     * 超过六个 tab 时只显示约六个半行，交给 RecyclerView 滚动。
+     * 有编码时在 tabs 下方固定显示自定义辅助按键里的最后一个（与无编码时同一个键、
+     * 同一位置、同一高度）。没有自定义按键或无编码时隐藏。
+     */
+    private fun showAuxBarLastKey(customKeys: List<KeyDef>) {
+        val holder = auxBarLastKeyHolder ?: return
+        val visible = customKeys.take(keyRows.size)
+        val last = visible.lastOrNull()
+        val keyAdapter = auxBarKeyAdapter
+        if (last == null || keyAdapter == null) {
+            holder.removeAllViews()
+            holder.visibility = View.GONE
+            auxBarLastKeyDef = null
+            auxBarCustomRowHeights = emptyList()
+            return
+        }
+        auxBarCustomRowHeights = visible.map { it.rowHeightPercent?.takeIf { p -> p in 1f..100f } }
+        if (auxBarLastKeyDef !== last || holder.childCount == 0) {
+            holder.removeAllViews()
+            holder.addView(keyAdapter.createItemView(holder, last))
+            auxBarLastKeyDef = last
+        }
+        holder.visibility = View.VISIBLE
+        relayoutAuxBarLastKeyHolder()
+    }
+
+    /** 最后一个键的高度 = 它在无编码时分到的高度（整块辅助栏高度按行高比例分配）。 */
+    private fun relayoutAuxBarLastKeyHolder() {
+        val holder = auxBarLastKeyHolder ?: return
+        if (holder.visibility != View.VISIBLE) return
+        val child = holder.getChildAt(0) ?: return
+        val total = auxBarInnerContainer?.height ?: 0
+        if (total <= 0) {
+            holder.post { relayoutAuxBarLastKeyHolder() }
+            return
+        }
+        val count = auxBarCustomRowHeights.size
+        if (count == 0) return
+        val heights = if (auxBarCustomRowHeights.any { it != null }) {
+            val percents = resolveHeightPercents(auxBarCustomRowHeights)
+            var used = 0
+            IntArray(count) { i ->
+                val h = if (i == count - 1) total - used
+                else (total * percents[i] / 100f).roundToInt()
+                h.coerceAtLeast(0).also { used += it }
+            }
+        } else {
+            IntArray(count) { total / count }
+        }
+        val h = heights[count - 1]
+        val lp = child.layoutParams as? LinearLayout.LayoutParams
+            ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, h)
+        if (lp.height != h) {
+            lp.height = h
+            child.layoutParams = lp
+        }
+    }
+
+    /**
+     * 根据纵向 tabs RecyclerView 当前高度设置 item 高度。不超过可见数量的 tab 均分
+     * 可用高度；更多时按 [AuxBarConfig.tabVisibleCount] 显示并显示滚动条，交给 RecyclerView 滚动。
      */
     private fun relayoutVerticalAuxBarTabs() {
         val rv = auxBarScrollableRv ?: return
@@ -1050,7 +1144,8 @@ abstract class BaseKeyboard(
             rv.post { relayoutVerticalAuxBarTabs() }
             return
         }
-        val heights = resolveVerticalAuxBarTabItemHeights(rv.height, adapter.itemCount)
+        val visibleCount = auxBarConfig?.tabVisibleCount ?: AuxBarConfig.DEFAULT_TAB_VISIBLE_COUNT
+        val heights = resolveVerticalAuxBarTabItemHeights(rv.height, adapter.itemCount, visibleCount)
         adapter.setVerticalItemHeights(heights)
     }
 
@@ -4158,7 +4253,7 @@ class AuxBarAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
         val ctx = parent.context
-        radius = ctx.dp(ThemeManager.prefs.keyRadius.getValue().toFloat())
+        radius = ctx.dp(ThemeManager.prefs.auxBarRadius.getValue().toFloat())
         val isHorizontal = position == AuxBarPosition.Top || position == AuxBarPosition.Bottom
         val view = CustomGestureView(ctx).apply {
             val extraHPad = if (isHorizontal) ctx.dp(12) else 0
@@ -4515,5 +4610,78 @@ class AuxBarKeyAdapter(
 
     init {
         setHasStableIds(true)
+    }
+}
+
+/**
+ * 在 RecyclerView 最右边缘绘制细滚动条：内容未超出可视区时不绘制；仅滚动时显示，
+ * 停止后短暂停留再淡出。半透明，尽量不遮挡按钮文字。
+ */
+private class EdgeScrollBarDecoration(
+    private val rv: RecyclerView,
+    private val widthPx: Int,
+    private val marginPx: Int,
+    private val endInsetPx: Int
+) : RecyclerView.ItemDecoration() {
+    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFF808080.toInt()
+    }
+    private val rect = android.graphics.RectF()
+    private var alphaFraction = 0f
+    private var fadeAnimator: android.animation.ValueAnimator? = null
+    private val fadeOut = Runnable {
+        fadeAnimator?.cancel()
+        fadeAnimator = android.animation.ValueAnimator.ofFloat(alphaFraction, 0f).apply {
+            duration = 250
+            addUpdateListener {
+                alphaFraction = it.animatedValue as Float
+                rv.invalidate()
+            }
+            start()
+        }
+    }
+
+    init {
+        rv.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy == 0) return
+                fadeAnimator?.cancel()
+                recyclerView.removeCallbacks(fadeOut)
+                alphaFraction = 1f
+                recyclerView.invalidate()
+                recyclerView.postDelayed(fadeOut, 800)
+            }
+        })
+        rv.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = Unit
+            override fun onViewDetachedFromWindow(v: View) {
+                fadeAnimator?.cancel()
+                v.removeCallbacks(fadeOut)
+                alphaFraction = 0f
+            }
+        })
+    }
+
+    override fun onDrawOver(
+        c: android.graphics.Canvas,
+        parent: RecyclerView,
+        state: RecyclerView.State
+    ) {
+        if (alphaFraction <= 0f) return
+        val range = parent.computeVerticalScrollRange()
+        val extent = parent.computeVerticalScrollExtent()
+        if (range <= extent || extent <= 0) return
+        val offset = parent.computeVerticalScrollOffset()
+        val trackTop = endInsetPx.toFloat()
+        val trackH = (parent.height - 2 * endInsetPx).toFloat()
+        if (trackH <= 0f) return
+        val thumbH = (trackH * extent / range)
+            .coerceIn(widthPx * 4f, trackH * 0.5f)
+        val maxOffset = (range - extent).coerceAtLeast(1)
+        val top = trackTop + (trackH - thumbH) * offset / maxOffset
+        val right = (parent.width - marginPx).toFloat()
+        paint.alpha = (0x50 * alphaFraction).toInt()
+        rect.set(right - widthPx, top, right, top + thumbH)
+        c.drawRoundRect(rect, widthPx / 2f, widthPx / 2f, paint)
     }
 }

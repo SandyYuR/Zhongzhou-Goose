@@ -74,4 +74,33 @@ class LayoutAuxBarSharingTest {
         assertEquals(base, manager.getLayoutAuxBarConfig("rime"))
         assertEquals(other, manager.getLayoutAuxBarConfig("rime:万象拼音:__variant__:split"))
     }
+
+    @Test
+    fun tabCountAndPinOptionsRoundTripAndStayOutOfLegacyJson() {
+        val manager = manager()
+        manager.entries["rime"] = rows()
+        manager.entries["rime:a"] = rows()
+        manager.entries["rime:b"] = rows()
+        manager.setLayoutAuxBarConfig("rime:a", AuxBarConfig(AuxBarPosition.Left, 15f))
+        manager.setLayoutAuxBarConfig("rime:b", AuxBarConfig(AuxBarPosition.Left, 15f, 5f, true))
+
+        val text = manager.exportCurrentJsonCompact()
+        val json = Json.parseToJsonElement(text) as JsonObject
+        fun aux(name: String) = (((json["rime"] as JsonObject)[name] as JsonObject)["__meta__"] as JsonObject)["aux_bar"] as JsonObject
+        // 默认值不写入，旧布局导出结果保持不变。
+        assertFalse(aux("a").containsKey("tab_visible_count"))
+        assertFalse(aux("a").containsKey("pin_last_key"))
+        assertEquals(5f, (aux("b")["tab_visible_count"] as JsonPrimitive).content.toFloat())
+        assertEquals("true", (aux("b")["pin_last_key"] as JsonPrimitive).content)
+
+        val file = java.io.File.createTempFile("aux-bar", ".json").apply {
+            deleteOnExit()
+            writeText(text)
+        }
+        val reader = manager()
+        reader.loadFromFile(file)
+        val parsed = reader.layoutAuxBarConfigs
+        assertEquals(AuxBarConfig(AuxBarPosition.Left, 15f), parsed["rime:a"])
+        assertEquals(AuxBarConfig(AuxBarPosition.Left, 15f, 5f, true), parsed["rime:b"])
+    }
 }
