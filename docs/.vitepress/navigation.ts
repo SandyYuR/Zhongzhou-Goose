@@ -104,8 +104,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：11-29 键面图标、编辑器与波纹', link: '/maintainer/changes/2026-11-29-keyboard-editor-ripples' },
+    { text: '最新：11-29 内置插件与网页对齐', link: '/maintainer/changes/2026-11-29-plugin-web-alignment' },
     { text: '2026-11', collapsed: true, items: [
+      { text: '内置插件与网页编辑器对齐 · 2026-11-29', link: '/maintainer/changes/2026-11-29-plugin-web-alignment' },
       { text: '键面图标、布局编辑器与按键波纹 · 2026-11-29', link: '/maintainer/changes/2026-11-29-keyboard-editor-ripples' },
       { text: '仓库、包名与手动发布 · 2026-11-29', link: '/maintainer/changes/2026-11-29-project-identity' },
       { text: '审阅修复分支与文档覆盖 · 2026-11-28', link: '/maintainer/changes/2026-11-28-review-hardening' },
