@@ -73,6 +73,8 @@ AI、剪贴板搜索和剪贴板编辑的共用 `JsAppDialog` 使用 IME 的 `TY
 
 `KeyView` 的高亮遮罩与键帽填充共用按键坐标，横纵间距只应用一次。`RippleDrawable` 的激活填充与遮罩采用 `PADDING_MODE_STACK`，避免激活层报告的 padding 再次内缩遮罩。普通键的高亮圆角服从全局边框设置和单键 `Border.On` / `Border.Off` 的最终判定；胶囊键及无边框空格保留自身的间距和圆角。尺寸变化与主题刷新后仍须满足同一几何约束，透明占位键继续没有键底和高亮。
 
+键盘样式的 `key_ripple_mode` 是唯一选择：`None` 保留静态按压，`Spread` 保留原有局部反馈与整盘扩散，`KeyOnly` 使用与键帽同轮廓的系统 `RippleDrawable`，不创建扩散层、不发送扩散请求。缓存行须区分完整模式；没有整盘层的文本编辑与符号面板保持原有局部反馈。旧布尔设置只在新选择缺失时迁移，不能覆盖用户的新选择。参见 `KeyRipplePreferenceTest`、`KeyRippleModeRenderingTest` 和 `KeyPressHighlightGeometryTest`。
+
 [2026-11-26 按压高亮轮廓验证](../audit/key-press-highlight-2026-11-26/)记录旧实现的重复内缩、像素回归和模拟器验证条件。
 
 ## 验证
