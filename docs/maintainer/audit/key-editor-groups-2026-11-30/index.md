@@ -1,6 +1,6 @@
 # 键编辑器动作分组与界面语言固定（2026-11-30）
 
-对应 `SandyYuR/Zhongzhou-Goose` 默认分支 `Zhongzhou-Goose` 的提交：`100abcab5`（键编辑器分组）、`9f211edae`（语言固定）、`4fed5d4ed`（就地固定资源配置）、`6de259c4d`（键盘测试前提）、`51e4c892c`（删除无调用辅助函数）。
+对应 `SandyYuR/Zhongzhou-Goose` 默认分支 `Zhongzhou-Goose` 的提交：`100abcab5`（键编辑器分组）与 `aa8880e14`（界面语言固定为简体中文，含就地固定资源配置、键盘测试前提更新与删除无调用辅助函数）。语言相关改动先后经历 `9f211edae`、`8fda9175c`、`4fed5d4ed`、`6de259c4d`、`51e4c892c`，已压缩为单个提交 `aa8880e14` 并以 `--force-with-lease` 强推；重写前后树对象同为 `a1fb6155a8289d38454891de10c6457c664b40f4`。
 
 ## 背景
 
