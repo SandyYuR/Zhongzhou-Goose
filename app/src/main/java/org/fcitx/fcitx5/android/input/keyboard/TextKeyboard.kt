@@ -832,20 +832,25 @@ class TextKeyboard private constructor(
             val subModeName = currentIme?.subMode?.name.orEmpty()
             val schemaId = schemaIdFromSubModeIcon(currentIme?.subMode?.icon.orEmpty())
             val legacyTargetIsUp = legacySwipeTargetIsUp()
-            return state.auxBarKeys.mapNotNull { keyMap ->
-                runCatching {
-                    val jsonObject = JsonObject(
-                        keyMap.mapValues { (_, v) -> LayoutJsonUtils.convertToJsonProperty(v) }
-                    )
-                    val keyJson = LayoutJsonUtils.parseKeyJson(jsonObject) ?: return@runCatching null
-                    LayoutJsonUtils.createKeyDef(
-                        keyJson,
-                        subModeLabel,
-                        schemaId,
-                        subModeName,
-                        legacyTargetIsUp
-                    )
-                }.getOrNull()
+            val keyContext = TextKeyboardLayoutState.AuxBarKeyContext(
+                subModeLabel, schemaId, subModeName, legacyTargetIsUp
+            )
+            return state.resolveAuxBarKeyDefs(keyContext) {
+                state.auxBarKeys.mapNotNull { keyMap ->
+                    runCatching {
+                        val jsonObject = JsonObject(
+                            keyMap.mapValues { (_, v) -> LayoutJsonUtils.convertToJsonProperty(v) }
+                        )
+                        val keyJson = LayoutJsonUtils.parseKeyJson(jsonObject) ?: return@runCatching null
+                        LayoutJsonUtils.createKeyDef(
+                            keyJson,
+                            subModeLabel,
+                            schemaId,
+                            subModeName,
+                            legacyTargetIsUp
+                        )
+                    }.getOrNull()
+                }
             }
         }
 

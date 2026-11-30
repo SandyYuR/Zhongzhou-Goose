@@ -171,8 +171,14 @@ class ThemePrefs(sharedPreferences: SharedPreferences) :
     val candidateBarHighlightRadius =
         int(R.string.candidate_bar_highlight_radius, "candidate_bar_highlight_radius", 4, 0, 48, "dp")
 
-    // 辅助选择栏音节按钮的圆角（dp）。默认 12，与按键圆角默认值一致。
+    // 旧版本的音节按钮使用 keyRadius。首次初始化时沿用当时的值，此后两项独立。
     val auxBarRadius = int(R.string.aux_bar_radius, "aux_bar_radius", 12, 0, 48, "dp")
+
+    init {
+        if (!sharedPreferences.contains(auxBarRadius.key)) {
+            sharedPreferences.edit { putInt(auxBarRadius.key, keyRadius.getValue().coerceIn(0, 48)) }
+        }
+    }
 
     // 工具栏候选高亮**内部**的水平内边距（dp），即「高亮边框 ↔ 候选文字」的左右间距。
     // 作用于 CandidateItemUi 的高亮层（内层 content），独立候选窗口不受影响。0 表示文字

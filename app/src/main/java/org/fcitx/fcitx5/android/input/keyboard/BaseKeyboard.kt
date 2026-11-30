@@ -1032,7 +1032,7 @@ abstract class BaseKeyboard(
         val hasTabs = scrollable.isNotEmpty() || pinned.isNotEmpty()
 
         if (hasTabs) {
-            container.removeAllViews()
+            clearAuxBarKeyViews(container)
             auxBarScrollableItemViews.clear()
             auxBarScrollableItemRowHeights.clear()
             container.visibility = View.GONE
@@ -1057,7 +1057,7 @@ abstract class BaseKeyboard(
         container.visibility = View.VISIBLE
         scrollableAdapter.updateActions(emptyList())
         tabsRv.scrollToPosition(0)
-        container.removeAllViews()
+        clearAuxBarKeyViews(container)
         auxBarScrollableItemViews.clear()
         auxBarScrollableItemRowHeights.clear()
 
@@ -1076,8 +1076,8 @@ abstract class BaseKeyboard(
     }
 
     /**
-     * 有编码时在 tabs 下方固定显示自定义辅助按键里的最后一个（与无编码时同一个键、
-     * 同一位置、同一高度）。没有自定义按键或无编码时隐藏。
+     * 有编码时在 tabs 下方固定显示最后一个自定义辅助按键。一般保留无编码时的高度；
+     * 键过高时压缩以保证音节仍可见。没有自定义按键或无编码时隐藏。
      */
     private fun showAuxBarLastKey(customKeys: List<KeyDef>) {
         val holder = auxBarLastKeyHolder ?: return
@@ -1085,7 +1085,7 @@ abstract class BaseKeyboard(
         val last = visible.lastOrNull()
         val keyAdapter = auxBarKeyAdapter
         if (last == null || keyAdapter == null) {
-            holder.removeAllViews()
+            clearAuxBarKeyViews(holder)
             holder.visibility = View.GONE
             auxBarLastKeyDef = null
             auxBarCustomRowHeights = emptyList()
@@ -1093,24 +1093,42 @@ abstract class BaseKeyboard(
         }
         auxBarCustomRowHeights = visible.map { it.rowHeightPercent?.takeIf { p -> p in 1f..100f } }
         if (auxBarLastKeyDef !== last || holder.childCount == 0) {
-            holder.removeAllViews()
-            holder.addView(keyAdapter.createItemView(holder, last))
+            clearAuxBarKeyViews(holder)
+            val item = keyAdapter.createItemView(holder, last)
+            val keyView = item.tag as? KeyView
+            if (keyView != null && last.composeOverride != null) {
+                gestureBaselines[keyView]?.let { baseline ->
+                    composeAwareKeys += ComposeAwareKey(last, keyView, baseline)
+                }
+            }
+            holder.addView(item)
             auxBarLastKeyDef = last
         }
         holder.visibility = View.VISIBLE
         relayoutAuxBarLastKeyHolder()
     }
 
-    /** 最后一个键的高度 = 它在无编码时分到的高度（整块辅助栏高度按行高比例分配）。 */
+    /** Remove auxiliary views from the registries before their containers leave the tree. */
+    private fun clearAuxBarKeyViews(container: LinearLayout) {
+        for (index in 0 until container.childCount) {
+            val keyView = container.getChildAt(index).tag as? KeyView ?: continue
+            removeSpaceKeyEntry(keyView)
+            composeAwareKeys.removeAll { it.keyView === keyView }
+            pendingComposeRecreations = pendingComposeRecreations
+                ?.filterNot { it.keyView === keyView }
+                ?.takeIf { it.isNotEmpty() }
+        }
+        container.removeAllViews()
+    }
+
+    /** Prefer the idle key height, while reserving at least half the bar for syllables. */
     private fun relayoutAuxBarLastKeyHolder() {
         val holder = auxBarLastKeyHolder ?: return
         if (holder.visibility != View.VISIBLE) return
         val child = holder.getChildAt(0) ?: return
         val total = auxBarInnerContainer?.height ?: 0
-        if (total <= 0) {
-            holder.post { relayoutAuxBarLastKeyHolder() }
-            return
-        }
+        // The inner container's layout listener will retry after its size becomes available.
+        if (total <= 0) return
         val count = auxBarCustomRowHeights.size
         if (count == 0) return
         val heights = if (auxBarCustomRowHeights.any { it != null }) {
@@ -1124,7 +1142,7 @@ abstract class BaseKeyboard(
         } else {
             IntArray(count) { total / count }
         }
-        val h = heights[count - 1]
+        val h = heights[count - 1].coerceAtMost(total / 2)
         val lp = child.layoutParams as? LinearLayout.LayoutParams
             ?: LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, h)
         if (lp.height != h) {
@@ -1140,10 +1158,8 @@ abstract class BaseKeyboard(
     private fun relayoutVerticalAuxBarTabs() {
         val rv = auxBarScrollableRv ?: return
         val adapter = auxBarScrollableAdapter ?: return
-        if (rv.height <= 0) {
-            rv.post { relayoutVerticalAuxBarTabs() }
-            return
-        }
+        // A zero-height viewport may persist; its layout listener retries when it gains height.
+        if (rv.height <= 0) return
         val visibleCount = auxBarConfig?.tabVisibleCount ?: AuxBarConfig.DEFAULT_TAB_VISIBLE_COUNT
         val heights = resolveVerticalAuxBarTabItemHeights(rv.height, adapter.itemCount, visibleCount)
         adapter.setVerticalItemHeights(heights)
@@ -2368,12 +2384,14 @@ abstract class BaseKeyboard(
         appearance: KeyDef.Appearance
     ) {
         val oldView = item.keyView
-        val parent = oldView.parent as? ConstraintLayout ?: return
+        val parent = oldView.parent as? ViewGroup ?: return
         val index = parent.indexOfChild(oldView)
         if (index < 0) return
         val oldLayoutParams = oldView.layoutParams
         val copiedLayoutParams = when (oldLayoutParams) {
             is ConstraintLayout.LayoutParams -> ConstraintLayout.LayoutParams(oldLayoutParams)
+            is FrameLayout.LayoutParams -> FrameLayout.LayoutParams(oldLayoutParams)
+            is LinearLayout.LayoutParams -> LinearLayout.LayoutParams(oldLayoutParams)
             is ViewGroup.LayoutParams -> ViewGroup.LayoutParams(oldLayoutParams)
             else -> oldLayoutParams
         }
@@ -2392,6 +2410,7 @@ abstract class BaseKeyboard(
         } else {
             parent.addView(newView, index)
         }
+        if (parent.tag === oldView) parent.tag = newView
         item.keyView = newView
         // createKeyView 已把 newView 登记进 spaceKeys（若它是空格键）；旧实例必须出表，
         // 否则设置监听器会继续改脱离视图树的旧视图，且每次重绑都留一条记录。
@@ -4676,7 +4695,7 @@ private class EdgeScrollBarDecoration(
         val trackH = (parent.height - 2 * endInsetPx).toFloat()
         if (trackH <= 0f) return
         val thumbH = (trackH * extent / range)
-            .coerceIn(widthPx * 4f, trackH * 0.5f)
+            .coerceIn(minOf(widthPx * 4f, trackH), trackH)
         val maxOffset = (range - extent).coerceAtLeast(1)
         val top = trackTop + (trackH - thumbH) * offset / maxOffset
         val right = (parent.width - marginPx).toFloat()
