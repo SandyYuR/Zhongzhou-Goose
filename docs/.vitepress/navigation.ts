@@ -104,7 +104,10 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：11-29 内置插件与网页对齐', link: '/maintainer/changes/2026-11-29-plugin-web-alignment' },
+    { text: '最新：12-01 单顶层目录导入兼容', link: '/maintainer/changes/2026-12-01-single-top-level-import' },
+    { text: '2026-12', collapsed: true, items: [
+      { text: '单顶层目录导入兼容 · 2026-12-01', link: '/maintainer/changes/2026-12-01-single-top-level-import' },
+    ] },
     { text: '2026-11', collapsed: true, items: [
       { text: '内置插件与网页编辑器对齐 · 2026-11-29', link: '/maintainer/changes/2026-11-29-plugin-web-alignment' },
       { text: '键面图标、布局编辑器与按键波纹 · 2026-11-29', link: '/maintainer/changes/2026-11-29-keyboard-editor-ripples' },
