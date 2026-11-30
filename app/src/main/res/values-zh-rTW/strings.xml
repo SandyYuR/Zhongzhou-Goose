@@ -175,7 +175,7 @@
     <string name="key_border">啟用按鍵邊框</string>
     <string name="brightness">亮度</string>
     <string name="key_radius">按鍵圓角半徑</string>
-    <string name="aux_bar_radius">輔助選擇欄圓角半徑</string>
+    <string name="aux_bar_radius">輔助選擇欄音節按鈕圓角半徑</string>
     <string name="preedit_radius">輸入區圓角半徑</string>
     <string name="toolbar_radius">工具列上方圓角半徑</string>
     <string name="text_editing_button_radius">文本編輯按鈕圓角半徑</string>
