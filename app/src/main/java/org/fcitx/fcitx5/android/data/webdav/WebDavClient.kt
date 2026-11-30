@@ -24,6 +24,13 @@ import org.fcitx.fcitx5.android.utils.FileUtil
 /** HTTP failure with the status code kept for user-facing messages. */
 class WebDavException(val status: Int, message: String) : IOException(message)
 
+/** Version observed by the preceding PROPFIND; every PUT must be conditional across devices. */
+data class UploadPrecondition(
+    val expectedEtag: String? = null,
+    val expectedLastModified: Long = 0L,
+    val requireMissing: Boolean = false
+)
+
 /**
  * Minimal WebDAV client covering what the Rime `sync` mirror needs:
  * PROPFIND (list / stat), MKCOL (create collection), PUT (upload) and GET (download).
@@ -103,9 +110,20 @@ class WebDavClient(
         }
     }
 
-    fun upload(local: File, relativePath: String) {
+    fun upload(local: File, relativePath: String, precondition: UploadPrecondition) {
         val url = config.fileUrl(relativePath)
-        val request = authorized(Request.Builder().url(url).put(local.asRequestBody(OCTET_STREAM)))
+        val builder = Request.Builder().url(url)
+        when {
+            precondition.requireMissing -> builder.header("If-None-Match", "*")
+            !precondition.expectedEtag.isNullOrBlank() ->
+                builder.header("If-Match", precondition.expectedEtag)
+            precondition.expectedLastModified > 0L -> builder.header(
+                "If-Unmodified-Since",
+                formatHttpDate(precondition.expectedLastModified)
+            )
+            else -> throw WebDavException(0, "Cannot safely update a remote file without a version")
+        }
+        val request = authorized(builder.put(local.asRequestBody(OCTET_STREAM)))
         client.newCall(request).execute().use { response ->
             if (response.code !in 200..299) throw failure("PUT", url, response.code, response.message)
         }
@@ -148,6 +166,11 @@ class WebDavClient(
 
     private fun failure(method: String, url: String, code: Int, message: String): WebDavException =
         WebDavException(code, "$method $url -> $code ${message.trim()}")
+
+    private fun formatHttpDate(timestamp: Long): String =
+        SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss 'GMT'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("GMT")
+        }.format(java.util.Date(timestamp))
 
     // region PROPFIND parsing
 

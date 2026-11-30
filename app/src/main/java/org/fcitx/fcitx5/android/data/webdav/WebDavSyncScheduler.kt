@@ -78,4 +78,8 @@ object WebDavSyncScheduler {
     fun manualWorkFlow(context: Context) =
         WorkManager.getInstance(context.applicationContext)
             .getWorkInfosForUniqueWorkFlow(MANUAL_WORK_NAME)
+
+    fun periodicWorkFlow(context: Context) =
+        WorkManager.getInstance(context.applicationContext)
+            .getWorkInfosForUniqueWorkFlow(WORK_NAME)
 }

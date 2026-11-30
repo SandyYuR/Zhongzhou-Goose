@@ -57,6 +57,16 @@ class WebDavConfigTest {
     }
 
     @Test
+    fun relativePathOfIgnoresPercentEscapeHexCaseOnly() {
+        val config = WebDavConfig("https://example.com/dav/", "中州鹅/sync", "", "")
+        assertEquals(
+            "device/file.txt",
+            config.relativePathOf("/dav/%e4%b8%ad%e5%b7%9e%e9%b9%85/sync/device/file.txt")
+        )
+        assertNull(config.relativePathOf("/dav/%e4%b8%ad%e5%b7%9e%e9%b9%85/SYNC/device/file.txt"))
+    }
+
+    @Test
     fun relativePathOfRejectsTraversalAndEncodedSeparators() {
         val config = WebDavConfig("https://example.com/dav/", "sync", "", "")
         assertNull(config.relativePathOf("/dav/sync/../private.txt"))

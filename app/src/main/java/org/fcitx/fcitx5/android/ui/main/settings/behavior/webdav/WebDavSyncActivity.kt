@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -18,21 +19,21 @@ import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
-import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import org.fcitx.fcitx5.android.data.webdav.WebDavClient
 import org.fcitx.fcitx5.android.data.webdav.WebDavConfig
+import org.fcitx.fcitx5.android.data.webdav.WebDavRimeSync
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncPreferences
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncWorker
 import org.fcitx.fcitx5.android.ui.common.OperationStatusView
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
+import org.fcitx.fcitx5.android.ui.common.WrappingActionRow
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
 import org.fcitx.fcitx5.android.utils.settingsColor
 
@@ -50,6 +51,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
     private lateinit var syncButton: MaterialButton
     private lateinit var scheduleSummary: TextView
     private lateinit var scheduleButton: MaterialButton
+    private lateinit var directoryPath: TextView
     private lateinit var localInfo: TextView
     private lateinit var status: OperationStatusView
 
@@ -71,13 +73,13 @@ class WebDavSyncActivity : SettingsUiActivity() {
         super.onCreate(savedInstanceState)
         buildUi()
         preferences.load()?.let(::render)
-        updateLocalInfo()
         observeManualSync()
     }
 
     override fun onResume() {
         super.onResume()
         updateScheduleSummary()
+        updateLocalInfo()
     }
 
     override fun onSupportNavigateUp(): Boolean {
@@ -147,7 +149,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         )
 
-        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val actions = WrappingActionRow(this)
         testButton = MaterialButton(this).apply {
             setText(R.string.webdav_sync_test)
             isAllCaps = false
@@ -162,8 +164,8 @@ class WebDavSyncActivity : SettingsUiActivity() {
             minHeight = dp(48)
             setOnClickListener { startManualSync() }
         }
-        actions.addView(testButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
-        actions.addView(syncButton, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(6) })
+        actions.addView(testButton, ViewGroup.MarginLayoutParams(-2, -2))
+        actions.addView(syncButton, ViewGroup.MarginLayoutParams(-2, -2))
         serverCard.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
 
         page.addView(EditorUi.card(this, serverCard), LinearLayout.LayoutParams(-1, -2))
@@ -199,11 +201,35 @@ class WebDavSyncActivity : SettingsUiActivity() {
             LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) }
         )
 
+        val directoryCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(20), dp(20), dp(20))
+        }
+        directoryCard.addView(sectionTitle(R.string.webdav_sync_directory_title))
+        directoryPath = TextView(this).apply {
+            textSize = 14f
+            setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurface))
+            setTextIsSelectable(true)
+            setText(R.string.webdav_sync_directory_loading)
+        }
+        directoryCard.addView(directoryPath, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
+        directoryCard.addView(
+            TextView(this).apply {
+                setText(R.string.webdav_sync_directory_description)
+                textSize = 14f
+                setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            },
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
+        )
         localInfo = TextView(this).apply {
             textSize = 13f
             setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
         }
-        page.addView(localInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
+        directoryCard.addView(localInfo, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        page.addView(
+            EditorUi.card(this, directoryCard),
+            LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) }
+        )
 
         status = OperationStatusView(this)
         page.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(16) })
@@ -428,23 +454,18 @@ class WebDavSyncActivity : SettingsUiActivity() {
         }
         lifecycleScope.launch {
             val (directory, count) = withContext(Dispatchers.IO) {
-                val dir = localSyncDirectory()
+                val dir = WebDavRimeSync.currentSyncDirectory()
                 val files = dir?.takeIf { it.isDirectory }?.walkTopDown()?.count { it.isFile } ?: 0
                 dir to files
             }
+            directoryPath.text = directory?.absolutePath ?: getString(R.string.webdav_sync_directory_unavailable)
             localInfo.text = getString(
                 R.string.webdav_sync_local_info,
-                directory?.absolutePath ?: "-",
                 count,
                 lastText
             )
         }
     }
-
-    private fun localSyncDirectory(): File? = runCatching {
-        val config = DirectRimeConfig(this).apply { load() }
-        File(config.user, "sync")
-    }.getOrNull()
 
     private fun describe(e: Exception): String =
         e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName

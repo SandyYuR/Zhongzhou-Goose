@@ -1108,8 +1108,8 @@
     <string name="settings_group_appearance_summary">Themes, icons and fonts</string>
     <string name="settings_group_convenience">Convenience</string>
     <string name="settings_group_convenience_summary">Clipboard, text editing, symbols and plugin settings</string>
-    <string name="settings_group_data">Data &amp; backup</string>
-    <string name="settings_group_data_summary">User data management</string>
+    <string name="settings_group_data">Data, backups &amp; dictionary sync</string>
+    <string name="settings_group_data_summary">App data management, user dictionary sync</string>
     <string name="settings_group_advanced">Advanced</string>
     <string name="settings_group_advanced_summary">Addons, compatibility switches, developer options</string>
 
@@ -1331,8 +1331,13 @@
     <string name="rime_engine_api_size_value">RimeApi data size: %1$d bytes</string>
     <string name="rime_engine_capabilities_value">Detected capabilities: %1$s</string>
     <string name="webdav_sync_title">Sync to WebDAV server</string>
-    <string name="webdav_sync_summary">Mirror the Rime sync folder with a WebDAV server</string>
-    <string name="webdav_sync_description">Point this at a WebDAV folder to keep the Rime sync folder mirrored: files that exist on one side only are copied over, and when both sides changed, the newer copy wins.</string>
+    <string name="webdav_sync_summary">Mirror the Rime user dictionary sync folder with a WebDAV server</string>
+    <string name="webdav_sync_category">User dictionary sync</string>
+    <string name="webdav_sync_description">Mirror the sync root used by Rime. The whole directory, including every device ID folder, is synchronized. Files changed on both sides are resolved by modification time.</string>
+    <string name="webdav_sync_directory_title">Current Rime sync directory</string>
+    <string name="webdav_sync_directory_loading">Reading the active directory from Rime…</string>
+    <string name="webdav_sync_directory_unavailable">Rime has not reported an active sync directory. Check engine availability and installation.yaml.</string>
+    <string name="webdav_sync_directory_description">This is the sync root Rime actually uses. The whole directory, including every device ID subfolder, is mirrored.</string>
     <string name="webdav_sync_server_label">Server URL</string>
     <string name="webdav_sync_server_hint">e.g. https://dav.jianguoyun.com/dav/</string>
     <string name="webdav_sync_remote_dir_label">Remote folder</string>
@@ -1352,11 +1357,11 @@
     <string name="webdav_sync_conflicts">%1$d file(s) changed on both sides; the newer copy was kept</string>
     <string name="webdav_sync_failed">Sync failed: %1$s</string>
     <string name="webdav_sync_failed_files">%1$d file(s) failed:\n%2$s</string>
-    <string name="webdav_sync_no_local_dir">Cannot access the Rime data directory</string>
+    <string name="webdav_sync_no_local_dir">Cannot access the active Rime sync directory</string>
     <string name="webdav_sync_empty_local">Local sync folder is empty. Run a Rime sync first.</string>
     <string name="webdav_sync_invalid_url">Invalid server URL: it must start with http:// or https://</string>
     <string name="webdav_sync_missing_remote_dir">Remote folder is required</string>
-    <string name="webdav_sync_local_info">Local folder: %1$s\nFiles: %2$d · Last sync: %3$s</string>
+    <string name="webdav_sync_local_info">Files: %1$d · Last sync: %2$s</string>
     <string name="webdav_sync_never">never</string>
     <string name="webdav_sync_schedule_title">Scheduled sync</string>
     <string name="webdav_sync_schedule_interval">How often</string>

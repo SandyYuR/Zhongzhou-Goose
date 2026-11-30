@@ -4,6 +4,7 @@ package org.fcitx.fcitx5.android.data.webdav
 import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.util.Locale
 
 /**
  * Connection settings for the WebDAV collection that mirrors the Rime `sync` directory.
@@ -60,8 +61,10 @@ data class WebDavConfig(
         val rawPath = runCatching { URI(href).rawPath }.getOrNull()
             ?: href.substringBefore('?').substringBefore('#')
         val root = rootPath
-        if (!rawPath.startsWith(root)) return null
-        val raw = rawPath.removePrefix(root).trimEnd('/')
+        val normalizedPath = normalizePercentEncoding(rawPath)
+        val normalizedRoot = normalizePercentEncoding(root)
+        if (!normalizedPath.startsWith(normalizedRoot)) return null
+        val raw = normalizedPath.removePrefix(normalizedRoot).trimEnd('/')
         if (raw.isEmpty()) return null
         val rawSegments = raw.split('/')
         if (rawSegments.any(String::isEmpty)) return null
@@ -84,6 +87,12 @@ data class WebDavConfig(
     }
 
     companion object {
+        private val encodedOctet = Regex("%[0-9a-fA-F]{2}")
+
+        /** Hex digits in percent escapes are case-insensitive; URL path characters are not. */
+        private fun normalizePercentEncoding(path: String): String =
+            encodedOctet.replace(path) { it.value.uppercase(Locale.ROOT) }
+
         /** Percent-encodes every path segment, keeping `/` as separator. */
         fun encodePath(path: String): String = path.split('/')
             .filter { it.isNotEmpty() }

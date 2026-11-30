@@ -9,7 +9,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import java.io.File
 import java.util.TimeZone
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -18,7 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import timber.log.Timber
 
 /**
@@ -59,21 +57,15 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
             val schedule = preferences.loadSchedule()
             if (!schedule.enabled && !manual) return@coroutineScope Result.success()
 
-            // Ask the engine to write its user dictionaries into rime/user/sync first, so the
-            // mirror has content even on a device that never ran the engine's own sync.
+            // Ask the active Rime engine to write its snapshots first, then mirror the exact
+            // sync root it reports (including every installation ID directory below it).
             if (manual) runCatching { setForeground(rimeForegroundInfo()) }
             runCatching { setProgress(workDataOf(PROGRESS_PHASE to PHASE_RIME)) }
-            WebDavRimeSync.syncUserData(context)
+            val syncDir = WebDavRimeSync.syncUserData()
             runCatching { setProgress(workDataOf(PROGRESS_PHASE to PHASE_MIRROR)) }
             if (manual) runCatching { setForeground(foregroundInfo(0, 0, "")) }
 
-            val syncDir = runCatching {
-                val rime = DirectRimeConfig(context).apply { load() }
-                File(rime.user, "sync")
-            }.getOrNull()
-            // Before the first Rime user-data sync the folder simply does not exist yet; the
-            // WebDAV mirror then starts empty and pulls whatever the server already has.
-            if (syncDir == null || (!syncDir.isDirectory && !syncDir.mkdirs())) {
+            if (syncDir == null || (!syncDir.isDirectory && !syncDir.mkdirs()) || !syncDir.isDirectory) {
                 return@coroutineScope reportFailure(
                     preferences,
                     manual,

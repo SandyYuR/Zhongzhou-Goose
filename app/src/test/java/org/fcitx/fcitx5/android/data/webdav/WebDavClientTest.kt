@@ -8,10 +8,62 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebDavClientTest {
+    @Test
+    fun uploadUsesObservedVersionAndSurfacesConcurrentChange() {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse().setResponseCode(412).setBody("Precondition Failed"))
+            val root = Files.createTempDirectory("webdav-upload-test").toFile()
+            try {
+                val source = File(root, "snapshot.txt").apply { writeText("local update") }
+                val config = WebDavConfig(server.url("/dav/").toString(), "sync", "", "")
+                val result = runCatching {
+                    WebDavClient(config).upload(
+                        source,
+                        "device/snapshot.txt",
+                        UploadPrecondition(expectedEtag = "\"observed\"")
+                    )
+                }
+                assertTrue(result.isFailure)
+                assertEquals(412, (result.exceptionOrNull() as? WebDavException)?.status)
+                val request = server.takeRequest()
+                assertNotNull(request)
+                assertEquals("\"observed\"", request.getHeader("If-Match"))
+                assertEquals(null, request.getHeader("If-None-Match"))
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun firstUploadRequiresRemotePathToRemainMissing() {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse().setResponseCode(412).setBody("Precondition Failed"))
+            val root = Files.createTempDirectory("webdav-upload-test").toFile()
+            try {
+                val source = File(root, "snapshot.txt").apply { writeText("local update") }
+                val config = WebDavConfig(server.url("/dav/").toString(), "sync", "", "")
+                runCatching {
+                    WebDavClient(config).upload(
+                        source,
+                        "device/snapshot.txt",
+                        UploadPrecondition(requireMissing = true)
+                    )
+                }
+                assertEquals("*", server.takeRequest().getHeader("If-None-Match"))
+            } finally {
+                root.deleteRecursively()
+            }
+        }
+    }
+
     @Test
     fun interruptedDownloadPreservesExistingFile() {
         MockWebServer().use { server ->

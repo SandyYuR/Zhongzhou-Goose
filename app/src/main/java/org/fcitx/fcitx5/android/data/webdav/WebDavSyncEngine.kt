@@ -79,7 +79,16 @@ class WebDavSyncEngine(
                         if (item.action == SyncAction.CONFLICT_UPLOAD) conflicts.add(path)
                         val localFile = resolveLocalPath(path)
                         client.ensureDirectory(path.substringBeforeLast('/', ""))
-                        client.upload(localFile, path)
+                        val observedRemote = remote[path]
+                        val precondition = if (observedRemote == null) {
+                            UploadPrecondition(requireMissing = true)
+                        } else {
+                            UploadPrecondition(
+                                expectedEtag = observedRemote.etag,
+                                expectedLastModified = observedRemote.lastModified
+                            )
+                        }
+                        client.upload(localFile, path, precondition)
                         val stat = client.stat(path)
                         records[path] = SyncRecord(
                             localSize = localFile.length(),

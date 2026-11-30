@@ -2,8 +2,10 @@
 package org.fcitx.fcitx5.android.data.webdav
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import org.fcitx.fcitx5.android.utils.FileUtil
@@ -18,10 +20,32 @@ data class WebDavSyncState(
 class WebDavSyncStateStore(private val file: File) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun load(): Map<String, SyncRecord> = runCatching {
-        val text = file.readText()
-        json.decodeFromString(WebDavSyncState.serializer(), text).files
-    }.getOrDefault(emptyMap())
+    fun load(): Map<String, SyncRecord> {
+        val parent = file.absoluteFile.parentFile
+            ?: throw IOException("WebDAV sync history has no parent directory")
+        if (!parent.isDirectory || !parent.canRead()) {
+            throw IOException("WebDAV sync history directory is unavailable")
+        }
+        val entries = parent.list()
+            ?: throw IOException("WebDAV sync history directory cannot be read")
+        if (file.name !in entries) return emptyMap()
+        if (!file.isFile || !file.canRead()) {
+            throw IOException("WebDAV sync history file cannot be read")
+        }
+
+        val text = try {
+            file.readText(StandardCharsets.UTF_8)
+        } catch (e: IOException) {
+            throw IOException("WebDAV sync history file cannot be read", e)
+        }
+        return try {
+            json.decodeFromString(WebDavSyncState.serializer(), text).files
+        } catch (e: SerializationException) {
+            throw IOException("WebDAV sync history file is invalid", e)
+        } catch (e: IllegalArgumentException) {
+            throw IOException("WebDAV sync history file is invalid", e)
+        }
+    }
 
     fun save(files: Map<String, SyncRecord>) {
         val text = json.encodeToString(WebDavSyncState.serializer(), WebDavSyncState(files = files))
