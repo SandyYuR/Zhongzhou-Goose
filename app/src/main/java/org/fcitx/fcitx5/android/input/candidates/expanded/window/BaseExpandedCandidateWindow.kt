@@ -232,6 +232,11 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
         val offsetChanged = request.offset != adapter.offset
         // The adapter also checks font invalidation when the paging pair is unchanged.
         adapter.refreshWithOffset(request.offset, request.generation)
+        if (resetAfterNextRefresh) {
+            resetAfterNextRefresh = false
+            candidateLayout.resetPosition()
+            refreshBoundCandidateIndexes()
+        }
         if (!offsetChanged) {
             // 起点没变时保留滚动位置；内容版本变化会重新取数，字体变化只重绑。
             return
@@ -293,6 +298,8 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
     }
 
     override fun onDetached() {
+        // 回到主键盘后不应继续「单字优先」，否则剩余编码只能打出单字。
+        if (singleFirst) clearSingleFirstInEngine()
         IconThemeManager.removeOnChangedListener(iconThemeListener)
         bar.expandButtonStateMachine.push(
             ExpandedCandidatesDetached,
@@ -311,14 +318,30 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
      */
     private var singleFirst = false
 
+    /** 切换「全/字」后，下一次候选刷新完成时把列表放回第一页。 */
+    private var resetAfterNextRefresh = false
+
+    /** 把引擎里的 `_single_first` 关掉。窗口实例每次打开都会重建，不能指望本地状态还在。 */
+    private fun clearSingleFirstInEngine() {
+        singleFirst = false
+        resetAfterNextRefresh = false
+        service.lifecycleScope.launch {
+            fcitx.runOnReady { setRimeOption(SingleFirstOption, false) }
+        }
+    }
+
     private fun toggleSingleFirst() {
         val next = !singleFirst
         singleFirst = next
         candidateLayout.setSingleFirst(next)
+        // 重排后新数据是异步取回的：先回顶，再在下一次刷新时回顶一次。
+        resetAfterNextRefresh = true
+        candidateLayout.resetPosition()
         service.lifecycleScope.launch {
             val applied = fcitx.runOnReady { setRimeOption(SingleFirstOption, next) }
             if (!applied) {
                 singleFirst = !next
+                resetAfterNextRefresh = false
                 candidateLayout.setSingleFirst(!next)
             }
         }
@@ -326,8 +349,8 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
 
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
         if (empty) {
-            singleFirst = false
             candidateLayout.setSingleFirst(false)
+            clearSingleFirstInEngine()
             windowManager.attachWindow(KeyboardWindow)
         }
     }

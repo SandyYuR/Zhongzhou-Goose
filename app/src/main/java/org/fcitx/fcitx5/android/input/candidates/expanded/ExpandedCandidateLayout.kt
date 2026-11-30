@@ -235,7 +235,9 @@ class ExpandedCandidateLayout(context: Context, private val theme: Theme) : Cons
         }
         add(recyclerView, lParams {
             topOfParent()
-            leftToRightOf(tabsContainer)
+            // 不依赖 tabsContainer：音节栏为空时它是 GONE，会坍缩到最左边，
+            // 列表就会铺到「全/字」键下面。
+            leftToRightOf(singleFirstKey)
             rightToLeftOf(embeddedKeyboard)
             bottomOfParent()
         })
