@@ -40,7 +40,7 @@
 | 键盘布局管理 | `text_keyboard_layout_profiles` | 打开完整布局管理页，与编辑当前布局、快速切换布局分别提供 |
 | JS 插件设置 | `settings_js_plugins` | 打开语音与工具插件管理页，进入页面不代表授予权限 |
 | 自定义更新 | `settings_scheme_updates` | 打开方案更新任务页，不自动启动更新或部署 |
-| 数据与备份 | `settings_data_backup` | 打开数据管理页，不自动备份或恢复 |
+| 数据备份与词库同步 | `settings_data_backup` | 打开数据管理页，不自动备份或恢复 |
 
 ::: warning 应用内编辑器的 Android 键码限制
 应用内宏表单不公开新增 Android 键类型或直接输入整数键码的控件。导入的有效 `{"android": <code>}` 引用会保留原类型；编辑已有引用时可在对应的 Android 键列表中改值，名称取自系统 `KeyEvent`，确认后才应用。需要直接填写整数键码时，可手写 JSON 或使用[在线编辑器](/features/online-editor)。数据结构见 [MacroKey 细化 → KeyRef](/features/keys/macro-key#keyref-引用按键的两种方式)。

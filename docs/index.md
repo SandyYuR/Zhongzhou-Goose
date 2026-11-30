@@ -36,9 +36,9 @@ features:
     link: /features/voice-input-js
     linkText: 开始语音输入
   - title: 数据有备份，工具能互通
-    details: 剪贴板历史与远端同步、加密完整备份、局域网编辑和支持断点恢复的更新下载。
+    details: 剪贴板历史与远端同步、WebDAV 用户词库镜像、加密完整备份、局域网编辑和支持断点恢复的更新下载。
     link: /features/backup-restore
-    linkText: 管理数据与备份
+    linkText: 管理数据与词库同步
 ---
 
 ## 按你的需要开始

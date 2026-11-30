@@ -70,6 +70,7 @@ const features = [
     { text: '输入统计、词云与热力', link: '/features/input-statistics' },
     { text: '剪贴板与远端同步', link: '/features/clipboard-sync' },
     { text: '备份、恢复与密钥迁移', link: '/features/backup-restore' },
+    { text: 'WebDAV 用户词库同步', link: '/features/webdav-sync' },
     { text: '更新检查与断点下载', link: '/features/update-checker' },
     { text: '系统分享与文件导入', link: '/features/shared-import' },
     { text: '二维码分享与导入', link: '/features/qr-share-import' },
@@ -104,8 +105,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-01 单顶层目录导入兼容', link: '/maintainer/changes/2026-12-01-single-top-level-import' },
+    { text: '最新：12-01 WebDAV 用户词库同步', link: '/maintainer/changes/2026-12-01-webdav-sync' },
     { text: '2026-12', collapsed: true, items: [
+      { text: 'WebDAV 用户词库同步 · 2026-12-01', link: '/maintainer/changes/2026-12-01-webdav-sync' },
       { text: '单顶层目录导入兼容 · 2026-12-01', link: '/maintainer/changes/2026-12-01-single-top-level-import' },
     ] },
     { text: '2026-11', collapsed: true, items: [

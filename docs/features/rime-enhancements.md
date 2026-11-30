@@ -4,7 +4,7 @@
 原生 Fcitx Core、fcitx5-rime 及 AndroidFrontend 已移除；默认内置 Rime 无需另装 APK，可选的引擎提供 APK 见[中州韵引擎变体](./rime-engine-variants)。
 APK 不预装中文方案、完整词典或万象模型，见[快速上手](/guide/quick-start)。
 
-设置首页的「中州韵引擎」分栏位于「日常调整」之前，包含本页和[中州韵方案更新](./rime-scheme-updates)两个入口。[中州韵引擎变体](./rime-engine-variants)统一放在引擎设置页内，另有启用的输入方案、编辑器内预编辑、用户数据目录、数据目录管理、导入 Rime 方案 ZIP、重新部署、同步用户词典，以及页尾的密码框开关。
+设置首页的「中州韵引擎」分栏位于「日常调整」之前，包含本页和[中州韵方案更新](./rime-scheme-updates)两个入口。[中州韵引擎变体](./rime-engine-variants)统一放在引擎设置页内，另有启用的输入方案、编辑器内预编辑、用户数据目录、数据目录管理、导入 Rime 方案 ZIP、重新部署、同步用户词典，以及页尾的密码框开关。WebDAV 镜像入口现位于「数据备份与词库同步」，会读取当前引擎实际使用的 `sync_dir`；路径核对、多设备目录范围和镜像行为见[WebDAV 用户词库同步](./webdav-sync)。
 
 ## 目录、导入与部署
 

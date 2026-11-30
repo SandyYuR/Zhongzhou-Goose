@@ -60,6 +60,7 @@
 | 剪贴板历史与搜索 | 保存、固定、分词选择与本机搜索；可连接 SyncClipboard、Oneclip、ClipCascade | [剪贴板](/features/clipboard-sync) |
 | 输入统计与键盘测试 | 从“设置 → 便捷功能”列表最下方进入统计，按方案和日期查看字数、速度、按频次区分字号与颜色的词云及按键热力；默认关闭，设置页工具栏另提供四种临时测试输入框 | [输入统计](/features/input-statistics) |
 | 完整备份与恢复 | 默认密码加密 `.fcbak`，可选兼容 ZIP；备份布局、偏好、Rime 数据与导入插件 | [备份](/features/backup-restore) |
+| WebDAV 用户词库同步 | 镜像当前 Rime 实际同步目录及所有设备 ID 子目录；可手动或定时运行 | [WebDAV 同步](/features/webdav-sync) |
 | 更新与下载 | 本仓库 Release/Nightly、镜像与 hosts，受支持路径可后台下载和断点恢复 | [更新](/features/update-checker) |
 | 分享导入 | 从系统分享识别支持的布局、主题等文件，处理压缩包 | [共享导入](/features/shared-import) |
 | 文本编辑 | 光标、选择、复制粘贴；默认风格可选择编辑布局，Foxy 使用独立滑动底栏 | [文本编辑](/features/text-editor) |

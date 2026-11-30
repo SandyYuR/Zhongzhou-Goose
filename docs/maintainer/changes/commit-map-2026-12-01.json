@@ -1,0 +1,61 @@
+{
+  "base": "2c3e5d4896b293f1d52c369c439ae78c9cbd0b8e",
+  "head": "8e4e0f7126c132abb99f7ec6675830efddb0c2b8",
+  "source": "PR #62 squash merge",
+  "documentation_baseline": "docs@06281c794e8c1a632ab2fdc8176b2d7c5d12e317",
+  "generated": "2026-12-01",
+  "note": "默认分支中的 PR #62 单提交；原始分支中间提交由 GitHub squash 合入，不在默认分支保留。",
+  "commits": [
+    {
+      "sha": "8e4e0f7126c132abb99f7ec6675830efddb0c2b8",
+      "subject": "功能(数据同步): 支持 WebDAV 双向同步 Rime 用户词库",
+      "files": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfig.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavNotifications.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavRimeSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSchedule.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSecretStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncEngine.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncPlanner.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncPreferences.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncScheduler.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/DataBackupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavScheduleActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavScheduleText.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavSyncActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values-zh-rCN/strings.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavClientTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavScheduleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncPlannerTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/PluginSettingsUiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "features/backup-restore.md",
+        "guide/concepts.md",
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/2026-12-01-webdav-sync.md"
+      ]
+    }
+  ]
+}

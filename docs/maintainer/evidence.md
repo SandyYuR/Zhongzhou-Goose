@@ -499,9 +499,9 @@
 
 ### changes
 
-说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish)
+说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync)
 
-::: details 原始文件（7 个）
+::: details 原始文件（8 个）
 
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
 - <a href="./changes/commit-map-2026-11-05.json" download>commit-map-2026-11-05.json</a>
@@ -510,6 +510,7 @@
 - <a href="./changes/commit-map-2026-11-27.json" download>commit-map-2026-11-27.json</a>
 - <a href="./changes/commit-map-2026-11-28.json" download>commit-map-2026-11-28.json</a>
 - <a href="./changes/commit-map-2026-11-29.json" download>commit-map-2026-11-29.json</a>
+- <a href="./changes/commit-map-2026-12-01.json" download>commit-map-2026-12-01.json</a>
 
 :::
 
