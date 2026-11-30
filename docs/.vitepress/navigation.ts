@@ -105,8 +105,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-01 WebDAV 用户词库同步', link: '/maintainer/changes/2026-12-01-webdav-sync' },
+    { text: '最新：12-01 字母音节标签与单字优先 SDK', link: '/maintainer/changes/2026-12-01-letter-tabs-single-first-sdk' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '字母音节标签与单字优先 SDK · 2026-12-01', link: '/maintainer/changes/2026-12-01-letter-tabs-single-first-sdk' },
       { text: 'WebDAV 用户词库同步 · 2026-12-01', link: '/maintainer/changes/2026-12-01-webdav-sync' },
       { text: '单顶层目录导入兼容 · 2026-12-01', link: '/maintainer/changes/2026-12-01-single-top-level-import' },
     ] },
