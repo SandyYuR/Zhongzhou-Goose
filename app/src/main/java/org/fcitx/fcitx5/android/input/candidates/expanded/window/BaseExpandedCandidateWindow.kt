@@ -202,6 +202,7 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
                 }
             }
         }
+        adapter.addOnPagesUpdatedListener(pagesUpdatedListener)
         candidatesSubmitJob = service.lifecycleScope.launch {
             candidatesPager.flow.collectLatest {
                 adapter.submitData(it)
@@ -232,11 +233,6 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
         val offsetChanged = request.offset != adapter.offset
         // The adapter also checks font invalidation when the paging pair is unchanged.
         adapter.refreshWithOffset(request.offset, request.generation)
-        if (resetAfterNextRefresh) {
-            resetAfterNextRefresh = false
-            candidateLayout.resetPosition()
-            refreshBoundCandidateIndexes()
-        }
         if (!offsetChanged) {
             // 起点没变时保留滚动位置；内容版本变化会重新取数，字体变化只重绑。
             return
@@ -305,6 +301,7 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
             ExpandedCandidatesDetached,
             ExpandedCandidatesEmpty to (horizontalCandidate.adapter.total == adapter.offset)
         )
+        adapter.removeOnPagesUpdatedListener(pagesUpdatedListener)
         candidatesSubmitJob?.cancel()
         offsetJob?.cancel()
         // 面板重建时 replay 会补发最新请求，排队中的旧请求（对应旧面板）作废。
@@ -321,6 +318,21 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
     /** 切换「全/字」后，下一次候选刷新完成时把列表放回第一页。 */
     private var resetAfterNextRefresh = false
 
+    /**
+     * 重排后的新候选是异步取回的，且重排前后很多候选「标签+正文」相同，DiffUtil 会把它们
+     * 当成同一项只挪动 ViewHolder，列表为了保住用户看着的那一项就停在中间或末尾。
+     * 所以必须等新数据真正提交到列表之后再回顶，提前回顶会被随后的移动带偏。
+     */
+    private val pagesUpdatedListener: () -> Unit = {
+        if (resetAfterNextRefresh) {
+            resetAfterNextRefresh = false
+            candidateLayout.recyclerView.post {
+                candidateLayout.resetPosition()
+                refreshBoundCandidateIndexes()
+            }
+        }
+    }
+
     /** 把引擎里的 `_single_first` 关掉。窗口实例每次打开都会重建，不能指望本地状态还在。 */
     private fun clearSingleFirstInEngine() {
         singleFirst = false
@@ -334,9 +346,8 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
         val next = !singleFirst
         singleFirst = next
         candidateLayout.setSingleFirst(next)
-        // 重排后新数据是异步取回的：先回顶，再在下一次刷新时回顶一次。
+        // 重排后新数据是异步取回的：等数据提交完成后再回顶（见 pagesUpdatedListener）。
         resetAfterNextRefresh = true
-        candidateLayout.resetPosition()
         service.lifecycleScope.launch {
             val applied = fcitx.runOnReady { setRimeOption(SingleFirstOption, next) }
             if (!applied) {
