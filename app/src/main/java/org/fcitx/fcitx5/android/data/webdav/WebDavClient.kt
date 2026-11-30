@@ -19,6 +19,7 @@ import java.util.concurrent.TimeUnit
 import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.w3c.dom.Node
+import org.fcitx.fcitx5.android.utils.FileUtil
 
 /** HTTP failure with the status code kept for user-facing messages. */
 class WebDavException(val status: Int, message: String) : IOException(message)
@@ -110,14 +111,18 @@ class WebDavClient(
         }
     }
 
-    fun download(relativePath: String, target: File) {
+    fun download(relativePath: String, target: File, trustedRoot: File) {
         val url = config.fileUrl(relativePath)
         val request = authorized(Request.Builder().url(url).get())
         client.newCall(request).execute().use { response ->
             if (response.code !in 200..299) throw failure("GET", url, response.code, response.message)
             val body = response.body ?: throw WebDavException(response.code, "GET $url returned no body")
-            target.parentFile?.mkdirs()
-            target.outputStream().use { output -> body.byteStream().copyTo(output) }
+            // Keep the previous snapshot intact until the whole response has arrived and its
+            // atomic replacement succeeds. The root is also checked by the engine before this
+            // call, then used here to reject redirected paths and unsafe temporary files.
+            FileUtil.writeAtomically(target, trustedRoot) { output ->
+                body.byteStream().use { input -> input.copyTo(output) }
+            }
         }
     }
 

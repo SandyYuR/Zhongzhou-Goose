@@ -63,7 +63,24 @@ data class WebDavConfig(
         if (!rawPath.startsWith(root)) return null
         val raw = rawPath.removePrefix(root).trimEnd('/')
         if (raw.isEmpty()) return null
-        return runCatching { URLDecoder.decode(raw, "UTF-8") }.getOrDefault(raw)
+        val rawSegments = raw.split('/')
+        if (rawSegments.any(String::isEmpty)) return null
+        val decodedSegments = ArrayList<String>(rawSegments.size)
+        for (segment in rawSegments) {
+            // URLDecoder implements form decoding, where '+' means a space. In a URI path it is
+            // a literal plus, so escape it before decoding percent-encoded UTF-8 bytes.
+            val decoded = runCatching {
+                URLDecoder.decode(segment.replace("+", "%2B"), "UTF-8")
+            }.getOrNull() ?: return null
+            // Encoded separators and dot segments must not become filesystem path traversal.
+            if (decoded.isEmpty() || decoded == "." || decoded == ".." ||
+                decoded.contains('/') || decoded.contains('\\') || decoded.contains('\u0000')
+            ) {
+                return null
+            }
+            decodedSegments.add(decoded)
+        }
+        return decodedSegments.joinToString("/")
     }
 
     companion object {

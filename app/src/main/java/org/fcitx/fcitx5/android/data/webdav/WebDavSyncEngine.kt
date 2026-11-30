@@ -77,8 +77,8 @@ class WebDavSyncEngine(
                 when (item.action) {
                     SyncAction.UPLOAD, SyncAction.CONFLICT_UPLOAD -> {
                         if (item.action == SyncAction.CONFLICT_UPLOAD) conflicts.add(path)
+                        val localFile = resolveLocalPath(path)
                         client.ensureDirectory(path.substringBeforeLast('/', ""))
-                        val localFile = File(localDir, path)
                         client.upload(localFile, path)
                         val stat = client.stat(path)
                         records[path] = SyncRecord(
@@ -93,8 +93,8 @@ class WebDavSyncEngine(
 
                     SyncAction.DOWNLOAD, SyncAction.CONFLICT_DOWNLOAD -> {
                         if (item.action == SyncAction.CONFLICT_DOWNLOAD) conflicts.add(path)
-                        val target = File(localDir, path)
-                        client.download(path, target)
+                        val target = resolveLocalPath(path)
+                        client.download(path, target, localDir)
                         val entry = remote[path]
                         if (entry != null && entry.lastModified > 0) {
                             target.setLastModified(entry.lastModified)
@@ -120,6 +120,16 @@ class WebDavSyncEngine(
 
         stateStore.save(records)
         Outcome(uploaded, downloaded, conflicts, failures, unchanged)
+    }
+
+    /** Resolve an item beneath the mirror root, rejecting traversal and symlink escapes. */
+    private fun resolveLocalPath(path: String): File {
+        require(path.isNotBlank()) { "Empty sync path" }
+        val root = localDir.canonicalFile
+        val target = File(localDir, path).canonicalFile
+        val rootPrefix = root.path.trimEnd(File.separatorChar) + File.separator
+        require(target.path.startsWith(rootPrefix)) { "Unsafe sync path: $path" }
+        return target
     }
 
     private fun sha256Of(file: File): String? = runCatching {

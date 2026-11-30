@@ -50,6 +50,21 @@ class WebDavConfigTest {
     }
 
     @Test
+    fun relativePathOfPreservesLiteralPlus() {
+        val config = WebDavConfig("https://example.com/dav/", "sync", "", "")
+        assertEquals("a+b.txt", config.relativePathOf("/dav/sync/a+b.txt"))
+        assertEquals("a+b.txt", config.relativePathOf("/dav/sync/a%2Bb.txt"))
+    }
+
+    @Test
+    fun relativePathOfRejectsTraversalAndEncodedSeparators() {
+        val config = WebDavConfig("https://example.com/dav/", "sync", "", "")
+        assertNull(config.relativePathOf("/dav/sync/../private.txt"))
+        assertNull(config.relativePathOf("/dav/sync/%2e%2e/private.txt"))
+        assertNull(config.relativePathOf("/dav/sync/%2e%2e%2fprivate.txt"))
+    }
+
+    @Test
     fun validatesSchemeAndHost() {
         assertTrue(WebDavConfig("https://example.com/dav/", "x", "", "").isValid())
         assertTrue(WebDavConfig("http://127.0.0.1:8080/", "x", "", "").isValid())

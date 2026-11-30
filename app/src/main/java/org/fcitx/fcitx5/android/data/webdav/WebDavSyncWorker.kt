@@ -15,6 +15,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.DirectRimeConfig
 import timber.log.Timber
@@ -30,10 +32,10 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
 
     override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo(0, 0, "")
 
-    override suspend fun doWork(): Result {
+    override suspend fun doWork(): Result = syncMutex.withLock {
         val preferences = WebDavSyncPreferences(applicationContext)
         val manual = inputData.getBoolean(MANUAL, false)
-        return try {
+        try {
             if (manual) {
                 runCatching { setForeground(foregroundInfo(0, 0, "")) }
             }
@@ -107,7 +109,9 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                 val engine = WebDavSyncEngine(
                     config = config,
                     localDir = syncDir,
-                    stateStore = WebDavSyncStateStore(File(context.filesDir, STATE_FILE))
+                    stateStore = WebDavSyncStateStore(
+                        WebDavSyncStateStore.fileForTarget(context.filesDir, config)
+                    )
                 )
                 val outcome = engine.run { done, total, path ->
                     progress.trySend(Progress(done, total, path))
@@ -120,10 +124,11 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                 val nothingToDo = outcome.uploaded == 0 && outcome.downloaded == 0 &&
                     outcome.failures.isEmpty()
                 if (manual || preferences.notifyOnResult) {
-                    WebDavNotifications.showResult(
-                        context,
-                        context.getString(R.string.webdav_notify_result_title),
-                        if (nothingToDo) {
+                    val title: String
+                    val text: String
+                    if (outcome.failures.isEmpty()) {
+                        title = context.getString(R.string.webdav_notify_result_title)
+                        text = if (nothingToDo) {
                             context.getString(R.string.webdav_sync_nothing)
                         } else {
                             context.getString(
@@ -132,6 +137,20 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                                 outcome.downloaded
                             )
                         }
+                    } else {
+                        title = context.getString(R.string.webdav_notify_partial_title)
+                        text = context.getString(
+                            R.string.webdav_notify_partial_text,
+                            outcome.uploaded,
+                            outcome.downloaded,
+                            outcome.failures.size,
+                            outcome.failures.take(MAX_ERROR_ITEMS).joinToString("\n")
+                        )
+                    }
+                    WebDavNotifications.showResult(
+                        context,
+                        title,
+                        text
                     )
                 }
                 if (outcome.failures.isEmpty()) {
@@ -241,8 +260,8 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
         const val OUT_ERROR = "error"
         const val OUT_EMPTY = "empty"
         const val OUT_UNCHANGED = "unchanged"
-        const val STATE_FILE = "webdav-sync-state.json"
         private const val FOREGROUND_UPDATE_INTERVAL_MS = 400L
         private const val MAX_ERROR_ITEMS = 3
+        private val syncMutex = Mutex()
     }
 }

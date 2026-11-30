@@ -1382,6 +1382,8 @@
     <string name="webdav_notify_progress_text">%1$d/%2$d · %3$s</string>
     <string name="webdav_notify_result_title">WebDAV sync finished</string>
     <string name="webdav_notify_result_text">%1$d uploaded, %2$d downloaded</string>
+    <string name="webdav_notify_partial_title">WebDAV sync partially failed</string>
+    <string name="webdav_notify_partial_text">%1$d uploaded, %2$d downloaded; %3$d file(s) failed:\n%4$s</string>
     <string name="webdav_notify_failed_title">WebDAV sync failed</string>
     <string name="webdav_notify_switch">Notify when finished</string>
     <string name="webdav_sync_manual_queued">Started in the background, you can leave this page</string>
