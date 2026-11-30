@@ -139,7 +139,7 @@ class ExpandedCandidateLayout(context: Context, private val theme: Theme) : Cons
      *
      * 直接用与右侧翻页、回车同一个 [TextKeyView]，圆角、描边、边距、按压效果都来自同一套
      * 主题设置。高度 = 窗口高度 ÷ 右侧按键行数；音节栏约束在它上方，所以不会与音节重叠。
-     * 「全」「字」两字同时显示，当前状态的那个字放大加粗，另一个缩小变淡。
+     * 「全/字」同时显示，当前状态的字加粗，另一个缩小变淡。
      */
     val singleFirstKey = TextKeyView(
         context,
@@ -165,27 +165,28 @@ class ExpandedCandidateLayout(context: Context, private val theme: Theme) : Cons
         singleFirstKey.mainText.text = singleFirstLabelText(value)
     }
 
-    /** 「全 字」两个字同时出现：当前状态放大加粗，另一个缩小并降低不透明度。 */
+    /**
+     * 「全/字」同时显示：当前状态的字保持原字号并加粗，未选中的缩小为 0.8 倍并降低不透明度。
+     * 不放大当前字，放大后字头会超出键面被裁掉。
+     */
     private fun singleFirstLabelText(single: Boolean): CharSequence {
-        val builder = SpannableStringBuilder("全 字")
+        val builder = SpannableStringBuilder("全/字")
+        val dim = (theme.altKeyTextColor and 0x00FFFFFF) or (0x80 shl 24)
         fun style(start: Int, on: Boolean) {
-            builder.setSpan(
-                RelativeSizeSpan(if (on) 1.25f else 0.75f),
-                start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            builder.setSpan(
-                if (on) StyleSpan(Typeface.BOLD) else StyleSpan(Typeface.NORMAL),
-                start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
-            builder.setSpan(
-                if (on) ForegroundColorSpan(theme.altKeyTextColor) else ForegroundColorSpan(
-                    (theme.altKeyTextColor and 0x00FFFFFF) or (0x80 shl 24)
-                ),
-                start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-            )
+            val end = start + 1
+            if (on) {
+                builder.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(ForegroundColorSpan(theme.altKeyTextColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            } else {
+                builder.setSpan(RelativeSizeSpan(0.8f), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(ForegroundColorSpan(dim), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
         }
         style(0, !single)
         style(2, single)
+        // 分隔符「/」始终用淡色小号，不抢当前状态的视觉。
+        builder.setSpan(RelativeSizeSpan(0.8f), 1, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        builder.setSpan(ForegroundColorSpan(dim), 1, 2, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         return builder
     }
 
