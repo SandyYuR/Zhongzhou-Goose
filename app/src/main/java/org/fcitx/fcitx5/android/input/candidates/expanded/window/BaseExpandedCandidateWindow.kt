@@ -80,6 +80,11 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
         }
     }
 
+    private companion object {
+        /** librime 里「单字优先」的上下文选项名（SingleFirstFilter::kSingleFirstOption）。 */
+        const val SingleFirstOption = "_single_first"
+    }
+
     abstract fun onCreateCandidateLayout(): ExpandedCandidateLayout
 
     final override fun onCreateView(): View {
@@ -177,6 +182,8 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
             it.keyActionListener = keyActionListener
         }
         updateTabs(fcitx.runImmediately { inputPanelCached.tabs })
+        candidateLayout.setSingleFirst(singleFirst)
+        candidateLayout.singleFirstKey.setOnClickListener { toggleSingleFirst() }
         offsetJob = service.lifecycleScope.launch {
             // replay 会补发最近一次请求，所以面板构造时就能拿到当前窗口；
             // 后续请求由候选版本、取数起点或字体代次变化触发；
@@ -298,8 +305,29 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
         candidateLayout.embeddedKeyboard.keyActionListener = null
     }
 
+    /**
+     * 「单字优先」只管当前这一次组字：引擎在组字结束时自行清除 `_single_first`，
+     * 这里的界面状态跟着复位，窗口重新打开时也与引擎一致。
+     */
+    private var singleFirst = false
+
+    private fun toggleSingleFirst() {
+        val next = !singleFirst
+        singleFirst = next
+        candidateLayout.setSingleFirst(next)
+        service.lifecycleScope.launch {
+            val applied = fcitx.runOnReady { setRimeOption(SingleFirstOption, next) }
+            if (!applied) {
+                singleFirst = !next
+                candidateLayout.setSingleFirst(!next)
+            }
+        }
+    }
+
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
         if (empty) {
+            singleFirst = false
+            candidateLayout.setSingleFirst(false)
             windowManager.attachWindow(KeyboardWindow)
         }
     }

@@ -9,12 +9,16 @@ import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
 import androidx.constraintlayout.widget.ConstraintLayout
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.keyboard.BackspaceKey
+import org.fcitx.fcitx5.android.input.AutoScaleTextView
 import org.fcitx.fcitx5.android.input.keyboard.BaseKeyboard
+import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView
 import org.fcitx.fcitx5.android.input.keyboard.ImageKeyView
 import org.fcitx.fcitx5.android.input.keyboard.ImageLayoutSwitchKey
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
@@ -34,6 +38,8 @@ import splitties.views.dsl.constraintlayout.rightOfParent
 import splitties.views.dsl.constraintlayout.rightToLeftOf
 import splitties.views.dsl.constraintlayout.topOfParent
 import splitties.views.dsl.core.add
+import splitties.views.dsl.core.view
+import splitties.views.gravityCenter
 import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.wrapContent
 import splitties.views.dsl.recyclerview.recyclerView
@@ -94,6 +100,11 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
         }
     }
 
+    companion object {
+        /** 「全/字」键在布局里的 tag，测试和窗口都用它定位。 */
+        const val SingleFirstKeyTag = "single_first_key"
+    }
+
     private val keyBorder by ThemeManager.prefs.keyBorder
     private val keyVerticalMargin by ThemeManager.prefs.keyVerticalMargin
     private val keyVerticalMarginLandscape by ThemeManager.prefs.keyVerticalMarginLandscape
@@ -122,6 +133,60 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
         isVerticalScrollBarEnabled = false
     }
 
+    /**
+     * 「全/字」按键：固定在音节栏下方，不随音节列表滚动。
+     *
+     * 高度 = 窗口高度 ÷ 右侧按键行数，与右侧翻页、退格、回车键一致；音节栏和固定区都
+     * 约束在它上方，所以不会与音节重叠。
+     */
+    val singleFirstKey = view(::CustomGestureView) {
+        val label = view(::AutoScaleTextView) {
+            scaleMode = AutoScaleTextView.Mode.Proportional
+            textSize = 16f
+            isSingleLine = true
+            gravity = gravityCenter
+            setTextColor(theme.altKeyTextColor)
+        }
+        tag = SingleFirstKeyTag
+        isClickable = true
+        background = singleFirstKeyBackground()
+        add(label, splitties.views.dsl.core.lParams(matchParent, matchParent))
+        setSingleFirstLabel(this, false)
+    }
+
+    private fun singleFirstKeyBackground(): android.graphics.drawable.Drawable {
+        val inset = dp(2)
+        val face = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dp(6).toFloat()
+            setColor(theme.altKeyBackgroundColor)
+        }
+        val pressed = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dp(6).toFloat()
+            setColor(theme.keyPressHighlightColor)
+        }
+        val states = android.graphics.drawable.StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_pressed), pressed)
+            addState(intArrayOf(), face)
+        }
+        return android.graphics.drawable.InsetDrawable(states, inset)
+    }
+
+    /** 当前是否「单字优先」。仅界面状态，引擎侧在一次组字结束后会自行清除。 */
+    var singleFirst = false
+        private set
+
+    fun setSingleFirst(value: Boolean) {
+        singleFirst = value
+        setSingleFirstLabel(singleFirstKey, value)
+    }
+
+    private fun setSingleFirstLabel(key: View, single: Boolean) {
+        ((key as? ViewGroup)?.getChildAt(0) as? android.widget.TextView)?.text =
+            if (single) "字" else "全"
+    }
+
     var pageUpBtn: ImageKeyView? = null
     var pageDnBtn: ImageKeyView? = null
 
@@ -143,11 +208,16 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
                 singleSideBorderDrawable(dp(1), theme.dividerColor, Gravity.LEFT, inset)
         }
 
+        add(singleFirstKey, lParams {
+            matchConstraintPercentWidth = 0.15f
+            leftOfParent()
+            bottomOfParent()
+        })
         add(tabsContainer, lParams {
             matchConstraintPercentWidth = 0.15f
             topOfParent()
             leftOfParent()
-            bottomOfParent()
+            above(singleFirstKey)
         })
         tabsContainer.apply {
             add(scrollableTabs, lParams(matchParent, 0) {
@@ -173,6 +243,16 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
             rightOfParent()
             bottomOfParent()
         })
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        val keyHeight = if (h > 0) h / Keyboard.Layout.size else 0
+        val lp = singleFirstKey.layoutParams
+        if (lp != null && lp.height != keyHeight) {
+            lp.height = keyHeight
+            singleFirstKey.layoutParams = lp
+        }
     }
 
     fun resetPosition() = resetPosition(0)
