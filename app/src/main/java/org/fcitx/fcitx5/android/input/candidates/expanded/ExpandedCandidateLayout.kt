@@ -8,21 +8,24 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
+import android.graphics.Typeface
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
 import androidx.constraintlayout.widget.ConstraintLayout
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.keyboard.BackspaceKey
-import org.fcitx.fcitx5.android.input.AutoScaleTextView
 import org.fcitx.fcitx5.android.input.keyboard.BaseKeyboard
-import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView
 import org.fcitx.fcitx5.android.input.keyboard.ImageKeyView
 import org.fcitx.fcitx5.android.input.keyboard.ImageLayoutSwitchKey
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
 import org.fcitx.fcitx5.android.input.keyboard.ReturnKey
+import org.fcitx.fcitx5.android.input.keyboard.TextKeyView
 import org.fcitx.fcitx5.android.utils.setVerticalScrollbarThumbColor
 import org.fcitx.fcitx5.android.utils.singleSideBorderDrawable
 import splitties.dimensions.dp
@@ -38,15 +41,13 @@ import splitties.views.dsl.constraintlayout.rightOfParent
 import splitties.views.dsl.constraintlayout.rightToLeftOf
 import splitties.views.dsl.constraintlayout.topOfParent
 import splitties.views.dsl.core.add
-import splitties.views.dsl.core.view
-import splitties.views.gravityCenter
 import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.wrapContent
 import splitties.views.dsl.recyclerview.recyclerView
 import splitties.views.imageResource
 
 @SuppressLint("ViewConstructor")
-class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout(context) {
+class ExpandedCandidateLayout(context: Context, private val theme: Theme) : ConstraintLayout(context) {
 
     class Keyboard(context: Context, theme: Theme) : BaseKeyboard(context, theme, { Layout }, { null }) {
         override fun currentLayoutSignature(): String = "ExpandedCandidate"
@@ -101,8 +102,8 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
     }
 
     companion object {
-        /** 「全/字」键在布局里的 tag，测试和窗口都用它定位。 */
-        const val SingleFirstKeyTag = "single_first_key"
+        /** 「全/字」键的视图 id/tag，测试和窗口都用它定位。 */
+        const val SingleFirstKeyId = 0xff57
     }
 
     private val keyBorder by ThemeManager.prefs.keyBorder
@@ -136,41 +137,23 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
     /**
      * 「全/字」按键：固定在音节栏下方，不随音节列表滚动。
      *
-     * 高度 = 窗口高度 ÷ 右侧按键行数，与右侧翻页、退格、回车键一致；音节栏和固定区都
-     * 约束在它上方，所以不会与音节重叠。
+     * 直接用与右侧翻页、回车同一个 [TextKeyView]，圆角、描边、边距、按压效果都来自同一套
+     * 主题设置。高度 = 窗口高度 ÷ 右侧按键行数；音节栏约束在它上方，所以不会与音节重叠。
+     * 「全」「字」两字同时显示，当前状态的那个字放大加粗，另一个缩小变淡。
      */
-    val singleFirstKey = view(::CustomGestureView) {
-        val label = view(::AutoScaleTextView) {
-            scaleMode = AutoScaleTextView.Mode.Proportional
-            textSize = 16f
-            isSingleLine = true
-            gravity = gravityCenter
-            setTextColor(theme.altKeyTextColor)
-        }
-        tag = SingleFirstKeyTag
-        isClickable = true
-        background = singleFirstKeyBackground()
-        add(label, splitties.views.dsl.core.lParams(matchParent, matchParent))
-        setSingleFirstLabel(this, false)
-    }
-
-    private fun singleFirstKeyBackground(): android.graphics.drawable.Drawable {
-        val inset = dp(2)
-        val face = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            cornerRadius = dp(6).toFloat()
-            setColor(theme.altKeyBackgroundColor)
-        }
-        val pressed = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            cornerRadius = dp(6).toFloat()
-            setColor(theme.keyPressHighlightColor)
-        }
-        val states = android.graphics.drawable.StateListDrawable().apply {
-            addState(intArrayOf(android.R.attr.state_pressed), pressed)
-            addState(intArrayOf(), face)
-        }
-        return android.graphics.drawable.InsetDrawable(states, inset)
+    val singleFirstKey = TextKeyView(
+        context,
+        theme,
+        KeyDef.Appearance.Text(
+            displayText = "",
+            textSize = 16f,
+            percentWidth = 1f,
+            variant = KeyDef.Appearance.Variant.Alternative,
+            viewId = SingleFirstKeyId
+        )
+    ).apply {
+        tag = SingleFirstKeyId
+        mainText.text = singleFirstLabelText(false)
     }
 
     /** 当前是否「单字优先」。仅界面状态，引擎侧在一次组字结束后会自行清除。 */
@@ -179,12 +162,31 @@ class ExpandedCandidateLayout(context: Context, theme: Theme) : ConstraintLayout
 
     fun setSingleFirst(value: Boolean) {
         singleFirst = value
-        setSingleFirstLabel(singleFirstKey, value)
+        singleFirstKey.mainText.text = singleFirstLabelText(value)
     }
 
-    private fun setSingleFirstLabel(key: View, single: Boolean) {
-        ((key as? ViewGroup)?.getChildAt(0) as? android.widget.TextView)?.text =
-            if (single) "字" else "全"
+    /** 「全 字」两个字同时出现：当前状态放大加粗，另一个缩小并降低不透明度。 */
+    private fun singleFirstLabelText(single: Boolean): CharSequence {
+        val builder = SpannableStringBuilder("全 字")
+        fun style(start: Int, on: Boolean) {
+            builder.setSpan(
+                RelativeSizeSpan(if (on) 1.25f else 0.75f),
+                start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            builder.setSpan(
+                if (on) StyleSpan(Typeface.BOLD) else StyleSpan(Typeface.NORMAL),
+                start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+            builder.setSpan(
+                if (on) ForegroundColorSpan(theme.altKeyTextColor) else ForegroundColorSpan(
+                    (theme.altKeyTextColor and 0x00FFFFFF) or (0x80 shl 24)
+                ),
+                start, start + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        style(0, !single)
+        style(2, single)
+        return builder
     }
 
     var pageUpBtn: ImageKeyView? = null
