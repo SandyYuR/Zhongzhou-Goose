@@ -833,10 +833,16 @@ void testSyncDirectoryIsReadFromRime() {
     f = {};
     f.syncDirectory = "/storage/emulated/0/rime/external-sync";
     auto a = api();
+    a.sync_user_data = []() -> Bool {
+        ++f.syncCalls;
+        if (f.callback) f.callback(f.context, 0, "deploy", "success");
+        return true;
+    };
     Engine engine(&a);
     engine.start("shared", "/storage/emulated/0/rime/profile");
     CHECK(engine.syncDir() == f.syncDirectory);
     CHECK(engine.sync());
+    CHECK(f.syncCalls == 1);
     CHECK(engine.syncDir() == f.syncDirectory);
     engine.stop();
 }
