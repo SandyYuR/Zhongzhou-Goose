@@ -8,6 +8,21 @@ CI 用的是 GitHub 托管的 Ubuntu，与这里无关；下面的路径是作�
 
 工具链统一在 `D:\GitHub\tools`：JDK 17、Android SDK、NDK `28.0.13004108`、CMake `3.31.6`、build-tools `36.1.0`、Python、Node、Git，以及独立的 `gradle-home`、`robolectric-home`、`tmp`。当前构建无需 ECM/gettext。引擎源码的 MSVC/Windows SDK 工具与使用方法见[Windows 本地引擎开发](local-engine-development.md)。
 
+2026-12-01 工具链跟随上游依赖提交升级到 Gradle `9.9.3`、AGP `9.5.3`、Kotlin `2.4.21`；KSP 使用修复并发库符号丢失的 `2.3.14`，而非该上游提交存在已知缺陷的 `2.3.13`。Java 主版本、Android SDK、NDK、CMake 和 Build Tools 的项目固定值不随默认值盲目上调。本机 `D:/GitHub/tools/jdk-17` 已替换为 Microsoft OpenJDK `17.0.21.1+2-LTS`（发行包 `17.0.21.1-1`），下载先核官方 SHA-256，再在占用任务结束后切换；`tools-env.ps1` 继续使用同一稳定目录，工具二进制摘要同步到 `D:/GitHub/tools/fx2-rime-toolchain.json`。
+
+新 Gradle 分发仍由仓库中的官方 URL 和 `distributionSha256Sum` 固定，实际存于共享 `gradle-home/wrapper/dists/`。直连超时可经授权代理下载同一发行归档、核对摘要后放入对应 Wrapper 缓存，最终让 Wrapper 自行校验及解压；不要伪造 `.ok` 或关闭校验。Gradle `9.6.1` 仍有其它项目引用，应保留其分发与缓存；不要连同 JDK 补丁替换而清空共享 Gradle、Robolectric、npm 或 Android 缓存。
+
+本轮验证后已精确清理旧 JDK 暂存、空解压目录、重复 JDK/Gradle 归档和裁图库检查临时 JAR，回收约 610 MiB；保留其它项目仍需的旧 Gradle 分发、性能工作流使用的 Build Tools 36.0.0 和全部共享缓存。版本映射、四 ABI 签名产物及实际验证范围见[本轮升级记录](changes/2026-12-01-toolchain-upgrade)。
+
+升级构建工具时，除了应用测试，还须执行完整构建约定测试：
+
+```powershell
+& .\gradlew.bat --no-daemon -p build-logic :convention:test
+python tools/check-junit-results.py build-logic/convention/build/test-results/test/
+```
+
+`build-logic/gradle/wrapper/` 链接到根 Wrapper，因此两种入口使用同一发行版本；`kotlin-dsl` 与其 serialization 编译插件继续匹配 `embeddedKotlinVersion`，不能只因应用 Kotlin 升级就另行改成不匹配的版本。CI 也执行全量构建约定测试并核对实际 JUnit 报告。
+
 工作区根的 `tools-env.ps1` 统一设置当前进程的工具 PATH、Java、Android、NDK、宿主编译器和缓存目录。构建脚本会自动加载；手动调用前先 `. .\tools-env.ps1`。**不要另改系统级环境**：
 
 模拟器还读取 `ANDROID_EMULATOR_HOME`，不能只设置 `ANDROID_USER_HOME`；脚本把两者指向 `D:/GitHub/tools/android-home`，AVD 指向 `D:/GitHub/tools/android-avd`。否则新模拟器仍可能向 C 盘的 `.android` 写缓存和锁。SDK 安装完成不代表虚拟设备可用，实际 UI 验证还要检查设备上线与截图，不能用组件渲染图代替。

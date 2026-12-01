@@ -1,7 +1,7 @@
 {
   "base": "2c3e5d4896b293f1d52c369c439ae78c9cbd0b8e",
-  "head": "ab38ae67cca1032ac566ec4ed107840bac19d884",
-  "source": "PR #62 squash merge and PR #4 Android SDK delivery",
+  "head": "b9d4763f105e3157773daa6bbe3233409a01614e",
+  "source": "PR #62 squash merge, PR #4 Android SDK delivery and toolchain upgrade",
   "documentation_baseline": "docs@06281c794e8c1a632ab2fdc8176b2d7c5d12e317",
   "generated": "2026-12-01",
   "note": "保留默认分支 PR #62 单提交的历史映射，追加消费 librime PR #4 压缩合并产物的 SDK 锁更新；各 PR 原始分支中间提交不在默认分支保留。",
@@ -67,6 +67,26 @@
         "features/rime-enhancements.md",
         "maintainer/engine-update.md",
         "maintainer/changes/2026-12-01-letter-tabs-single-first-sdk.md"
+      ]
+    },
+    {
+      "sha": "b9d4763f105e3157773daa6bbe3233409a01614e",
+      "subject": "构建(工具链): 升级AGP与Gradle并完善回归门禁",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/pr.yml",
+        "AGENTS.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/CropImageActivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/CropImageActivityTest.kt",
+        "build-logic/convention/src/main/kotlin/ProjectExtensions.kt",
+        "build-logic/convention/src/test/kotlin/DataDescriptorPathTest.kt",
+        "gradle/libs.versions.toml",
+        "gradle/wrapper/gradle-wrapper.properties"
+      ],
+      "documentation": [
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-01-toolchain-upgrade.md"
       ]
     }
   ]

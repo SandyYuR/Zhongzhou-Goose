@@ -222,6 +222,7 @@ APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 
 | 粘滞修饰键与布局键型 | `StickyModifier*`（含 `StickyModifierPressLifecycleTest`）、`CustomGestureView*`、`MacroKeyReleaseTest`、`WaterRippleOcclusionTest` 与布局编辑器相关 JVM + Debug/lint；按[消费和释放约束](implementation/correctness-contracts.md#粘滞修饰键)分别补抬手点亮、取消、单键长按、方向动作、弹窗、点亮配色和目标应用快捷键设备验证 |
 | JS 语音 | `--tests 'org.fcitx.fcitx5.android.input.voice.*'` + Debug；API 改动补真实脚本契约测试 |
 | JNI、native 或 librime | native 出包 + APK 白名单和链接审计 |
+| Gradle、AGP、Kotlin、KSP 与构建约定 | 全量 `./gradlew --no-daemon -p build-logic :convention:test`，再用 `python3 tools/check-junit-results.py build-logic/convention/build/test-results/test/` 核对；应用 JVM、Debug、四 ABI Release、签名、APK 白名单与链接审计；按授权补设备及远端 CI |
 | 键盘形态、主题、工具栏尺寸 | 真机或模拟器截图与实际输入，不能仅凭 JVM 单测 |
 | Release / 签名 | 本地签名脚本 + `apksigner verify --print-certs` |
 
@@ -244,7 +245,7 @@ tools/test-material-settings.sh
 
 Commit CI 与 PR CI 在调用 `prepare_personal_build.sh` 前先执行 `gradle/actions/setup-gradle`，使脚本里的首次 Gradle 调用能够使用恢复的缓存；随后由 `tools/prepare-ci-ndk.py` 在 AGP 配置应用前按 `Versions.kt` 安装固定 NDK，下载有限次重试。缓存未命中时，Wrapper 按 `gradle/wrapper/gradle-wrapper.properties` 中固定的官方地址下载 Gradle，网络超时为 60 秒。若日志停在 `Downloading ...gradle-...zip` 并报网络超时，失败发生在 Gradle 启动前；应检查分发包下载与缓存恢复步骤，不能当作编译或业务测试失败。
 
-全量 Robolectric 测试使用单个并行 worker 和 1536 MiB 堆，为各 Android SDK 沙箱资源表预留空间。该配置不减少测试；SDK 下载器的 Gradle 测试单独执行并在完成后结束外层构建进程。
+全量 Robolectric 测试使用单个并行 worker 和 1536 MiB 堆，为各 Android SDK 沙箱资源表预留空间。该配置不减少测试；构建逻辑测试单独执行并在完成后结束外层构建进程。Commit CI 与 PR CI 执行全量 `:convention:test`，覆盖 SDK 完整性、ABI 选择、资产路径及真实增量恢复，并显式检查 included build 的 JUnit 目录；默认只检查应用测试的命令不能替代这一项。
 
 Windows 文件回归同样须实际覆盖旧文件并核对失败时原件保留，不能以平台或测试类名豁免。符号链接用例须先实际创建链接；只有创建步骤明确报权限不足时，才可记录宿主环境未覆盖，不能计作功能通过。原生主机可执行文件的位置约束见[本机构建环境](LOCAL_BUILD_ENVIRONMENT_zh-CN.md#原生主机测试的可执行文件位置)。
 没有跑的检查明确写“未运行”。Gradle 构建成功只证明能出包，不证明功能已经验收。
