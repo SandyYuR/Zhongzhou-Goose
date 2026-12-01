@@ -16,6 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.core.CandidateAction
+import org.fcitx.fcitx5.android.core.CandidateActionContext
 import org.fcitx.fcitx5.android.core.CandidateTabActionTarget
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
@@ -78,11 +79,6 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
             intrinsicHeight = intrinsicSize
             paint.color = theme.dividerColor
         }
-    }
-
-    private companion object {
-        /** librime 里「单字优先」的上下文选项名（SingleFirstFilter::kSingleFirstOption）。 */
-        const val SingleFirstOption = "_single_first"
     }
 
     abstract fun onCreateCandidateLayout(): ExpandedCandidateLayout
@@ -174,6 +170,8 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
     abstract fun nextPage()
 
     override fun onAttached() {
+        attached = true
+        singleFirstSession = fcitx.runImmediately { inputSession }
         IconThemeManager.addOnChangedListener(iconThemeListener)
         bar.expandButtonStateMachine.push(ExpandedCandidatesAttached)
         candidateLayout.embeddedKeyboard.also {
@@ -183,6 +181,7 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
         }
         updateTabs(fcitx.runImmediately { inputPanelCached.tabs })
         candidateLayout.setSingleFirst(singleFirst)
+        candidateLayout.singleFirstKey.isEnabled = fcitx.runImmediately { supportsSingleFirst }
         candidateLayout.singleFirstKey.setOnClickListener { toggleSingleFirst() }
         offsetJob = service.lifecycleScope.launch {
             // replay 会补发最近一次请求，所以面板构造时就能拿到当前窗口；
@@ -294,8 +293,13 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
     }
 
     override fun onDetached() {
+        if (!attached) return
+        attached = false
         // 回到主键盘后不应继续「单字优先」，否则剩余编码只能打出单字。
         if (singleFirst) clearSingleFirstInEngine()
+        singleFirstJob?.cancel()
+        resetAfterRefresh = null
+        candidateLayout.singleFirstKey.setOnClickListener(null)
         IconThemeManager.removeOnChangedListener(iconThemeListener)
         bar.expandButtonStateMachine.push(
             ExpandedCandidatesDetached,
@@ -315,8 +319,12 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
      */
     private var singleFirst = false
 
-    /** 切换「全/字」后，下一次候选刷新完成时把列表放回第一页。 */
-    private var resetAfterNextRefresh = false
+    private var attached = false
+    private var singleFirstSession = 0L
+    private var singleFirstJob: Job? = null
+
+    /** 只由这次选项操作产生的候选或更新的同会话候选消耗回顶请求。 */
+    private var resetAfterRefresh: CandidateActionContext? = null
 
     /**
      * 重排后的新候选是异步取回的，且重排前后很多候选「标签+正文」相同，DiffUtil 会把它们
@@ -324,11 +332,16 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
      * 所以必须等新数据真正提交到列表之后再回顶，提前回顶会被随后的移动带偏。
      */
     private val pagesUpdatedListener: () -> Unit = {
-        if (resetAfterNextRefresh) {
-            resetAfterNextRefresh = false
+        val expected = resetAfterRefresh
+        if (expected != null) {
             candidateLayout.recyclerView.post {
-                candidateLayout.resetPosition()
-                refreshBoundCandidateIndexes()
+                val presented = adapter.snapshot().items.firstOrNull()?.selectionTarget?.context
+                if (attached && resetAfterRefresh == expected &&
+                    presented?.inputSession == expected.inputSession && presented.version >= expected.version) {
+                    resetAfterRefresh = null
+                    candidateLayout.resetPosition()
+                    refreshBoundCandidateIndexes()
+                }
             }
         }
     }
@@ -336,32 +349,37 @@ abstract class BaseExpandedCandidateWindow<T : BaseExpandedCandidateWindow<T>>(t
     /** 把引擎里的 `_single_first` 关掉。窗口实例每次打开都会重建，不能指望本地状态还在。 */
     private fun clearSingleFirstInEngine() {
         singleFirst = false
-        resetAfterNextRefresh = false
-        service.lifecycleScope.launch {
-            fcitx.runOnReady { setRimeOption(SingleFirstOption, false) }
-        }
+        candidateLayout.setSingleFirst(false)
+        resetAfterRefresh = null
+        service.postSingleFirst(false, singleFirstSession)
     }
 
     private fun toggleSingleFirst() {
         val next = !singleFirst
         singleFirst = next
         candidateLayout.setSingleFirst(next)
-        // 重排后新数据是异步取回的：等数据提交完成后再回顶（见 pagesUpdatedListener）。
-        resetAfterNextRefresh = true
-        service.lifecycleScope.launch {
-            val applied = fcitx.runOnReady { setRimeOption(SingleFirstOption, next) }
-            if (!applied) {
+        candidateLayout.singleFirstKey.isEnabled = false
+        // 入队必须在点击时同步完成；界面协程只等结果，关闭窗口时仍保留队列中的清理顺序。
+        val update = service.postSingleFirst(next, singleFirstSession)
+        singleFirstJob = service.lifecycleScope.launch {
+            val applied = update.await()
+            if (!attached) return@launch
+            if (applied == null) {
                 singleFirst = !next
-                resetAfterNextRefresh = false
+                resetAfterRefresh = null
                 candidateLayout.setSingleFirst(!next)
+            } else {
+                resetAfterRefresh = applied
+                // 新页可能先于操作结果到达；也检查当前已经展示的数据。
+                pagesUpdatedListener()
             }
+            candidateLayout.singleFirstKey.isEnabled = fcitx.runImmediately { supportsSingleFirst }
         }
     }
 
     override fun onPreeditEmptyStateUpdate(empty: Boolean) {
         if (empty) {
-            candidateLayout.setSingleFirst(false)
-            clearSingleFirstInEngine()
+            if (singleFirst) clearSingleFirstInEngine()
             windowManager.attachWindow(KeyboardWindow)
         }
     }
