@@ -24,6 +24,11 @@ data class ClipboardSharedContent(
     val mimeType: String
 )
 
+/**
+ * 删除源文件的目标。两个字段都来自剪贴板条目内容，属于写入方可控的输入：只用来定位文件，
+ * 不构成删除授权——是否允许删除由 [ClipboardUriStore.deleteClipboardSourceFile] 按应用
+ * 自己持有的授权（staged 缓存 / SAF 持久授权目录）判定。
+ */
 data class ClipboardSourceDeletionTarget(
     val rawUri: String,
     val rootUri: String
@@ -196,22 +201,66 @@ object ClipboardUriStore {
         return if (raw != normalized && raw.toClipboardUriOrNull() != null) raw else ""
     }
 
+    /**
+     * 删除与剪贴板条目关联的源文件。
+     *
+     * 条目里的文件路径（`text` / `originalText`）和“根目录”（`originalRootUri`）都来自写入方：
+     * 其他 App 的 `ClipData` extras、同步服务端载荷、或插件调用，都可以伪造。用写入方提供的
+     * 根目录做包含性检查等于让写入方自己授权自己——把根目录填成目标文件的父目录就能通过。
+     *
+     * 所以删除授权只认应用自己持有的东西：
+     * - `file://`：只删应用 staged 的剪贴板缓存快照（`cache/clipboard_shared` 下的文件）；
+     * - `content://`：只删用户通过 SAF 持久授权给应用的目录（同步下载目录）内的文档。
+     *
+     * 其余目标一律拒绝；剪贴板内容、同步载荷和插件都无法凭空产生一条持久授权。
+     */
     fun deleteClipboardSourceFile(context: Context, target: ClipboardSourceDeletionTarget): Boolean {
-        if (!isClipboardSourceWithinRoot(context, target.rawUri, target.rootUri)) return false
         val uri = target.rawUri.toClipboardUriOrNull() ?: return false
         return when (uri.scheme?.lowercase(Locale.ROOT)) {
             ContentResolver.SCHEME_CONTENT -> {
+                if (!isAppGrantedDocumentRoot(context, target.rootUri)) return false
+                if (!isClipboardSourceWithinRoot(context, target.rawUri, target.rootUri)) return false
                 runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
                     .recoverCatching { context.contentResolver.delete(uri, null, null) > 0 }
                     .getOrDefault(false)
             }
 
-            ContentResolver.SCHEME_FILE -> {
-                uri.path?.let { File(it).delete() } ?: false
-            }
+            ContentResolver.SCHEME_FILE -> deleteStagedClipboardFile(context, uri)
 
             else -> false
         }
+    }
+
+    /**
+     * 只删除 cache/clipboard_shared 下的应用快照：canonical 路径必须正好落在该目录内。
+     * 任意 `file://` 路径（用户文档、其他 App 的文件）都不是本应用创建的内容，不予删除。
+     */
+    private fun deleteStagedClipboardFile(context: Context, uri: Uri): Boolean {
+        val path = uri.path ?: return false
+        return runCatching {
+            val root = File(context.cacheDir, CACHE_DIR).canonicalFile
+            val file = File(path).canonicalFile
+            file.parentFile == root && file.isFile && file.delete()
+        }.getOrDefault(false)
+    }
+
+    /**
+     * 根目录必须是用户通过 SAF 持久授权给本应用的 tree URI（例如设置里选择的同步下载目录）。
+     *
+     * 持久授权只会由系统在用户选择目录时写入 `persistedUriPermissions`，剪贴板内容、同步
+     * 载荷和插件都无法添加，因此它可以作为删除授权依据。
+     */
+    private fun isAppGrantedDocumentRoot(context: Context, root: String): Boolean {
+        val rootUri = root.toClipboardUriOrNull() ?: return false
+        if (rootUri.scheme != ContentResolver.SCHEME_CONTENT) return false
+        if (!runCatching { DocumentsContract.isTreeUri(rootUri) }.getOrDefault(false)) return false
+        val normalizedRoot = rootUri.toString().trimEnd('/')
+        return runCatching {
+            context.contentResolver.persistedUriPermissions.any { permission ->
+                (permission.isReadPermission || permission.isWritePermission) &&
+                    permission.uri.toString().trimEnd('/') == normalizedRoot
+            }
+        }.getOrDefault(false)
     }
 
     fun isClipboardSourceWithinRoot(context: Context, raw: String, root: String): Boolean {

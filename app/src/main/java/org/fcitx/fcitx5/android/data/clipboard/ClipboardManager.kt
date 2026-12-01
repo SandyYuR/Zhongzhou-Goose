@@ -753,6 +753,8 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
 
     private fun ClipboardEntry.remoteMediaDeletionSource(): ClipboardSourceDeletionTarget? {
         if (!isUriEntry()) return null
+        // rawUri/rootUri 都可能由写入方（其他 App 的 extras、同步载荷、插件）提供，只用它们
+        // 定位目标；是否真的允许删除由 ClipboardUriStore.deleteClipboardSourceFile 判定。
         val rawUri = if (source == ClipboardEntry.SOURCE_REMOTE && originalText.isNotEmpty()) {
             originalText.takeIf { it.startsWith("content://") || it.startsWith("file://") }
         } else {
