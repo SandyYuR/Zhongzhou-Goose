@@ -1207,6 +1207,7 @@
 | `maintainer/audit/key-press-highlight-2026-11-26/` | [2026-11-26 按键按压高亮轮廓验证](/maintainer/audit/key-press-highlight-2026-11-26/) |
 | `maintainer/audit/foxy-themes-editor-2026-11-26/` | [水彩／普蓝资源与常规编辑布局 · 2026-11-26](/maintainer/changes/2026-11-26-foxy-themes-editor) |
 | `maintainer/audit/wanxiang-engine-features-2026-11-26/` | [引擎入口、输入类型与字符集准入移植（2026-11-26）](/maintainer/audit/wanxiang-engine-features-2026-11-26/) |
+| `maintainer/audit/2026-12-01-pr64-no-schema/` | [空方案字面输入与空格语言切换 · 2026-12-01](/maintainer/changes/2026-12-01-no-schema-english-and-space-switch) |
 
 <!-- evidence-roots:end -->
 

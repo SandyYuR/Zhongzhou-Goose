@@ -105,8 +105,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-01 工具链升级', link: '/maintainer/changes/2026-12-01-toolchain-upgrade' },
+    { text: '最新：12-01 空方案输入与空格切换', link: '/maintainer/changes/2026-12-01-no-schema-english-and-space-switch' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '空方案字面输入与空格语言切换 · 2026-12-01', link: '/maintainer/changes/2026-12-01-no-schema-english-and-space-switch' },
       { text: '工具链升级与本机验证 · 2026-12-01', link: '/maintainer/changes/2026-12-01-toolchain-upgrade' },
       { text: '字母音节标签与单字优先 SDK · 2026-12-01', link: '/maintainer/changes/2026-12-01-letter-tabs-single-first-sdk' },
       { text: 'WebDAV 用户词库同步 · 2026-12-01', link: '/maintainer/changes/2026-12-01-webdav-sync' },

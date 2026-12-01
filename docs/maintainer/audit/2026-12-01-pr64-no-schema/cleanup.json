@@ -1,0 +1,320 @@
+{
+  "status": "completed",
+  "completedAt": "2026-12-01T14:47:49.7793069+08:00",
+  "archiveVerifiedBeforeDeletion": true,
+  "before": {
+    "recordedAt": "2026-12-01T14:40:07.440813+08:00",
+    "remotes": [
+      {
+        "remote": "origin",
+        "url": "ssh://git@ssh.github.com:443/SandyYuR/Zhongzhou-Goose.git",
+        "heads": [
+          "0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e\trefs/heads/Zhongzhou-Goose",
+          "1d29936e9a98c65b0f81136a7fa7f58045437741\trefs/heads/archive/docs-before-review-20261129",
+          "393f5b593db682091a52101df46dd68b096b0afc\trefs/heads/archive/fx-rime-only-before-review-20261129",
+          "d234c1dbacc63c3894a7f22784d1c8c77dea2ab0\trefs/heads/docs"
+        ]
+      },
+      {
+        "remote": "pr62",
+        "url": "ssh://git@ssh.github.com:443/bruce545/Zhongzhou-Goose.git",
+        "heads": [
+          "d9f53b63e955b151bb4ad981c5240a457e03f351\trefs/heads/Zhongzhou-Goose",
+          "5d2db2038c6d74aa62845a49f1386c4ab4ff2ad8\trefs/heads/ci/build-fx-debug",
+          "c263213075038ba79bd0dcde3a45a179a948d8e0\trefs/heads/ci/build-fx-dev",
+          "ad16020161eabc36c5efd3518d2ecf0d1ffb74a1\trefs/heads/ci/build-fx-dev2",
+          "6f71ec172c5ef3172db21ece31bcdce8b2fc6e5e\trefs/heads/ci/build-webdav-dev",
+          "c8d5e54b204cd904cc08f531458349f035b2bf90\trefs/heads/ci/build-webdav-dev2",
+          "1d29936e9a98c65b0f81136a7fa7f58045437741\trefs/heads/docs",
+          "45decd796a16d2a7c17fa77638d2b693f006d9a8\trefs/heads/feat/webdav-sync",
+          "d56a4e6e012739901439aa72fa0d658f1434a8d1\trefs/heads/feat/webdav-sync-pr",
+          "22a3f2a2685002c5871363785a33ca4c458e39ae\trefs/heads/fix/wide-key-icon",
+          "345ffc1cd4b078df0cb56f4cd2263eb251bbd21c\trefs/heads/fix/wide-key-icon-v2",
+          "393f5b593db682091a52101df46dd68b096b0afc\trefs/heads/fx-rime-only"
+        ]
+      }
+    ],
+    "authorBranch": [
+      "f988adb28a7591d50b5d0a1f2057a553992ea7b4\trefs/heads/ci/arm64-only"
+    ],
+    "worktrees": [
+      "worktree D:/GitHub/fx2-rime/fx-rime-only",
+      "HEAD 0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e",
+      "branch refs/heads/Zhongzhou-Goose",
+      "",
+      "worktree C:/Users/yurun/.codex/worktrees/codespaces-docs/fx-rime-only",
+      "HEAD 5c322eb6b94207d827221d75b692debe1954611a",
+      "detached",
+      "",
+      "worktree D:/GitHub/fx2-rime/.verify/pr62-rewrite-20261201",
+      "HEAD 58cfdfad79d720d5ab82d198af782d80ff34416c",
+      "detached",
+      "",
+      "worktree D:/GitHub/fx2-rime/.verify/pr64-rebase-check",
+      "HEAD fb89c4b5d024ea138861774ff19cb053c00c0933",
+      "branch refs/heads/pr64-rebase-check",
+      "",
+      "worktree D:/GitHub/fx2-rime/.verify/pr64-review",
+      "HEAD f988adb28a7591d50b5d0a1f2057a553992ea7b4",
+      "detached",
+      "",
+      "worktree D:/GitHub/fx2-rime/docs-site-worktree",
+      "HEAD d234c1dbacc63c3894a7f22784d1c8c77dea2ab0",
+      "branch refs/heads/docs",
+      ""
+    ],
+    "states": [
+      {
+        "path": "D:\\GitHub\\fx2-rime\\fx-rime-only",
+        "head": "0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e",
+        "status": [
+          " M app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt"
+        ],
+        "submodule": [
+          " 082425ea0684bca36474415d4a0e8db9b016487e native/rime-prelude (heads/master)"
+        ]
+      },
+      {
+        "path": "D:\\GitHub\\fx2-rime\\docs-site-worktree",
+        "head": "d234c1dbacc63c3894a7f22784d1c8c77dea2ab0",
+        "status": [
+          " M docs/.vitepress/navigation.ts",
+          " M docs/features/keys/space-key.md",
+          " M docs/features/rime-enhancements.md",
+          " M docs/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+          " M docs/maintainer/changes/commit-map-2026-12-01.json",
+          " M docs/maintainer/changes/feature-coverage.md",
+          " M docs/maintainer/changes/index.md",
+          " M docs/maintainer/implementation/correctness-contracts.md",
+          " M docs/manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+          " M docs/troubleshooting/faq.md",
+          "?? docs/maintainer/changes/2026-12-01-no-schema-english-and-space-switch.md"
+        ],
+        "submodule": []
+      },
+      {
+        "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-review",
+        "head": "f988adb28a7591d50b5d0a1f2057a553992ea7b4",
+        "status": [
+          "?? app/src/test/java/org/fcitx/fcitx5/android/core/Pr64EditorDeliveryReviewProbeTest.kt",
+          "?? app/src/test/java/org/fcitx/fcitx5/android/core/Pr64NoSchemaReviewProbeTest.kt"
+        ],
+        "submodule": [
+          "-082425ea0684bca36474415d4a0e8db9b016487e native/rime-prelude"
+        ]
+      },
+      {
+        "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-rebase-check",
+        "head": "fb89c4b5d024ea138861774ff19cb053c00c0933",
+        "status": [],
+        "submodule": [
+          "-082425ea0684bca36474415d4a0e8db9b016487e native/rime-prelude"
+        ]
+      }
+    ],
+    "mainUncommittedFileSha256": "5b6f9c24557fc962faf2df9557fa7e07d18888575f0a524898a4cb3a975b8ec3",
+    "preludeUrl": "https://github.com/rime/rime-prelude.git",
+    "preludeActive": "true"
+  },
+  "actions": [
+    {
+      "type": "worktree",
+      "path": "D:/GitHub/fx2-rime/.verify/pr64-review",
+      "head": "f988adb28a7591d50b5d0a1f2057a553992ea7b4",
+      "gitExitCode": 0,
+      "gitOutput": [],
+      "nativeFallback": false,
+      "removed": true
+    },
+    {
+      "type": "worktree",
+      "path": "D:/GitHub/fx2-rime/.verify/pr64-rebase-check",
+      "head": "fb89c4b5d024ea138861774ff19cb053c00c0933",
+      "gitExitCode": 0,
+      "gitOutput": [],
+      "nativeFallback": false,
+      "removed": true
+    },
+    {
+      "type": "local-branch",
+      "name": "pr64-rebase-check",
+      "head": "fb89c4b5d024ea138861774ff19cb053c00c0933",
+      "removed": true,
+      "output": [
+        "Deleted branch pr64-rebase-check (was fb89c4b5d)."
+      ]
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-target-tests-f988adb28.txt",
+      "bytes": 31659,
+      "sha256": "90383823bf6be261ff725f1849fad87643f977269e9e4a0f2279d28ea72f3749",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-debug-f988adb28.txt",
+      "bytes": 6239,
+      "sha256": "6e39074066a893bf705aa225533dc21bfb6019570e17ac914de6159270303696",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-review-probes-f988adb28.txt",
+      "bytes": 5666,
+      "sha256": "8916764f8287d5c17c8efb68515d4383a4842fcd2ce8348d2a5ddca4a7b42329",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-editor-delivery-f988adb28.txt",
+      "bytes": 5677,
+      "sha256": "4b296f47e872611a1606bbb39d1133a88025a075bf4457ec3af68f3b2f1b3f1a",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-review-report-f988adb28.md",
+      "bytes": 6874,
+      "sha256": "6beb3da9c0ca6be134374f3fc8d8206ffce9494dcf0f81b304b0b0ebbd627ca5",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-review-verification-f988adb28.txt",
+      "bytes": 10837,
+      "sha256": "764ca0ca123d23893c161bdc1fb77b64c43da6e1c510818e4c20b246115b71b6",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-cleanup-inventory.ps1",
+      "bytes": 2187,
+      "sha256": "1b5756e43fae3893a294adabe852814de1c315b46e1cf51402d30c3fe20793bb",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-cleanup-before.json",
+      "bytes": 4866,
+      "sha256": "fadb2ebb21e7176c1d8153514b94740c869644d6e836292ed3a20b4c1f95e689",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-archive-evidence.py",
+      "bytes": 3218,
+      "sha256": "993970e44935af87e92d1833170c3a3309c0985d27dff92f3022b4eadcb9e3e8",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-docs-gates.json",
+      "bytes": 2161,
+      "sha256": "3e58e9b49adaee3b3a60919b711a3f2897084acdbc2c48b2215058d7ded1c619",
+      "removed": true
+    },
+    {
+      "type": "temporary-file",
+      "path": "D:\\GitHub\\fx2-rime\\.verify\\pr64-cleanup-resources.ps1",
+      "bytes": 6230,
+      "sha256": "c5a25bc6ce4dd91a2be5501a2d0b2b5f62395c776681cf17d088560968f1fac2",
+      "removed": true
+    },
+    {
+      "type": "generated-python-cache",
+      "path": "D:\\GitHub\\fx2-rime\\docs-site-worktree\\docs\\scripts\\__pycache__\\site_routes.cpython-315.pyc",
+      "bytes": 1660,
+      "sha256": "6ef37f00afe16cece60f432cb7f26508ea3e629ba85623aa8360986a58b59f2a",
+      "removed": true
+    }
+  ],
+  "after": {
+    "worktrees": [
+      "worktree D:/GitHub/fx2-rime/fx-rime-only",
+      "HEAD 0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e",
+      "branch refs/heads/Zhongzhou-Goose",
+      "",
+      "worktree C:/Users/yurun/.codex/worktrees/codespaces-docs/fx-rime-only",
+      "HEAD 5c322eb6b94207d827221d75b692debe1954611a",
+      "detached",
+      "",
+      "worktree D:/GitHub/fx2-rime/.verify/pr62-rewrite-20261201",
+      "HEAD 58cfdfad79d720d5ab82d198af782d80ff34416c",
+      "detached",
+      "",
+      "worktree D:/GitHub/fx2-rime/docs-site-worktree",
+      "HEAD d234c1dbacc63c3894a7f22784d1c8c77dea2ab0",
+      "branch refs/heads/docs",
+      ""
+    ],
+    "mainHead": "0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e",
+    "mainStatus": [
+      " M app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt"
+    ],
+    "mainUncommittedFileSha256": "5b6f9c24557fc962faf2df9557fa7e07d18888575f0a524898a4cb3a975b8ec3",
+    "mainUncommittedFileUnchanged": true,
+    "prelude": [
+      " 082425ea0684bca36474415d4a0e8db9b016487e native/rime-prelude (heads/master)"
+    ],
+    "preludeUrl": "https://github.com/rime/rime-prelude.git",
+    "preludeActive": "true",
+    "remainingPr64Items": [],
+    "generatedDocumentationCacheRemoved": true
+  },
+  "documentationValidation": {
+    "build": {
+      "jobId": "win-bash-1afcd29e8da944a5",
+      "status": "completed",
+      "exitCode": 0,
+      "outputRetention": "Build completion output was delivered as a session notification; job_output had no remaining bytes.",
+      "completionSummary": "VitePress build complete in 33.12s; 302 catalog documents; 719 current search documents; 3144 documentation downloads copied."
+    },
+    "checks": [
+      {
+        "command": "python docs/scripts/check-links.py",
+        "exitCode": 0,
+        "stdout": "{\"pages\": 355, \"links_checked\": 34975, \"asset_links_checked\": 5304, \"errors\": 0}\r\n",
+        "stderr": ""
+      },
+      {
+        "command": "python docs/scripts/check-legacy-docs.py",
+        "exitCode": 0,
+        "stdout": "{\"restored_pages\": 64, \"maintenance_reports\": 13, \"original_files_verified\": 83, \"source_archive_verified\": true, \"visible_entries_verified\": true}\r\n",
+        "stderr": ""
+      },
+      {
+        "command": "node docs/scripts/check-doc-catalog.mjs",
+        "exitCode": 0,
+        "stdout": "{\"documents\":302,\"maintenance_documents\":181,\"preserved_routes\":46,\"original_pages_accounted_for\":205,\"commits_mapped\":316,\"subsequent_commits_mapped\":99,\"baseline_feature_mappings\":41,\"current_feature_pages\":48,\"errors\":0}\n",
+        "stderr": ""
+      },
+      {
+        "command": "node docs/scripts/check-doc-search.mjs",
+        "exitCode": 0,
+        "stdout": "{\"queries_checked\":8,\"scope_checks\":5,\"index_documents\":2978,\"current_documents\":719,\"current_index_bytes\":1986944,\"index_bytes\":8551662,\"load_ms\":2073,\"errors\":0}\n",
+        "stderr": ""
+      },
+      {
+        "command": "python docs/scripts/check-evidence-index.py",
+        "exitCode": 0,
+        "stdout": "{\"attachment_roots\": 58, \"per_file_sections\": 60, \"table_rows\": 25, \"unregistered_roots\": 0, \"errors\": 0}\r\n",
+        "stderr": ""
+      },
+      {
+        "command": "python docs/scripts/check-coverage-sources.py --code-dir D:/GitHub/fx2-rime/fx-rime-only",
+        "exitCode": 0,
+        "stdout": "{\"code_paths\": 1721, \"linked_paths\": 144, \"current_issues\": 0, \"historical_issues\": 0, \"errors\": 0}\r\n",
+        "stderr": ""
+      }
+    ]
+  },
+  "preserved": [
+    "author fork branch lihuichang/Zhongzhou-Goose:ci/arm64-only",
+    "main and docs worktrees",
+    "unrelated pr62 worktree and C: worktree",
+    "main uncommitted DirectRimeBackend.kt edit",
+    "shared caches and rime AVD"
+  ],
+  "documentationCommit": "This record, the evidence archive and the PR64 documentation updates are committed together and pushed to the docs branch."
+}

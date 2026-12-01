@@ -1,10 +1,10 @@
 {
   "base": "2c3e5d4896b293f1d52c369c439ae78c9cbd0b8e",
-  "head": "b9d4763f105e3157773daa6bbe3233409a01614e",
-  "source": "PR #62 squash merge, PR #4 Android SDK delivery and toolchain upgrade",
+  "head": "0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e",
+  "source": "PR #62 squash merge, PR #4 Android SDK delivery and toolchain upgrade; PR #64 rebase merge",
   "documentation_baseline": "docs@06281c794e8c1a632ab2fdc8176b2d7c5d12e317",
   "generated": "2026-12-01",
-  "note": "保留默认分支 PR #62 单提交的历史映射，追加消费 librime PR #4 压缩合并产物的 SDK 锁更新；各 PR 原始分支中间提交不在默认分支保留。",
+  "note": "保留默认分支 PR #62 单提交的历史映射，追加消费 librime PR #4 压缩合并产物的 SDK 锁更新；各 PR 原始分支中间提交不在默认分支保留。 追加 PR #64 两条变基提交，保持已有三条提交的历史映射。PR64 文档工作基线为 docs@d234c1dbacc63c3894a7f22784d1c8c77dea2ab0。",
   "commits": [
     {
       "sha": "8e4e0f7126c132abb99f7ec6675830efddb0c2b8",
@@ -87,6 +87,38 @@
         "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
         "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
         "maintainer/changes/2026-12-01-toolchain-upgrade.md"
+      ]
+    },
+    {
+      "sha": "7b8c9d72b443f1db583b0fcbe045b7a0d33dfda1",
+      "subject": "特性(键盘): 空格长按支持中英文切换",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/SpaceLongPressBehavior.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/ SpaceLongPressBehaviorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/SpaceLongPressBehaviorTest.kt"
+      ],
+      "documentation": [
+        "features/keys/space-key.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-01-no-schema-english-and-space-switch.md"
+      ]
+    },
+    {
+      "sha": "0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e",
+      "subject": "修复(输入): 无方案时按键直通，保证能打英文。",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputBindingStartupTest.kt"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "troubleshooting/faq.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-01-no-schema-english-and-space-switch.md"
       ]
     }
   ]

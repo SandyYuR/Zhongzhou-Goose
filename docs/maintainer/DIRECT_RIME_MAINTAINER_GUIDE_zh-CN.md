@@ -128,7 +128,7 @@ bash .devcontainer/test.sh           # 全量 JVM 与严格 JUnit 校验
 
 当前事件载体是 `InputEventQueue` 的批次队列；其 `Channel.CONFLATED` 仅发出唤醒信号，不承载输入正文。容量等待发生在进入 owner 前，独立消费者仍可请求候选。早期 `Channel(UNLIMITED)` 的描述属于历史实现，不应据此恢复旧结构。
 
-密码、显式禁用组词的输入框，以及首次解锁前的输入，直接转发按键。它们在 native 返回“无方案”时仍可完成绑定；普通中文输入框仍需要可用方案。直接输入继续经过相同的 ticket、代次和有序事件队列，不能绕过部署/同步门控或交付过期按键。`InputBindingStartupTest` 覆盖无方案密码输入、DOWN/UP 顺序、重复 focus 与过期会话拒绝。
+普通文本框只有在引擎已启动、方案列表为空，且绑定仅因 `NoSession`（门控状态 2）无法建立 Rime 会话时，才允许字面按键直达编辑器；这不提供组字、候选或方案标点转换。有方案但会话不可用，或处于维护、过期绑定、部署失败等拒绝状态时，不开放直通。密码、显式禁用组词的输入框及首次解锁前的输入另按既有直接输入策略处理，所有路径仍经过相同的 ticket、代次和有序事件队列。`InputBindingStartupTest` 覆盖空方案英文字面输入、无方案密码输入、DOWN/UP 顺序、重复 focus 与过期会话拒绝。
 
 绑定时直接使用 `Native.beginInput` 返回的 Rime 初始快照，不再把上一编辑器的方案和 ASCII 状态回放给引擎。`reset`、已保存开关及 `fix_schema_list_order` 的选择结果由 librime 决定。同应用只有前后都非敏感且原 session 有效时才复用；进入密码、PIN 或禁止个性化学习的输入框后，回到文本框也会创建新会话，避免带回 Lua 内部状态。状态菜单的 action 6/8 共用按 `switcher/save_options` 保存的入口；独立 Shift 由 Rime `ascii_composer` 处理，不能把按键中的临时西文强制记为长期偏好。
 
@@ -218,7 +218,7 @@ APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 
 | --- | --- |
 | 文档和站点 | 人工核对、`git diff --check`、站点构建、链接与历史完整性检查；布局调整检查桌面及窄屏 |
 | 纯 Kotlin | 相关 JVM 测试，必要时 Debug 出包 |
-| UI、IME、协程和输入链路 | 目标测试 + Debug；行为改动补设备回归 |
+| UI、IME、协程和输入链路 | 目标测试 + Debug；行为改动补设备回归。空方案直通重点运行 `InputBindingStartupTest`、`InputKeyGateTest` 和维护协调测试；空格长按运行 `SpaceLongPressBehaviorTest`，另在设备核对空方案字面输入、导入部署后的恢复与长按实际切换 |
 | 粘滞修饰键与布局键型 | `StickyModifier*`（含 `StickyModifierPressLifecycleTest`）、`CustomGestureView*`、`MacroKeyReleaseTest`、`WaterRippleOcclusionTest` 与布局编辑器相关 JVM + Debug/lint；按[消费和释放约束](implementation/correctness-contracts.md#粘滞修饰键)分别补抬手点亮、取消、单键长按、方向动作、弹窗、点亮配色和目标应用快捷键设备验证 |
 | JS 语音 | `--tests 'org.fcitx.fcitx5.android.input.voice.*'` + Debug；API 改动补真实脚本契约测试 |
 | JNI、native 或 librime | native 出包 + APK 白名单和链接审计 |
