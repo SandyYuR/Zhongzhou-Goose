@@ -89,5 +89,7 @@ Commit CI 与 PR CI 改为执行完整 `:convention:test`，并显式使用 `too
 - 工具链代码已提交并推送为 [`b9d4763f105e3157773daa6bbe3233409a01614e`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/b9d4763f105e3157773daa6bbe3233409a01614e)，默认分支为 `Zhongzhou-Goose`。
 - 代码整合基线为 `ab38ae67cca1032ac566ec4ed107840bac19d884`，保留期间新增的 WebDAV 同步及 `android-sdk-20261201-1` 锁更新；文档整合基线为 `09c66e054980ae61e0386db85b998f578d601068`，保留对应功能页、SDK 交付页及映射。均为线性整合，无强制推送。
 - 本次提交的 9 个任务文件与本地验证时的 Git 内容一致；Windows checkout 对新增测试进行了 LF/CRLF 转换，未改变 Git 规范化后的源码。
-- 本次提交触发 [Commit CI #46546821919](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/46546821919)，当前正在执行；其最终结论与四 ABI 产物以后续远端回执为准，不沿用整合前本地包的摘要。
+- 本次提交触发 [Commit CI #46546821919](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/46546821919)，已于 2026-12-01 08:49（UTC+8）成功结束：`unit_test`、`armeabi-v7a`／`arm64-v8a`／`x86`／`x86_64` 四 ABI 签名 Release 构建全部通过，包含原生依赖、ART profile 与签名相关门禁，四份 Release 构建产物均已上传。此结果覆盖整合后的 WebDAV 与 `android-sdk-20261201-1`，产物以本次 CI 为准，不沿用整合前本地包的摘要。
+- `nightly_release` 按既有发布条件跳过：本次为 push 验证，未额外创建 Nightly Release；发布仍需默认分支上的手动工作流及 `publish_release` 输入。
+- 首次文档同步提交 `ab19b7a0eae06abca974e7c02376762c9a83d3a0` 的 [Docs #46547484847](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/46547484847) 构建、部署均成功，线上升级页已确认包含代码提交与整合记录。
 - 本次代码与现行文档的逐文件对应关系追加到 [2026-12-01 提交映射](./commit-map-2026-12-01.json)，原 WebDAV 与引擎 SDK 条目保持。
