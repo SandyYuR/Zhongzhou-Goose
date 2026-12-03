@@ -1,5 +1,7 @@
 # 2026-12-03 简体中文界面
 
+> **后续更正（2026-12-03）** 默认分支的本轮提交重写为 `739213c0`。Commit CI 的内置 SDK 来源信息用例仍在比对英文文案，现已验证英文系统下的简体中文显示，并按资源核对正式版提交号、开发版基线及源码树和无效元数据的显示。下方的 APK 摘要对应初次验证的构建。 [重写后的代码](https://github.com/SandyYuR/Zhongzhou-Goose/commit/739213c0690cca74877a5538f432a2f4c73f538b) · [原 CI 记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47007223189)
+
 代码基线为 `Zhongzhou-Goose@e93ee0fb76d76d4e4dc0a91e00b954f091cefa40`，文档基线为 `docs@6773a074e9330073a41fcd262a29d200e83c0ab3`。 [代码提交 257de12b](https://github.com/SandyYuR/Zhongzhou-Goose/commit/257de12b6f86b8291c74fbf95eba902060bdfb41) · [提交映射](./commit-map-2026-12-03.json)
 
 ## 语言来源
