@@ -267,6 +267,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 | “合成中”只作用于普通键盘布局预览，不修改保存内容或实际输入状态；常规文本编辑布局与 Foxy `text_editor` 的专用面板预览都不叠加合成态 | `KeyboardPreviewManager`、`TextKeyboardLayoutEditorActivity` |
 | 候选预设是写值动作，不切换模式，数值保持偏好允许范围 | `AppPrefs.Candidates`、`CandidatesPresetsTest` |
 | 符号、表情和颜文字面板固定用 `zh-CN` 选择目录组名，缺失时沿用目录的语言回退。面板独占键盘区，长按浮层在有效抬手时提交 | `SymbolCatalogs` 保留 `recentKey` 和 `Emoticon`。取消触摸时 `SymbolPanelUi` 派发 `DismissAction` 关闭浮层 |
+| 天鹅风格在首次测量时按网格宽度确定表情列数。颜文字按每组或每批搜索结果的最宽条目与键帽边距统一排为一至三列，测宽沿用兼容语言配置 | `SymbolPanelUi` 的网格条目与底栏按钮沿用键帽外观，分组高亮和搜索按钮使用共享的主题圆角、边距及按压反馈。`SymbolPanelStyleTest` 核对第一轮布局、窄幅、分组换行、底栏外观和 API 23 的颜文字布局 |
+| 天鹅风格通过三个既有 picker 入口使用同一目录、最近记录和策略过滤。搜索只检索当前已过滤目录，按目录次序去重。替换结果后旧网格项失效 | `PickerSearch` 借用 IME 本地编辑器和文字键盘。进入、清空和退出搜索时更新引擎输入代次以拦截旧按键和事件。选择结果时先释放本地连接，再核对原编辑器代次和连接后上屏。关闭后只在当前编辑器及键盘仍有效时返回面板 |
 | 常规文本编辑按偏好解析当前 profile，Foxy 底栏固定读取 `text_editor`，两条读取路径独立 | `TextEditingLayoutResolver`、`TextEditingLayoutLoader.load` / `loadSwipeBar`；新动作仍须进入 `TextEditingWindow.executeTextEditingAction` |
 
 字段的用户说明见[按键参考](/features/keys/overview)和[布局编辑器](/features/editor/layout-editor)。特别注意：当前 SymbolKey 默认发送标准句号供方案处理，键面标签不等于上屏字符。
