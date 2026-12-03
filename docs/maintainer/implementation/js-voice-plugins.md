@@ -79,7 +79,7 @@ foxy.plugin.register({
 
 ## 设置界面
 
-`configure(ui, locale)` 在 QuickJS 里执行，用于声明设置项；`locale` 是当前语言标签，打开设置页时会重新执行，所以标签可以跟随语言变化。
+`configure(ui, locale)` 在 QuickJS 里执行，用于声明设置项。中州鹅的设置页、插件导入和运行会话统一传入简体中文语言标签 `zh-CN`，插件可以用它选择界面文案。
 
 ```js
 configure(ui) {

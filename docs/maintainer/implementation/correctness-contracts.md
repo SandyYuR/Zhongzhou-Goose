@@ -266,7 +266,7 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 | 向下浏览编辑列表时可收起应用标题栏，反向立即可找回保存/返回，系统状态栏保留；预览只随标题让出的高度上移，继续滚动列表时不动。预览内部的滑动与编辑列表独立，短窗不压扁键帽，点击仍按原始键索引选中 | `KeyboardEditorWorkspace`、`KeyboardEditorWorkspaceTest`、`LayoutSwipeWorkspaceDeviceTest` |
 | “合成中”只作用于普通键盘布局预览，不修改保存内容或实际输入状态；常规文本编辑布局与 Foxy `text_editor` 的专用面板预览都不叠加合成态 | `KeyboardPreviewManager`、`TextKeyboardLayoutEditorActivity` |
 | 候选预设是写值动作，不切换模式，数值保持偏好允许范围 | `AppPrefs.Candidates`、`CandidatesPresetsTest` |
-| 符号、表情、颜文字使用 catalog 与 locale 回退，面板独占键盘区；长按浮层仅在有效抬手时提交，取消触摸只关闭浮层 | 不改 `recentKey` / `Emoticon`；中文术语用“自定义/自訂”；`SymbolPanelUi` 的取消分支派发 `DismissAction`，不触发选中项 |
+| 符号、表情和颜文字面板固定用 `zh-CN` 选择目录组名，缺失时沿用目录的语言回退。面板独占键盘区，长按浮层在有效抬手时提交 | `SymbolCatalogs` 保留 `recentKey` 和 `Emoticon`。取消触摸时 `SymbolPanelUi` 派发 `DismissAction` 关闭浮层 |
 | 常规文本编辑按偏好解析当前 profile，Foxy 底栏固定读取 `text_editor`，两条读取路径独立 | `TextEditingLayoutResolver`、`TextEditingLayoutLoader.load` / `loadSwipeBar`；新动作仍须进入 `TextEditingWindow.executeTextEditingAction` |
 
 字段的用户说明见[按键参考](/features/keys/overview)和[布局编辑器](/features/editor/layout-editor)。特别注意：当前 SymbolKey 默认发送标准句号供方案处理，键面标签不等于上屏字符。
@@ -301,6 +301,10 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 ## 设置与主题
 
+应用自带界面使用简体中文。`res/values` 提供默认文案，APK 的应用语言配置只登记 `zh-CN`。Application、设置 Activity 和 IME 固定实际窗口资源的语言和从左到右的排版方向。IME 在初始化窗口和收到系统配置更新时重新应用语言，保留存储上下文和显示配置。单独切换系统语言时保留当前输入会话。
+
+「中州韵引擎设置」的选项标题和预编辑显示项由应用资源提供，配置继续保存 `No`、`ComposingText` 和 `CommitPreview`。方案名称由已安装方案提供。键盘工具栏和无方案时的「中州韵」使用应用资源，表情分类与 JS 插件宿主统一接收 `zh-CN`。
+
 界面规范与共用组件见[界面设计](./design-system)。AI 面板与设置页通过同一主题入口取色；窗口重新分配标题、正文和操作区时不能重建输入连接或丢掉草稿。授权提示期间隐藏原操作区，关闭后不得重新绑定已失效的编辑器。
 
 AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗口下方，原编码区和浮动候选在面板上层实时更新；编码宽高变化不驱动面板避让或复制到另一视图。`JsAppEditText` 只为当前本地编辑器按实际文字布局绘制并定时闪烁光标，不能伪造真实窗口焦点或改变原应用输入会话。忙碌、授权提示、选区、只读、隐藏、分离和关闭期间取消光标任务，恢复输入时立即显示。已有面板在键盘页面切换的布局请求期间不重新变透明；AI 按钮再次点击走当前会话的取消和预览恢复。AI 下拉选择项采用紧凑的 36 dp 普通行、上下各 4 dp 留白，整行可点，按实际文字测高并受键盘边界约束。`JsAppFloatingPanelTest` 检查实际光标像素、暂停/恢复和选项高度，`ClipboardSearchDeviceTest` 用真实软键、重叠区域截图像素及无窗口焦点的光标帧验证三种生产入口。
@@ -330,7 +334,7 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 - 热力图收紧键间距与文字内边距，键面文字使用基于屏幕密度的固定字号，不随应用或系统字体缩放；键行高度也不因字号设置而放大。固定字号例外不扩展到普通页面文字、分布图或按键频次条形图。最小宽度按实际完整占比、键宽比例与内外间距计算，保留捕获的物理键位、分离空隙和左右方向。完整显示格式化后的百分比，非零且不足 0.1% 时显示为 `<0.1%`，不因窄键截断占比。
 - 热力图能完整放入实际视口时隐藏“左右滑动查看完整键位”；只有确实溢出时才横向滚动并在当前测量周期显示提示，不用固定 320 dp 的建议宽度制造额外滚动。验证包含普通页面内宽、放大字体、真实窄屏、特殊键宽与分享图片，不能只用无边距的 320 dp 画布判断页面可完整展示。
 - `WordCloudView` 的视觉规格对照上述上游版本：以 12–41 sp 的频次权重字号为基准，高频前六项加粗，使用主色系渐变和椭圆螺旋排布，画布基准高度为 280 dp。字号和放置仍受可用面积约束，显示条目不能超出画布或相互重叠；这不等于显示全部已保存字词，也不构成真机验收结论。
-- 输入统计、键盘测试与万象工具文案维护英文默认值和中文翻译，其他应用语言回退到英文；`MissingTranslation` 例外仅限 `input_stats.xml`、`keyboard_test.xml`、`wanxiang.xml` 和 `wanxiang_advanced.xml` 的默认资源，不全局关闭翻译检查。
+- 输入统计、键盘测试与万象工具从 `res/values` 读取简体中文文案。统计小数和时长使用界面语言格式化。
 - `InputStatisticsSource` 只随原有真实按键 ticket 进入串行任务，保留编辑器代次和统计 epoch。`DirectRimeBackend` 将是否统计的布尔值随同一次 key/action JNI 调用传入；原生端仅返回打包为 `Long` 的操作前 UTF-16 码元长度与命令标记，不另调用 `Native.rawInput`，也不为统计生成 Java 原始编码字符串。用于速度分段的 `composing` 取操作后已有 Snapshot 的 preedit 状态，经按键与提交事件传到 actor；首键开始组合、退格清空、顶功自动上屏后仍留新组合都必须保留正确后态。关闭统计不增加这次 `get_input` 观察；开启时仍需读取并扫描原生编码，不能宣称零开销。汉字提交在 Service 确认原应用接受后记录，不能把状态刷新、重复快照或本地编辑连接当作上屏成功。
 - `InputEventQueue` 在纯展示合并批次中按原顺序归集统计附属记录，生成最多 1024 条 entries 的 `StatisticsKeysEvent`，不再让每个统计键成为展示合并边界。真实 commit、forward、delete 和生命周期事件仍完整保序，不因统计而丢弃或合并。统计来源代次或 epoch 更换时移除旧附属记录；容量溢出只减少可选统计，经 `recordDropped` 反馈到 `rejectedEvents`，不能阻断真实输入或把少统计描述成丢键。
 - Service 和 `InputStats` 双重检查敏感条件及启用状态。密码、可见／网页密码、PIN、禁止个性化学习、`TYPE_NULL`、首次解锁前与内部编辑不记录。关闭／重新开启、清除或导入会推进 epoch，拒绝旧源票据；actor 在有序操作边界复核，清除前已接收的事件不能在清除之后复活。
