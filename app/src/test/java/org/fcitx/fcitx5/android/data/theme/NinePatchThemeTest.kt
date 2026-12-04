@@ -4,8 +4,18 @@ package org.fcitx.fcitx5.android.data.theme
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.view.View
+import androidx.core.graphics.Insets
 import org.fcitx.fcitx5.android.FcitxApplication
+import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.input.keyboard.AltTextKeyView
+import org.fcitx.fcitx5.android.input.keyboard.ImageAltTextKeyView
+import org.fcitx.fcitx5.android.input.keyboard.KeyDef
+import org.fcitx.fcitx5.android.input.keyboard.KeyView
+import org.fcitx.fcitx5.android.input.keyboard.SwipeHintAwareKeyView
+import org.fcitx.fcitx5.android.input.keyboard.SwipeSymbolDirection
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
+import org.fcitx.fcitx5.android.utils.appContext
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -55,6 +65,104 @@ class NinePatchThemeTest {
         } finally {
             ThemeFilesManager.deleteThemeFiles(imported)
         }
+    }
+
+    @Test fun textAndIconHintsStayInsideNinePatchContentOnFirstLayout() {
+        for ((hasContentMarkers, scale) in listOf(true to 1, false to 1, false to 4)) {
+            val file = File.createTempFile("key-labels", ".9.png", appContext.cacheDir)
+            try {
+                keyWithShadow(file, hasContentMarkers, scale)
+                val skin = ThemePreset.PixelLight.deriveCustomNoBackground("key-labels")
+                    .copy(surfaceImages = mapOf(ThemeSurface.KEY to file.path))
+                val textKey = AltTextKeyView(appContext, skin,
+                    KeyDef.Appearance.AltText("A", "1", "a", 23f, altText1 = "撤销").apply {
+                        directionalSwipeLabels = true
+                    })
+                val iconKey = ImageAltTextKeyView(appContext, skin,
+                    KeyDef.Appearance.ImageAltText(R.drawable.ic_baseline_backspace_24, "清空", altText1 = "删除").apply {
+                        directionalSwipeLabels = true
+                    })
+                for ((key, up, down) in listOf(
+                    Triple(textKey, textKey.altText, textKey.altText1),
+                    Triple(iconKey, iconKey.altText, iconKey.altText1)
+                )) {
+                    layout(key)
+                    val face = bodyRows(up.parent as View)
+                    val top = if (hasContentMarkers) key.vMargin + 9 else face.first
+                    val bottom = if (hasContentMarkers) key.height - key.vMargin - 16 else face.last + 1
+                    assertEquals(View.VISIBLE, up.visibility)
+                    assertEquals(View.VISIBLE, down.visibility)
+                    assertTrue("Upper hint must clear the top of the image body at ${scale}x", up.top >= top)
+                    assertTrue("Lower hint must clear the bottom shadow at ${scale}x", down.bottom <= bottom)
+                    assertTrue((key as SwipeHintAwareKeyView).shouldTriggerAltBySwipe(-10, SwipeSymbolDirection.Up))
+                    assertTrue(key.shouldTriggerAltBySwipe(10, SwipeSymbolDirection.Up))
+                    val skinnedBottom = down.bottom
+                    if (hasContentMarkers) {
+                        key.setStickyActive(true)
+                        layout(key)
+                        assertTrue("Sticky keys use the standard background geometry", down.bottom > skinnedBottom)
+                        key.setStickyActive(false)
+                        layout(key)
+                        assertEquals(skinnedBottom, down.bottom)
+                    }
+                    key.updateTheme(ThemePreset.PixelLight)
+                    layout(key)
+                    assertTrue("A reused key should discard the old image padding", down.bottom > skinnedBottom)
+                }
+            } finally {
+                file.delete()
+            }
+        }
+    }
+
+    @Test fun compiledPatchSuppliesItsContentPadding() {
+        val file = File.createTempFile("compiled-key", ".png", appContext.cacheDir)
+        try {
+            // AAPT2 fixture with 6 px of content padding at each side and 9/16 px at top/bottom.
+            requireNotNull(javaClass.getResourceAsStream("/theme/key-label-content-aapt2.png")).use { input ->
+                file.outputStream().use { input.copyTo(it) }
+            }
+            val drawable = ThemeSurfaceImage.drawable(file.path)
+            assertEquals(Insets.of(6, 9, 6, 16), ThemeSurfaceImage.keyLabelPadding(drawable, 80, 84))
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun layout(key: KeyView) {
+        key.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(84, View.MeasureSpec.EXACTLY))
+        key.layout(0, 0, key.measuredWidth, key.measuredHeight)
+    }
+
+    private fun bodyRows(face: View): IntRange {
+        val rendered = Bitmap.createBitmap(face.width, face.height, Bitmap.Config.ARGB_8888)
+        return try {
+            face.background.setBounds(0, 0, face.width, face.height)
+            face.background.draw(Canvas(rendered))
+            val rows = (0 until rendered.height).filter { Color.alpha(rendered.getPixel(rendered.width / 2, it)) >= 224 }
+            rows.first()..rows.last()
+        } finally {
+            rendered.recycle()
+        }
+    }
+
+    private fun keyWithShadow(file: File, hasContentMarkers: Boolean, scale: Int) {
+        val width = 36 * scale
+        val height = 44 * scale
+        val patch = Bitmap.createBitmap(width + 2, height + 2, Bitmap.Config.ARGB_8888)
+        for (y in 0 until height) for (x in 0 until width) {
+            val body = x in 4 * scale until width - 4 * scale && y in 7 * scale until height - 13 * scale
+            patch.setPixel(x + 1, y + 1, if (body) Color.WHITE else 0x44000000)
+        }
+        for (x in 11 * scale until width - 11 * scale) patch.setPixel(x + 1, 0, Color.BLACK)
+        for (y in 14 * scale until height - 19 * scale) patch.setPixel(0, y + 1, Color.BLACK)
+        if (hasContentMarkers) {
+            for (x in 6 until width - 6) patch.setPixel(x + 1, height + 1, Color.BLACK)
+            for (y in 9 until height - 16) patch.setPixel(width + 1, y + 1, Color.BLACK)
+        }
+        file.outputStream().use { patch.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        patch.recycle()
     }
 
     private fun importTheme(archive: ByteArray) =
