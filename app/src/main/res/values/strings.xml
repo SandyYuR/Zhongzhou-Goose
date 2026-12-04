@@ -269,6 +269,8 @@
     <!-- 主题颜色项的分组标题 -->
     <string name="theme_color_group_background">背景与顶栏</string>
     <string name="theme_color_group_keys">按键</string>
+    <string name="theme_status_bar_nine_patch">状态栏使用点九图</string>
+    <string name="theme_floating_candidates_nine_patch">悬浮候选使用点九图</string>
     <string name="theme_color_group_candidates">候选区</string>
     <string name="theme_color_group_popup">弹出与剪贴板</string>
     <string name="theme_color_group_misc">分隔线与选中态</string>
@@ -1034,7 +1036,7 @@
     <string name="theme_share_active">分享当前激活主题</string>
     <string name="theme_import_qr_scan">扫码导入主题</string>
     <string name="theme_import_qr_image">从二维码图片导入主题</string>
-    <string name="theme_share_has_background_zip_tip">该主题包含背景图片资源，将沿用现有主题导出压缩包格式进行分享。</string>
+    <string name="theme_share_has_images_zip_tip">该主题包含图片资源，将以 ZIP 压缩包分享。</string>
     <string name="theme_share_zip_title">分享主题压缩包</string>
     <string name="theme_share_qr_title">分享主题二维码图片</string>
     <string name="theme_import_overwrite_title">主题已存在</string>

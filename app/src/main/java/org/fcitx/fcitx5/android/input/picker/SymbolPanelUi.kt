@@ -35,6 +35,8 @@ import androidx.core.os.ConfigurationCompat
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import org.fcitx.fcitx5.android.data.theme.ThemeSurface
+import org.fcitx.fcitx5.android.data.theme.surfaceDrawable
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.core.KeySym
@@ -462,7 +464,8 @@ class SymbolPanelUi(
      * 高亮），包一层后格子尺寸只由 [SidebarHolder] 创建时设的内边距决定，切换状态不再抖动。
      */
     internal fun tabFill(active: Boolean): Drawable = NoBackgroundPaddingDrawable(
-        if (active) tabKeyBackground(theme.accentKeyBackgroundColor) else keyPressBackground()
+        theme.surfaceDrawable(if (active) ThemeSurface.SYMBOL_HIGHLIGHT else ThemeSurface.SYMBOL)
+            ?: if (active) tabKeyBackground(theme.accentKeyBackgroundColor) else keyPressBackground()
     )
 
     private fun keyPressBackground(): Drawable =
