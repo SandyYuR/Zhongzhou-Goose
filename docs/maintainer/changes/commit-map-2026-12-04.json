@@ -1,0 +1,37 @@
+{
+  "base": "7862636cae067b231f6854a8638e60c91a8f6d57",
+  "head": "765e1ba5bd4a11b89e1e03d32c1f3a3907367227",
+  "source": "PR #71 viui798/fcitx5-android:feat/ninepatch-theme-key-preview",
+  "documentation_baseline": "docs@cbcde91157f9e8e79b5d53a7f6e9f1a9f475a36e (PR #72)",
+  "generated": "2026-12-04",
+  "commits": [
+    {
+      "sha": "438852f8671df0938cb7f2da047d346520c20a63",
+      "subject": "修复(主题): 让滑动副标签留在点九键面内",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt",
+        "app/src/test/resources/theme/key-label-content-aapt2.png"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "765e1ba5bd4a11b89e1e03d32c1f3a3907367227",
+      "subject": "修复(主题): 保留贴图工具栏文字按钮的激活状态",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    }
+  ]
+}

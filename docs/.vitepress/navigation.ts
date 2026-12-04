@@ -115,6 +115,7 @@ const maintenance = [
       { text: '宏按键与候选高亮本机对照 · 2026-12-06', link: '/maintainer/changes/2026-12-06-macro-candidate-perf' },
       { text: '共键字母图标与统一缩放 · 2026-12-06', link: '/maintainer/changes/2026-12-06-shared-letter-key-icons' },
       { text: '有道翻译（网页版）恢复 · 2026-12-04', link: '/maintainer/changes/2026-12-04-youdao-translate' },
+      { text: '点九主题审阅修复 · 2026-12-04', link: '/maintainer/changes/2026-12-04-ninepatch-theme-review' },
       { text: '天鹅风格面板 · 2026-12-03', link: '/maintainer/changes/2026-12-03-swan-picker' },
       { text: '简体中文界面 · 2026-12-03', link: '/maintainer/changes/2026-12-03-simplified-chinese-ui' },
       { text: '应用内布局与 Rime AI 助手 · 2026-12-04', link: '/maintainer/changes/2026-12-04-configuration-assistants' },
