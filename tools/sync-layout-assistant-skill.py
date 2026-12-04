@@ -3,6 +3,14 @@
 
 No build task depends on a maintainer's workspace. With --check and no --source,
 this checks the committed bundle only. --source additionally detects source drift.
+
+All skill text must be valid UTF-8. Hashes normalize only CRLF pairs to LF, matching
+Git text normalization; BOMs, spaces, final newlines and bare CR remain significant.
+Updates write those canonical bytes, so bundles and manifests use LF on every OS.
+Sources with a bare CR immediately before CRLF are rejected before any writes:
+such a sequence cannot keep its bare CR while also producing stable LF bytes.
+Checks compare the complete bundle file set, excluding only the root host prompt
+and manifest. Updates refuse leftover files before writing; resolve them explicitly.
 """
 from __future__ import annotations
 
@@ -13,6 +21,11 @@ from pathlib import Path
 
 BUNDLE = Path(__file__).resolve().parents[1] / "app/src/main/assets/assistants/layout"
 MANIFEST = "skill-manifest.json"
+
+def canonical_text(data: bytes) -> bytes:
+    """Validate UTF-8 and normalize CRLF only; preserve every other byte."""
+    data.decode("utf-8")
+    return data.replace(b"\r\n", b"\n")
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -29,6 +42,13 @@ def skill_files(source: Path) -> list[str]:
         raise ValueError("The source is missing mandatory layout grammar")
     return files
 
+def actual_bundle_files() -> set[str]:
+    """Match the build check, including nested and unrecognized files."""
+    return {
+        path.relative_to(BUNDLE).as_posix()
+        for path in BUNDLE.rglob("*") if path.is_file()
+    } - {"system.md", MANIFEST}
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, help="Explicit source skill directory")
@@ -42,30 +62,43 @@ def main() -> int:
             records = manifest.get("files", {})
             if not isinstance(records, dict) or not records:
                 raise ValueError("Empty skill manifest")
+            actual = actual_bundle_files()
+            missing = set(records) - actual
+            extra = actual - set(records)
+            if missing or extra:
+                raise ValueError(
+                    f"Bundled skill file list drift: missing={sorted(missing)}, extra={sorted(extra)}"
+                )
             for name, expected in records.items():
                 path = Path(name)
                 if path.is_absolute() or ".." in path.parts or not (BUNDLE / path).is_relative_to(BUNDLE):
                     raise ValueError("Invalid manifest path")
-                data = (BUNDLE / path).read_bytes()
+                data = canonical_text((BUNDLE / path).read_bytes())
                 if digest(data) != expected:
                     raise ValueError(f"Bundled skill drift: {name}")
-                data.decode("utf-8")
             if args.source:
                 source = args.source.resolve(strict=True)
                 if set(skill_files(source)) != set(records):
                     raise ValueError("Source and bundled skill file lists differ")
                 for name, expected in records.items():
-                    if digest((source / name).read_bytes()) != expected:
+                    if digest(canonical_text((source / name).read_bytes())) != expected:
                         raise ValueError(f"Source skill drift: {name}")
-            print(f"PASS: {len(records)} bundled skill files match SHA-256")
+            print(f"PASS: {len(records)} bundled skill files match SHA-256 (UTF-8, CRLF normalized to LF)")
             return 0
         if not args.source:
             parser.error("--source is required when updating the bundle")
         source = args.source.resolve(strict=True)
         files = skill_files(source)
-        content = {name: (source / name).read_bytes() for name in files}
-        for data in content.values():
-            data.decode("utf-8")
+        residual = actual_bundle_files() - set(files)
+        if residual:
+            raise ValueError(
+                "Unexpected bundled skill files; resolve before updating: "
+                + ", ".join(sorted(residual))
+            )
+        content = {name: canonical_text((source / name).read_bytes()) for name in files}
+        for name, data in content.items():
+            if b"\r\n" in data:
+                raise ValueError(f"Ambiguous bare CR before CRLF: {name}")
         BUNDLE.mkdir(parents=True, exist_ok=True)
         for name, data in content.items():
             target = BUNDLE / name
@@ -75,9 +108,9 @@ def main() -> int:
         manifest = {"version": 1, "skill": "zhongzhou-goose-layout",
                     "files": {name: digest(data) for name, data in content.items()}}
         target = BUNDLE / MANIFEST
-        text = json.dumps(manifest, ensure_ascii=False, indent=2) + "\n"
-        if not target.is_file() or target.read_text(encoding="utf-8") != text:
-            target.write_text(text, encoding="utf-8", newline="\n")
+        data = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        if not target.is_file() or target.read_bytes() != data:
+            target.write_bytes(data)
         print(f"Bundled {len(files)} Zhongzhou Goose layout skill files")
         return 0
     except (OSError, UnicodeError, ValueError, TypeError) as error:

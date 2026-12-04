@@ -164,7 +164,19 @@ class RimeAssistantUndoDeviceTest {
         val owner = "configuration-assistants"
         val names = listOf("endpoint", "model", "protocol", "revision", "approved")
         val original = names.associateWith { JsVoiceSettingsStore.value(owner, it) }
-        val restore = { names.forEach { JsVoiceSettingsStore.setValue(owner, it, original[it]) } }
+        val restore = {
+            val preferences = context.getSharedPreferences("js_voice_plugins", android.content.Context.MODE_PRIVATE)
+            val editor = preferences.edit()
+            names.forEach { name ->
+                val key = JsVoiceSettingsStore.valueKey(owner, name)
+                val value = original[name]
+                if (value == null) editor.remove(key) else editor.putString(key, value)
+            }
+            check(editor.commit()) { "Cannot persist restored assistant connection metadata" }
+            check(names.all { JsVoiceSettingsStore.value(owner, it) == original[it] }) {
+                "Assistant connection metadata did not restore"
+            }
+        }
         try {
             JsVoiceSettingsStore.setValue(owner, "endpoint", "https://offline.invalid/v1")
             JsVoiceSettingsStore.setValue(owner, "model", "offline-device-fixture")

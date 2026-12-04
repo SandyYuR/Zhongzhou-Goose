@@ -9,6 +9,7 @@ import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.RimeAssistantFiles
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantProposal
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantProtocol
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSnapshot
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantUnifiedDiff
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantWorkspace
@@ -28,6 +29,7 @@ internal class RimeAssistantWorkspace(
     private val readRanges = mutableMapOf<String, MutableList<IntRange>>()
     private var lastUndo: RimeAssistantFiles.UndoRecord? = null
     private var proposalGeneration = 0L
+    private val knowledge by lazy { RimeAssistantKnowledge(context) }
 
     fun invalidate() {
         valid = false
@@ -94,6 +96,9 @@ internal class RimeAssistantWorkspace(
                     put("files", RimeAssistantFiles.MAX_FILES); put("fileBytes", RimeAssistantFiles.MAX_FILE_BYTES)
                     put("totalBytes", RimeAssistantFiles.MAX_TOTAL_BYTES); put("writes", RimeAssistantFiles.MAX_WRITES)
                     put("readRequests", MAX_READ_REQUESTS); put("readLines", MAX_READ_LINES); put("readCharacters", MAX_READ_CHARACTERS)
+                    put("readRounds", 4); put("knowledgeRequests", RimeAssistantKnowledge.MAX_REQUESTS)
+                    put("knowledgeDefaultPageCharacters", RimeAssistantKnowledge.DEFAULT_PAGE_CHARACTERS)
+                    put("knowledgePageCharacters", RimeAssistantKnowledge.MAX_PAGE_CHARACTERS); put("readResultBytes", MAX_READ_RESULT_BYTES)
                 })
             },
         )
@@ -118,7 +123,7 @@ internal class RimeAssistantWorkspace(
     catch (_: Exception) { false }
 
     override suspend fun systemPrompt(): String = withContext(Dispatchers.IO) {
-        listOf("system.md", "SKILL.md", "references/configuration.md").joinToString("\n\n") { name ->
+        listOf("system.md", "SKILL.md", "index.md", "references/configuration.md").joinToString("\n\n") { name ->
             context.assets.open("assistants/rime/$name").bufferedReader().use { it.readText() }
         }
     }
@@ -127,40 +132,61 @@ internal class RimeAssistantWorkspace(
         check(isCurrent(snapshot)) { context.getString(R.string.rime_assistant_stale) }
         require(requests.size in 1..MAX_READ_REQUESTS) { "Too many Rime read requests" }
         val copy = bound(snapshot)
-        var characters = 0
         val admittedRanges = mutableMapOf<String, MutableList<IntRange>>()
-        val result = buildJsonObject {
-            put("files", buildJsonArray {
-                requests.forEach { element ->
-                    val request = element as? JsonObject ?: error("Invalid Rime read request")
-                    require(request.keys.all { it in setOf("type", "path", "startLine", "endLine") })
-                    require(string(request, "type") == "read_file") { "Unsupported Rime read request" }
-                    val name = string(request, "path")
-                    require(RimeAssistantFiles.allowed(name)) { "Unsupported Rime configuration: $name" }
-                    val first = lineNumber(request, "startLine", 1)
-                    val last = lineNumber(request, "endLine", (first.toLong() + 199).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
-                    require(first >= 1 && last >= first && last.toLong() - first < MAX_READ_LINES)
-                    val document = copy.files[name]
-                    add(buildJsonObject {
-                        put("path", name); put("exists", document != null)
-                        put("expectedSha256", document?.sha256?.let(::JsonPrimitive) ?: JsonNull)
-                        if (document != null) {
-                            val lines = document.content.lines()
-                            require(first <= lines.size) { "Rime read starts after the end of $name" }
-                            val end = minOf(last, lines.size)
-                            val starts = listOf(0) + Regex("\r\n|\n|\r").findAll(document.content).map { it.range.last + 1 }.toList()
-                            val content = document.content.substring(starts[first - 1], starts.getOrElse(end) { document.content.length })
-                            require(content.length <= MAX_READ_CHARACTERS - characters) { "Rime read exceeds the context limit" }
-                            characters += content.length
-                            admittedRanges.getOrPut(name) { mutableListOf() }.add(first..end)
-                            put("startLine", first); put("endLine", end); put("totalLines", lines.size)
-                            put("truncated", first > 1 || end < lines.size); put("lineEnding", lineEnding(document.content)); put("content", content)
-                        }
-                    })
+        val result = withContext(Dispatchers.IO) {
+            var characters = 0
+            var knowledgeRequests = 0
+            val files = mutableListOf<JsonElement>()
+            val references = mutableListOf<JsonElement>()
+            requests.forEach { element ->
+                val request = element as? JsonObject ?: error("Invalid Rime read request")
+                when (string(request, "type")) {
+                    "read_knowledge" -> {
+                        require(++knowledgeRequests <= RimeAssistantKnowledge.MAX_REQUESTS) { "Too many Rime knowledge requests" }
+                        val page = knowledge.read(request)
+                        val length = page.getValue("content").jsonPrimitive.content.length
+                        require(length <= MAX_READ_CHARACTERS - characters) { "Rime read exceeds the context limit" }
+                        characters += length
+                        references.add(page)
+                    }
+                    "read_file" -> {
+                        require(request.keys.all { it in setOf("type", "path", "startLine", "endLine") })
+                        val name = string(request, "path")
+                        require(RimeAssistantFiles.allowed(name)) { "Unsupported Rime configuration: $name" }
+                        val first = lineNumber(request, "startLine", 1)
+                        val last = lineNumber(request, "endLine", (first.toLong() + 199).coerceAtMost(Int.MAX_VALUE.toLong()).toInt())
+                        require(first >= 1 && last >= first && last.toLong() - first < MAX_READ_LINES)
+                        val document = copy.files[name]
+                        files.add(buildJsonObject {
+                            put("path", name); put("exists", document != null)
+                            put("expectedSha256", document?.sha256?.let(::JsonPrimitive) ?: JsonNull)
+                            if (document != null) {
+                                val lines = document.content.lines()
+                                require(first <= lines.size) { "Rime read starts after the end of $name" }
+                                val end = minOf(last, lines.size)
+                                val starts = listOf(0) + Regex("\r\n|\n|\r").findAll(document.content).map { it.range.last + 1 }.toList()
+                                val content = document.content.substring(starts[first - 1], starts.getOrElse(end) { document.content.length })
+                                require(content.length <= MAX_READ_CHARACTERS - characters) { "Rime read exceeds the context limit" }
+                                characters += content.length
+                                admittedRanges.getOrPut(name) { mutableListOf() }.add(first..end)
+                                put("startLine", first); put("endLine", end); put("totalLines", lines.size)
+                                put("truncated", first > 1 || end < lines.size); put("lineEnding", lineEnding(document.content)); put("content", content)
+                            }
+                        })
+                    }
+                    else -> error("Unsupported Rime read request")
                 }
-            })
+            }
+            buildJsonObject {
+                put("files", JsonArray(files))
+                if (references.isNotEmpty()) put("knowledge", JsonArray(references))
+            }.also {
+                // Include JSON escaping and multibyte UTF-8, with room for the host's envelope.
+                require(it.toString().toByteArray(Charsets.UTF_8).size <= MAX_READ_RESULT_BYTES) { "Rime read exceeds the serialized context limit" }
+            }
         }
-        // A rejected batch delivered no context; do not count its earlier items as read.
+        check(isCurrent(snapshot)) { context.getString(R.string.rime_assistant_stale) }
+        // A rejected batch delivered no context; knowledge never counts as reading a user file.
         admittedRanges.forEach { (name, ranges) -> readRanges.getOrPut(name) { mutableListOf() }.addAll(ranges) }
         return result
     }
@@ -248,5 +274,6 @@ internal class RimeAssistantWorkspace(
         private const val MAX_READ_REQUESTS = 8
         private const val MAX_READ_LINES = 1000
         private const val MAX_READ_CHARACTERS = 64 * 1024
+        private const val MAX_READ_RESULT_BYTES = AssistantProtocol.MAX_RESPONSE - 16 * 1024
     }
 }

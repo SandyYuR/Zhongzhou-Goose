@@ -2,7 +2,10 @@
 package org.fcitx.fcitx5.android.ui.main.settings.assistant.layout
 
 import kotlinx.serialization.json.*
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction
+import org.fcitx.fcitx5.android.input.keyboard.MacroStep
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutDocument
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -100,6 +103,87 @@ class LayoutAssistantPatchTest {
         assertEquals(layerMacro(target)["tap"], updated["tap"])
         assertEquals(base.entries.getValue(target), next.entries.getValue(target))
         assertEquals(base.entries.getValue("other"), next.entries.getValue("other"))
+    }
+
+    @Test fun explicitEmptyToMatchesTheProductionLayerResetWhileOslStillNeedsARealTarget() {
+        val base = documentWithLayer()
+        val next = apply(base, """[{"type":"insert_key","row":0,"column":1,"key":{"type":"MacroKey","label":"reset","tap":{"macro":[{"type":"layer","mode":"to","target":""}]}}}]""")
+        val action = LayoutAssistantPatch.toJson(next.entries.getValue("rime")[0][1]["tap"]).jsonObject
+        assertEquals(MacroStep.LayerSwitch(KeyAction.LayerSwitchMode.TO, ""), LayoutJsonUtils.parseMacroAction(action).steps.single())
+        listOf(
+            """{"mode":"to"}""",
+            """{"mode":"to","target":" "}""",
+            """{"mode":"osl","target":""}""",
+            """{"mode":"osl","target":" "}""",
+            """{"mode":"osl","target":"Symbol"}""",
+            """{"mode":"osl","target":"missing"}""",
+            """{"mode":"to","target":"rime:__variant__:split"}""",
+        ).forEach { fields ->
+            val step = JsonObject(Json.parseToJsonElement(fields).jsonObject + ("type" to JsonPrimitive("layer")))
+            val key = mapOf("type" to "MacroKey", "label" to "invalid", "tap" to mapOf("macro" to listOf(step)))
+            rejected(base, """[{"type":"insert_key","row":0,"column":1,"key":${LayoutAssistantPatch.toJson(key)}}]""")
+        }
+        val osl = apply(base, """[{"type":"insert_key","row":0,"column":1,"key":{"type":"MacroKey","label":"once","tap":{"macro":[{"type":"layer","mode":"osl","target":"数字"}]}}}]""")
+        val once = LayoutAssistantPatch.toJson(osl.entries.getValue("rime")[0][1]["tap"]).jsonObject
+        assertEquals(MacroStep.LayerSwitch(KeyAction.LayerSwitchMode.OSL, "数字"), LayoutJsonUtils.parseMacroAction(once).steps.single())
+    }
+
+    @Test fun newDynamicAppActionsNeedTheCurrentExactCanonicalPluginAndAppPair() {
+        val id = "js_app:js:formatter/format"
+        fun insert(candidate: String) = operations("""[{"type":"insert_key","row":0,"column":1,"key":{"type":"MacroKey","label":"app","tap":{"macro":[{"type":"app","id":"$candidate"}]}}}]""")
+        val next = LayoutAssistantPatch.apply(document(), "rime", insert(id), jsAppActionIds = setOf(id)).document
+        val action = LayoutAssistantPatch.toJson(next.entries.getValue("rime")[0][1]["tap"]).jsonObject
+        assertEquals(MacroStep.AppAction(id), LayoutJsonUtils.parseMacroAction(action).steps.single())
+        assertTrue(runCatching { LayoutAssistantPatch.apply(document(), "rime", insert(id)) }.isFailure)
+        listOf("js_app:js:voice-only/format", "js_app:js:formatter/missing", "js_app:js:other/format", "format").forEach {
+            assertTrue(runCatching { LayoutAssistantPatch.apply(document(), "rime", insert(it), jsAppActionIds = setOf(id)) }.isFailure)
+        }
+        listOf("js_app:formatter/format", "js_app:js:formatter/format/extra", "js_app:js:formatter/bad app").forEach {
+            assertTrue(runCatching { LayoutAssistantPatch.apply(document(), "rime", insert(it), jsAppActionIds = setOf(it)) }.isFailure)
+        }
+        assertEquals(2, LayoutAssistantPatch.apply(document(), "rime", insert("settings_about")).document.entries.getValue("rime")[0].size)
+    }
+
+    @Test fun unchangedUnknownActionsSurviveAppearanceChangesInTheirOriginalFieldsAndComposeOverride() {
+        val unknown = mapOf("macro" to listOf(mapOf("type" to "future_action", "payload" to "keep")))
+        val missingApp = mapOf("macro" to listOf(mapOf("type" to "app", "id" to "js_app:js:removed/tool")))
+        val original = mapOf("type" to "MacroKey", "label" to "legacy", "tap" to unknown, "swipeUp" to missingApp,
+            "composeOverride" to mapOf("label" to "composing", "tap" to missingApp, "futureField" to null))
+        val base = document(listOf(listOf(original)))
+        val next = apply(base, """[{"type":"update_key","row":0,"column":0,"set":{"label":"renamed","backgroundColor":"#123456","composeOverride":{"label":"composing renamed","tap":{"macro":[{"type":"app","id":"js_app:js:removed/tool"}]}}}}]""")
+        val updated = next.entries.getValue("rime")[0][0]
+        assertEquals(unknown, updated["tap"])
+        assertEquals(missingApp, updated["swipeUp"])
+        val compose = updated["composeOverride"] as Map<*, *>
+        assertEquals(missingApp, compose["tap"])
+        assertTrue(compose.containsKey("futureField"))
+        val replacement = LayoutAssistantPatch.toJson(original + ("label" to "row renamed"))
+        val replaced = apply(base, """[{"type":"replace_row","row":0,"keys":[$replacement]}]""")
+        assertEquals(unknown, replaced.entries.getValue("rime")[0][0]["tap"])
+        assertEquals("legacy", base.entries.getValue("rime")[0][0]["label"])
+    }
+
+    @Test fun unknownOldActionsCannotBeCopiedSwappedOrChangedUnderTheAppearanceException() {
+        fun legacy(value: String) = mapOf("type" to "MacroKey", "label" to value,
+            "tap" to mapOf("macro" to listOf(mapOf("type" to "future_action", "payload" to value))))
+        val first = legacy("first"); val second = legacy("second")
+        val base = document(listOf(listOf(first, second)))
+        val firstJson = LayoutAssistantPatch.toJson(first); val secondJson = LayoutAssistantPatch.toJson(second)
+        val tap = LayoutAssistantPatch.toJson(first["tap"])
+        listOf(
+            """[{"type":"insert_key","row":0,"column":2,"key":$firstJson}]""",
+            """[{"type":"insert_row","row":1,"keys":[$firstJson]}]""",
+            """[{"type":"replace_row","row":0,"keys":[$secondJson,$firstJson]}]""",
+            """[{"type":"replace_rows","rows":[[$secondJson,$firstJson]]}]""",
+            """[{"type":"update_key","row":0,"column":1,"set":{"tap":$tap}}]""",
+            """[{"type":"update_key","row":0,"column":0,"set":{"swipeUp":$tap}}]""",
+            """[{"type":"update_key","row":0,"column":0,"set":{"composeOverride":{"label":"copy","tap":$tap}}}]""",
+        ).forEach { rejected(base, it) }
+        val valid = apply(base, """[{"type":"update_key","row":0,"column":0,"set":{"tap":{"macro":[{"type":"app","id":"settings_about"}]}}}]""")
+        assertNotEquals(first["tap"], valid.entries.getValue("rime")[0][0]["tap"])
+        val moved = apply(base, """[{"type":"move_key","fromRow":0,"fromColumn":0,"toRow":0,"toColumn":1},{"type":"update_key","row":0,"column":1,"set":{"label":"moved legacy"}}]""")
+        assertEquals(first["tap"], moved.entries.getValue("rime")[0][1]["tap"])
+        assertEquals(listOf(first, second), base.entries.getValue("rime")[0])
     }
 
     @Test fun everyOperationMustLeaveNonemptyRowsAndMoveUsesThePostRemovalIndex() {

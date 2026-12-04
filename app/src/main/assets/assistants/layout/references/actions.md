@@ -22,7 +22,7 @@
 | text | text：非空字符串 | 直接提交字面文本，可含 JSON 转义的换行 |
 | edit | action：copy/cut/paste/selectAll/undo/redo | 编辑器操作，不一定由每个目标应用支持 |
 | app | id：有效动作 ID | 当前 App 功能，未知 ID 不会变成任意命令执行 |
-| layer | mode：to/osl/back；前两者 target 非空 | 同一 profile 的布局/层，不是切整个 profile |
+| layer | mode：to/osl/back；to 的 target 可显式为空，osl 的 target 必须非空 | 同一 profile 的布局/层；空 target/to 清除强制覆盖，不是切整个 profile |
 | shortcut | modifiers：非空 KeyRef 数组；key：一个 KeyRef | 修饰键按序按下，主键敲击，修饰逆序释放 |
 
 实现兼容但新配置不依赖：text 缺省为空、edit 缺省 copy、app 缺省 theme；layer 未识别 mode 按 to；shortcut 可用单个 modifier 对象代替 modifiers。edit 运行时会 lowercase，接受 selectall/select_all；推荐统一写编辑器输出的 selectAll。文本编辑面板还单独拦截 `toggleSelection` / `toggle_selection` 来切换选择状态并点亮对应键；这两个值只用于该面板，不是普通键盘通用执行器的编辑动作。参见[编辑面板](<special-layouts.md#editing>)和 [P11](<sources.md#p11>)。
@@ -63,7 +63,7 @@ MacroKey 空 tap 对象可构造，但没有有效动作时不应期待触发输
 <a id="layers"></a>
 ## 层与返回路径
 
-`mode:to` 持续切到目标；`osl` 为一次性层，下一次可消费动作后返回；`back` 回到上一持续层并清理一次性层。空 target 的 to 清除强制覆盖，空 osl 不改变；新配置应明确意图。纯层动作和空宏不会消费 OSL。
+`mode:to` 持续切到目标；`osl` 为一次性层，下一次可消费动作后返回；`back` 回到上一持续层并清理一次性层。`{"type":"layer","mode":"to","target":""}` 是有意清除强制覆盖、回到正常默认链的合法步骤，不能当作缺少目标拒绝。要切往具体层时，从当前文件中确认实际存在的目标。运行时空 osl 不改变层；新配置的 osl 必须提供非空、实际有效的目标，不用空值表达返回。纯层动作和空宏不会消费 OSL。
 
 本 base 下建议目标写 `__layer__:数字`，磁盘存 `rime["__layer__:数字"]`；也可写内部完整条目键 `rime:__layer__:数字`。跨 base 完整目标仍可能先在当前 base 解析同名子项，避免冲突命名。target 不能指向 profile 文件名或 split 排列 entryKey。要回正常默认链，可用 back 或明确的空 target/to；不要误跳到另一个 schema。
 
@@ -73,6 +73,6 @@ TO 的 Symbol、Emoji、Kaomoji 是内置选择窗口特殊目标，OSL 不走�
 
 常用精确 ID：undo、redo、cursor_move、floating_toggle、split_keyboard、clipboard、voice_input、theme_toggle、random_theme、language_switch、theme、icon_theme、input_method_options、switch_input_method、rime_schema_menu、reload_config、virtual_keyboard、one_handed_keyboard、edit_text_keyboard_layout、text_keyboard_layout_file_select、text_keyboard_layout_profiles、ai_assistant、js_tools。
 
-设置入口：browse_user_data_dir、settings_global_options、settings_input_methods、settings_candidates_window、settings_clipboard、settings_symbol、settings_input_stats、settings_js_plugins、settings_scheme_updates、settings_data_backup、settings_advanced、settings_developer、settings_about、settings_license、edit_fontset。more 是历史兼容 ID，不能据此推导新的任意命令。动态 JS App 动作必须从当前编辑器/插件读取稳定 pluginId/appId 编码，不编造下标；是否可用和授权以手机为准。([P9](<sources.md#p9>))
+设置入口：browse_user_data_dir、settings_global_options、settings_input_methods、settings_candidates_window、settings_clipboard、settings_symbol、settings_input_stats、settings_js_plugins、settings_scheme_updates、settings_data_backup、settings_advanced、settings_developer、settings_about、settings_license、edit_fontset。more 是历史兼容 ID，不能据此推导新的任意命令。动态 JS App 动作必须从当前编辑器/插件读取稳定 pluginId/appId，编码为 `js_app:js:<pluginId>/<appId>`，不编造下标或把显示名称当 ID。只使用当前上下文明确列出的 App 动作；纯语音来源不自动等同于 App 动作，插件/App 缺失时不回退到另一个工具。插件来源或源码改变后重新取上下文和确认，旧提案不能据旧 ID 或旧授权继续应用；是否可用和网络/模型授权以手机为准。([P9](<sources.md#p9>))
 
 示例 `{"type":"app","id":"clipboard"}` 是宏步骤，仍需包在某动作的 macro 数组里。不要把工具栏专用扩展 ID 自动当作键盘宏已支持动作。

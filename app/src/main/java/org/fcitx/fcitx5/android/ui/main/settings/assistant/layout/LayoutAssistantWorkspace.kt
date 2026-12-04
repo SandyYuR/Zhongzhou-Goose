@@ -7,12 +7,68 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.input.voice.js.JsAppButtonBinding
+import org.fcitx.fcitx5.android.input.voice.js.JsVoiceProviders
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.*
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutDocument
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutEditTarget
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
 import java.security.MessageDigest
+
+internal data class LayoutAssistantJsAppAction(
+    val id: String,
+    val pluginId: String,
+    val appId: String,
+    val label: String,
+    val pluginLabel: String,
+    val sourceFingerprint: String,
+) {
+    fun json(): JsonObject = buildJsonObject {
+        put("id", id); put("pluginId", pluginId); put("appId", appId)
+        put("label", label); put("pluginLabel", pluginLabel); put("sourceFingerprint", sourceFingerprint)
+    }
+}
+
+/** Script reads and hashes run on IO. The catalog identity check never reads script contents. */
+internal class LayoutAssistantJsAppCatalog(
+    val actions: List<LayoutAssistantJsAppAction>,
+    val isCurrent: () -> Boolean,
+) {
+    companion object {
+        fun capture(
+            providers: () -> List<JsVoiceProviders.Spec> = JsVoiceProviders::all,
+            readScript: (JsVoiceProviders.Spec) -> String = JsVoiceProviders::readScript,
+        ): LayoutAssistantJsAppCatalog {
+            val specs = providers().toList()
+            val actions = specs.flatMap { spec ->
+                val apps = spec.apps.mapNotNull { app -> JsAppButtonBinding.encode(spec.id, app.id)?.let { it to app } }
+                if (apps.isEmpty()) return@flatMap emptyList()
+                val script = runCatching { readScript(spec) }.getOrNull()?.takeIf { it.isNotBlank() }
+                    ?: return@flatMap emptyList()
+                val source = when (val value = spec.source) {
+                    is JsVoiceProviders.Source.Asset -> "asset:" + value.path
+                    is JsVoiceProviders.Source.Imported -> "imported:" + value.file.absolutePath
+                }
+                val fingerprint = sha256(buildJsonObject {
+                    put("source", source); put("script", sha256(script))
+                    put("id", spec.id); put("label", spec.label); put("version", spec.version)
+                    put("hosts", JsonArray(spec.hosts.sorted().map(::JsonPrimitive))); put("sampleRate", spec.sampleRate)
+                    put("builtIn", spec.builtIn); put("originName", spec.originName)
+                    put("hasVoice", spec.hasVoice); put("overridesBuiltIn", spec.overridesBuiltIn)
+                    put("apps", JsonArray(spec.apps.sortedBy { it.id }.map { it.json() }))
+                }.toString())
+                apps.map { (id, app) -> LayoutAssistantJsAppAction(id, spec.id, app.id, app.label, spec.label, fingerprint) }
+            }.sortedBy { it.id }
+            // An ambiguous catalog must never authorize a new binding.
+            val unique = actions.groupBy { it.id }.filterValues { it.size == 1 }.values.map { it.single() }
+            return LayoutAssistantJsAppCatalog(unique) { specs == providers() }
+        }
+
+        private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it.toInt() and 255) }
+    }
+}
 
 internal data class LayoutAssistantState(
     val profile: String,
@@ -28,7 +84,8 @@ internal data class LayoutAssistantState(
 
     fun sameTarget(other: LayoutAssistantState?): Boolean = other != null && copy(document = other.document) == other
 
-    fun context(): JsonObject = buildJsonObject {
+    fun context(jsAppActions: List<LayoutAssistantJsAppAction> = emptyList()): JsonObject = buildJsonObject {
+        put("jsAppActions", JsonArray(jsAppActions.map { it.json() }))
         put("profile", profile); put("entryKey", entryKey)
         put("layout", target.layout); put("subMode", target.subMode)
         put("variant", if (target.split) "split" else "docked")
@@ -53,10 +110,10 @@ internal data class LayoutAssistantState(
         put("availableEntries", JsonArray(document.entries.keys.sorted().map(::JsonPrimitive)))
     }
 
-    /** SHA-256 of the whole editor document, including other entries and all metadata. */
-    fun fingerprint(): String {
+    /** SHA-256 of the whole editor document and the available App sources. */
+    fun fingerprint(jsAppActions: List<LayoutAssistantJsAppAction> = emptyList()): String {
         val full = buildJsonObject {
-            put("context", context())
+            put("context", context(jsAppActions))
             put("entries", LayoutAssistantPatch.toJson(document.entries))
             put("heights", LayoutAssistantPatch.toJson(document.heights))
             put("landscapeHeights", LayoutAssistantPatch.toJson(document.landscapeHeights))
@@ -85,9 +142,10 @@ internal class LayoutAssistantWorkspace(
     private val currentState: () -> LayoutAssistantState?,
     private val renderPreview: (LayoutAssistantState, LayoutDocument) -> View,
     private val applyDocument: (LayoutAssistantState, LayoutDocument) -> Unit,
+    private val currentJsApps: () -> LayoutAssistantJsAppCatalog = { LayoutAssistantJsAppCatalog.capture() },
 ) : AssistantWorkspace {
     override val kind = "layout"
-    private data class Bound(val snapshot: AssistantSnapshot, val state: LayoutAssistantState, val epoch: Long)
+    private data class Bound(val snapshot: AssistantSnapshot, val state: LayoutAssistantState, val jsApps: LayoutAssistantJsAppCatalog, val epoch: Long)
     private var bound: Bound? = null
     private var proposalEpoch = 0L
     private var appliedTarget: LayoutAssistantState? = null
@@ -95,10 +153,14 @@ internal class LayoutAssistantWorkspace(
     override suspend fun capture(): AssistantSnapshot = withContext(Dispatchers.Main.immediate) {
         check(finishEditing()) { context.getString(R.string.layout_assistant_finish_key) }
         val state = checkNotNull(currentState()) { context.getString(R.string.layout_assistant_unavailable) }
-        val payload = state.context()
+        revoke()
+        val epoch = proposalEpoch
+        val jsApps = withContext(Dispatchers.IO) { currentJsApps() }
+        check(epoch == proposalEpoch && state.sameSource(currentState()) && jsApps.isCurrent()) { context.getString(R.string.layout_assistant_stale) }
+        val payload = state.context(jsApps.actions)
         require(payload.toString().length <= 256 * 1024) { context.getString(R.string.layout_assistant_context_large) }
-        val snapshot = AssistantSnapshot(state.profile+" / "+state.entryKey, state.fingerprint(), payload)
-        bound = Bound(snapshot, state, ++proposalEpoch)
+        val snapshot = AssistantSnapshot(state.profile+" / "+state.entryKey, state.fingerprint(jsApps.actions), payload)
+        bound = Bound(snapshot, state, jsApps, epoch)
         appliedTarget = null
         snapshot
     }
@@ -106,11 +168,37 @@ internal class LayoutAssistantWorkspace(
     private fun checked(snapshot: AssistantSnapshot): Bound = checkNotNull(bound?.takeIf { it.snapshot == snapshot }) {
         context.getString(R.string.layout_assistant_stale)
     }
-    private fun requireCurrent(snapshot: AssistantSnapshot): Bound = checked(snapshot).also {
-        check(it.state.sameSource(currentState())) { context.getString(R.string.layout_assistant_stale) }
+    private fun revoke() {
+        bound = null
+        appliedTarget = null
+        proposalEpoch++
     }
+
+    private fun catalogIsCurrent(value: Bound): Boolean {
+        if (bound !== value) return false
+        if (value.jsApps.isCurrent()) return true
+        revoke()
+        return false
+    }
+
+    private suspend fun appsAreCurrent(value: Bound): Boolean {
+        val current = withContext(Dispatchers.IO) { currentJsApps() }
+        val matches = catalogIsCurrent(value) && current.isCurrent() && value.jsApps.actions == current.actions
+        if (!matches && bound === value) revoke()
+        return matches
+    }
+
+    private suspend fun requireCurrent(snapshot: AssistantSnapshot): Bound {
+        val value = checked(snapshot)
+        check(appsAreCurrent(value) && bound === value && value.state.sameSource(currentState())) {
+            context.getString(R.string.layout_assistant_stale)
+        }
+        return value
+    }
+
     override suspend fun isCurrent(snapshot: AssistantSnapshot): Boolean = withContext(Dispatchers.Main.immediate) {
-        bound?.takeIf { it.snapshot == snapshot }?.state?.sameSource(currentState()) == true
+        val value = bound?.takeIf { it.snapshot == snapshot } ?: return@withContext false
+        appsAreCurrent(value) && bound === value && value.state.sameSource(currentState())
     }
     /** A draft can return to this exact base through undo; switching targets permanently revokes it. */
     fun invalidateIfChanged(restoredHistory: Boolean = false): Boolean {
@@ -118,20 +206,19 @@ internal class LayoutAssistantWorkspace(
         val current = currentState()
         // Only the synchronous editor history restore can acknowledge its own selection restoration.
         if (restoredHistory && value.state.sameSource(current)) appliedTarget = null
-        if (!(appliedTarget ?: value.state).sameTarget(current)) {
-            bound = null
-            appliedTarget = null
-            proposalEpoch++
+        if (!value.jsApps.isCurrent() || !(appliedTarget ?: value.state).sameTarget(current)) {
+            revoke()
             return true
         }
         return !value.state.sameSource(current)
     }
 
-    fun hasCurrentTarget(): Boolean = bound?.let { (appliedTarget ?: it.state).sameTarget(currentState()) } == true
+    fun hasCurrentTarget(): Boolean = bound?.let { catalogIsCurrent(it) && (appliedTarget ?: it.state).sameTarget(currentState()) } == true
 
     /** Read-only: restore the AI-cleared selection only with the full source document and target back. */
     fun sourceForHistoryRestore(): LayoutAssistantState? {
         val value = bound ?: return null
+        if (!catalogIsCurrent(value)) return null
         val expected = appliedTarget ?: return null
         val current = currentState() ?: return null
         return value.state.takeIf { expected.sameTarget(current) && it.copy(selectedKey = current.selectedKey).sameSource(current) }
@@ -195,7 +282,10 @@ internal class LayoutAssistantWorkspace(
         val operations = response["operations"] as? JsonArray
         require(response["operations"] == null || operations != null) { "operations must be an array" }
         if (operations.isNullOrEmpty()) return null
-        val result = withContext(Dispatchers.Default) { LayoutAssistantPatch.apply(source.document, source.entryKey, operations, isTextEditingLayout = source.textEditing) }
+        val result = withContext(Dispatchers.Default) {
+            LayoutAssistantPatch.apply(source.document, source.entryKey, operations, isTextEditingLayout = source.textEditing,
+                jsAppActionIds = binding.jsApps.actions.mapTo(mutableSetOf()) { it.id })
+        }
         check(result.document != source.document) { context.getString(R.string.layout_assistant_no_changes) }
         val reviewDiff = withContext(Dispatchers.Default) {
             AssistantUnifiedDiff.diff(
@@ -212,15 +302,14 @@ internal class LayoutAssistantWorkspace(
             diff = reviewDiff,
             preview = view,
             canReapply = {
-                withContext(Dispatchers.Main.immediate) {
-                    proposalEpoch == binding.epoch && source.sameSource(currentState())
-                }
+                withContext(Dispatchers.Main.immediate) { bound === binding && isCurrent(snapshot) }
             },
             apply = {
                 withContext(Dispatchers.Main.immediate) {
+                    requireCurrent(snapshot) // Re-read the current scripts on IO before the final main-thread gate.
                     // No suspension is allowed between the final comparison and the single restore.
                     check(finishEditing()) { context.getString(R.string.layout_assistant_finish_key) }
-                    check(proposalEpoch == binding.epoch && source.sameSource(currentState())) {
+                    check(catalogIsCurrent(binding) && proposalEpoch == binding.epoch && source.sameSource(currentState())) {
                         context.getString(R.string.layout_assistant_stale)
                     }
                     applyDocument(source, result.document)

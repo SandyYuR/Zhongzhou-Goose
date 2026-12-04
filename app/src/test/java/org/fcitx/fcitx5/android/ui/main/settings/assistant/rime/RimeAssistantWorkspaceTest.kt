@@ -28,6 +28,8 @@ class RimeAssistantWorkspaceTest {
         buildJsonArray { add(buildJsonObject {
             put("type", "read_file"); put("path", path); put("startLine", first); put("endLine", last)
         }) }
+    private fun knowledge(path: String = "foxy/knowledge/rime-gears/references/full-reference.md", offset: Int = 0, limit: Int = 16384) =
+        buildJsonObject { put("type", "read_knowledge"); put("path", path); put("offset", offset); put("limit", limit) }
     private fun write(path: String, hash: JsonElement, content: String) = buildJsonObject {
         put("type", "write_file"); put("path", path); put("expectedSha256", hash); put("content", content)
     }
@@ -287,6 +289,77 @@ class RimeAssistantWorkspaceTest {
         assertFalse(proposal.canReapply!!())
         workspace.invalidate()
         assertFalse(workspace.canUndo())
+    }
+
+    @Test fun knowledgeNeverGrantsUserFileCoverageAndFailedMixedBatchesGrantNothing() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "default.yaml").writeText("menu: {page_size: 5}\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var saves = 0
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> saves++; null })
+        val snapshot = workspace.capture()
+        val change = response(write("default.yaml", hash(snapshot, "default.yaml"), "menu: {page_size: 8}\n"))
+        val reference = knowledge("foxy/schema-test/fixtures/default.yaml")
+        workspace.read(JsonArray(listOf(reference)), snapshot)
+        assertTrue(runCatching { workspace.propose(change, snapshot) }.isFailure)
+        assertTrue(runCatching { workspace.read(JsonArray(read("default.yaml").toList() + knowledge("foxy/unknown.md")), snapshot) }.isFailure)
+        assertTrue(runCatching { workspace.propose(change, snapshot) }.isFailure)
+        val result = workspace.read(JsonArray(read("default.yaml").toList() + reference), snapshot)
+        assertEquals("default.yaml", result.getValue("files").jsonArray.single().jsonObject.getValue("path").jsonPrimitive.content)
+        assertEquals("foxy/schema-test/fixtures/default.yaml", result.getValue("knowledge").jsonArray.single().jsonObject.getValue("path").jsonPrimitive.content)
+        assertNotNull(workspace.propose(change, snapshot))
+        assertEquals(0, saves)
+        assertEquals("menu: {page_size: 5}\n", File(user, "default.yaml").readText())
+    }
+
+    @Test fun mixedReadsShareTheCharacterBudgetAndPreserveTheEightFileFourKnowledgeLimits() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.yaml").writeText("text: " + "中".repeat(1000) + "\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
+        val snapshot = workspace.capture()
+        val limits = snapshot.context.getValue("limits").jsonObject
+        assertEquals(8, limits.getValue("readRequests").jsonPrimitive.int)
+        assertEquals(4, limits.getValue("knowledgeRequests").jsonPrimitive.int)
+        assertEquals(65536, limits.getValue("readCharacters").jsonPrimitive.int)
+        assertEquals(1000, limits.getValue("readLines").jsonPrimitive.int)
+        val pages = List(4) { knowledge() }
+        val allKnowledge = workspace.read(JsonArray(pages), snapshot)
+        assertEquals(4, allKnowledge.getValue("knowledge").jsonArray.size)
+        assertTrue(runCatching { workspace.read(JsonArray(pages + read("test.yaml").toList()), snapshot) }.isFailure)
+        assertTrue(runCatching { workspace.read(JsonArray(List(5) { knowledge(limit = 1) }), snapshot) }.isFailure)
+        val fileRead = read("test.yaml").single()
+        assertEquals(8, workspace.read(JsonArray(List(8) { fileRead }), snapshot).getValue("files").jsonArray.size)
+        assertTrue(runCatching { workspace.read(JsonArray(List(9) { fileRead }), snapshot) }.isFailure)
+        val mixed = workspace.read(JsonArray(pages.take(3) + fileRead), snapshot)
+        val budget = limits.getValue("readResultBytes").jsonPrimitive.int
+        assertTrue(mixed.toString().toByteArray(Charsets.UTF_8).size <= budget)
+        assertTrue(workspace.isCurrent(snapshot))
+    }
+
+    @Test fun escapedMultibyteYamlKeepsItsExactContentAndFitsTheSerializedByteBudget() = runBlocking {
+        val user = temp.newFolder()
+        val original = "value: \"" + "\\\"中𠮷".repeat(8000) + "\"\r\n"
+        File(user, "test.yaml").writeText(original)
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
+        val snapshot = workspace.capture()
+        val result = workspace.read(read("test.yaml"), snapshot)
+        assertEquals(original, result.getValue("files").jsonArray.single().jsonObject.getValue("content").jsonPrimitive.content)
+        assertTrue(result.toString().toByteArray(Charsets.UTF_8).size <= snapshot.context.getValue("limits").jsonObject.getValue("readResultBytes").jsonPrimitive.int)
+        assertNotNull(workspace.propose(response(write("test.yaml", hash(snapshot, "test.yaml"), original + "# preserve formatting\n")), snapshot))
+    }
+
+    @Test fun systemKeepsTheFullReferenceIndexResidentWithoutEmbeddingReferenceBodies() = runBlocking {
+        val user = temp.newFolder()
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
+        val system = workspace.systemPrompt()
+        assertTrue(system.contains("foxy/knowledge/rime-lua/assets/librime.lua"))
+        assertTrue(system.contains("foxy/knowledge/rime-spelling-algebra/references/full-reference.md"))
+        assertTrue(system.contains("foxy/skills/schema-tester-config/SKILL.md"))
+        assertTrue(system.contains("read_knowledge"))
+        assertFalse(system.contains("function LevelDb(db_name) end"))
     }
 
     @Test fun exactHashesNewFileAbsenceOperationKeysAndBatchUniquenessAreEnforced() = runBlocking {
