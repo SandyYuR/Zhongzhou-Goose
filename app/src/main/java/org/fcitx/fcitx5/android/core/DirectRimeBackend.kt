@@ -894,6 +894,15 @@ class DirectRimeBackend(context: Context) : InputEngine {
                 )
                 RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative)
             } }
+            "rime-assistant-save" -> withContext(NonCancellable) { maintain {
+                org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
+                val plan = DirectRimeMaintenanceFiles.prepareAssistant(
+                    context,
+                    this@DirectRimeBackend.config,
+                    config,
+                )
+                RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative)
+            } }
             "rime-custom-update" -> withContext(NonCancellable) { maintain {
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
                 DirectRimeMaintenanceFiles.prepareCustomUpdate(

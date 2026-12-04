@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rime_assistant_title">Rime AI assistant</string>
+    <string name="rime_assistant_summary">Review and propose changes to the current Rime configuration</string>
+    <string name="rime_assistant_scope">The assistant can read root-level configuration YAML in the current profile and propose new or updated files. Dictionaries, databases, scripts, subdirectories and state files are excluded. Review each difference before applying. Applying uses the existing Rime save and deployment transaction.</string>
+    <string name="rime_assistant_reload">Reload current profile</string>
+    <string name="rime_assistant_loading">Reading the current Rime configuration…</string>
+    <string name="rime_assistant_target">Profile: %1$s\nDirectory: %2$s\nConfiguration files: %3$d</string>
+    <string name="rime_assistant_error">Unable to open the Rime workspace: %1$s</string>
+    <string name="rime_assistant_locked">Unlock the device before opening the Rime assistant.</string>
+    <string name="rime_assistant_stale">The Rime profile, directory or configuration changed. Reload the current profile and request a new proposal.</string>
+    <string name="rime_assistant_proposal">Update %1$d Rime configuration files</string>
+    <string name="rime_assistant_saved">Saved and deployed %1$d Rime configuration files. Verify the resulting input behavior.</string>
+    <string name="rime_assistant_line_endings">Line endings changed: %1$s → %2$s</string>
+</resources>

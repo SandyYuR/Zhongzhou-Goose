@@ -5,6 +5,7 @@ import android.content.Context
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.data.PreparedRimeInstall
 import org.fcitx.fcitx5.android.data.RimeInstallPolicy
+import org.fcitx.fcitx5.android.data.RimeAssistantFiles
 import org.fcitx.fcitx5.android.data.WanxiangAdvancedFiles
 import org.fcitx.fcitx5.android.data.WanxiangPayload
 import org.fcitx.fcitx5.android.data.WanxiangProtection
@@ -38,6 +39,25 @@ internal object DirectRimeMaintenanceFiles {
             if (!file.name.endsWith(".dict.yaml")) WanxiangYaml().document(file.readText())
         }
         return PreparedRimeInstall(directConfig.user, payload, RimeInstallPolicy.SETTINGS)
+    }
+
+    fun prepareAssistant(
+        context: Context,
+        directConfig: DirectRimeConfig,
+        raw: RawConfig,
+    ): PreparedRimeInstall {
+        val id = UUID.fromString(raw.findByName("RequestId")!!.value)
+        val job = WanxiangPayload.child(context.noBackupFilesDir.canonicalFile, "rime-assistant/$id")
+        val plan = RimeAssistantFiles.readPlan(job)
+        directConfig.requireUpdateTarget(plan.target.profile, plan.target.path)
+        val payload = RimeAssistantFiles.validatedPayload(job, directConfig.user, plan)
+        return PreparedRimeInstall(
+            directConfig.user, payload, RimeInstallPolicy.CUSTOM_UPDATE,
+            validateAfterRecovery = {
+                directConfig.requireUpdateTarget(plan.target.profile, plan.target.path)
+                RimeAssistantFiles.validatedPayload(job, directConfig.user, plan)
+            },
+        )
     }
 
     fun prepareCustomUpdate(

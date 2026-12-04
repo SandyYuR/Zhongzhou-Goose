@@ -1,0 +1,208 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+package org.fcitx.fcitx5.android.ui.main.settings.assistant
+
+import android.app.Activity
+import android.os.Looper
+import android.view.View
+import android.widget.EditText
+import com.google.android.material.button.MaterialButton
+import kotlinx.coroutines.*
+import kotlinx.serialization.json.*
+import okhttp3.OkHttpClient
+import org.fcitx.fcitx5.android.FcitxApplication
+import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
+import org.fcitx.fcitx5.android.utils.appContext
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.Implementation
+import org.robolectric.annotation.Implements
+import org.robolectric.util.ReflectionHelpers
+
+/** Keep the actual panel/coroutines/preferences, replacing only the model response. */
+@Implements(value = AssistantClient::class, isInAndroidSdk = false)
+internal class AssistantPanelClientShadow {
+    @Implementation suspend fun complete(connection: AssistantConnection, system: String,
+        messages: List<AssistantMessage>, onDelta: suspend (String) -> Unit): JsonObject {
+        calls++
+        onDelta("Fixture explanation")
+        return buildJsonObject {
+            put("message", "Fixture explanation")
+            put("operations", buildJsonArray { add(buildJsonObject { put("type", "fixture_write") }) })
+        }
+    }
+    companion object { var calls = 0 }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = FcitxApplication::class,
+    shadows = [EditorApplicationShadow::class, AssistantSecretCryptoShadow::class, AssistantPanelClientShadow::class])
+class AssistantPanelTest {
+    private class Workspace : AssistantWorkspace {
+        override val kind = "layout"
+        val snapshot = AssistantSnapshot("fixture-layout", "fixture-revision",
+            buildJsonObject { put("privateDraft", "snapshot must not enter history") })
+        var captureGate: CompletableDeferred<Unit>? = null
+        var proposalGate: CompletableDeferred<Unit>? = null
+        var captured = 0
+        var proposed = 0
+        var applied = 0
+        var current = true
+        override suspend fun capture(): AssistantSnapshot {
+            captured++
+            captureGate?.let { withContext(NonCancellable) { it.await() } }
+            return snapshot
+        }
+        override suspend fun isCurrent(snapshot: AssistantSnapshot) = current && snapshot == this.snapshot
+        override suspend fun systemPrompt() = "Fixture workspace"
+        override suspend fun read(requests: JsonArray, snapshot: AssistantSnapshot): JsonObject = error("No read expected")
+        override suspend fun propose(response: JsonObject, snapshot: AssistantSnapshot): AssistantProposal {
+            proposed++
+            proposalGate?.let { withContext(NonCancellable) { it.await() } }
+            return AssistantProposal("Fixture change", "- before\n+ after") { applied++; "Applied fixture" }
+        }
+        fun release() { captureGate?.complete(Unit); proposalGate?.complete(Unit) }
+    }
+
+    @Before fun reset() {
+        AssistantSecretCryptoShadow.reset()
+        AssistantPanelClientShadow.calls = 0
+        assertTrue(appContext.getSharedPreferences("js_voice_plugins", 0).edit().clear().commit())
+        assertTrue(appContext.getSharedPreferences("configuration_assistant_history", 0).edit().clear().commit())
+        assertTrue(AssistantConfigStore.save(AssistantConnection("https://model.example/v1", "fixture-model"), "fixture-key"))
+        AssistantConfigStore.approve(AssistantConfigStore.load())
+    }
+
+    private fun button(panel: AssistantPanel, name: String): MaterialButton = ReflectionHelpers.getField(panel, name)
+    private fun input(panel: AssistantPanel): EditText = ReflectionHelpers.getField(panel, "input")
+    private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun send(panel: AssistantPanel) {
+        input(panel).setText("Change this fixture")
+        assertTrue(button(panel, "send").performClick())
+        idle()
+    }
+    private fun page(workspace: Workspace = Workspace(), block: (AssistantPanel, Workspace) -> Unit) {
+        val controller = Robolectric.buildActivity(Activity::class.java)
+        val activity = controller.get()
+        activity.setTheme(R.style.Theme_FcitxSettings_Base_Light)
+        controller.setup()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val panel = AssistantPanel(activity, scope, workspace)
+        // Even a shadow configuration failure must not contact a model or other network endpoint.
+        val noNetwork = OkHttpClient.Builder().addInterceptor { error("Panel fixture attempted a network request") }.build()
+        ReflectionHelpers.setField(panel, "client", AssistantClient(client = noNetwork))
+        activity.setContentView(panel)
+        try { block(panel, workspace) }
+        finally {
+            panel.close(); workspace.release(); scope.cancel(); idle()
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun cancelDuringSuspendedCaptureRejectsTheLateSnapshotWithoutCallingTheModel() {
+        val workspace = Workspace().apply { captureGate = CompletableDeferred() }
+        page(workspace) { panel, state ->
+            send(panel)
+            assertEquals(1, state.captured)
+            assertTrue(button(panel, "cancel").isEnabled)
+            button(panel, "cancel").performClick()
+            state.release(); idle()
+            assertEquals(0, AssistantPanelClientShadow.calls)
+            assertEquals(0, state.proposed)
+            assertEquals(0, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertTrue(button(panel, "send").isEnabled)
+            assertEquals("Change this fixture", input(panel).text.toString())
+        }
+    }
+
+    @Test fun closeDuringSuspendedCaptureRejectsTheLateSnapshotAndDisablesActions() {
+        val workspace = Workspace().apply { captureGate = CompletableDeferred() }
+        page(workspace) { panel, state ->
+            send(panel)
+            assertEquals(1, state.captured)
+            panel.close()
+            state.release(); idle()
+            assertEquals(0, AssistantPanelClientShadow.calls)
+            assertEquals(0, state.proposed)
+            assertEquals(0, state.applied)
+            assertFalse(button(panel, "send").isEnabled)
+            assertFalse(button(panel, "apply").isEnabled)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+        }
+    }
+
+    @Test fun cancelDuringSuspendedProposalRejectsALateValidatedProposal() {
+        val workspace = Workspace().apply { proposalGate = CompletableDeferred() }
+        page(workspace) { panel, state ->
+            send(panel)
+            assertEquals(1, AssistantPanelClientShadow.calls)
+            assertEquals(1, state.proposed)
+            button(panel, "cancel").performClick()
+            state.release(); idle()
+            assertEquals(0, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(0, state.applied)
+            assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+        }
+    }
+
+    @Test fun receivingAProposalNeverWritesUntilTheUserClicksApplyAndCannotApplyTwice() {
+        page { panel, state ->
+            send(panel)
+            assertEquals(1, AssistantPanelClientShadow.calls)
+            assertEquals(1, state.proposed)
+            assertEquals(0, state.applied)
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            assertTrue(button(panel, "apply").isEnabled)
+            val history = AssistantHistory(appContext, "layout").read()
+            assertEquals(listOf("Change this fixture", "Fixture explanation"), history.map { it.text })
+            val persisted = appContext.getSharedPreferences("configuration_assistant_history", 0)
+                .getString("history:layout", "")!!
+            assertFalse(persisted.contains("privateDraft"))
+            assertFalse(persisted.contains("fixture_write"))
+            button(panel, "apply").performClick(); idle()
+            assertEquals(1, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(1, state.applied)
+        }
+    }
+
+    @Test fun clearingHistoryInvalidatesAnAlreadyVisibleProposal() {
+        page { panel, state ->
+            send(panel)
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            button(panel, "clearHistory").performClick(); idle()
+            assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(0, state.applied)
+        }
+    }
+
+    @Test fun aChangedConnectionOrWorkspacePreventsApplyingAPreview() {
+        page { panel, state ->
+            send(panel)
+            val previous = AssistantConfigStore.load()
+            assertTrue(AssistantConfigStore.save(previous.copy(model = "changed-model"), null))
+            button(panel, "apply").performClick(); idle()
+            assertEquals(0, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            AssistantConfigStore.approve(AssistantConfigStore.load())
+            send(panel)
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            state.current = false
+            button(panel, "apply").performClick(); idle()
+            assertEquals(0, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+        }
+    }
+}

@@ -1,0 +1,144 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+package org.fcitx.fcitx5.android.ui.main.settings.assistant.rime
+
+import android.app.Application
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
+import org.fcitx.fcitx5.android.data.RimeAssistantFiles
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSnapshot
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [28], application = Application::class)
+class RimeAssistantWorkspaceTest {
+    @get:Rule val temp = TemporaryFolder()
+    private fun read(path: String, first: JsonElement = JsonPrimitive(1), last: JsonElement = JsonPrimitive(200)) =
+        buildJsonArray { add(buildJsonObject {
+            put("type", "read_file"); put("path", path); put("startLine", first); put("endLine", last)
+        }) }
+    private fun write(path: String, hash: JsonElement, content: String) = buildJsonObject {
+        put("type", "write_file"); put("path", path); put("expectedSha256", hash); put("content", content)
+    }
+    private fun response(vararg writes: JsonObject) = buildJsonObject {
+        put("message", "提案"); put("operations", JsonArray(writes.toList()))
+    }
+    private fun hash(snapshot: AssistantSnapshot, path: String) = snapshot.context.getValue("files").jsonArray
+        .map { it.jsonObject }.single { it.getValue("path").jsonPrimitive.content == path }.getValue("expectedSha256")
+
+    @Test fun existingFileRequiresFullReadAndOnlyExplicitApplyInvokesTheSaver() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.custom.yaml").writeText("# keep\r\npatch: {menu/page_size: 6}\r\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var applied: Map<String, String>? = null
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, files -> applied = files })
+        val snapshot = workspace.capture()
+        val proposal = response(write("test.custom.yaml", hash(snapshot, "test.custom.yaml"), "# keep\r\npatch: {menu/page_size: 8}\r\n"))
+        assertTrue(runCatching { workspace.propose(proposal, snapshot) }.isFailure)
+        workspace.read(read("test.custom.yaml", JsonPrimitive(1), JsonPrimitive(1)), snapshot)
+        assertTrue(runCatching { workspace.propose(proposal, snapshot) }.isFailure)
+        val failedBatch = JsonArray(read("test.custom.yaml").toList() + read("../outside.yaml").toList())
+        assertTrue(runCatching { workspace.read(failedBatch, snapshot) }.isFailure)
+        assertTrue(runCatching { workspace.propose(proposal, snapshot) }.isFailure)
+        workspace.read(read("test.custom.yaml"), snapshot)
+        val preview = workspace.propose(proposal, snapshot)!!
+        assertNull(applied)
+        assertTrue(preview.diff.contains("-patch: {menu/page_size: 6}"))
+        assertTrue(preview.diff.contains("+patch: {menu/page_size: 8}"))
+        preview.apply()
+        assertEquals(setOf("test.custom.yaml"), applied!!.keys)
+        assertFalse(workspace.isCurrent(snapshot))
+        // This test saver only records the confirmed payload; preview never touches live files.
+        assertEquals("# keep\r\npatch: {menu/page_size: 6}\r\n", File(user, "test.custom.yaml").readText())
+    }
+
+    @Test fun readsPreserveBomAndCrLfAndPreviewShowsNewlineOnlyChanges() = runBlocking {
+        val user = temp.newFolder()
+        val original = "\uFEFFone: 1\r\ntwo: 2\r\n"
+        File(user, "test.yaml").writeText(original)
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply") })
+        val snapshot = workspace.capture()
+        val partial = workspace.read(read("test.yaml", JsonPrimitive(1), JsonPrimitive(1)), snapshot).getValue("files").jsonArray.single().jsonObject
+        assertEquals("\uFEFFone: 1\r\n", partial.getValue("content").jsonPrimitive.content)
+        assertEquals("CRLF", partial.getValue("lineEnding").jsonPrimitive.content)
+        val complete = workspace.read(read("test.yaml"), snapshot).getValue("files").jsonArray.single().jsonObject
+        assertEquals(original, complete.getValue("content").jsonPrimitive.content)
+        val preview = workspace.propose(response(write("test.yaml", hash(snapshot, "test.yaml"), original.replace("\r\n", "\n"))), snapshot)!!
+        val endingChange = RuntimeEnvironment.getApplication().getString(
+            org.fcitx.fcitx5.android.R.string.rime_assistant_line_endings, "CRLF", "LF"
+        )
+        assertTrue(preview.diff.contains(endingChange))
+    }
+
+    @Test fun profileDirectoryContentAndExplicitInvalidationAllRejectPendingProposals() = runBlocking {
+        val user = temp.newFolder()
+        val file = File(user, "test.yaml").apply { writeText("value: old\n") }
+        val original = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var current = original
+        var saves = 0
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), original, { current }, { _, _ -> saves++ })
+        val snapshot = workspace.capture()
+        val response = response(write("new.yaml", JsonNull, "value: new\n"))
+        val preview = workspace.propose(response, snapshot)!!
+        current = original.copy(profile = "other")
+        assertFalse(workspace.isCurrent(snapshot))
+        assertTrue(runCatching { preview.apply() }.isFailure)
+        current = original.copy(path = temp.newFolder().canonicalPath)
+        assertFalse(workspace.isCurrent(snapshot))
+        current = original
+        file.writeText("value: changed\n")
+        assertFalse(workspace.isCurrent(snapshot))
+        assertTrue(runCatching { preview.apply() }.isFailure)
+        file.writeText("value: old\n")
+        workspace.invalidate()
+        assertFalse(workspace.isCurrent(snapshot))
+        assertTrue(runCatching { preview.apply() }.isFailure)
+        assertEquals(0, saves)
+        assertFalse(File(user, "new.yaml").exists())
+    }
+
+    @Test fun readLineNumbersMustBeActualIntegersAndPathsCannotEscape() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.yaml").writeText("one: 1\ntwo: 2\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply") })
+        val snapshot = workspace.capture()
+        listOf(JsonPrimitive("1"), JsonPrimitive(1.5), JsonPrimitive(true), JsonNull, JsonPrimitive(0), JsonPrimitive(-1), JsonPrimitive(2147483648L))
+            .forEach { number -> assertTrue(runCatching { workspace.read(read("test.yaml", number), snapshot) }.isFailure) }
+        assertTrue(runCatching { workspace.read(read("../test.yaml"), snapshot) }.isFailure)
+        assertTrue(runCatching { workspace.read(read("test.yaml", JsonPrimitive(1), JsonPrimitive(1001)), snapshot) }.isFailure)
+        val read = workspace.read(read("test.yaml"), snapshot).getValue("files").jsonArray.single().jsonObject
+        assertFalse(read.getValue("truncated").jsonPrimitive.boolean)
+        assertEquals("one: 1\ntwo: 2\n", read.getValue("content").jsonPrimitive.content)
+    }
+
+    @Test fun exactHashesNewFileAbsenceOperationKeysAndBatchUniquenessAreEnforced() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.yaml").writeText("value: old\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply") })
+        val snapshot = workspace.capture()
+        workspace.read(read("test.yaml"), snapshot)
+        listOf(
+            response(write("test.yaml", JsonNull, "value: new\n")),
+            response(write("test.yaml", JsonPrimitive("0".repeat(64)), "value: new\n")),
+            response(write("new.yaml", hash(snapshot, "test.yaml"), "value: new\n")),
+            response(write("new.yaml", JsonNull, "value: one\n"), write("new.yaml", JsonNull, "value: two\n")),
+            response(JsonObject(write("new.yaml", JsonNull, "value: new\n") + ("execute" to JsonPrimitive("anything")))),
+            response(JsonObject(write("new.yaml", JsonNull, "value: new\n") + ("type" to JsonPrimitive("delete_file")))),
+        ).forEach { response -> assertTrue(runCatching { workspace.propose(response, snapshot) }.isFailure) }
+        val pending = workspace.propose(response(write("new.yaml", JsonNull, "value: new\n")), snapshot)
+        assertNotNull(pending)
+        File(user, "new.yaml").writeText("value: externally-created\n")
+        assertTrue(runCatching { pending!!.apply() }.isFailure)
+        assertEquals("value: externally-created\n", File(user, "new.yaml").readText())
+    }
+}

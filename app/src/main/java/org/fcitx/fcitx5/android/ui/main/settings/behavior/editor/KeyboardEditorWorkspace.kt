@@ -16,7 +16,9 @@ internal class KeyboardEditorWorkspace(
     selectors: View,
     actions: View,
     preview: View,
-    properties: View
+    properties: View,
+    tabs: View? = null,
+    private val assistant: View? = null,
 ) : LinearLayout(context) {
     internal var expandedTitleHeight = 0
         set(value) {
@@ -39,9 +41,18 @@ internal class KeyboardEditorWorkspace(
         id = R.id.layout_editor_preview_scroll
         addView(preview, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
-    private val content = LinearLayout(context).apply {
+    private val editorContent = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         listOf(selectors, actions, properties).forEach {
+            addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+    }
+    private val content = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        tabs?.let { addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)) }
+        addView(editorContent, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        assistant?.let {
+            it.visibility = View.GONE
             addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
     }
@@ -52,11 +63,21 @@ internal class KeyboardEditorWorkspace(
     }
     private var pendingPreviewScroll: Int? = null
     private var pendingPropertiesScroll: Int? = null
+    private var showingAssistant = false
 
     init {
         orientation = VERTICAL
         addView(previewViewport, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(propertiesScroll, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+    }
+
+    /** Keep the keyboard preview in place; tabs and the active editor page share the scroller below it. */
+    fun showAssistantPanel(show: Boolean) {
+        if (showingAssistant == show) return
+        showingAssistant = show
+        editorContent.visibility = if (show) View.GONE else View.VISIBLE
+        assistant?.visibility = if (show) View.VISIBLE else View.GONE
+        propertiesScroll.scrollTo(0, 0)
     }
 
     internal fun setVisibleTitleHeight(height: Int) {

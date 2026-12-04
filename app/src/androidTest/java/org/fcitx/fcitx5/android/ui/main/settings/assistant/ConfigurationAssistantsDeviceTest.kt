@@ -1,0 +1,386 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
+package org.fcitx.fcitx5.android.ui.main.settings.assistant
+
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.os.SystemClock
+import android.os.ParcelFileDescriptor
+import java.io.FileInputStream
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.widget.NestedScrollView
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.tabs.TabLayout
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.input.config.UserConfigFiles
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.layout.LayoutAssistantWorkspace
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.TextKeyboardLayoutEditorActivity
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutDataManager
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardCanvasOverlay
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardKeyInspector
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.preview.KeyboardPreviewManager
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.rime.RimeAssistantActivity
+import org.junit.Assert.*
+import org.junit.Test
+import java.io.File
+import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.FutureTask
+import java.util.concurrent.TimeUnit
+
+class ConfigurationAssistantsDeviceTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val context get() = instrumentation.targetContext
+
+    private fun <T> main(block: () -> T): T =
+        FutureTask(block).also(instrumentation::runOnMainSync).get(30, TimeUnit.SECONDS)
+
+    private fun await(message: String, condition: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + 45_000
+        do {
+            if (condition()) return
+            SystemClock.sleep(40)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        fail(message)
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> field(owner: Any, name: String): T {
+        val direct = owner.javaClass.declaredFields.firstOrNull { it.name == name }
+        if (direct != null) {
+            direct.isAccessible = true
+            return direct.get(owner) as T
+        }
+        val suffix = name.replaceFirstChar { it.uppercase() }
+        val getterName = "get" + suffix
+        val getter = generateSequence(owner.javaClass) { it.superclass }
+            .mapNotNull { type -> type.declaredMethods.firstOrNull { it.name == getterName && it.parameterCount == 0 } }
+            .firstOrNull() ?: error("Missing test accessor")
+        getter.isAccessible = true
+        return getter.invoke(owner) as T
+    }
+
+    private fun views(root: View): List<View> = buildList {
+        add(root)
+        if (root is ViewGroup) {
+            for (index in 0 until root.childCount) addAll(views(root.getChildAt(index)))
+        }
+    }
+
+    private fun actuallyVisible(view: View): Boolean {
+        val visible = Rect()
+        return view.isShown && view.getGlobalVisibleRect(visible) && visible.width() > 0 && visible.height() > 0
+    }
+
+    private fun alphabet(main: String, alt: String) = mutableMapOf<String, Any?>(
+        "type" to "AlphabetKey", "main" to main, "alt" to alt, "width" to 1.0
+    )
+
+    private fun tapPreview(preview: NestedScrollView, overlay: KeyboardCanvasOverlay, position: EditorKeyPosition) {
+        val (screenX, screenY) = main {
+            val bounds = android.graphics.RectF(overlay.boundsProvider().single { it.position == position }.rect)
+            val visible = Rect()
+            assertTrue(overlay.getLocalVisibleRect(visible) && bounds.intersect(android.graphics.RectF(visible)))
+            val overlayOrigin = IntArray(2).also(overlay::getLocationOnScreen)
+            val x = bounds.centerX() + overlayOrigin[0]
+            val y = bounds.centerY() + overlayOrigin[1]
+            val viewport = Rect()
+            assertTrue(preview.getGlobalVisibleRect(viewport) && viewport.contains(x.toInt(), y.toInt()))
+            x to y
+        }
+        shell("input tap ${screenX.toInt()} ${screenY.toInt()}")
+        instrumentation.waitForIdleSync()
+    }
+
+    private fun shell(command: String) = ParcelFileDescriptor.AutoCloseInputStream(
+        instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
+
+    private fun awaitDraw(view: View) {
+        val drawn = CountDownLatch(1)
+        val observer = main { view.viewTreeObserver }
+        val listener = object : android.view.ViewTreeObserver.OnDrawListener {
+            override fun onDraw() {
+                drawn.countDown()
+            }
+        }
+        main {
+            observer.addOnDrawListener(listener)
+            view.invalidate()
+        }
+        assertTrue("The assistant preview did not draw", drawn.await(10, TimeUnit.SECONDS))
+        main {
+            if (observer.isAlive) observer.removeOnDrawListener(listener)
+        }
+        instrumentation.waitForIdleSync()
+    }
+
+    private fun savePreviewEvidence(view: View, profile: String) {
+        val parent = File(requireNotNull(context.getExternalFilesDir(null)),
+            "test-evidence/configuration-assistants/" + profile)
+        check(parent.isDirectory || parent.mkdirs())
+        val preview = main {
+            assertTrue("The proposal view is not attached to the visible assistant", view.isShown)
+            assertTrue("The proposal view has no measured size", view.width > 0 && view.height > 0)
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+        }
+        try {
+            val image = File(parent, "layout-proposal-preview.png")
+            check(image.createNewFile())
+            image.outputStream().use { check(preview.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally { preview.recycle() }
+
+        val screen = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try {
+            val image = File(parent, "layout-proposal-screen.png")
+            check(image.createNewFile())
+            image.outputStream().use { check(screen.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally { screen.recycle() }
+    }
+    private fun saveScreenEvidence(profile: String, state: String) {
+        val parent = File(requireNotNull(context.getExternalFilesDir(null)),
+            "test-evidence/configuration-assistants/" + profile)
+        check(parent.isDirectory || parent.mkdirs())
+        val screen = requireNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try {
+            val image = File(parent, "layout-preview-" + state + ".png")
+            check(image.createNewFile())
+            image.outputStream().use { check(screen.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+        } finally { screen.recycle() }
+    }
+
+    @Test fun layoutTabReturnsToSameKeyAndOfflineProposalPreviewsAppliesAndUndoesWithoutSaving() {
+        check(context.packageName.endsWith(".debug"))
+        val profile = "assistant-device-" + UUID.randomUUID()
+        check(UserConfigFiles.normalizeTextKeyboardLayoutProfile(profile) == profile)
+        val file = requireNotNull(UserConfigFiles.textKeyboardLayoutJson(profile))
+        check(!file.exists())
+        val bytes = LayoutDataManager(context).apply {
+            entries["rime"] = mutableListOf(mutableListOf(alphabet("a", "A"), alphabet("b", "B")))
+        }.exportCurrentJsonCompact().toByteArray(Charsets.UTF_8)
+        check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs())
+        check(file.createNewFile())
+        var page: TextKeyboardLayoutEditorActivity? = null
+        var proposalNeedsUndo = false
+        try {
+            file.writeBytes(bytes)
+            val opened = instrumentation.startActivitySync(Intent(context, TextKeyboardLayoutEditorActivity::class.java)
+                .putExtra(TextKeyboardLayoutEditorActivity.EXTRA_INITIAL_PROFILE, profile)
+                .putExtra(TextKeyboardLayoutEditorActivity.EXTRA_INITIAL_LAYOUT, "rime")
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)) as TextKeyboardLayoutEditorActivity
+            page = opened
+            val root = opened.window.decorView as ViewGroup
+            val preview = main { opened.findViewById<NestedScrollView>(R.id.layout_editor_preview_scroll) }
+            val overlay = main { views(root).filterIsInstance<KeyboardCanvasOverlay>().single() }
+            val inspector = main { views(root).filterIsInstance<KeyboardKeyInspector>().single() }
+            val tabs = main { field<TabLayout>(opened, "viewTabs") }
+            val data = field<LayoutDataManager>(opened, "dataManager")
+            val selectedPositions = java.util.Collections.synchronizedList(mutableListOf<EditorKeyPosition>())
+            main {
+                val select = overlay.onSelect
+                overlay.onSelect = { position ->
+                    selectedPositions += position
+                    select(position)
+                }
+            }
+
+            await("Inactive layout fixture did not render its keyboard") {
+                main { opened.hasWindowFocus() && overlay.boundsProvider().size == 2 }
+            }
+            tapPreview(preview, overlay, EditorKeyPosition(0, 0))
+            await("The fixture key inspector did not open") {
+                main {
+                    field<EditorKeyPosition?>(opened, "selectedKey") != null && inspector.isShown &&
+                        views(inspector).filterIsInstance<TextInputLayout>().any { it.editText?.text?.toString() == "a" }
+                }
+            }
+
+            main { tabs.getTabAt(2)!!.select() }
+            await("The layout assistant tab did not become visible with its live keyboard preview") {
+                main { tabs.selectedTabPosition == 2 && field<AssistantPanel>(opened, "layoutAssistantPanel").isShown && actuallyVisible(preview) }
+            }
+            main { tabs.getTabAt(1)!!.select() }
+            await("The structure tab did not become active") { main { tabs.selectedTabPosition == 1 } }
+            tapPreview(preview, overlay, EditorKeyPosition(0, 0))
+            try {
+                await("Tapping the already selected key did not return to its KEY editor") {
+                    main {
+                        tabs.selectedTabPosition == 0 && field<EditorKeyPosition?>(opened, "selectedKey") != null && inspector.isShown &&
+                            views(inspector).filterIsInstance<TextInputLayout>().any { it.editText?.text?.toString() == "a" }
+                    }
+                }
+            } catch (failure: AssertionError) {
+                val pageState = main {
+                    "tab=${tabs.selectedTabPosition}, editor=${field<Any>(opened, "editorPanel")}, " +
+                        "selected=${field<EditorKeyPosition?>(opened, "selectedKey")}, " +
+                        "inspectorVisibility=${inspector.visibility}, inspectorShown=${inspector.isShown}, " +
+                        "fields=${views(inspector).filterIsInstance<TextInputLayout>().map { it.editText?.text?.toString() }}"
+                }
+                val taps = synchronized(selectedPositions) { selectedPositions.toList() }
+                throw AssertionError("${failure.message}; state=[$pageState]; canvasSelectionCallbacks=$taps", failure)
+            }
+
+            main { tabs.getTabAt(2)!!.select() }
+            await("The assistant workspace and live preview did not return after tab navigation") {
+                main { tabs.selectedTabPosition == 2 && field<AssistantPanel>(opened, "layoutAssistantPanel").isShown && actuallyVisible(preview) }
+            }
+            val workspace = field<LayoutAssistantWorkspace>(opened, "layoutAssistantWorkspace")
+            val previewManager = main { field<KeyboardPreviewManager>(opened, "previewManager") }
+            val keyboardBeforeApply = main { requireNotNull(field<View?>(previewManager, "previewKeyboard")) }
+            assertTrue("The same live keyboard preview must remain displayed", main { actuallyVisible(keyboardBeforeApply) })
+            val editorPageScroll = opened.findViewById<NestedScrollView>(R.id.layout_editor_properties_scroll)
+            val snapshot = runBlocking { workspace.capture() }
+            val response = buildJsonObject {
+                put("message", "Change the isolated fixture's alternate character.")
+                put("operations", buildJsonArray {
+                    add(buildJsonObject {
+                        put("type", "update_key"); put("row", 0); put("column", 0)
+                        put("set", buildJsonObject { put("alt", "C") })
+                    })
+                })
+            }
+            val proposal = requireNotNull(runBlocking { workspace.propose(response, snapshot) })
+            val renderedPreview = requireNotNull(proposal.preview)
+            val panel = field<AssistantPanel>(opened, "layoutAssistantPanel")
+            val proposalHost = field<LinearLayout>(panel, "proposalView")
+            main {
+                proposalHost.removeAllViews()
+                proposalHost.addView(renderedPreview, LinearLayout.LayoutParams(-1, -2))
+                proposalHost.visibility = View.VISIBLE
+                editorPageScroll.post { editorPageScroll.fullScroll(View.FOCUS_DOWN) }
+            }
+            await("The detached workspace proposal preview was not actually visible") {
+                main { actuallyVisible(renderedPreview) }
+            }
+            val previewLabels = main {
+                views(renderedPreview).filterIsInstance<TextView>().map { it.text.toString() }.toSet()
+            }
+            assertTrue("The before label is missing from the proposal", opened.getString(R.string.layout_assistant_before) in previewLabels)
+            assertTrue("The after label is missing from the proposal", opened.getString(R.string.layout_assistant_after) in previewLabels)
+            val previewFrames = main {
+                views(renderedPreview).filterIsInstance<FrameLayout>().filter { it.tag is KeyboardPreviewManager }
+            }
+            assertEquals("The proposal must render both before and after keyboards", 2, previewFrames.size)
+            await("The before/after keyboard previews did not finish layout") {
+                main {
+                    previewFrames.all { frame ->
+                        val keyboard = field<View?>(frame.tag as KeyboardPreviewManager, "previewKeyboard")
+                        keyboard != null && keyboard.isShown && keyboard.width > 0 && keyboard.height > 0
+                    }
+                }
+            }
+            awaitDraw(renderedPreview)
+            savePreviewEvidence(renderedPreview, profile)
+
+            assertEquals("A", data.entries.getValue("rime")[0][0]["alt"])
+            proposalNeedsUndo = true
+            runBlocking { proposal.apply() }
+            await("Applying the offline proposal did not rebuild the visible live keyboard") {
+                main {
+                    val current = field<View?>(previewManager, "previewKeyboard")
+                    current != null && current !== keyboardBeforeApply && actuallyVisible(preview)
+                }
+            }
+            val keyboardAfterApply = main { requireNotNull(field<View?>(previewManager, "previewKeyboard")) }
+            main {
+                proposalHost.removeAllViews()
+                proposalHost.visibility = View.GONE
+                editorPageScroll.scrollTo(0, 0)
+            }
+            await("The live keyboard did not remain visible after applying the proposal") { main { actuallyVisible(keyboardAfterApply) } }
+            awaitDraw(keyboardAfterApply)
+            saveScreenEvidence(profile, "after-apply")
+            assertEquals("C", main { data.entries.getValue("rime")[0][0]["alt"] })
+            assertArrayEquals("Assistant proposal must remain an in-memory draft", bytes, file.readBytes())
+
+            val undo = field<View>(opened, "undoButton")
+            assertTrue("One editor undo must be available for the applied proposal", main { undo.isEnabled })
+            main { assertTrue(undo.performClick()) }
+            await("One undo did not restore the draft and refresh the live keyboard") {
+                main {
+                    data.entries.getValue("rime")[0][0]["alt"] == "A" &&
+                        field<View?>(previewManager, "previewKeyboard")?.let { it !== keyboardAfterApply && actuallyVisible(preview) } == true
+                }
+            }
+            val keyboardAfterUndo = main { requireNotNull(field<View?>(previewManager, "previewKeyboard")) }
+            awaitDraw(keyboardAfterUndo)
+            saveScreenEvidence(profile, "after-undo")
+            assertArrayEquals("Undo must not persist the isolated draft", bytes, file.readBytes())
+            assertFalse("One undo must consume the whole assistant proposal", main { undo.isEnabled })
+            proposalNeedsUndo = false
+        } finally {
+            page?.let { opened ->
+                if (proposalNeedsUndo && !opened.isFinishing && !opened.isDestroyed) {
+                    runCatching {
+                        main {
+                            val undo = field<View>(opened, "undoButton")
+                            if (undo.isEnabled) undo.performClick()
+                        }
+                        instrumentation.waitForIdleSync()
+                    }
+                }
+                main { if (!opened.isFinishing && !opened.isDestroyed) opened.finish() }
+                instrumentation.waitForIdleSync()
+            }
+            if (file.exists()) assertTrue("The test may delete only its unique fixture", file.delete())
+        }
+    }
+
+    @Test fun rimeAssistantLoadsCurrentTargetAndConnectionFoldReturnsWithoutNetwork() {
+        val intent = Intent(context, RimeAssistantActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
+        var page: RimeAssistantActivity? = null
+        try {
+            val opened = instrumentation.startActivitySync(intent) as RimeAssistantActivity
+            page = opened
+            val target = field<com.google.android.material.textview.MaterialTextView>(opened, "targetLabel")
+            await("Rime assistant did not finish its read-only current-target load") {
+                main { field<AssistantPanel?>(opened, "panel") != null && actuallyVisible(target) }
+            }
+            val panel = requireNotNull(field<AssistantPanel?>(opened, "panel"))
+            val configure = field<MaterialButton>(panel, "configure")
+            val configuration = field<LinearLayout>(panel, "configuration")
+            val key = field<TextInputEditText>(panel, "key")
+            val cancel = field<MaterialButton>(panel, "cancel")
+
+            assertTrue("Rime assistant panel is not displayed", main { actuallyVisible(panel) })
+            assertTrue("The current-directory target label is not displayed", main { actuallyVisible(target) })
+            main { assertTrue(configure.performClick()) }
+            await("Connection fields did not open in the Rime assistant") {
+                main { configuration.visibility == View.VISIBLE && configuration.width > 0 && configuration.height > 0 }
+            }
+            main { configuration.requestRectangleOnScreen(Rect(0, 0, configuration.width, configuration.height), true) }
+            await("Connection fields are not actually visible on screen") { main { actuallyVisible(configuration) } }
+            main { key.requestRectangleOnScreen(Rect(0, 0, key.width, key.height), true) }
+            await("The credential input is not on screen") { main { actuallyVisible(key) } }
+            main {
+                assertTrue("A saved key must never be read back into the UI", key.text.isNullOrEmpty())
+                assertFalse("The idle assistant unexpectedly enabled cancel", cancel.isEnabled)
+                assertTrue(configure.performClick())
+            }
+            await("Connection fields did not fold closed") { main { configuration.visibility == View.GONE } }
+            main { opened.onBackPressedDispatcher.onBackPressed() }
+            await("Back did not close the Rime assistant page") { main { opened.isFinishing || opened.isDestroyed } }
+        } finally {
+            page?.let { opened ->
+                main { if (!opened.isFinishing && !opened.isDestroyed) opened.finish() }
+                instrumentation.waitForIdleSync()
+            }
+        }
+    }
+}

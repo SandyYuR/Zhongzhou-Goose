@@ -126,6 +126,7 @@ generateDataDescriptor {
     excludes.addAll(
         listOf(
             "clearurls", // Host-only catalog/licenses; read from APK, never copied to Rime data.
+            "assistants", // Native assistant prompts/skills are loaded from APK, outside Rime data.
             "bundled",
             "bundled/keyboard_layouts",
             "bundled/keyboard_layouts/PopupPreset.json",

@@ -331,6 +331,48 @@ class KeyboardEditorWorkspaceTest {
         assertArrayEquals(saved, rebuilt.scrollPositions())
     }
 
+    @Test fun tabsRemainBelowThePreviewAndScrollAwayWithTheActivePage() = page { activity ->
+        val tabs = TabLayout(activity).apply {
+            addTab(newTab().setText("KEY")); addTab(newTab().setText("STRUCTURE")); addTab(newTab().setText("AI"))
+        }
+        val selectors = TextView(activity)
+        val actions = TextView(activity)
+        val form = LinearLayout(activity).apply { minimumHeight = 1800 }
+        val assistant = LinearLayout(activity).apply { minimumHeight = 1800 }
+        val keyboard = preview(activity, KeyboardCanvasOverlay(activity), 480)
+        val workspace = KeyboardEditorWorkspace(activity, selectors, actions, keyboard, form, tabs, assistant)
+        activity.setContentView(workspace)
+        layout(workspace, 800, 1000)
+
+        val previewScroll = workspace.findViewById<NestedScrollView>(R.id.layout_editor_preview_scroll)
+        val propertiesScroll = workspace.findViewById<NestedScrollView>(R.id.layout_editor_properties_scroll)
+        val tabRect = Rect()
+        val previewRect = Rect()
+        assertTrue(tabs.getGlobalVisibleRect(tabRect))
+        assertTrue(keyboard.getGlobalVisibleRect(previewRect))
+        assertTrue("The tabs belong immediately below the keyboard preview", tabRect.top >= previewRect.bottom)
+        assertSame(propertiesScroll, tabs.parent.parent)
+
+        workspace.showAssistantPanel(true)
+        layout(workspace, 800, 1000)
+        assertTrue("The original live preview must remain visible on the assistant tab", previewScroll.getGlobalVisibleRect(Rect()))
+        assertTrue(tabs.isShown)
+        assertFalse(selectors.isShown)
+        assertTrue(assistant.isShown)
+        assertTrue(assistant.height > 0)
+
+        propertiesScroll.scrollTo(0, Int.MAX_VALUE)
+        assertTrue("The active page must scroll beneath the tab", propertiesScroll.scrollY > 0)
+        assertFalse("The tab must scroll out of view with its page", tabs.getGlobalVisibleRect(Rect()))
+        assertTrue("Scrolling the assistant page must leave the preview in its original viewport", previewScroll.getGlobalVisibleRect(Rect()))
+
+        workspace.showAssistantPanel(false)
+        layout(workspace, 800, 1000)
+        assertTrue(selectors.isShown)
+        assertFalse(assistant.isShown)
+        assertTrue(previewScroll.getGlobalVisibleRect(Rect()))
+    }
+
     @Test fun tappingThePreviewBindsTheInspectorAndKeepsTheSchemaSelectorUsable() = page { activity ->
         val keys = listOf(
             mapOf<String, Any?>("type" to "AlphabetKey", "main" to "a", "alt" to "A"),

@@ -13,6 +13,7 @@ internal data class PreparedRimeInstall(
     val user: File,
     val payload: File,
     val policy: RimeInstallPolicy,
+    val validateAfterRecovery: () -> Unit = {},
 )
 
 /**
@@ -33,6 +34,7 @@ internal object RimeProfileUpdateInstaller {
                 settings = plan.policy == RimeInstallPolicy.SETTINGS,
                 generic = plan.policy == RimeInstallPolicy.CUSTOM_UPDATE,
                 overrides = plan.policy == RimeInstallPolicy.WANXIANG_UPDATE,
+                validateAfterRecovery = plan.validateAfterRecovery,
             )
         } catch (error: Throwable) {
             try {

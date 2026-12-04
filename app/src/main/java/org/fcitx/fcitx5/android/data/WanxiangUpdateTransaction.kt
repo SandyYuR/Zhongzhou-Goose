@@ -73,9 +73,20 @@ internal object WanxiangUpdateTransaction {
         FileUtil.removeFile(tx).getOrThrow()
     }
 
-    fun install(user: File, payload: File, activate: () -> Unit, deactivate: () -> Unit, settings: Boolean = false, overrides: Boolean = false, generic: Boolean = false) {
+    fun install(
+        user: File,
+        payload: File,
+        activate: () -> Unit,
+        deactivate: () -> Unit,
+        settings: Boolean = false,
+        overrides: Boolean = false,
+        generic: Boolean = false,
+        validateAfterRecovery: () -> Unit = {},
+    ) {
         val root = user.canonicalFile
         recover(root)
+        // Recovery can change confirmed source files; recheck before preparing a new transaction.
+        validateAfterRecovery()
         require(root.isDirectory && payload.isDirectory)
         val files = payload.walkTopDown().filter { it.isFile }.map { file ->
             val path = file.relativeTo(payload).invariantSeparatorsPath
