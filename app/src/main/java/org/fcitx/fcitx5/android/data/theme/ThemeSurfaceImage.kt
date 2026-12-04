@@ -11,9 +11,11 @@ import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.util.LruCache
+import androidx.core.graphics.Insets
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.ceil
 
 internal object ThemeSurfaceImage {
     private const val MAX_DIMENSION = 2048
@@ -21,7 +23,40 @@ internal object ThemeSurfaceImage {
     private const val CHUNK_HEADER_BYTES = 32
     private const val NO_COLOR = 1
 
-    private data class Image(val bitmap: Bitmap, val patch: NinePatch? = null)
+    private data class Image(
+        val bitmap: Bitmap,
+        val patch: NinePatch? = null,
+        val labelContent: LabelContent? = null
+    )
+
+    /** Project the content edges through the same fixed and stretchy segments as the bitmap. */
+    private class PatchAxis(size: Int, divisions: List<Int>, leading: Int, trailing: Int) {
+        private fun stretchBefore(divisions: List<Int>, edge: Int) = (divisions.indices step 2).sumOf { index ->
+            (minOf(edge, divisions[index + 1]) - divisions[index]).coerceAtLeast(0)
+        }
+
+        private val stretch = stretchBefore(divisions, size)
+        private val fixed = size - stretch
+        private val leadingStretch = stretchBefore(divisions, leading)
+        private val trailingStretch = stretch - stretchBefore(divisions, size - trailing)
+        private val leadingFixed = leading - leadingStretch
+        private val trailingFixed = trailing - trailingStretch
+
+        fun paddingAt(size: Int): Pair<Int, Int> {
+            val fixedScale = if (size < fixed) size.toFloat() / fixed else 1f
+            val stretchScale = (size - fixed).coerceAtLeast(0).toFloat() / stretch
+            return ceil(leadingFixed * fixedScale + leadingStretch * stretchScale).toInt() to
+                ceil(trailingFixed * fixedScale + trailingStretch * stretchScale).toInt()
+        }
+    }
+
+    private data class LabelContent(val x: PatchAxis, val y: PatchAxis) {
+        fun paddingAt(width: Int, height: Int): Insets {
+            val (left, right) = x.paddingAt(width)
+            val (top, bottom) = y.paddingAt(height)
+            return Insets.of(left, top, right, bottom)
+        }
+    }
 
     private val cache = object : LruCache<String, Image>(24 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Image) = value.bitmap.allocationByteCount
@@ -44,27 +79,36 @@ internal object ThemeSurfaceImage {
         val image = load(path) ?: return null
         if (!useNinePatch && image.patch != null) return null
         // The view owns its layout and padding. The image only draws into its bounds.
-        return object : Drawable() {
-            private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
-            override fun draw(canvas: Canvas) {
-                val patch = image.patch
-                if (patch == null) {
-                    canvas.drawBitmap(image.bitmap, null, bounds, paint)
-                } else {
-                    patch.draw(canvas, bounds, paint)
-                }
+        return ImageDrawable(image)
+    }
+
+    fun keyLabelPadding(drawable: Drawable?, width: Int, height: Int): Insets? =
+        (drawable as? ImageDrawable)?.image?.labelContent?.paddingAt(width, height)
+
+    private class ImageDrawable(val image: Image) : Drawable() {
+        private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+
+        override fun draw(canvas: Canvas) {
+            val patch = image.patch
+            if (patch == null) {
+                canvas.drawBitmap(image.bitmap, null, bounds, paint)
+            } else {
+                patch.draw(canvas, bounds, paint)
             }
-            override fun setAlpha(alpha: Int) {
-                paint.alpha = alpha
-                invalidateSelf()
-            }
-            override fun setColorFilter(colorFilter: ColorFilter?) {
-                paint.colorFilter = colorFilter
-                invalidateSelf()
-            }
-            @Deprecated("Deprecated in Drawable")
-            override fun getOpacity() = PixelFormat.TRANSLUCENT
         }
+
+        override fun setAlpha(alpha: Int) {
+            paint.alpha = alpha
+            invalidateSelf()
+        }
+
+        override fun setColorFilter(colorFilter: ColorFilter?) {
+            paint.colorFilter = colorFilter
+            invalidateSelf()
+        }
+
+        @Deprecated("Deprecated in Drawable")
+        override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
     private fun decode(file: File): Image {
@@ -82,8 +126,12 @@ internal object ThemeSurfaceImage {
         bitmap.density = Bitmap.DENSITY_NONE
         val chunk = bitmap.ninePatchChunk
         if (chunk != null) {
-            require(validChunk(chunk, bitmap.width, bitmap.height)) { "Invalid compiled nine-patch" }
-            return Image(bitmap, NinePatch(bitmap, chunk))
+            val (horizontal, vertical) = requireNotNull(compiledDivisions(chunk, bitmap.width, bitmap.height)) {
+                "Invalid compiled nine-patch"
+            }
+            val header = ByteBuffer.wrap(chunk).order(ByteOrder.nativeOrder())
+            val padding = Insets.of(header.getInt(12), header.getInt(20), header.getInt(16), header.getInt(24))
+            return Image(bitmap, NinePatch(bitmap, chunk), labelContent(bitmap, horizontal, vertical, padding))
         }
         if (!file.name.endsWith(".9.png", ignoreCase = true)) return Image(bitmap)
 
@@ -125,7 +173,14 @@ internal object ThemeSurfaceImage {
             vertical.forEach { serialized.putInt(it) }
             repeat(colors) { serialized.putInt(NO_COLOR) }
             val cropped = Bitmap.createBitmap(bitmap, 1, 1, width, height)
-            return Image(cropped, NinePatch(cropped, serialized.array()))
+            // In the absence of content marks, the stretch strip alone doesn't describe the face.
+            val declared = Insets.of(
+                contentX.firstOrNull() ?: 0, contentY.firstOrNull() ?: 0,
+                contentX.lastOrNull()?.let { width - it } ?: 0,
+                contentY.lastOrNull()?.let { height - it } ?: 0
+            )
+            return Image(cropped, NinePatch(cropped, serialized.array()),
+                labelContent(cropped, horizontal, vertical, declared))
         } finally {
             bitmap.recycle()
         }
@@ -149,20 +204,52 @@ internal object ThemeSurfaceImage {
         divisions.size + 1 - (if (divisions.first() == 0) 1 else 0) -
             (if (divisions.last() == size) 1 else 0)
 
-    private fun validChunk(chunk: ByteArray, width: Int, height: Int): Boolean {
-        if (chunk.size < CHUNK_HEADER_BYTES || !NinePatch.isNinePatchChunk(chunk)) return false
+    private fun labelContent(
+        bitmap: Bitmap,
+        horizontal: List<Int>,
+        vertical: List<Int>,
+        declared: Insets
+    ): LabelContent {
+        val width = bitmap.width
+        val height = bitmap.height
+        val centerX = width / 2
+        val centerY = height / 2
+        val bodyAlpha = Color.alpha(bitmap.getPixel(centerX, centerY))
+        val threshold = (bodyAlpha * 7 / 8).coerceAtLeast(1)
+        fun visibleEdge(size: Int, alpha: (Int) -> Int): Int =
+            if (bodyAlpha == 0) 0 else (0 until size).firstOrNull { alpha(it) >= threshold } ?: 0
+        fun choose(size: Int, lead: Int, trail: Int, bodyLead: Int, bodyTrail: Int): Pair<Int, Int> {
+            val valid = lead in 0 until size && trail in 0 until size && lead + trail < size
+            if (!valid) return bodyLead to bodyTrail
+            val start = maxOf(lead, bodyLead)
+            val end = maxOf(trail, bodyTrail)
+            return if (start + end < size) start to end else lead to trail
+        }
+        // The center cross avoids the rounded corners and recognizes translucent edge shadows.
+        val (left, right) = choose(width, declared.left, declared.right,
+            visibleEdge(centerX) { Color.alpha(bitmap.getPixel(it, centerY)) },
+            visibleEdge(width - centerX) { Color.alpha(bitmap.getPixel(width - 1 - it, centerY)) })
+        val (top, bottom) = choose(height, declared.top, declared.bottom,
+            visibleEdge(centerY) { Color.alpha(bitmap.getPixel(centerX, it)) },
+            visibleEdge(height - centerY) { Color.alpha(bitmap.getPixel(centerX, height - 1 - it)) })
+        return LabelContent(PatchAxis(width, horizontal, left, right), PatchAxis(height, vertical, top, bottom))
+    }
+
+    private fun compiledDivisions(chunk: ByteArray, width: Int, height: Int): Pair<List<Int>, List<Int>>? {
+        if (chunk.size < CHUNK_HEADER_BYTES || !NinePatch.isNinePatchChunk(chunk)) return null
         val xCount = chunk[1].toInt() and 0xff
         val yCount = chunk[2].toInt() and 0xff
         val colors = chunk[3].toInt() and 0xff
         if (xCount < 2 || yCount < 2 || xCount % 2 != 0 || yCount % 2 != 0 ||
-            chunk.size != CHUNK_HEADER_BYTES + 4 * (xCount + yCount + colors)) return false
+            chunk.size != CHUNK_HEADER_BYTES + 4 * (xCount + yCount + colors)) return null
         val data = ByteBuffer.wrap(chunk).order(ByteOrder.nativeOrder())
         data.position(CHUNK_HEADER_BYTES)
         val x = List(xCount) { data.int }
         val y = List(yCount) { data.int }
         fun validDivisions(values: List<Int>, size: Int) =
             values.first() >= 0 && values.last() <= size && values.zipWithNext().all { (a, b) -> a < b }
-        return validDivisions(x, width) && validDivisions(y, height) &&
-            colors == segmentCount(x, width) * segmentCount(y, height)
+        if (!validDivisions(x, width) || !validDivisions(y, height) ||
+            colors != segmentCount(x, width) * segmentCount(y, height)) return null
+        return x to y
     }
 }
