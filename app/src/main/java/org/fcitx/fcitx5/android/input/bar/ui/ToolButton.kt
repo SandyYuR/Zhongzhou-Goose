@@ -11,7 +11,6 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
-import android.graphics.drawable.StateListDrawable
 import android.graphics.drawable.shapes.OvalShape
 import android.graphics.drawable.ShapeDrawable
 import android.view.View
@@ -181,8 +180,7 @@ class ToolButton(context: Context) : CustomGestureView(context) {
 
     fun setIcon(@DrawableRes icon: Int) {
         usingCustomDrawable = false
-        textView.visibility = View.GONE
-        image.visibility = View.VISIBLE
+        setTextMode(false)
         image.imageTintList = currentIconColor()?.let { ColorStateList.valueOf(it) }
         image.imageResource = icon
     }
@@ -191,8 +189,7 @@ class ToolButton(context: Context) : CustomGestureView(context) {
         if (drawable != null) {
             usingCustomDrawable = true
             customDrawableTintWithTheme = tintWithTheme
-            textView.visibility = View.GONE
-            image.visibility = View.VISIBLE
+            setTextMode(false)
             image.imageDrawable = drawable.mutate()
             if (tintWithTheme) {
                 image.imageTintList = null
@@ -206,10 +203,16 @@ class ToolButton(context: Context) : CustomGestureView(context) {
 
     fun setText(text: String?) {
         if (!text.isNullOrEmpty()) {
-            image.visibility = View.GONE
-            textView.visibility = View.VISIBLE
+            setTextMode(true)
             textView.text = text
         }
+    }
+
+    private fun setTextMode(showText: Boolean) {
+        val wasText = textView.visibility == View.VISIBLE
+        textView.visibility = if (showText) View.VISIBLE else View.GONE
+        image.visibility = if (showText) View.GONE else View.VISIBLE
+        if (isActive && showText != wasText) applyBackground()
     }
 
     fun setPressHighlightColor(@ColorInt color: Int) {
@@ -217,10 +220,7 @@ class ToolButton(context: Context) : CustomGestureView(context) {
         applyBackground()
     }
 
-    /**
-     * Set the active state of this button.
-     * When active, the button icon color changes, background remains transparent.
-     */
+    /** Active icon buttons change tint. Active text buttons add a background indicator. */
     fun setActive(active: Boolean) {
         if (isActive == active || theme == null) return
         isActive = active
@@ -251,42 +251,33 @@ class ToolButton(context: Context) : CustomGestureView(context) {
         return if (isActive) theme.accentKeyBackgroundColor else theme.altKeyTextColor
     }
 
+    private fun activeTextBackground(theme: Theme, surface: Drawable?): Drawable {
+        val indicator = GradientDrawable().apply {
+            setColor(theme.accentKeyBackgroundColor and 0x00ffffff or (0x3f shl 24))
+            cornerRadius = dp(8).toFloat()
+        }
+        return if (surface == null) indicator else LayerDrawable(arrayOf(surface, indicator))
+    }
+
     private fun applyBackground() {
         val theme = theme ?: return
         val useNinePatch = !barStyle || (theme as? Theme.Custom)?.candidateBarUsesNinePatch != false
-        val normal = theme.surfaceDrawable(ThemeSurface.TOOL, useNinePatch)
+        val normalSurface = theme.surfaceDrawable(ThemeSurface.TOOL, useNinePatch)
         val pressed = theme.surfaceDrawable(ThemeSurface.TOOL_PRESSED, useNinePatch)
-        if (normal != null || pressed != null) {
-            background = if (pressed != null) pressedSurface(pressed, normal)
-            else RippleDrawable(ColorStateList.valueOf(pressHighlightColor), normal, null)
-            return
-        }
-        val isText = textView.visibility == View.VISIBLE
-        if (isText && isActive) {
-            val activeBg = GradientDrawable().apply {
-                setColor(theme.accentKeyBackgroundColor and 0x00ffffff or (0x3f shl 24))
-                cornerRadius = dp(8).toFloat()
+        val activeText = isActive && textView.visibility == View.VISIBLE
+        val normal = if (activeText) activeTextBackground(theme, normalSurface) else normalSurface
+        background = when {
+            pressed != null -> {
+                val pressedBackground = if (activeText) activeTextBackground(theme, pressed) else pressed
+                pressedSurface(pressedBackground, normal)
             }
-            background = if (disableAnimation) {
-                val pressedOverlay = ShapeDrawable(OvalShape()).apply { paint.color = pressHighlightColor }
-                StateListDrawable().apply {
-                    addState(intArrayOf(android.R.attr.state_pressed), LayerDrawable(arrayOf(activeBg, pressedOverlay)))
-                    addState(intArrayOf(), activeBg)
-                }
-            } else {
-                RippleDrawable(ColorStateList.valueOf(pressHighlightColor), activeBg, null)
+            disableAnimation && normalSurface == null -> {
+                val highlight = ShapeDrawable(OvalShape()).apply { paint.color = pressHighlightColor }
+                val pressedBackground = if (normal == null) highlight else LayerDrawable(arrayOf(normal, highlight))
+                pressedSurface(pressedBackground, normal)
             }
-        } else {
-            background = if (disableAnimation) {
-                StateListDrawable().apply {
-                    addState(
-                        intArrayOf(android.R.attr.state_pressed),
-                        ShapeDrawable(OvalShape()).apply { paint.color = pressHighlightColor }
-                    )
-                }
-            } else {
-                borderlessRippleDrawable(pressHighlightColor, dp(20))
-            }
+            normal != null -> RippleDrawable(ColorStateList.valueOf(pressHighlightColor), normal, null)
+            else -> borderlessRippleDrawable(pressHighlightColor, dp(20))
         }
     }
 }

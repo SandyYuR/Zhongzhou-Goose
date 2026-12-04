@@ -8,6 +8,7 @@ import android.view.View
 import androidx.core.graphics.Insets
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
 import org.fcitx.fcitx5.android.input.keyboard.AltTextKeyView
 import org.fcitx.fcitx5.android.input.keyboard.ImageAltTextKeyView
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
@@ -129,6 +130,51 @@ class NinePatchThemeTest {
         }
     }
 
+    @Test fun activeTextToolButtonHighlightsBothImageStates() {
+        val normal = File.createTempFile("tool-normal", ".9.png", appContext.cacheDir)
+        val pressed = File.createTempFile("tool-pressed", ".9.png", appContext.cacheDir)
+        try {
+            normal.writeBytes(sourceImage())
+            pressed.writeBytes(sourceImage(Color.MAGENTA))
+            val theme = ThemePreset.PixelLight.deriveCustomNoBackground("tool-button").copy(
+                surfaceImages = mapOf(ThemeSurface.TOOL to normal.path, ThemeSurface.TOOL_PRESSED to pressed.path)
+            )
+            val button = ToolButton(appContext, R.drawable.ic_baseline_backspace_24, theme, barStyle = true)
+            button.setText("单手")
+            fun centerColor(isPressed: Boolean): Int {
+                button.isPressed = isPressed
+                val bitmap = Bitmap.createBitmap(40, 40, Bitmap.Config.ARGB_8888)
+                return try {
+                    button.background.setBounds(0, 0, bitmap.width, bitmap.height)
+                    button.background.draw(Canvas(bitmap))
+                    bitmap.getPixel(20, 20)
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+
+            assertEquals(Color.RED, centerColor(false))
+            assertEquals(Color.MAGENTA, centerColor(true))
+            button.setActive(true)
+            val activeNormal = centerColor(false)
+            val activePressed = centerColor(true)
+            assertTrue("The active indicator must tint both skins", activeNormal != Color.RED && activePressed != Color.MAGENTA)
+            assertTrue("Normal and pressed skins must still be visible", activeNormal != activePressed)
+            assertEquals(255, Color.alpha(activeNormal))
+            assertEquals(255, Color.alpha(activePressed))
+
+            button.setIcon(R.drawable.ic_baseline_backspace_24)
+            assertEquals(Color.RED, centerColor(false))
+            button.setText("单手")
+            assertEquals(activeNormal, centerColor(false))
+            button.setActive(false)
+            assertEquals(Color.MAGENTA, centerColor(true))
+        } finally {
+            normal.delete()
+            pressed.delete()
+        }
+    }
+
     private fun layout(key: KeyView) {
         key.measure(View.MeasureSpec.makeMeasureSpec(80, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(84, View.MeasureSpec.EXACTLY))
@@ -168,10 +214,10 @@ class NinePatchThemeTest {
     private fun importTheme(archive: ByteArray) =
         ThemeFilesManager.importTheme(archive.inputStream(), "nine-patch-test")
 
-    private fun sourceImage(): ByteArray {
+    private fun sourceImage(centerColor: Int = Color.RED): ByteArray {
         val markers = Bitmap.createBitmap(5, 5, Bitmap.Config.ARGB_8888)
         for (y in 1..3) for (x in 1..3) markers.setPixel(x, y, Color.BLUE)
-        markers.setPixel(2, 2, Color.RED)
+        markers.setPixel(2, 2, centerColor)
         markers.setPixel(2, 0, Color.BLACK)
         markers.setPixel(0, 2, Color.BLACK)
         return ByteArrayOutputStream().also { markers.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
