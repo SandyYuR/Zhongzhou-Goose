@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="layout_assistant_tab">AI assistant</string>
-    <string name="layout_assistant_finish_key">Finish or correct the current key before using the assistant.</string>
-    <string name="layout_assistant_unavailable">Select an available layout before using the assistant.</string>
-    <string name="layout_assistant_context_large">This layout is too large to send to the assistant.</string>
-    <string name="layout_assistant_stale">The layout or editing context has changed. Send a new request.</string>
-    <string name="layout_assistant_no_changes">The proposal does not change this layout.</string>
-    <string name="layout_assistant_proposal">Review the layout and action changes before applying them to the draft.</string>
-    <string name="layout_assistant_before">Before</string>
-    <string name="layout_assistant_after">After</string>
-    <string name="layout_assistant_applied">Applied to the layout draft. You can undo this change. Use Save to write the layout file.</string>
+    <string name="layout_assistant_tab">AI 助手</string>
+    <string name="layout_assistant_finish_key">请先完成或修正当前按键，再使用助手。</string>
+    <string name="layout_assistant_unavailable">请先选择可用的布局。</string>
+    <string name="layout_assistant_context_large">当前布局过大，无法发送给助手。</string>
+    <string name="layout_assistant_stale">布局或编辑上下文已变化，请重新发送请求。</string>
+    <string name="layout_assistant_no_changes">提案未改变当前布局。</string>
+    <string name="layout_assistant_proposal">请核对布局及动作差异，再应用到草稿。</string>
+    <string name="layout_assistant_before">改前</string>
+    <string name="layout_assistant_after">改后</string>
+    <string name="layout_assistant_applied">已应用到布局草稿，可撤销本次修改。点击保存后才会写入布局文件。</string>
 </resources>

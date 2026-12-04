@@ -4,8 +4,12 @@ package org.fcitx.fcitx5.android.ui.main.settings.assistant
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.text.LineBreaker
 import android.net.Uri
 import android.text.Layout
 import android.text.SpannableStringBuilder
@@ -15,6 +19,7 @@ import android.text.method.LinkMovementMethod
 import android.text.style.BackgroundColorSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
+import android.text.style.LineBackgroundSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
@@ -26,9 +31,12 @@ import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import androidx.appcompat.R as AppCompatR
 import com.google.android.material.R as MaterialR
 import com.google.android.material.textview.MaterialTextView
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSyntaxHighlighter.Kind
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSyntaxHighlighter.Tone
 import org.fcitx.fcitx5.android.utils.settingsColor
 import java.net.URI
 
@@ -41,6 +49,7 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
     private val onSecondary = context.settingsColor(MaterialR.attr.colorOnSecondaryContainer)
     private val outline = context.settingsColor(MaterialR.attr.colorOutlineVariant)
     private val linkColor = context.settingsColor(AppCompatR.attr.colorPrimary)
+    private val syntaxPalette by lazy { SyntaxPalette(codeSurface, bodyTextColor) }
     private var textViews = 0
     private var inlineTokens = 0
 
@@ -154,6 +163,11 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
         addBlock(codeBlock(bounded(source), language))
     }
 
+    fun setDiff(source: String, language: String) {
+        reset()
+        addBlock(codeBlock(bounded(source), language, diff = true))
+    }
+
     private fun reset() {
         removeAllViews()
         textViews = 0
@@ -184,22 +198,24 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
         if (value is Spanned && value.getSpans(0, value.length, URLSpan::class.java).isNotEmpty())
             movementMethod = LinkMovementMethod.getInstance()
         setHorizontallyScrolling(false)
-        breakStrategy = Layout.BREAK_STRATEGY_SIMPLE
+        breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE
         hyphenationFrequency = Layout.HYPHENATION_FREQUENCY_NONE
         setLineSpacing(dp(2).toFloat(), 1f)
     }
 
-    private fun codeBlock(source: String, language: String): View = LinearLayout(context).apply {
+    private fun codeBlock(
+        source: String, language: String, diff: Boolean = language.trim().equals("diff", ignoreCase = true)
+    ): View = LinearLayout(context).apply {
         orientation = VERTICAL
         background = rounded(codeSurface)
-        val label = language.trim().take(32)
+        val label = if (diff) "diff" else language.trim().take(32)
         if (label.isNotEmpty()) addView(text(label).apply {
             textSize = 12f
             setPadding(dp(12), dp(8), dp(12), 0)
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(HorizontalScrollView(context).apply {
             isFillViewport = true
-            addView(text(source).apply {
+            addView(text(highlighted(source, language, diff)).apply {
                 typeface = Typeface.MONOSPACE
                 textSize = 14f
                 textDirection = TEXT_DIRECTION_LTR
@@ -208,6 +224,77 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
                 setPadding(dp(12), dp(8), dp(12), dp(8))
             }, FrameLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
+    }
+
+    private fun highlighted(source: String, language: String, diff: Boolean): CharSequence {
+        val plan = AssistantSyntaxHighlighter.scan(source, language, diff)
+        if (plan.tokens.isEmpty()) return source
+        return SpannableStringBuilder(source).apply {
+            for (token in plan.tokens) {
+                if (token.kind == Kind.ADDED_LINE || token.kind == Kind.REMOVED_LINE) {
+                    setSpan(DiffLineBackgroundSpan(syntaxPalette.background(token.tone)), token.start,
+                        token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                setSpan(ForegroundColorSpan(syntaxPalette.foreground(token.kind, token.tone)),
+                    token.start, token.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+    }
+
+    /** Paragraph drawing fills the row even when its source text is short; no gutter alters copy. */
+    internal class DiffLineBackgroundSpan(val color: Int) : LineBackgroundSpan {
+        override fun drawBackground(canvas: Canvas, paint: Paint, left: Int, right: Int, top: Int,
+            baseline: Int, bottom: Int, text: CharSequence, start: Int, end: Int, lineNumber: Int) {
+            val previous = paint.color
+            paint.color = color
+            canvas.drawRect(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), paint)
+            paint.color = previous
+        }
+    }
+
+    /** Small fixed palette, paired with the actual themed surface and each diff row's tint. */
+    internal class SyntaxPalette(surface: Int, private val text: Int) {
+        private val opaqueSurface = ColorUtils.setAlphaComponent(surface, 255)
+        private val dark = ColorUtils.calculateLuminance(opaqueSurface) < 0.5
+        private val backgrounds = intArrayOf(opaqueSurface,
+            ColorUtils.blendARGB(opaqueSurface, 0xff15803d.toInt(), if (dark) 0.18f else 0.08f),
+            ColorUtils.blendARGB(opaqueSurface, 0xffb4232b.toInt(), if (dark) 0.18f else 0.08f))
+        private val colors = Array(Tone.entries.size) { tone ->
+            IntArray(Kind.entries.size) { kind -> readable(candidate(Kind.entries[kind]), backgrounds[tone]) }
+        }
+
+        fun background(tone: Tone): Int = backgrounds[tone.ordinal]
+        fun foreground(kind: Kind, tone: Tone): Int = colors[tone.ordinal][kind.ordinal]
+
+        private fun candidate(kind: Kind): Int = when (kind) {
+            Kind.KEY, Kind.HUNK_HEADER -> if (dark) 0xff91caff.toInt() else 0xff0059a7.toInt()
+            Kind.STRING -> if (dark) 0xffe4c28b.toInt() else 0xff70501f.toInt()
+            Kind.NUMBER -> if (dark) 0xffffb68f.toInt() else 0xff8d3a00.toInt()
+            Kind.LITERAL -> if (dark) 0xffd5b0ff.toInt() else 0xff7b32a4.toInt()
+            Kind.COMMENT -> if (dark) 0xff9faf9e.toInt() else 0xff526b57.toInt()
+            Kind.PUNCTUATION -> if (dark) 0xffb8bec8.toInt() else 0xff5b5e66.toInt()
+            Kind.META, Kind.FILE_HEADER -> if (dark) 0xffd8c178.toInt() else 0xff855800.toInt()
+            Kind.ADDED_MARKER -> if (dark) 0xff86d995.toInt() else 0xff166534.toInt()
+            Kind.REMOVED_MARKER -> if (dark) 0xffffa8ad.toInt() else 0xffa52228.toInt()
+            Kind.ADDED_LINE, Kind.REMOVED_LINE -> text
+        }
+
+        private fun readable(candidate: Int, background: Int): Int {
+            val opaque = ColorUtils.setAlphaComponent(candidate, 255)
+            if (ColorUtils.calculateContrast(opaque, background) >= MIN_CONTRAST) return opaque
+            val target = if (ColorUtils.calculateContrast(Color.BLACK, background) >=
+                ColorUtils.calculateContrast(Color.WHITE, background)) Color.BLACK else Color.WHITE
+            var low = 0f
+            var high = 1f
+            repeat(12) {
+                val middle = (low + high) / 2
+                if (ColorUtils.calculateContrast(ColorUtils.blendARGB(opaque, target, middle), background) >=
+                    MIN_CONTRAST) high = middle else low = middle
+            }
+            return ColorUtils.blendARGB(opaque, target, high)
+        }
+
+        private companion object { const val MIN_CONTRAST = 4.5 }
     }
 
     private fun table(lines: Lines, header: List<String>, separators: List<String>): View {

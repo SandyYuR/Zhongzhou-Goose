@@ -26,6 +26,8 @@ internal data class LayoutAssistantState(
 ) {
     fun sameSource(other: LayoutAssistantState?): Boolean = other != null && this == other
 
+    fun sameTarget(other: LayoutAssistantState?): Boolean = other != null && copy(document = other.document) == other
+
     fun context(): JsonObject = buildJsonObject {
         put("profile", profile); put("entryKey", entryKey)
         put("layout", target.layout); put("subMode", target.subMode)
@@ -85,8 +87,10 @@ internal class LayoutAssistantWorkspace(
     private val applyDocument: (LayoutAssistantState, LayoutDocument) -> Unit,
 ) : AssistantWorkspace {
     override val kind = "layout"
-    private data class Bound(val snapshot: AssistantSnapshot, val state: LayoutAssistantState)
+    private data class Bound(val snapshot: AssistantSnapshot, val state: LayoutAssistantState, val epoch: Long)
     private var bound: Bound? = null
+    private var proposalEpoch = 0L
+    private var appliedTarget: LayoutAssistantState? = null
 
     override suspend fun capture(): AssistantSnapshot = withContext(Dispatchers.Main.immediate) {
         check(finishEditing()) { context.getString(R.string.layout_assistant_finish_key) }
@@ -94,7 +98,8 @@ internal class LayoutAssistantWorkspace(
         val payload = state.context()
         require(payload.toString().length <= 256 * 1024) { context.getString(R.string.layout_assistant_context_large) }
         val snapshot = AssistantSnapshot(state.profile+" / "+state.entryKey, state.fingerprint(), payload)
-        bound = Bound(snapshot, state)
+        bound = Bound(snapshot, state, ++proposalEpoch)
+        appliedTarget = null
         snapshot
     }
 
@@ -107,12 +112,29 @@ internal class LayoutAssistantWorkspace(
     override suspend fun isCurrent(snapshot: AssistantSnapshot): Boolean = withContext(Dispatchers.Main.immediate) {
         bound?.takeIf { it.snapshot == snapshot }?.state?.sameSource(currentState()) == true
     }
-    /** Called by the editor after document/target changes, to cancel an in-flight conversation promptly. */
-    fun invalidateIfChanged(): Boolean {
+    /** A draft can return to this exact base through undo; switching targets permanently revokes it. */
+    fun invalidateIfChanged(restoredHistory: Boolean = false): Boolean {
         val value = bound ?: return false
-        if (value.state.sameSource(currentState())) return false
-        bound = null
-        return true
+        val current = currentState()
+        // Only the synchronous editor history restore can acknowledge its own selection restoration.
+        if (restoredHistory && value.state.sameSource(current)) appliedTarget = null
+        if (!(appliedTarget ?: value.state).sameTarget(current)) {
+            bound = null
+            appliedTarget = null
+            proposalEpoch++
+            return true
+        }
+        return !value.state.sameSource(current)
+    }
+
+    fun hasCurrentTarget(): Boolean = bound?.let { (appliedTarget ?: it.state).sameTarget(currentState()) } == true
+
+    /** Read-only: restore the AI-cleared selection only with the full source document and target back. */
+    fun sourceForHistoryRestore(): LayoutAssistantState? {
+        val value = bound ?: return null
+        val expected = appliedTarget ?: return null
+        val current = currentState() ?: return null
+        return value.state.takeIf { expected.sameTarget(current) && it.copy(selectedKey = current.selectedKey).sameSource(current) }
     }
 
     override suspend fun systemPrompt(): String = withContext(Dispatchers.IO) {
@@ -163,34 +185,46 @@ internal class LayoutAssistantWorkspace(
             put("height", document.heights[owner]?.let(::JsonPrimitive) ?: JsonNull)
             put("landscapeHeight", document.landscapeHeights[owner]?.let(::JsonPrimitive) ?: JsonNull)
         }
-        return Json { prettyPrint = true }.encodeToString(JsonElement.serializer(), value)
+        return AssistantUnifiedDiff.stableJson(value)
     }
 
     override suspend fun propose(response: JsonObject, snapshot: AssistantSnapshot): AssistantProposal? {
-        val source = withContext(Dispatchers.Main.immediate) { requireCurrent(snapshot).state }
+        val binding = withContext(Dispatchers.Main.immediate) { requireCurrent(snapshot) }
+        val source = binding.state
         require(response.keys.all { it in setOf("message", "read", "operations") }) { "Unknown response field" }
         val operations = response["operations"] as? JsonArray
         require(response["operations"] == null || operations != null) { "operations must be an array" }
         if (operations.isNullOrEmpty()) return null
         val result = withContext(Dispatchers.Default) { LayoutAssistantPatch.apply(source.document, source.entryKey, operations, isTextEditingLayout = source.textEditing) }
         check(result.document != source.document) { context.getString(R.string.layout_assistant_no_changes) }
+        val reviewDiff = withContext(Dispatchers.Default) {
+            AssistantUnifiedDiff.diff(
+                reviewDocument(source.document, source.entryKey),
+                reviewDocument(result.document, source.entryKey),
+            )
+        }
         val view = withContext(Dispatchers.Main.immediate) {
             requireCurrent(snapshot)
             renderPreview(source, result.document)
         }
         return AssistantProposal(
             summary = context.getString(R.string.layout_assistant_proposal),
-            diff = source.profile+" / "+source.entryKey+"\n"+result.changes.joinToString("\n")+
-                "\n\n"+context.getString(R.string.layout_assistant_before)+":\n"+reviewDocument(source.document, source.entryKey)+
-                "\n\n"+context.getString(R.string.layout_assistant_after)+":\n"+reviewDocument(result.document, source.entryKey),
+            diff = reviewDiff,
             preview = view,
+            canReapply = {
+                withContext(Dispatchers.Main.immediate) {
+                    proposalEpoch == binding.epoch && source.sameSource(currentState())
+                }
+            },
             apply = {
                 withContext(Dispatchers.Main.immediate) {
                     // No suspension is allowed between the final comparison and the single restore.
                     check(finishEditing()) { context.getString(R.string.layout_assistant_finish_key) }
-                    requireCurrent(snapshot)
+                    check(proposalEpoch == binding.epoch && source.sameSource(currentState())) {
+                        context.getString(R.string.layout_assistant_stale)
+                    }
                     applyDocument(source, result.document)
-                    bound = null
+                    appliedTarget = currentState()
                     context.getString(R.string.layout_assistant_applied)
                 }
             },

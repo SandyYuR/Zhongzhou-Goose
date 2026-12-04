@@ -199,7 +199,9 @@ class LayoutAssistantViewportTest {
             listOf(1000 to 480, 600 to 360, 600 to 900).forEach { (width, height) ->
                 layout(chrome, width, height)
                 assertTrue(previewScroll.getGlobalVisibleRect(Rect()))
-                assertTrue(body.height > 0)
+                assertTrue("Reply viewport must remain visible at ${width}x$height; " +
+                    "preview=${previewScroll.height}, assistant=${assistant.height}, " +
+                    "input=${input.height}, apply=${apply.height}, undo=${undo.height}", body.height > 0)
                 controls.forEach { assertFullyVisible(chrome, it) }
                 assertEquals("Keep this composing draft", input.text.toString())
                 assertEquals(400, preview.height)

@@ -51,12 +51,39 @@ internal object DirectRimeMaintenanceFiles {
         val plan = RimeAssistantFiles.readPlan(job)
         directConfig.requireUpdateTarget(plan.target.profile, plan.target.path)
         val payload = RimeAssistantFiles.validatedPayload(job, directConfig.user, plan)
+        val source = RimeAssistantFiles.capture(plan.target)
+        require(source.expected == plan.expected.filterValues { it != null })
+        val completed = RimeAssistantFiles.saveCompletion(id, source, plan)
         return PreparedRimeInstall(
             directConfig.user, payload, RimeInstallPolicy.CUSTOM_UPDATE,
             validateAfterRecovery = {
                 directConfig.requireUpdateTarget(plan.target.profile, plan.target.path)
                 RimeAssistantFiles.validatedPayload(job, directConfig.user, plan)
             },
+            onInstalled = completed,
+        )
+    }
+
+    fun prepareAssistantUndo(
+        context: Context,
+        directConfig: DirectRimeConfig,
+        raw: RawConfig,
+    ): PreparedRimeInstall {
+        val id = UUID.fromString(raw.findByName("RequestId")!!.value)
+        val record = RimeAssistantFiles.takeUndo(id)
+        directConfig.requireUpdateTarget(record.target.profile, record.target.path)
+        val payload = RimeAssistantFiles.stageUndo(
+            WanxiangPayload.child(context.noBackupFilesDir.canonicalFile, "rime-assistant-undo/$id"),
+            record, directConfig.user,
+        )
+        return PreparedRimeInstall(
+            directConfig.user, payload, RimeInstallPolicy.CUSTOM_UPDATE,
+            validateAfterRecovery = {
+                directConfig.requireUpdateTarget(record.target.profile, record.target.path)
+                RimeAssistantFiles.validateUndo(payload, record, directConfig.user)
+            },
+            assistantUndo = record,
+            onInstalled = record::completed,
         )
     }
 

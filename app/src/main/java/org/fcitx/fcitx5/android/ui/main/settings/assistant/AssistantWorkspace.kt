@@ -17,6 +17,8 @@ internal data class AssistantProposal(
     val summary: String,
     val diff: String,
     val preview: View? = null,
+    /** Optional exact-base check for re-applying this last reviewed proposal after undo. */
+    val canReapply: (suspend () -> Boolean)? = null,
     val apply: suspend () -> String,
 )
 

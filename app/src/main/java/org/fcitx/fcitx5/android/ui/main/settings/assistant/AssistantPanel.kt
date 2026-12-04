@@ -43,6 +43,8 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private var closed = false
     private var applying = false
     private var busy = false
+    private var availabilityJob: Job? = null
+    private var availabilityRevision = 0L
     private var configurationInitialized = false
     internal val scrollingHeaderHost = LinearLayout(ui).apply { orientation = VERTICAL }
     private val body = LinearLayout(ui).apply { orientation = VERTICAL }
@@ -93,14 +95,17 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private val draftActions = LinearLayout(ui).apply {
         orientation = HORIZONTAL; isBaselineAligned = false; visibility = GONE
     }
-    private var draftUndoAction: (() -> Unit)? = null
-    private var canUndoDraft = false
+    private var undoAction: (suspend () -> String)? = null
+    private var canUndo: () -> Boolean = { false }
     private val configure: MaterialButton
     private val clearHistory: MaterialButton
     private val configActions = mutableListOf<View>()
 
     private data class Pending(val snapshot: AssistantSnapshot, val proposal: AssistantProposal,
-        val ticket: Long, val connection: AssistantConnection)
+        val ticket: Long, val connection: AssistantConnection) {
+        var applied = false
+        var available = true
+    }
 
     init {
         orientation = VERTICAL
@@ -154,21 +159,22 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         body.addView(EditorUi.card(ui, configuration), block())
         body.addView(transcript, block()); body.addView(live, block()); body.addView(proposalView, block())
         addView(viewport, LayoutParams(-1, 0, 1f))
+        undoDraft = EditorUi.button(ui, R.string.layout_editor_undo) { undo() }.apply {
+            visibility = GONE
+            minWidth = dp(48); minimumWidth = dp(48)
+            setPaddingRelative(dp(8), paddingTop, dp(8), paddingBottom)
+            maxLines = 1
+        }
         footer.addView(LinearLayout(ui).apply {
-            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; isBaselineAligned = false
             addView(progress, LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
             addView(status, LayoutParams(0, -2, 1f))
+            addView(undoDraft, LayoutParams(-2, -2).apply { marginStart = dp(8) })
         }, full())
-        apply = EditorUi.button(ui, R.string.assistant_apply, tonal = true) { applyPending() }.apply { visibility = GONE }
-        undoDraft = EditorUi.button(ui, R.string.layout_editor_undo) {
-            if (!busy && !closed && canUndoDraft) {
-                invalidateRequest()
-                draftUndoAction?.invoke()
-                status.setText(R.string.assistant_draft_undone)
-            }
+        apply = EditorUi.button(ui, R.string.assistant_apply, tonal = true) {
+            if (pending?.applied == false) applyPending()
         }.apply { visibility = GONE }
-        draftActions.addView(apply, LayoutParams(0, -2, 1f))
-        draftActions.addView(undoDraft, LayoutParams(0, -2, 1f))
+        draftActions.addView(apply, LayoutParams(-1, -2))
         footer.addView(draftActions, full())
         val composer = LinearLayout(ui).apply {
             orientation = HORIZONTAL; gravity = Gravity.BOTTOM; isBaselineAligned = false
@@ -184,7 +190,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         composer.getChildAt(0).layoutParams = LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) }
         send = EditorUi.button(ui, R.string.assistant_send, tonal = true) { send() }
         cancel = EditorUi.button(ui, R.string.assistant_cancel) {
-            invalidateRequest(); status.setText(R.string.assistant_cancelled)
+            if (!applying && !closed) { invalidateRequest(); status.setText(R.string.assistant_cancelled) }
         }
         composer.addView(send, LayoutParams(-2, -2))
         composer.addView(cancel, LayoutParams(-2, -2))
@@ -308,12 +314,12 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         cancel.isEnabled = value && !applying && !closed
         cancel.visibility = if (value && !applying) VISIBLE else GONE
         send.visibility = if (value && !applying) GONE else VISIBLE
-        apply.isEnabled = !value && !closed && pending != null
-        undoDraft.isEnabled = !value && canUndoDraft && !closed
-        proposalApply?.isEnabled = apply.isEnabled
+        updateProposalActions()
+        updateUndoAction()
     }
 
     private fun clearProposal() {
+        availabilityRevision++; availabilityJob?.cancel(); availabilityJob = null
         pending = null
         proposalApply = null
         proposalView.removeAllViews(); proposalView.visibility = GONE
@@ -323,15 +329,89 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
 
     /** The editor supplies its current dirty/history state; this callback never saves a layout file. */
     fun setDraftUndo(available: Boolean, action: () -> Unit) {
-        canUndoDraft = available
-        draftUndoAction = action
+        setUndoAction({ available }) { action(); ui.getString(R.string.assistant_draft_undone) }
+    }
+
+    /** The workspace owns undo and its transaction; only a successful return is shown as completion. */
+    fun setUndoAction(canUndo: () -> Boolean, undo: suspend () -> String) {
+        this.canUndo = canUndo
+        undoAction = undo
+        updateUndoAction()
+        refreshProposalAvailability()
+    }
+
+    private fun updateUndoAction() {
+        val available = !closed && undoAction != null && runCatching { canUndo() }.getOrDefault(false)
         undoDraft.visibility = if (available) VISIBLE else GONE
-        undoDraft.isEnabled = available && !busy && !closed
-        updateDraftActions()
+        undoDraft.isEnabled = available && !busy
+    }
+
+    private fun undo() {
+        val action = undoAction ?: return
+        if (busy || closed || !runCatching { canUndo() }.getOrDefault(false)) return
+        val value = pending
+        // A non-reusable preview cannot become fresh again merely because an unrelated undo ran.
+        if (value?.proposal?.canReapply == null) clearProposal()
+        val ticket = value?.ticket?.takeIf(gate::current) ?: gate.begin()
+        applying = true; setBusy(true); status.setText(R.string.assistant_undoing)
+        job = scope.launch {
+            try {
+                val result = action()
+                if (gate.current(ticket)) status.text = result
+            } catch (_: CancellationException) {
+                if (gate.current(ticket)) status.setText(R.string.assistant_cancelled)
+            } catch (error: Throwable) {
+                if (gate.current(ticket)) showError(error)
+            } finally {
+                applying = false
+                if (gate.current(ticket)) { setBusy(false); refreshProposalAvailability() }
+            }
+        }
     }
 
     private fun updateDraftActions() {
-        draftActions.visibility = if (apply.visibility == VISIBLE || undoDraft.visibility == VISIBLE) VISIBLE else GONE
+        draftActions.visibility = if (apply.visibility == VISIBLE) VISIBLE else GONE
+    }
+
+    private fun updateProposalActions() {
+        val value = pending?.takeIf { gate.current(it.ticket) && !closed }
+        apply.visibility = if (value != null && !value.applied) VISIBLE else GONE
+        apply.isEnabled = value != null && value.available && !value.applied && !busy
+        proposalApply?.apply {
+            visibility = if (value != null && value.applied && value.available) VISIBLE else GONE
+            isEnabled = visibility == VISIBLE && !busy
+        }
+        updateDraftActions()
+    }
+
+    private fun refreshProposalAvailability() {
+        val revision = ++availabilityRevision
+        availabilityJob?.cancel(); availabilityJob = null
+        val value = pending ?: return
+        if (closed || !gate.current(value.ticket)) return
+        value.available = false; updateProposalActions()
+        availabilityJob = scope.launch {
+            val available = try {
+                AssistantConfigStore.authorized(value.connection) &&
+                    (if (value.applied) value.proposal.canReapply?.invoke() == true else workspace.isCurrent(value.snapshot))
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Throwable) { false }
+            if (!closed && revision == availabilityRevision && pending === value && gate.current(value.ticket)) {
+                value.available = available; updateProposalActions()
+            }
+        }
+    }
+
+    fun hasAppliedProposal(): Boolean = pending?.let { it.applied && !closed && gate.current(it.ticket) } == true
+
+    /** A draft change cancels an active model request, while the last reviewed exact-base proposal stays detached. */
+    fun refreshProposals() {
+        if (closed) return
+        if (busy && !applying) {
+            gate.invalidate(); job?.cancel(); job = null; clearProposal()
+            live.setMarkdown(""); live.visibility = GONE; setBusy(false)
+        }
+        refreshProposalAvailability()
     }
 
     private suspend fun ensureCurrent(ticket: Long, snapshot: AssistantSnapshot) {
@@ -418,36 +498,49 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         clearProposal(); pending = value
         require(value.proposal.diff.length <= 1024 * 1024)
         proposalView.addView(AssistantMarkdownView(ui).apply { setMarkdown(value.proposal.summary) }, block())
-        proposalApply = EditorUi.button(ui, R.string.assistant_apply, tonal = true) { applyPending() }
-        proposalView.addView(proposalApply, full())
-        proposalView.addView(AssistantMarkdownView(ui).apply { setCode(value.proposal.diff, "diff") }, block())
+        proposalView.addView(AssistantMarkdownView(ui).apply {
+            setDiff(value.proposal.diff, if (workspace.kind == "rime") "yaml" else "json")
+        }, block())
         value.proposal.preview?.let { preview ->
             (preview.parent as? ViewGroup)?.removeView(preview)
             proposalView.addView(preview, full())
         }
-        proposalView.visibility = VISIBLE; apply.visibility = VISIBLE
-        updateDraftActions()
+        proposalApply = EditorUi.button(ui, R.string.assistant_reapply, tonal = true) {
+            if (pending === value && value.applied) applyPending()
+        }.apply { visibility = GONE }
+        proposalView.addView(proposalApply, block())
+        proposalView.visibility = VISIBLE
+        updateProposalActions()
         viewport.post { viewport.smoothScrollTo(0, proposalView.top) }
     }
 
     private fun applyPending() {
         val value = pending ?: return
-        if (busy || closed || !gate.current(value.ticket)) return
+        if (busy || closed || !gate.current(value.ticket) || !value.available) return
         applying = true; setBusy(true); status.setText(R.string.assistant_applying)
         job = scope.launch {
             try {
-                ensureCurrent(value.ticket, value.snapshot)
+                if (value.applied) {
+                    currentCoroutineContext().ensureActive()
+                    if (value.proposal.canReapply?.invoke() != true) throw AssistantFailure("stale")
+                    currentCoroutineContext().ensureActive()
+                    if (!gate.current(value.ticket)) throw CancellationException("Superseded")
+                } else ensureCurrent(value.ticket, value.snapshot)
                 if (!AssistantConfigStore.authorized(value.connection)) throw AssistantFailure("connection_changed")
-                pending = null; apply.isEnabled = false
+                value.available = false
                 val result = value.proposal.apply()
-                if (gate.current(value.ticket)) { clearProposal(); status.text = result }
+                if (gate.current(value.ticket)) {
+                    if (value.proposal.canReapply == null) clearProposal()
+                    else { value.applied = true; updateProposalActions() }
+                    status.text = result
+                }
             } catch (_: CancellationException) {
                 if (gate.current(value.ticket)) status.setText(R.string.assistant_cancelled)
             } catch (error: Throwable) {
                 if (gate.current(value.ticket)) { clearProposal(); showError(error) }
             } finally {
                 applying = false
-                if (gate.current(value.ticket)) setBusy(false)
+                if (gate.current(value.ticket)) { setBusy(false); refreshProposalAvailability() }
             }
         }
     }

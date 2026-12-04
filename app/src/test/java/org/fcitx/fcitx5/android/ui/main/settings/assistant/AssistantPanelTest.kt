@@ -5,6 +5,8 @@ import android.app.Activity
 import android.os.Looper
 import android.view.View
 import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -50,24 +52,39 @@ class AssistantPanelTest {
             buildJsonObject { put("privateDraft", "snapshot must not enter history") })
         var captureGate: CompletableDeferred<Unit>? = null
         var proposalGate: CompletableDeferred<Unit>? = null
+        var availabilityGate: CompletableDeferred<Unit>? = null
         var captured = 0
         var proposed = 0
         var applied = 0
         var current = true
+        var reusable = false
+        var changes = true
+        var draft = 0
+        var target = "fixture-layout"
+        private fun currentSnapshot() = if (reusable) snapshot.copy(target = target, fingerprint = "fixture-revision:$draft") else snapshot
         override suspend fun capture(): AssistantSnapshot {
             captured++
             captureGate?.let { withContext(NonCancellable) { it.await() } }
-            return snapshot
+            return currentSnapshot()
         }
-        override suspend fun isCurrent(snapshot: AssistantSnapshot) = current && snapshot == this.snapshot
+        override suspend fun isCurrent(snapshot: AssistantSnapshot) = current && snapshot == currentSnapshot()
         override suspend fun systemPrompt() = "Fixture workspace"
         override suspend fun read(requests: JsonArray, snapshot: AssistantSnapshot): JsonObject = error("No read expected")
-        override suspend fun propose(response: JsonObject, snapshot: AssistantSnapshot): AssistantProposal {
+        override suspend fun propose(response: JsonObject, snapshot: AssistantSnapshot): AssistantProposal? {
             proposed++
             proposalGate?.let { withContext(NonCancellable) { it.await() } }
-            return AssistantProposal("Fixture change", "- before\n+ after") { applied++; "Applied fixture" }
+            if (!changes) return null
+            val source = draft
+            return AssistantProposal("Fixture change", "- before\n+ after",
+                canReapply = if (reusable) ({
+                    availabilityGate?.let { withContext(NonCancellable) { it.await() } }
+                    isCurrent(snapshot)
+                }) else null) {
+                if (reusable) { check(isCurrent(snapshot)); draft = source + 1 }
+                applied++; "Applied fixture"
+            }
         }
-        fun release() { captureGate?.complete(Unit); proposalGate?.complete(Unit) }
+        fun release() { captureGate?.complete(Unit); proposalGate?.complete(Unit); availabilityGate?.complete(Unit) }
     }
 
     @Before fun reset() {
@@ -266,6 +283,151 @@ class AssistantPanelTest {
             assertFalse(button(panel, "undoDraft").isEnabled)
             button(panel, "undoDraft").performClick()
             assertEquals(0, undone)
+        }
+    }
+
+    @Test fun onlyFooterAppliesInitiallyAndTheSameReplyReappliesAfterExactUndo() {
+        page(Workspace().apply { reusable = true }) { panel, state ->
+            panel.setUndoAction({ state.draft > 0 }) { state.draft = 0; "Fixture undone" }
+            send(panel)
+            val reapply = button(panel, "proposalApply")
+            val proposalView: LinearLayout = ReflectionHelpers.getField(panel, "proposalView")
+            assertEquals(View.GONE, reapply.visibility)
+            assertSame(reapply, proposalView.getChildAt(proposalView.childCount - 1))
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            val preview = proposalView.getChildAt(1)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(1, state.applied)
+            assertEquals(1, state.draft)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertEquals(View.GONE, reapply.visibility)
+            // Neither a stale footer click nor a synthetic second click deletes/changes again.
+            button(panel, "apply").performClick(); reapply.performClick(); idle()
+            assertEquals(1, state.applied)
+            repeat(2) { cycle ->
+                button(panel, "undoDraft").performClick(); idle()
+                assertEquals("Fixture undone", ReflectionHelpers.getField<TextView>(panel, "status").text.toString())
+                assertEquals(0, state.draft)
+                assertEquals(View.GONE, button(panel, "apply").visibility)
+                assertEquals(View.VISIBLE, reapply.visibility)
+                assertTrue(reapply.isEnabled)
+                assertSame(preview, proposalView.getChildAt(1))
+                reapply.performClick(); idle()
+                assertEquals(cycle + 2, state.applied)
+                assertEquals(1, state.draft)
+                assertEquals(View.GONE, reapply.visibility)
+            }
+            assertEquals(1, state.proposed)
+            assertEquals(1, AssistantPanelClientShadow.calls)
+        }
+    }
+
+    @Test fun draftChangesDisableOldReapplyAndItsApplyTimeGuardRejectsAnUnrefreshedClick() {
+        page(Workspace().apply { reusable = true }) { panel, state ->
+            panel.setUndoAction({ state.draft > 0 }) { state.draft = 0; "Fixture undone" }
+            send(panel)
+            button(panel, "apply").performClick(); idle()
+            button(panel, "undoDraft").performClick(); idle()
+            val reapply = button(panel, "proposalApply")
+            assertTrue(reapply.isEnabled)
+            state.draft = 7
+            panel.refreshProposals(); idle()
+            assertEquals(View.GONE, reapply.visibility)
+            reapply.performClick(); idle()
+            assertEquals(1, state.applied)
+            state.draft = 0
+            panel.refreshProposals(); idle()
+            assertEquals(View.VISIBLE, reapply.visibility)
+            state.draft = 8 // An external writer can race the last UI refresh.
+            reapply.performClick(); idle()
+            assertEquals(1, state.applied)
+            assertEquals(8, state.draft)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertNull(ReflectionHelpers.getField<Any?>(panel, "pending"))
+        }
+    }
+
+    @Test fun onlyTheLatestReplyKeepsAProposalAndAnExplanationRevokesItsPredecessor() {
+        page(Workspace().apply { reusable = true }) { panel, state ->
+            panel.setUndoAction({ state.draft > 0 }) { state.draft = 0; "Fixture undone" }
+            send(panel)
+            button(panel, "apply").performClick(); idle()
+            button(panel, "undoDraft").performClick(); idle()
+            val first = button(panel, "proposalApply")
+            assertEquals(View.VISIBLE, first.visibility)
+            send(panel)
+            val second = button(panel, "proposalApply")
+            assertNotSame(first, second)
+            assertNull(first.parent)
+            assertEquals(View.GONE, second.visibility)
+            first.performClick(); idle()
+            assertEquals(1, state.applied)
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            button(panel, "apply").performClick(); idle()
+            button(panel, "undoDraft").performClick(); idle()
+            assertEquals(View.VISIBLE, second.visibility)
+            state.changes = false
+            send(panel)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertNull(ReflectionHelpers.getField<MaterialButton?>(panel, "proposalApply"))
+            first.performClick(); second.performClick(); idle()
+            assertEquals(2, state.applied)
+            val persisted = appContext.getSharedPreferences("configuration_assistant_history", 0)
+                .getString("history:layout", "")!!
+            assertFalse(persisted.contains("privateDraft"))
+            assertFalse(persisted.contains("fixture_write"))
+        }
+    }
+
+    @Test fun cancelledOrClosedAvailabilityChecksCannotReviveTheLastReply() {
+        listOf(false, true).forEach { close ->
+            page(Workspace().apply { reusable = true }) { panel, state ->
+                panel.setUndoAction({ state.draft > 0 }) { state.draft = 0; "Fixture undone" }
+                send(panel)
+                button(panel, "apply").performClick(); idle()
+                val reapply = button(panel, "proposalApply")
+                state.availabilityGate = CompletableDeferred()
+                button(panel, "undoDraft").performClick(); idle()
+                assertEquals(View.GONE, reapply.visibility)
+                if (close) panel.close() else button(panel, "cancel").performClick()
+                state.release(); idle()
+                panel.refreshProposals(); idle()
+                assertEquals(View.GONE, button(panel, "apply").visibility)
+                assertNull(ReflectionHelpers.getField<Any?>(panel, "pending"))
+                reapply.performClick(); idle()
+                assertEquals(1, state.applied)
+            }
+        }
+    }
+
+    @Test fun genericUndoIsOneBusyTransactionAndFailureIsNeverReportedAsSuccess() {
+        page { panel, state ->
+            val release = CompletableDeferred<Unit>()
+            var calls = 0
+            panel.setUndoAction({ true }) {
+                calls++
+                release.await()
+                error("Fixture undo failed")
+            }
+            button(panel, "undoDraft").performClick(); idle()
+            assertEquals(1, calls)
+            assertFalse(button(panel, "undoDraft").isEnabled)
+            assertFalse(button(panel, "send").isEnabled)
+            assertFalse(button(panel, "cancel").isEnabled)
+            assertEquals(panel.context.getString(R.string.assistant_undoing),
+                ReflectionHelpers.getField<TextView>(panel, "status").text.toString())
+            button(panel, "cancel").performClick()
+            button(panel, "undoDraft").performClick()
+            send(panel)
+            assertEquals(1, calls)
+            assertEquals(0, state.captured)
+            release.complete(Unit); idle()
+            assertTrue(button(panel, "send").isEnabled)
+            assertNotEquals(panel.context.getString(R.string.assistant_draft_undone),
+                ReflectionHelpers.getField<TextView>(panel, "status").text.toString())
+            panel.close()
+            button(panel, "undoDraft").performClick(); idle()
+            assertEquals(1, calls)
         }
     }
 

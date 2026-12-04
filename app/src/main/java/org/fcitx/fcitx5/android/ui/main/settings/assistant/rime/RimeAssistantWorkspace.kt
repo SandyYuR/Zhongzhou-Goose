@@ -10,6 +10,7 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.RimeAssistantFiles
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantProposal
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSnapshot
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantUnifiedDiff
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantWorkspace
 import java.io.File
 
@@ -18,24 +19,64 @@ internal class RimeAssistantWorkspace(
     private val context: Context,
     private val target: RimeAssistantFiles.Target,
     private val currentTarget: suspend () -> RimeAssistantFiles.Target,
-    private val save: suspend (RimeAssistantFiles.Snapshot, Map<String, String>) -> Unit,
+    private val save: suspend (RimeAssistantFiles.Snapshot, Map<String, String>) -> RimeAssistantFiles.UndoRecord?,
+    private val undo: suspend (RimeAssistantFiles.UndoRecord) -> Unit = { error("Rime undo is unavailable") },
 ) : AssistantWorkspace {
     override val kind = "rime"
     @Volatile private var valid = true
     private var baseline: RimeAssistantFiles.Snapshot? = null
     private val readRanges = mutableMapOf<String, MutableList<IntRange>>()
+    private var lastUndo: RimeAssistantFiles.UndoRecord? = null
+    private var proposalGeneration = 0L
 
-    fun invalidate() { valid = false }
+    fun invalidate() {
+        valid = false
+        baseline = null
+        lastUndo = null
+        readRanges.clear()
+        proposalGeneration++
+    }
+
+    fun canUndo(): Boolean = valid && lastUndo != null
+
+    suspend fun undoLastSave(): String {
+        requireTarget()
+        val record = checkNotNull(lastUndo) { context.getString(R.string.rime_assistant_stale) }
+        withContext(Dispatchers.IO) { record.verify(File(target.path)) }
+        requireTarget()
+        undo(record)
+        // A failed reverse deploy leaves the record available for a safe retry.
+        if (lastUndo === record) lastUndo = null
+        baseline = null
+        readRanges.clear()
+        return context.getString(R.string.rime_assistant_undone)
+    }
 
     private suspend fun requireTarget() {
-        check(valid && currentTarget() == target) { context.getString(R.string.rime_assistant_stale) }
+        if (!valid || currentTarget() != target) {
+            invalidate()
+            error(context.getString(R.string.rime_assistant_stale))
+        }
     }
+
+    private suspend fun matches(source: RimeAssistantFiles.Snapshot, expected: Map<String, String?>, generation: Long): Boolean = try {
+        requireTarget()
+        check(proposalGeneration == generation && source.target == target)
+        withContext(Dispatchers.IO) {
+            check(File(target.path).canonicalPath == target.path)
+            RimeAssistantFiles.verify(File(target.path), expected)
+        }
+        requireTarget()
+        proposalGeneration == generation
+    } catch (error: CancellationException) { throw error }
+    catch (_: Exception) { false }
 
     override suspend fun capture(): AssistantSnapshot {
         requireTarget()
         val copy = withContext(Dispatchers.IO) { RimeAssistantFiles.capture(target) }
         requireTarget()
         baseline = copy
+        proposalGeneration++
         readRanges.clear()
         return AssistantSnapshot(
             target = "rime:${target.profile}:${RimeAssistantFiles.digest(target.path.toByteArray())}",
@@ -152,13 +193,21 @@ internal class RimeAssistantWorkspace(
         withContext(Dispatchers.IO) { RimeAssistantFiles.validateChanges(copy, changes) }
         val summary = (response["message"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
             .ifBlank { context.getString(R.string.rime_assistant_proposal, changes.size) }
-        val diff = changes.entries.joinToString("\n\n") { (name, text) -> difference(name, copy.files[name]?.content, text) }
-        return AssistantProposal(summary, diff, apply = {
-            check(isCurrent(snapshot)) { context.getString(R.string.rime_assistant_stale) }
-            save(copy, changes.toMap())
+        val diff = withContext(Dispatchers.Default) {
+            changes.entries.joinToString("\n\n") { (name, text) -> difference(name, copy.files[name]?.content, text) }
+        }
+        val admitted = changes.toMap()
+        val generation = proposalGeneration
+        val expected: Map<String, String?> = copy.expected + admitted.keys.filter { it !in copy.files }.associateWith { null }
+        // The approved proposal owns this immutable base; clearing conversational baseline after
+        // apply must not prevent its explicit reapply once undo restores that exact base.
+        return AssistantProposal(summary, diff, canReapply = { matches(copy, expected, generation) }, apply = {
+            check(matches(copy, expected, generation)) { context.getString(R.string.rime_assistant_stale) }
+            val record = save(copy, admitted)
+            if (valid) lastUndo = record
             baseline = null
             readRanges.clear()
-            context.getString(R.string.rime_assistant_saved, changes.size)
+            context.getString(R.string.rime_assistant_saved, admitted.size)
         })
     }
 
@@ -171,24 +220,12 @@ internal class RimeAssistantWorkspace(
         return next > lines
     }
 
-    private fun difference(name: String, before: String?, after: String): String {
-        val old = before?.lines().orEmpty()
-        val new = after.lines()
-        var first = 0
-        while (first < minOf(old.size, new.size) && old[first] == new[first]) first++
-        var suffix = 0
-        while (suffix < minOf(old.size, new.size) - first && old[old.lastIndex - suffix] == new[new.lastIndex - suffix]) suffix++
-        return buildString {
-            if (before != null && (lineEnding(before) != lineEnding(after) || (before != after && old == new))) {
-                append(context.getString(R.string.rime_assistant_line_endings, lineEnding(before), lineEnding(after))).append('\n')
-            }
-            append("--- ").append(if (before == null) "/dev/null" else name).append("\n+++ ").append(name).append('\n')
-            append("@@ ").append(first + 1).append(" @@\n")
-            old.subList(maxOf(0, first - 3), first).forEach { append(' ').append(it).append('\n') }
-            old.subList(first, old.size - suffix).forEach { append('-').append(it).append('\n') }
-            new.subList(first, new.size - suffix).forEach { append('+').append(it).append('\n') }
-            old.subList(old.size - suffix, minOf(old.size, old.size - suffix + 3)).forEach { append(' ').append(it).append('\n') }
+    private fun difference(name: String, before: String?, after: String): String = buildString {
+        if (before != null && (lineEnding(before) != lineEnding(after) || (before != after && before.lines() == after.lines()))) {
+            append(context.getString(R.string.rime_assistant_line_endings, lineEnding(before), lineEnding(after))).append('\n')
         }
+        append(AssistantUnifiedDiff.diff(before.orEmpty(), after, if (before == null) "/dev/null" else name, name))
+        if (before == null && after.isEmpty()) append("--- /dev/null\n+++ ").append(name).append("\n@@ -0,0 +0,0 @@\n")
     }
 
     private fun lineEnding(text: String): String {

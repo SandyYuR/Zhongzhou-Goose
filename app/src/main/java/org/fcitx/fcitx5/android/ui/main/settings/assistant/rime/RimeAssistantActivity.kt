@@ -2,10 +2,10 @@
 package org.fcitx.fcitx5.android.ui.main.settings.assistant.rime
 
 import android.os.Bundle
-import android.os.UserManager
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import androidx.core.os.UserManagerCompat
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
@@ -88,17 +88,18 @@ class RimeAssistantActivity : SettingsUiActivity() {
         targetLabel.setText(R.string.rime_assistant_loading)
         loading = lifecycleScope.launch {
             try {
-                check(getSystemService(UserManager::class.java).isUserUnlocked) { getString(R.string.rime_assistant_locked) }
+                check(UserManagerCompat.isUserUnlocked(this@RimeAssistantActivity)) { getString(R.string.rime_assistant_locked) }
                 val target = currentTarget()
                 // Fail before opening network settings when the selected directory cannot be captured safely.
                 val snapshot = withContext(Dispatchers.IO) { RimeAssistantFiles.capture(target) }
                 ensureActive()
                 targetLabel.text = getString(R.string.rime_assistant_target, target.profile, target.path, snapshot.files.size)
-                val next = RimeAssistantWorkspace(this@RimeAssistantActivity, target, ::currentTarget, ::save)
+                val next = RimeAssistantWorkspace(this@RimeAssistantActivity, target, ::currentTarget, ::save, ::undo)
                 workspace = next
                 (body.parent as? ViewGroup)?.removeView(body)
                 panelHost.removeAllViews()
                 panel = AssistantPanel(this@RimeAssistantActivity, lifecycleScope, next, leadingContent = body, scrollingActions = true).also { restored ->
+                    restored.setUndoAction(next::canUndo, next::undoLastSave)
                     panelUiState?.let(restored::restoreUiState)
                     panelUiState = null
                     panelHost.addView(restored, LinearLayout.LayoutParams(-1, -1))
@@ -110,7 +111,7 @@ class RimeAssistantActivity : SettingsUiActivity() {
     }
 
     private suspend fun currentTarget(): RimeAssistantFiles.Target {
-        check(getSystemService(UserManager::class.java).isUserUnlocked) { getString(R.string.rime_assistant_locked) }
+        check(UserManagerCompat.isUserUnlocked(this@RimeAssistantActivity)) { getString(R.string.rime_assistant_locked) }
         val raw = connection.runOnReady { getAddonSubConfig("rime", "profile-manager") }
         return withContext(Dispatchers.IO) {
             val target = WanxiangTarget.from(this@RimeAssistantActivity, raw)
@@ -118,24 +119,54 @@ class RimeAssistantActivity : SettingsUiActivity() {
         }
     }
 
-    private suspend fun save(snapshot: RimeAssistantFiles.Snapshot, changes: Map<String, String>) {
+    private suspend fun save(snapshot: RimeAssistantFiles.Snapshot, changes: Map<String, String>): RimeAssistantFiles.UndoRecord {
         check(!saving && currentTarget() == snapshot.target) { getString(R.string.rime_assistant_stale) }
         saving = true
         reload.isEnabled = false
         try {
             // A confirmed save owns a separate connection until commit/rollback and restart finish.
-            withContext(NonCancellable + Dispatchers.IO) {
+            return withContext(NonCancellable + Dispatchers.IO) {
                 val name = "RimeAssistantSave-${UUID.randomUUID()}"
                 val saveConnection = FcitxDaemon.connect(name)
                 var directory: File? = null
+                var requestId: UUID? = null
                 try {
                     val id = RimeAssistantFiles.stage(File(noBackupFilesDir, RimeAssistantFiles.DIRECTORY), snapshot, changes)
+                    requestId = id
                     directory = File(noBackupFilesDir, "${RimeAssistantFiles.DIRECTORY}/$id")
+                    val receipt = RimeAssistantFiles.expectSave(id)
                     saveConnection.runOnReady {
                         setAddonSubConfig("rime", "rime-assistant-save", RawConfig(arrayOf(RawConfig("RequestId", id.toString()))))
                     }
+                    receipt.undoRecord()
                 } finally {
+                    requestId?.let(RimeAssistantFiles::forgetSave)
                     directory?.let { FileUtil.removeFile(it) }
+                    FcitxDaemon.disconnect(name)
+                }
+            }
+        } finally {
+            saving = false
+            reload.isEnabled = true
+        }
+    }
+
+    private suspend fun undo(record: RimeAssistantFiles.UndoRecord) {
+        check(!saving && currentTarget() == record.target) { getString(R.string.rime_assistant_stale) }
+        saving = true
+        reload.isEnabled = false
+        try {
+            withContext(NonCancellable + Dispatchers.IO) {
+                val name = "RimeAssistantUndo-${UUID.randomUUID()}"
+                val undoConnection = FcitxDaemon.connect(name)
+                val id = RimeAssistantFiles.handoffUndo(record)
+                try {
+                    undoConnection.runOnReady {
+                        setAddonSubConfig("rime", "rime-assistant-undo", RawConfig(arrayOf(RawConfig("RequestId", id.toString()))))
+                    }
+                } finally {
+                    RimeAssistantFiles.forgetUndo(id)
+                    FileUtil.removeFile(File(noBackupFilesDir, "rime-assistant-undo/$id"))
                     FcitxDaemon.disconnect(name)
                 }
             }

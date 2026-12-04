@@ -14,6 +14,8 @@ internal data class PreparedRimeInstall(
     val payload: File,
     val policy: RimeInstallPolicy,
     val validateAfterRecovery: () -> Unit = {},
+    val assistantUndo: RimeAssistantFiles.UndoRecord? = null,
+    val onInstalled: () -> Unit = {},
 )
 
 /**
@@ -35,7 +37,9 @@ internal object RimeProfileUpdateInstaller {
                 generic = plan.policy == RimeInstallPolicy.CUSTOM_UPDATE,
                 overrides = plan.policy == RimeInstallPolicy.WANXIANG_UPDATE,
                 validateAfterRecovery = plan.validateAfterRecovery,
+                assistantUndo = plan.assistantUndo,
             )
+            plan.onInstalled()
         } catch (error: Throwable) {
             try {
                 // WanxiangUpdateTransaction already deactivates and attempts recovery for failures

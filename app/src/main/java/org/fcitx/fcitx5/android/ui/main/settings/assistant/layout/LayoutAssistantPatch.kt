@@ -213,6 +213,32 @@ internal object LayoutAssistantPatch {
         require("swipe" !in key || type in dualSwipe || type == "SpaceKey") { "This key type does not consume swipe" }
     }
 
+    private fun resolvesLayerTarget(target: String, baseName: String, base: LayoutDocument): Boolean {
+        val normalized = target.trim()
+        if (normalized.isEmpty()) return false
+
+        if (normalized.contains(':')) {
+            val subMode = normalized.substringAfter(':')
+            if (subMode.isNotEmpty()) {
+                if ("$baseName:$subMode" in base.entries) return true
+                val layerSubMode = if (LayoutJsonUtils.isLayerSubModeLabel(subMode)) {
+                    subMode
+                } else {
+                    LayoutJsonUtils.toLayerSubModeLabel(subMode)
+                }
+                if ("$baseName:$layerSubMode" in base.entries) return true
+            }
+        }
+
+        if (normalized in base.entries) return true
+        val layerSubMode = if (LayoutJsonUtils.isLayerSubModeLabel(normalized)) {
+            normalized
+        } else {
+            LayoutJsonUtils.toLayerSubModeLabel(normalized)
+        }
+        return "$baseName:$layerSubMode" in base.entries
+    }
+
     private fun validateAction(value: Any?, base: LayoutDocument, entry: String, editing: Boolean) {
         val action = value as? Map<*, *> ?: error("An action must be an object")
         require(action.keys == setOf("macro")) { "Only macro actions are supported" }
@@ -241,7 +267,7 @@ internal object LayoutAssistantPatch {
                     require(mode == "back" || target.isNotEmpty()) { "Layer target required" }
                     if (mode != "back") {
                         val baseName = LayoutJsonUtils.baseLayoutNameFromEntryKey(entry)
-                        require("__variant__" !in target && (target in base.entries || (baseName+":"+target) in base.entries || (mode == "to" && target in setOf("Symbol", "Emoji", "Kaomoji")))) { "Layer target does not exist in this profile" }
+                        require("__variant__" !in target && (resolvesLayerTarget(target, baseName, base) || (mode == "to" && target in setOf("Symbol", "Emoji", "Kaomoji")))) { "Layer target does not exist in this profile" }
                     }
                 }
                 else -> error("Unknown macro step: "+type)

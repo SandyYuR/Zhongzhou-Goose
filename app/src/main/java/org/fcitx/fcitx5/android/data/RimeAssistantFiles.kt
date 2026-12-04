@@ -11,6 +11,7 @@ import java.nio.charset.CodingErrorAction
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** A bounded, detached configuration workspace. No method here writes to a live profile. */
 internal object RimeAssistantFiles {
@@ -22,7 +23,9 @@ internal object RimeAssistantFiles {
     private val reserved = setOf("user.yaml", "installation.yaml", "shared_data_version.yaml")
 
     @Serializable data class Target(val profile: String, val path: String)
-    data class Document(val content: String, val sha256: String, val bytes: Int)
+    class Document(val content: String, val sha256: String, val bytes: Int, private val original: ByteArray) {
+        fun originalBytes(): ByteArray = original.copyOf()
+    }
     data class Snapshot(val target: Target, val files: Map<String, Document>) {
         val expected get() = files.mapValues { it.value.sha256 }
         val fingerprint: String get() = digest(buildString {
@@ -37,6 +40,96 @@ internal object RimeAssistantFiles {
         val expected: Map<String, String?>,
         val payloadHashes: Map<String, String>,
     )
+
+    /** A page-only receipt, issued exclusively after the owner successfully installs a save. */
+    class UndoRecord private constructor(
+        private val before: Snapshot,
+        private val changed: Set<String>,
+        val expectedAfter: Map<String, String>,
+    ) {
+        val target: Target get() = before.target
+        val created: Set<String> = changed - before.files.keys
+        val replaced: Set<String> = changed - created
+        @Volatile private var undone = false
+
+        fun verify(user: File) {
+            check(!undone) { "This Rime assistant save has already been undone" }
+            require(user.canonicalPath == target.path && File(target.path).canonicalPath == target.path)
+            RimeAssistantFiles.verify(user, expectedAfter)
+        }
+
+        fun verifyCreated(user: File, name: String) {
+            require(name in created && allowed(name))
+            require(read(child(user, name)).sha256 == expectedAfter.getValue(name)) {
+                "New Rime configuration changed: $name"
+            }
+        }
+
+        internal fun original(name: String): Document {
+            require(name in replaced)
+            return before.files.getValue(name)
+        }
+
+        internal fun completed() { undone = true }
+
+        companion object {
+            internal fun installed(before: Snapshot, hashes: Map<String, String>): UndoRecord =
+                UndoRecord(before, hashes.keys.toSet(), before.expected + hashes)
+        }
+    }
+
+    class SaveReceipt internal constructor() {
+        @Volatile private var result: UndoRecord? = null
+        internal fun completed(record: UndoRecord) { result = record }
+        fun undoRecord(): UndoRecord = checkNotNull(result) { "The Rime save did not complete" }
+    }
+
+    // Only in-flight owner handoffs live here; page records are never persisted or replayed.
+    private val saves = ConcurrentHashMap<UUID, SaveReceipt>()
+    private val undos = ConcurrentHashMap<UUID, UndoRecord>()
+
+    fun expectSave(id: UUID): SaveReceipt = SaveReceipt().also { check(saves.putIfAbsent(id, it) == null) }
+    fun forgetSave(id: UUID) { saves.remove(id) }
+
+    fun saveCompletion(id: UUID, source: Snapshot, plan: Plan): () -> Unit {
+        val receipt = saves[id]
+        return { receipt?.completed(UndoRecord.installed(source, plan.payloadHashes.toMap())) }
+    }
+
+    fun handoffUndo(record: UndoRecord): UUID = UUID.randomUUID().also { check(undos.putIfAbsent(it, record) == null) }
+    fun takeUndo(id: UUID): UndoRecord = checkNotNull(undos.remove(id)) { "This Rime undo request has expired" }
+    fun forgetUndo(id: UUID) { undos.remove(id) }
+
+    /** A reverse payload may restore bytes and remove only creations proved by this saved receipt. */
+    fun stageUndo(root: File, record: UndoRecord, user: File): File {
+        record.verify(user)
+        check(root.mkdirs())
+        try {
+            record.replaced.forEach { name ->
+                FileUtil.writeAtomically(child(root, name)) { it.write(record.original(name).originalBytes()) }
+            }
+            validateUndo(root, record, user)
+            return root
+        } catch (error: Throwable) {
+            FileUtil.removeFile(root).exceptionOrNull()?.let(error::addSuppressed)
+            throw error
+        }
+    }
+
+    fun validateUndo(payload: File, record: UndoRecord, user: File) {
+        record.verify(user)
+        require(payload.isDirectory)
+        val entries = requireNotNull(payload.listFiles())
+        require(entries.map { it.name }.toSet() == record.replaced && entries.size == record.replaced.size)
+        var bytes = 0
+        record.replaced.forEach { name ->
+            val document = read(child(payload, name))
+            require(document.sha256 == record.original(name).sha256) { "Rime undo payload changed: $name" }
+            bytes += document.bytes
+            require(bytes <= MAX_TOTAL_BYTES)
+        }
+        record.created.forEach { record.verifyCreated(user, it) }
+    }
 
     /** Only root-level configuration YAML, never dictionaries, metadata or executable files. */
     fun allowed(name: String): Boolean {
@@ -84,7 +177,7 @@ internal object RimeAssistantFiles {
         val text = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(data)).toString()
         require('\u0000' !in text) { "Configuration contains binary data: ${file.name}" }
-        return Document(text, digest(data), data.size)
+        return Document(text, digest(data), data.size, data)
     }
 
     fun capture(target: Target): Snapshot {

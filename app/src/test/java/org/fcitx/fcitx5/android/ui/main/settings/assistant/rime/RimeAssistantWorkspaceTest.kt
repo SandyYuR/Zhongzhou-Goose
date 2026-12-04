@@ -5,7 +5,11 @@ import android.app.Application
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.data.RimeAssistantFiles
+import org.fcitx.fcitx5.android.data.PreparedRimeInstall
+import org.fcitx.fcitx5.android.data.RimeInstallPolicy
+import org.fcitx.fcitx5.android.data.RimeProfileUpdateInstaller
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSnapshot
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantSyntaxHighlighter
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -33,12 +37,42 @@ class RimeAssistantWorkspaceTest {
     private fun hash(snapshot: AssistantSnapshot, path: String) = snapshot.context.getValue("files").jsonArray
         .map { it.jsonObject }.single { it.getValue("path").jsonPrimitive.content == path }.getValue("expectedSha256")
 
+    private fun save(source: RimeAssistantFiles.Snapshot, changes: Map<String, String>): RimeAssistantFiles.UndoRecord {
+        val staging = temp.newFolder()
+        val id = RimeAssistantFiles.stage(staging, source, changes)
+        val receipt = RimeAssistantFiles.expectSave(id)
+        try {
+            val job = File(staging, id.toString())
+            val plan = RimeAssistantFiles.readPlan(job)
+            val user = File(source.target.path)
+            val payload = RimeAssistantFiles.validatedPayload(job, user, plan)
+            RimeProfileUpdateInstaller.install(PreparedRimeInstall(
+                user, payload, RimeInstallPolicy.CUSTOM_UPDATE,
+                validateAfterRecovery = { RimeAssistantFiles.validatedPayload(job, user, plan) },
+                onInstalled = RimeAssistantFiles.saveCompletion(id, source, plan),
+            ), {}, {})
+            return receipt.undoRecord()
+        } finally {
+            RimeAssistantFiles.forgetSave(id)
+        }
+    }
+
+    private fun undo(record: RimeAssistantFiles.UndoRecord, restart: () -> Unit = {}) {
+        val user = File(record.target.path)
+        val payload = RimeAssistantFiles.stageUndo(File(temp.newFolder(), "payload"), record, user)
+        RimeProfileUpdateInstaller.install(PreparedRimeInstall(
+            user, payload, RimeInstallPolicy.CUSTOM_UPDATE,
+            validateAfterRecovery = { RimeAssistantFiles.validateUndo(payload, record, user) },
+            assistantUndo = record, onInstalled = record::completed,
+        ), {}, restart)
+    }
+
     @Test fun existingFileRequiresFullReadAndOnlyExplicitApplyInvokesTheSaver() = runBlocking {
         val user = temp.newFolder()
         File(user, "test.custom.yaml").writeText("# keep\r\npatch: {menu/page_size: 6}\r\n")
         val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
         var applied: Map<String, String>? = null
-        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, files -> applied = files })
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, files -> applied = files; null })
         val snapshot = workspace.capture()
         val proposal = response(write("test.custom.yaml", hash(snapshot, "test.custom.yaml"), "# keep\r\npatch: {menu/page_size: 8}\r\n"))
         assertTrue(runCatching { workspace.propose(proposal, snapshot) }.isFailure)
@@ -59,12 +93,49 @@ class RimeAssistantWorkspaceTest {
         assertEquals("# keep\r\npatch: {menu/page_size: 6}\r\n", File(user, "test.custom.yaml").readText())
     }
 
+    @Test fun productionMultiFileDiffKeepsEveryFileHeaderSeparateFromYamlChanges() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "a.yaml").writeText("enabled: false\n")
+        File(user, "b.yaml").writeText("limit: 5\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
+        val snapshot = workspace.capture()
+        workspace.read(JsonArray(read("a.yaml").toList() + read("b.yaml").toList()), snapshot)
+        val proposal = workspace.propose(response(
+            write("a.yaml", hash(snapshot, "a.yaml"), "enabled: true\n"),
+            write("b.yaml", hash(snapshot, "b.yaml"), "limit: 9\n"),
+        ), snapshot)!!
+        val hunks = proposal.diff.lines().filter { it.startsWith("@@") }
+        assertEquals(2, hunks.size)
+        assertTrue(hunks.all { it.startsWith("@@ -") && " +" in it })
+        val plan = AssistantSyntaxHighlighter.scan(proposal.diff, "yaml", diff = true)
+        assertFalse(plan.budgetExceeded)
+        assertEquals(listOf("--- a.yaml", "+++ a.yaml", "--- b.yaml", "+++ b.yaml"),
+            plan.tokens.filter { it.kind == AssistantSyntaxHighlighter.Kind.FILE_HEADER }
+                .map { proposal.diff.substring(it.start, it.end) })
+        val changedLines = plan.tokens.filter { it.kind == AssistantSyntaxHighlighter.Kind.ADDED_LINE || it.kind == AssistantSyntaxHighlighter.Kind.REMOVED_LINE }
+            .map { proposal.diff.substring(it.start, it.end) }
+        assertTrue(changedLines.any { it.startsWith("-enabled: false") })
+        assertTrue(changedLines.any { it.startsWith("+limit: 9") })
+        assertFalse(changedLines.any { it.startsWith("--- ") || it.startsWith("+++ ") })
+    }
+
+    @Test fun emptyNewYamlStillShowsAnExplicitCreationHeader() = runBlocking {
+        val user = temp.newFolder()
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("empty.yaml", JsonNull, "")), snapshot)!!
+        assertEquals("--- /dev/null\n+++ empty.yaml\n@@ -0,0 +0,0 @@\n", proposal.diff)
+        assertFalse(File(user, "empty.yaml").exists())
+    }
+
     @Test fun readsPreserveBomAndCrLfAndPreviewShowsNewlineOnlyChanges() = runBlocking {
         val user = temp.newFolder()
         val original = "\uFEFFone: 1\r\ntwo: 2\r\n"
         File(user, "test.yaml").writeText(original)
         val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
-        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply") })
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
         val snapshot = workspace.capture()
         val partial = workspace.read(read("test.yaml", JsonPrimitive(1), JsonPrimitive(1)), snapshot).getValue("files").jsonArray.single().jsonObject
         assertEquals("\uFEFFone: 1\r\n", partial.getValue("content").jsonPrimitive.content)
@@ -84,7 +155,7 @@ class RimeAssistantWorkspaceTest {
         val original = RimeAssistantFiles.Target("rime", user.canonicalPath)
         var current = original
         var saves = 0
-        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), original, { current }, { _, _ -> saves++ })
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), original, { current }, { _, _ -> saves++; null })
         val snapshot = workspace.capture()
         val response = response(write("new.yaml", JsonNull, "value: new\n"))
         val preview = workspace.propose(response, snapshot)!!
@@ -109,7 +180,7 @@ class RimeAssistantWorkspaceTest {
         val user = temp.newFolder()
         File(user, "test.yaml").writeText("one: 1\ntwo: 2\n")
         val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
-        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply") })
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
         val snapshot = workspace.capture()
         listOf(JsonPrimitive("1"), JsonPrimitive(1.5), JsonPrimitive(true), JsonNull, JsonPrimitive(0), JsonPrimitive(-1), JsonPrimitive(2147483648L))
             .forEach { number -> assertTrue(runCatching { workspace.read(read("test.yaml", number), snapshot) }.isFailure) }
@@ -120,11 +191,109 @@ class RimeAssistantWorkspaceTest {
         assertEquals("one: 1\ntwo: 2\n", read.getValue("content").jsonPrimitive.content)
     }
 
+    @Test fun successfulSaveUndoAndExplicitReapplyUseTheImmutableOriginalBase() = runBlocking {
+        val user = temp.newFolder()
+        val original = "\uFEFFvalue: old\r\n".toByteArray(Charsets.UTF_8)
+        File(user, "test.yaml").writeBytes(original)
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target },
+            { source, changes -> save(source, changes) }, { undo(it) })
+        val snapshot = workspace.capture()
+        workspace.read(read("test.yaml"), snapshot)
+        val proposal = workspace.propose(response(
+            write("test.yaml", hash(snapshot, "test.yaml"), "value: saved\n"),
+            write("created.yaml", JsonNull, "value: created\n"),
+        ), snapshot)!!
+        proposal.apply()
+        assertTrue(workspace.canUndo())
+        assertFalse(workspace.isCurrent(snapshot))
+        assertFalse(proposal.canReapply!!())
+        workspace.undoLastSave()
+        assertArrayEquals(original, File(user, "test.yaml").readBytes())
+        assertFalse(File(user, "created.yaml").exists())
+        assertFalse(workspace.canUndo())
+        assertTrue(runCatching { workspace.undoLastSave() }.isFailure)
+        assertTrue(proposal.canReapply!!())
+        proposal.apply()
+        assertEquals("value: saved\n", File(user, "test.yaml").readText())
+        assertTrue(File(user, "created.yaml").exists())
+        assertTrue(workspace.canUndo())
+        assertFalse(proposal.canReapply!!())
+    }
+
+    @Test fun undoFailureKeepsTheSavedStateAndReceiptUntilASuccessfulRetry() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.yaml").writeText("value: old\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var failDeploy = true
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target },
+            { source, changes -> save(source, changes) }, { record ->
+                var starts = 0
+                undo(record) { if (failDeploy && ++starts == 1) error("undo deploy failed") }
+            })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("created.yaml", JsonNull, "value: created\n")), snapshot)!!
+        proposal.apply()
+        assertTrue(runCatching { workspace.undoLastSave() }.isFailure)
+        assertTrue(workspace.canUndo())
+        assertEquals("value: created\n", File(user, "created.yaml").readText())
+        assertFalse(proposal.canReapply!!())
+        failDeploy = false
+        workspace.undoLastSave()
+        assertTrue(proposal.canReapply!!())
+    }
+
+    @Test fun reapplyRejectsChangedInventoryDirectoryConflictsAndAnOlderConversation() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.yaml").writeText("value: old\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target },
+            { source, changes -> save(source, changes) }, { undo(it) })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("created.yaml", JsonNull, "value: created\n")), snapshot)!!
+        proposal.apply()
+        workspace.undoLastSave()
+        val conflict = File(user, "created.yaml").apply { mkdir() }
+        assertFalse(proposal.canReapply!!())
+        assertTrue(runCatching { proposal.apply() }.isFailure)
+        assertTrue(conflict.delete())
+        val external = File(user, "external.yaml").apply { writeText("value: external\n") }
+        assertFalse(proposal.canReapply!!())
+        assertTrue(external.delete())
+        assertTrue(proposal.canReapply!!())
+        workspace.capture()
+        assertFalse(proposal.canReapply!!())
+        assertTrue(runCatching { proposal.apply() }.isFailure)
+    }
+
+    @Test fun undoRejectsExternalChangesAndTargetSwitchInvalidatesThePageRecord() = runBlocking {
+        val user = temp.newFolder()
+        File(user, "test.yaml").writeText("value: old\n")
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var current = target
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { current },
+            { source, changes -> save(source, changes) }, { undo(it) })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("created.yaml", JsonNull, "value: created\n")), snapshot)!!
+        proposal.apply()
+        File(user, "test.yaml").writeText("value: external\n")
+        assertTrue(runCatching { workspace.undoLastSave() }.isFailure)
+        assertEquals("value: external\n", File(user, "test.yaml").readText())
+        assertTrue(File(user, "created.yaml").exists())
+        current = target.copy(profile = "other")
+        assertTrue(runCatching { workspace.undoLastSave() }.isFailure)
+        assertFalse(workspace.canUndo())
+        current = target
+        assertFalse(proposal.canReapply!!())
+        workspace.invalidate()
+        assertFalse(workspace.canUndo())
+    }
+
     @Test fun exactHashesNewFileAbsenceOperationKeysAndBatchUniquenessAreEnforced() = runBlocking {
         val user = temp.newFolder()
         File(user, "test.yaml").writeText("value: old\n")
         val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
-        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply") })
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target }, { _, _ -> fail("No apply"); null })
         val snapshot = workspace.capture()
         workspace.read(read("test.yaml"), snapshot)
         listOf(

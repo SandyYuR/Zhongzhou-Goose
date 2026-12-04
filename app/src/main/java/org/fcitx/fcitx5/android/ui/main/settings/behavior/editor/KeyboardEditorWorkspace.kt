@@ -36,7 +36,8 @@ internal class KeyboardEditorWorkspace(
             }
             val available = (MeasureSpec.getSize(heightMeasureSpec) - expandedTitleHeight).coerceAtLeast(0)
             val editorReserve = if (showingAssistant) {
-                val previewMinimum = minOf(context.dp(64), available / 3)
+                // A short IME window still needs room for the fixed controls and a scrollable reply.
+                val previewMinimum = minOf(context.dp(32), available / 3)
                 context.dp(280).coerceIn(available / 3, available - previewMinimum)
             } else context.dp(144).coerceIn(available / 3, available - available / 3)
             super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(available - editorReserve, MeasureSpec.AT_MOST))

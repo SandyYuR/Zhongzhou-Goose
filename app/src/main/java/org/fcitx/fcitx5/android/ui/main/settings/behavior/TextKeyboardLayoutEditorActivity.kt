@@ -422,10 +422,11 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         )
     }
 
-    private fun invalidateLayoutAssistant() {
-        if (applyingAssistantDocument || !layoutAssistantWorkspaceDelegate.isInitialized()) return
-        if (layoutAssistantWorkspace.invalidateIfChanged() && layoutAssistantPanelDelegate.isInitialized()) {
-            layoutAssistantPanel.invalidateRequest()
+    private fun invalidateLayoutAssistant(restoredHistory: Boolean = false) {
+        if (applyingAssistantDocument || restoringHistory || !layoutAssistantWorkspaceDelegate.isInitialized()) return
+        if (layoutAssistantWorkspace.invalidateIfChanged(restoredHistory) && layoutAssistantPanelDelegate.isInitialized()) {
+            if (layoutAssistantWorkspace.hasCurrentTarget()) layoutAssistantPanel.refreshProposals()
+            else layoutAssistantPanel.invalidateRequest()
         }
     }
 
@@ -4343,10 +4344,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     private fun restoreHistory(redo: Boolean) {
         if (!finishInlineEdit()) return
-        clearKeySelection()
-        val entry = (if (redo) editHistory.redo() else editHistory.undo()) ?: return
         restoringHistory = true
         try {
+            clearKeySelection()
+            val entry = (if (redo) editHistory.redo() else editHistory.undo()) ?: return
             entry.document.restore(dataManager)
             currentLayout = entry.target.layout?.takeIf { entries.containsKey(it) }
                 ?: entries.keys.firstOrNull { !it.contains(':') }
@@ -4359,9 +4360,25 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             previewManager.clear()
             currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
             refreshAuxBarKeysInDialog()
+            if (!redo && layoutAssistantWorkspaceDelegate.isInitialized() && layoutAssistantPanelDelegate.isInitialized() &&
+                layoutAssistantPanel.hasAppliedProposal()) {
+                layoutAssistantWorkspace.sourceForHistoryRestore()?.let { source ->
+                    source.selectedKey?.let { position ->
+                        currentRowsRef.getOrNull(position.row)?.getOrNull(position.key)?.let { key ->
+                            selectedKey = position
+                            selectedLayoutKey = source.entryKey
+                            bindKeyInspector(position, key)
+                            canvasOverlay.selected = position
+                            updateEditingChrome()
+                        }
+                    }
+                }
+            }
             updateSaveButtonState()
         } finally {
             restoringHistory = false
+            invalidateLayoutAssistant(restoredHistory = true)
+            if (layoutAssistantPanelDelegate.isInitialized()) layoutAssistantPanel.refreshProposals()
         }
     }
 

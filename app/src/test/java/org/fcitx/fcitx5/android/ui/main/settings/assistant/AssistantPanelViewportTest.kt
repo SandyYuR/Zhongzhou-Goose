@@ -14,6 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.*
@@ -235,6 +236,35 @@ class AssistantPanelViewportTest {
             val composer = send.parent as LinearLayout
             assertFalse(composer.isBaselineAligned)
             assertEquals(composer.height - composer.paddingBottom, send.bottom)
+        }
+    }
+
+    @Test fun compactStatusAndNarrowUndoShareOneReachableRowAtDoubleFontInA360HighWindow() {
+        page(fontScale = 2f) { panel, _ ->
+            var undos = 0
+            panel.setUndoAction({ true }) { undos++; "Fixture undone" }
+            val status: TextView = ReflectionHelpers.getField(panel, "status")
+            status.text = "A long workspace status that must wrap at most twice beside the narrow undo control"
+            layout(panel, width = 420, height = 360)
+            val undo = button(panel, "undoDraft")
+            assertSame("Status and undo must share their row", status.parent, undo.parent)
+            val row = status.parent as LinearLayout
+            assertEquals(LinearLayout.HORIZONTAL, row.orientation)
+            assertFalse(row.isBaselineAligned)
+            assertTrue(status.maxLines in 1..2)
+            assertTrue(status.width > 0)
+            assertTrue(status.height > 0)
+            assertTrue(undo.width < row.width / 2)
+            assertTrue(undo.height >= (48 * panel.resources.displayMetrics.density).toInt())
+            assertFullyVisible(panel, status)
+            assertFullyVisible(panel, undo)
+            assertFullyVisible(panel, field(panel, "input"))
+            assertFullyVisible(panel, button(panel, "send"))
+            val actions: LinearLayout = ReflectionHelpers.getField(panel, "draftActions")
+            assertEquals("Undo must not reserve a separate full row", View.GONE, actions.visibility)
+            touch(panel, undo)
+            assertEquals(1, undos)
+            assertEquals("Fixture undone", status.text.toString())
         }
     }
 

@@ -16,6 +16,12 @@ class LayoutAssistantPatchTest {
     private fun operations(text: String) = Json.parseToJsonElement(text).jsonArray
     private fun apply(base: LayoutDocument, text: String, entry: String = "rime") = LayoutAssistantPatch.apply(base, entry, operations(text)).document
     private fun rejected(base: LayoutDocument, text: String) = assertTrue(runCatching { apply(base, text) }.isFailure)
+    private fun documentWithLayer(rows: List<List<Map<String, Any?>>> = listOf(listOf(key()))): LayoutDocument =
+        document(rows).let { base -> base.copy(entries = base.entries + ("rime:__layer__:数字" to listOf(listOf(key())))) }
+    private fun layerMacro(target: String): Map<String, Any?> = mapOf(
+        "type" to "MacroKey", "label" to "layer",
+        "tap" to mapOf("macro" to listOf(mapOf("type" to "layer", "mode" to "to", "target" to target)))
+    )
 
     @Test fun failedBatchIsAtomicAndUnrelatedEntriesAndExtensionsSurvive() {
         val base = document(listOf(listOf(key("futureField" to null, "displayText" to "old"))))
@@ -62,6 +68,38 @@ class LayoutAssistantPatchTest {
             """[{"type":"update_key","row":0.5,"column":0,"set":{"displayText":"bad"}}]""",
             """[{"type":"update_key","row":0,"column":0,"set":{"type":"UnknownKey"}}]"""
         ).forEach { rejected(document(), it) }
+    }
+
+    @Test fun layerTargetsResolveBareReservedAndFullNamesAndRejectUnknownLayers() {
+        val base = documentWithLayer()
+        listOf("数字", "__layer__:数字", "rime:__layer__:数字").forEach { target ->
+            val next = apply(base, """[{"type":"insert_key","row":0,"column":1,"key":{"type":"MacroKey","label":"layer","tap":{"macro":[{"type":"layer","mode":"to","target":"$target"}]}}}]""")
+            assertEquals("MacroKey", next.entries["rime"]!![0][1]["type"])
+        }
+        rejected(base, """[{"type":"insert_key","row":0,"column":1,"key":{"type":"MacroKey","label":"layer","tap":{"macro":[{"type":"layer","mode":"to","target":"不存在"}]}}}]""")
+    }
+
+    @Test fun appearanceOnlyUpdateKeepsExistingMacroWithBareLayerTarget() {
+        val base = documentWithLayer(listOf(listOf(layerMacro("数字"))))
+        val next = apply(base, """[{"type":"update_key","row":0,"column":0,"set":{"textColor":"#123456","weight":0.4}}]""")
+        val updated = next.entries["rime"]!![0][0]
+        assertEquals("#123456", updated["textColor"])
+        assertEquals(0.4, updated["weight"] as Double, 0.0)
+        assertEquals(layerMacro("数字")["tap"], updated["tap"])
+    }
+
+    @Test fun appearanceOnlyUpdateKeepsExistingMacroWithCrossBaseLayerTarget() {
+        val target = "other:__layer__:数字"
+        val base = document(listOf(listOf(layerMacro(target)))).let {
+            it.copy(entries = it.entries + (target to listOf(listOf(key("displayText" to "layer")))))
+        }
+        val next = apply(base, """[{"type":"update_key","row":0,"column":0,"set":{"textColor":"#123456","weight":0.4}}]""")
+        val updated = next.entries.getValue("rime")[0][0]
+        assertEquals("#123456", updated["textColor"])
+        assertEquals(0.4, updated["weight"] as Double, 0.0)
+        assertEquals(layerMacro(target)["tap"], updated["tap"])
+        assertEquals(base.entries.getValue(target), next.entries.getValue(target))
+        assertEquals(base.entries.getValue("other"), next.entries.getValue("other"))
     }
 
     @Test fun everyOperationMustLeaveNonemptyRowsAndMoveUsesThePostRemovalIndex() {
