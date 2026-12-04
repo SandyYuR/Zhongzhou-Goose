@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings.assistant
 
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -10,11 +12,14 @@ import android.os.ParcelFileDescriptor
 import java.io.FileInputStream
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.widget.NestedScrollView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.tabs.TabLayout
@@ -84,6 +89,44 @@ class ConfigurationAssistantsDeviceTest {
     private fun actuallyVisible(view: View): Boolean {
         val visible = Rect()
         return view.isShown && view.getGlobalVisibleRect(visible) && visible.width() > 0 && visible.height() > 0
+    }
+
+    private fun assertComposerWithIme(activity: Activity, panel: AssistantPanel, additional: List<View> = emptyList()) {
+        val input = field<TextInputEditText>(panel, "input")
+        val send = field<MaterialButton>(panel, "send")
+        main {
+            input.requestFocus()
+            val ime = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            ime.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        }
+        await("The real input method did not become visible") {
+            main { ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) == true }
+        }
+        await("The composer is clipped or hidden behind the input method") {
+            main {
+                val decor = activity.window.decorView
+                val insets = ViewCompat.getRootWindowInsets(decor) ?: return@main false
+                val keyboardTop = decor.height - insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                (listOf(input, send) + additional).all { view ->
+                    val visible = Rect()
+                    val location = IntArray(2).also(view::getLocationOnScreen)
+                    view.width > 0 && view.height > 0 && view.isShown && view.getGlobalVisibleRect(visible) && visible.height() == view.height &&
+                        visible.width() == view.width && location[1] + view.height <= keyboardTop
+                }
+            }
+        }
+        val scroll = field<NestedScrollView>(panel, "viewport")
+        main { scroll.fullScroll(View.FOCUS_UP) }
+        instrumentation.waitForIdleSync()
+        main {
+            assertTrue("The send action must not move with conversation scrolling", actuallyVisible(send))
+            val ime = activity.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            ime.hideSoftInputFromWindow(input.windowToken, 0)
+            input.clearFocus()
+        }
+        await("The input method did not hide") {
+            main { ViewCompat.getRootWindowInsets(activity.window.decorView)?.isVisible(WindowInsetsCompat.Type.ime()) != true }
+        }
     }
 
     private fun alphabet(main: String, alt: String) = mutableMapOf<String, Any?>(
@@ -242,7 +285,6 @@ class ConfigurationAssistantsDeviceTest {
             val previewManager = main { field<KeyboardPreviewManager>(opened, "previewManager") }
             val keyboardBeforeApply = main { requireNotNull(field<View?>(previewManager, "previewKeyboard")) }
             assertTrue("The same live keyboard preview must remain displayed", main { actuallyVisible(keyboardBeforeApply) })
-            val editorPageScroll = opened.findViewById<NestedScrollView>(R.id.layout_editor_properties_scroll)
             val snapshot = runBlocking { workspace.capture() }
             val response = buildJsonObject {
                 put("message", "Change the isolated fixture's alternate character.")
@@ -256,12 +298,14 @@ class ConfigurationAssistantsDeviceTest {
             val proposal = requireNotNull(runBlocking { workspace.propose(response, snapshot) })
             val renderedPreview = requireNotNull(proposal.preview)
             val panel = field<AssistantPanel>(opened, "layoutAssistantPanel")
+            assertComposerWithIme(opened, panel)
+            val assistantPageScroll = field<NestedScrollView>(panel, "viewport")
             val proposalHost = field<LinearLayout>(panel, "proposalView")
             main {
                 proposalHost.removeAllViews()
                 proposalHost.addView(renderedPreview, LinearLayout.LayoutParams(-1, -2))
                 proposalHost.visibility = View.VISIBLE
-                editorPageScroll.post { editorPageScroll.fullScroll(View.FOCUS_DOWN) }
+                assistantPageScroll.post { assistantPageScroll.fullScroll(View.FOCUS_DOWN) }
             }
             await("The detached workspace proposal preview was not actually visible") {
                 main { actuallyVisible(renderedPreview) }
@@ -299,7 +343,7 @@ class ConfigurationAssistantsDeviceTest {
             main {
                 proposalHost.removeAllViews()
                 proposalHost.visibility = View.GONE
-                editorPageScroll.scrollTo(0, 0)
+                assistantPageScroll.scrollTo(0, 0)
             }
             await("The live keyboard did not remain visible after applying the proposal") { main { actuallyVisible(keyboardAfterApply) } }
             awaitDraw(keyboardAfterApply)
@@ -307,8 +351,14 @@ class ConfigurationAssistantsDeviceTest {
             assertEquals("C", main { data.entries.getValue("rime")[0][0]["alt"] })
             assertArrayEquals("Assistant proposal must remain an in-memory draft", bytes, file.readBytes())
 
-            val undo = field<View>(opened, "undoButton")
-            assertTrue("One editor undo must be available for the applied proposal", main { undo.isEnabled })
+            val undo = field<View>(panel, "undoDraft")
+            assertTrue("The assistant footer must offer undo for the applied draft", main { undo.isEnabled && actuallyVisible(undo) })
+            main {
+                val input = field<TextInputEditText>(panel, "input")
+                input.setText("A long draft question that must wrap without covering the bottom actions.\n".repeat(12))
+                input.setSelection(input.text!!.length)
+            }
+            assertComposerWithIme(opened, panel, listOf(undo))
             main { assertTrue(undo.performClick()) }
             await("One undo did not restore the draft and refresh the live keyboard") {
                 main {
@@ -320,7 +370,7 @@ class ConfigurationAssistantsDeviceTest {
             awaitDraw(keyboardAfterUndo)
             saveScreenEvidence(profile, "after-undo")
             assertArrayEquals("Undo must not persist the isolated draft", bytes, file.readBytes())
-            assertFalse("One undo must consume the whole assistant proposal", main { undo.isEnabled })
+            assertFalse("One bottom undo must consume the whole assistant proposal", main { undo.isEnabled })
             proposalNeedsUndo = false
         } finally {
             page?.let { opened ->
@@ -374,6 +424,7 @@ class ConfigurationAssistantsDeviceTest {
                 assertTrue(configure.performClick())
             }
             await("Connection fields did not fold closed") { main { configuration.visibility == View.GONE } }
+            assertComposerWithIme(opened, panel)
             main { opened.onBackPressedDispatcher.onBackPressed() }
             await("Back did not close the Rime assistant page") { main { opened.isFinishing || opened.isDestroyed } }
         } finally {

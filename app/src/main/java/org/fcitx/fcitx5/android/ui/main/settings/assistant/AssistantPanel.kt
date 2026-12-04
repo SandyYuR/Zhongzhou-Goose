@@ -12,6 +12,8 @@ import android.widget.ArrayAdapter
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
+import android.view.Gravity
+import androidx.core.widget.NestedScrollView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
@@ -29,7 +31,8 @@ import kotlin.coroutines.resume
 
 /** A shared, target-bound conversation. Mutation is available only through a confirmed proposal. */
 internal class AssistantPanel(context: Context, private val scope: CoroutineScope,
-    private val workspace: AssistantWorkspace, leadingContent: View? = null) : LinearLayout(
+    private val workspace: AssistantWorkspace, leadingContent: View? = null,
+    private val scrollingActions: Boolean = false) : LinearLayout(
     SettingsUiPreferences.themedContext(context, SettingsUiPreferences.read(context))) {
     private val ui = getContext()
     private val gate = AssistantRequestGate()
@@ -41,19 +44,42 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private var applying = false
     private var busy = false
     private var configurationInitialized = false
+    internal val scrollingHeaderHost = LinearLayout(ui).apply { orientation = VERTICAL }
     private val body = LinearLayout(ui).apply { orientation = VERTICAL }
-    private val content = LinearLayout(ui).apply { orientation = VERTICAL }
-    private val transcriptViewport = ScrollView(ui).apply { isFillViewport = false; addView(body) }
-    private val viewport = ScrollView(ui).apply {
+    private val viewport = NestedScrollView(ui).apply {
+        id = R.id.assistant_conversation_scroll
         isFillViewport = true
-        addView(content, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        addView(body, android.widget.FrameLayout.LayoutParams(-1, -2))
+    }
+    private val footer = LinearLayout(ui).apply { orientation = VERTICAL }
+    private val footerViewport = ScrollView(ui).apply {
+        addView(footer, android.widget.FrameLayout.LayoutParams(-1, -2))
+        isFillViewport = false
     }
     private val configuration = LinearLayout(ui).apply { orientation = VERTICAL; visibility = GONE }
-    private val transcript = text("").apply { setTextIsSelectable(true) }
-    private val live = text("").apply { setTextIsSelectable(true); visibility = GONE }
-    private val status = text("").apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
+    private val transcript = LinearLayout(ui).apply { orientation = VERTICAL }
+    private val live = AssistantMarkdownView(ui).apply { visibility = GONE }
+    private val status = text("").apply {
+        accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
+        maxLines = 2
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        visibility = GONE
+        addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                visibility = if (s.isNullOrBlank()) GONE else VISIBLE
+            }
+            override fun afterTextChanged(s: android.text.Editable?) = Unit
+        })
+        setOnClickListener {
+            if (text.isNotBlank()) MaterialAlertDialogBuilder(ui).setMessage(text)
+                .setPositiveButton(android.R.string.ok, null).show()
+        }
+    }
     private val summary = text("")
     private val proposalView = LinearLayout(ui).apply { orientation = VERTICAL; visibility = GONE }
+    private var proposalApply: MaterialButton? = null
+    private var confirmation: androidx.appcompat.app.AlertDialog? = null
     private val progress = ProgressBar(ui).apply { visibility = GONE; isIndeterminate = true }
     private val endpoint: TextInputEditText
     private val model: TextInputEditText
@@ -63,6 +89,12 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private val send: MaterialButton
     private val cancel: MaterialButton
     private val apply: MaterialButton
+    private val undoDraft: MaterialButton
+    private val draftActions = LinearLayout(ui).apply {
+        orientation = HORIZONTAL; isBaselineAligned = false; visibility = GONE
+    }
+    private var draftUndoAction: (() -> Unit)? = null
+    private var canUndoDraft = false
     private val configure: MaterialButton
     private val clearHistory: MaterialButton
     private val configActions = mutableListOf<View>()
@@ -73,19 +105,28 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     init {
         orientation = VERTICAL
         setPadding(dp(12), dp(8), dp(12), dp(8))
-        configure = EditorUi.button(ui, R.string.assistant_connection, tonal = true) {
+        configure = EditorUi.button(ui, R.string.assistant_connection) {
             if (configuration.visibility == GONE) {
                 if (!configurationInitialized) fillConfiguration()
                 configuration.visibility = VISIBLE
             }
             else configuration.visibility = GONE
+            if (configuration.visibility == VISIBLE) viewport.post {
+                    val bounds = android.graphics.Rect(0, 0, configuration.width, configuration.height)
+                    body.offsetDescendantRectToMyCoords(configuration, bounds)
+                    viewport.smoothScrollTo(0, bounds.top)
+                }
         }
-        clearHistory = EditorUi.button(ui, R.string.assistant_clear_history, tonal = true) {
-            invalidateRequest()
-            history.clear(); renderHistory(); status.setText(R.string.assistant_history_cleared)
+        clearHistory = EditorUi.button(ui, R.string.assistant_clear_history) {
+            confirmDestructive(R.string.assistant_clear_history, R.string.assistant_clear_history_confirm) {
+                invalidateRequest()
+                history.clear(); renderHistory(); status.setText(R.string.assistant_history_cleared)
+            }
         }
-        content.addView(WrappingActionRow(ui).apply { addView(configure); addView(clearHistory) }, full())
+        val actions = WrappingActionRow(ui).apply { addView(configure); addView(clearHistory) }
+        body.addView(scrollingHeaderHost, full())
         leadingContent?.let { body.addView(it, full()) }
+        if (scrollingActions) body.addView(actions, full()) else addView(actions, full())
         body.addView(text(ui.getString(R.string.assistant_privacy)), block())
         body.addView(summary, block())
         configuration.addView(text(ui.getString(R.string.assistant_connection_shared)), block())
@@ -101,46 +142,100 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         configuration.addView(text(ui.getString(R.string.assistant_key_keep)), block())
-        val save = EditorUi.button(ui, R.string.assistant_save_connection) { saveConfiguration() }
-        val remove = EditorUi.button(ui, R.string.assistant_clear_key, tonal = true) {
-            invalidateRequest(); AssistantConfigStore.clearKey(); key.setText("")
-            refreshConnection(); status.setText(R.string.assistant_key_cleared)
+        val save = EditorUi.button(ui, R.string.assistant_save_connection, tonal = true) { saveConfiguration() }
+        val remove = EditorUi.button(ui, R.string.assistant_clear_key) {
+            confirmDestructive(R.string.assistant_clear_key, R.string.assistant_clear_key_confirm) {
+                invalidateRequest(); AssistantConfigStore.clearKey(); key.setText("")
+                refreshConnection(); status.setText(R.string.assistant_key_cleared)
+            }
         }
         configActions += listOf(save, remove, protocol, endpoint, model, key)
         configuration.addView(WrappingActionRow(ui).apply { addView(save); addView(remove) }, block())
         body.addView(EditorUi.card(ui, configuration), block())
         body.addView(transcript, block()); body.addView(live, block()); body.addView(proposalView, block())
-        content.addView(transcriptViewport, full())
-        content.addView(status, block())
-        content.addView(progress, LayoutParams(dp(28), dp(28)))
-        input = field(content, R.string.assistant_request, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
-            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 8192).apply { minLines = 2; maxLines = 4; isSingleLine = false }
-        send = EditorUi.button(ui, R.string.assistant_send) { send() }
-        cancel = EditorUi.button(ui, R.string.assistant_cancel, tonal = true) {
+        addView(viewport, LayoutParams(-1, 0, 1f))
+        footer.addView(LinearLayout(ui).apply {
+            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(progress, LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
+            addView(status, LayoutParams(0, -2, 1f))
+        }, full())
+        apply = EditorUi.button(ui, R.string.assistant_apply, tonal = true) { applyPending() }.apply { visibility = GONE }
+        undoDraft = EditorUi.button(ui, R.string.layout_editor_undo) {
+            if (!busy && !closed && canUndoDraft) {
+                invalidateRequest()
+                draftUndoAction?.invoke()
+                status.setText(R.string.assistant_draft_undone)
+            }
+        }.apply { visibility = GONE }
+        draftActions.addView(apply, LayoutParams(0, -2, 1f))
+        draftActions.addView(undoDraft, LayoutParams(0, -2, 1f))
+        footer.addView(draftActions, full())
+        val composer = LinearLayout(ui).apply {
+            orientation = HORIZONTAL; gravity = Gravity.BOTTOM; isBaselineAligned = false
+        }
+        input = field(composer, R.string.assistant_request, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 8192).apply {
+            isSingleLine = false; minLines = 1; maxLines = 4; textSize = 16f
+            gravity = Gravity.TOP or Gravity.START
+            setHorizontallyScrolling(false)
+            imeOptions = imeOptions or android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        }
+        // TextInputLayout owns an internal input frame; weight the layout added to the composer.
+        composer.getChildAt(0).layoutParams = LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) }
+        send = EditorUi.button(ui, R.string.assistant_send, tonal = true) { send() }
+        cancel = EditorUi.button(ui, R.string.assistant_cancel) {
             invalidateRequest(); status.setText(R.string.assistant_cancelled)
         }
-        apply = EditorUi.button(ui, R.string.assistant_apply) { applyPending() }.apply { visibility = GONE }
-        content.addView(WrappingActionRow(ui).apply { addView(send); addView(cancel); addView(apply) }, full())
-        addView(viewport, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        composer.addView(send, LayoutParams(-2, -2))
+        composer.addView(cancel, LayoutParams(-2, -2))
+        footer.addView(composer, block())
+        addView(footerViewport, full())
         refreshConnection(); renderHistory(); setBusy(false)
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val transcriptParams = transcriptViewport.layoutParams
-        transcriptParams.height = LayoutParams.WRAP_CONTENT
+        val params = footerViewport.layoutParams
+        params.height = LayoutParams.WRAP_CONTENT
         if (MeasureSpec.getMode(heightMeasureSpec) != MeasureSpec.UNSPECIFIED) {
             val width = (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).coerceAtLeast(0)
-            // Measure the real wrapped controls, including current font size and busy/proposal state.
-            transcriptParams.height = 0
-            transcriptViewport.forceLayout(); content.forceLayout()
-            content.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-            val remaining = MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom - content.measuredHeight
-            transcriptParams.height = if (remaining >= dp(140)) remaining else LayoutParams.WRAP_CONTENT
+            val exactWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY)
+            var fixedHeight = 0
+            for (index in 0 until childCount) {
+                val child = getChildAt(index)
+                if (child === viewport || child === footerViewport || child.visibility == GONE) continue
+                child.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                val margins = child.layoutParams as? ViewGroup.MarginLayoutParams
+                fixedHeight += child.measuredHeight + (margins?.topMargin ?: 0) + (margins?.bottomMargin ?: 0)
+            }
+            val available = (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom - fixedHeight).coerceAtLeast(0)
+            status.maxLines = if (available < dp(240)) 1 else 2
+            footer.forceLayout()
+            footer.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            // Measure chrome once, then budget whole text lines without resetting a long draft on every pass.
+            val chromeHeight = (footer.measuredHeight - input.measuredHeight).coerceAtLeast(0)
+            val bodyReserve = minOf(dp(96), available / 3)
+            val textBudget = available - chromeHeight - bodyReserve - input.compoundPaddingTop - input.compoundPaddingBottom
+            val lines = (textBudget / input.lineHeight.coerceAtLeast(1)).coerceIn(1, 4)
+            if (input.maxLines != lines) {
+                input.maxLines = lines
+                footer.forceLayout()
+                footer.measure(exactWidth, MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            }
+            // Give the measured controls priority; an artificial body minimum would clip the composer.
+            // Only a window shorter than the controls themselves needs the bounded footer fallback.
+            params.height = footer.measuredHeight.coerceAtMost(available)
         }
-        // Normal height: only the transcript scrolls. Short height: it expands and only the outer viewport scrolls.
-        transcriptViewport.forceLayout(); content.forceLayout(); viewport.forceLayout()
+        footerViewport.forceLayout()
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    private fun confirmDestructive(title: Int, message: Int, action: () -> Unit) {
+        if (closed || busy) return
+        confirmation?.dismiss()
+        confirmation = MaterialAlertDialogBuilder(ui).setTitle(title).setMessage(message)
+            .setNegativeButton(R.string.assistant_cancel, null)
+            .setPositiveButton(title) { _, _ -> if (!closed && !busy) action() }
+            .create().also { it.show() }
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
@@ -192,9 +287,16 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     }
 
     private fun renderHistory() {
-        transcript.text = runCatching { history.read() }.getOrDefault(emptyList()).joinToString("\n\n") { item ->
-            ui.getString(if (item.role == "user") R.string.assistant_history_user else R.string.assistant_history_reply) + "\n" + item.text
-        }.ifEmpty { ui.getString(R.string.assistant_history_empty) }
+        transcript.removeAllViews()
+        val messages = runCatching { history.read() }.getOrDefault(emptyList())
+        if (messages.isEmpty()) transcript.addView(text(ui.getString(R.string.assistant_history_empty)), block())
+        messages.forEach { item ->
+            transcript.addView(text(ui.getString(if (item.role == "user") R.string.assistant_history_user else R.string.assistant_history_reply)).apply {
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }, block())
+            transcript.addView(if (item.role == "assistant") AssistantMarkdownView(ui).apply { setMarkdown(item.text) }
+                else text(item.text).apply { setTextIsSelectable(true) }, full())
+        }
     }
 
     private fun setBusy(value: Boolean) {
@@ -204,13 +306,32 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         configure.isEnabled = !value && !closed; clearHistory.isEnabled = !value && !closed
         configActions.forEach { it.isEnabled = !value && !closed }
         cancel.isEnabled = value && !applying && !closed
+        cancel.visibility = if (value && !applying) VISIBLE else GONE
+        send.visibility = if (value && !applying) GONE else VISIBLE
         apply.isEnabled = !value && !closed && pending != null
+        undoDraft.isEnabled = !value && canUndoDraft && !closed
+        proposalApply?.isEnabled = apply.isEnabled
     }
 
     private fun clearProposal() {
         pending = null
+        proposalApply = null
         proposalView.removeAllViews(); proposalView.visibility = GONE
         apply.visibility = GONE
+        updateDraftActions()
+    }
+
+    /** The editor supplies its current dirty/history state; this callback never saves a layout file. */
+    fun setDraftUndo(available: Boolean, action: () -> Unit) {
+        canUndoDraft = available
+        draftUndoAction = action
+        undoDraft.visibility = if (available) VISIBLE else GONE
+        undoDraft.isEnabled = available && !busy && !closed
+        updateDraftActions()
+    }
+
+    private fun updateDraftActions() {
+        draftActions.visibility = if (apply.visibility == VISIBLE || undoDraft.visibility == VISIBLE) VISIBLE else GONE
     }
 
     private suspend fun ensureCurrent(ticket: Long, snapshot: AssistantSnapshot) {
@@ -226,7 +347,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         val user = input.text.toString().trim()
         if (user.isEmpty()) { status.setText(R.string.assistant_request_empty); return }
         val ticket = gate.begin()
-        clearProposal(); live.text = ""; live.visibility = VISIBLE; status.setText(R.string.assistant_working)
+        clearProposal(); live.setMarkdown(""); live.visibility = VISIBLE; status.setText(R.string.assistant_working)
         setBusy(true)
         job = scope.launch {
             try {
@@ -250,7 +371,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                 for (round in 0..4) {
                     val response = client.complete(connection, system, messages) { delta ->
                         withContext(Dispatchers.Main.immediate) {
-                            if (gate.current(ticket)) { live.text = delta; live.visibility = if (delta.isEmpty()) GONE else VISIBLE }
+                            if (gate.current(ticket)) { live.setMarkdown(delta); live.visibility = if (delta.isEmpty()) GONE else VISIBLE }
                         }
                     }
                     ensureCurrent(ticket, snapshot)
@@ -276,9 +397,10 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                     val proposal = workspace.propose(response, snapshot)
                     ensureCurrent(ticket, snapshot)
                     val message = response.getValue("message").jsonPrimitive.content
-                    history.append(user, message); renderHistory(); live.text = ""; live.visibility = GONE
+                    history.append(user, message); renderHistory(); live.setMarkdown(""); live.visibility = GONE
                     if (input.text.toString().trim() == user) input.setText("")
                     if (proposal != null) showProposal(Pending(snapshot, proposal, ticket, connection))
+                    else viewport.post { if (!closed && gate.current(ticket)) viewport.smoothScrollTo(0, transcript.bottom) }
                     status.setText(if (proposal != null) R.string.assistant_review else R.string.assistant_finished)
                     break
                 }
@@ -295,13 +417,17 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private fun showProposal(value: Pending) {
         clearProposal(); pending = value
         require(value.proposal.diff.length <= 1024 * 1024)
-        proposalView.addView(text(value.proposal.summary), block())
-        proposalView.addView(text(value.proposal.diff).apply { setTextIsSelectable(true) }, block())
+        proposalView.addView(AssistantMarkdownView(ui).apply { setMarkdown(value.proposal.summary) }, block())
+        proposalApply = EditorUi.button(ui, R.string.assistant_apply, tonal = true) { applyPending() }
+        proposalView.addView(proposalApply, full())
+        proposalView.addView(AssistantMarkdownView(ui).apply { setCode(value.proposal.diff, "diff") }, block())
         value.proposal.preview?.let { preview ->
             (preview.parent as? ViewGroup)?.removeView(preview)
             proposalView.addView(preview, full())
         }
         proposalView.visibility = VISIBLE; apply.visibility = VISIBLE
+        updateDraftActions()
+        viewport.post { viewport.smoothScrollTo(0, proposalView.top) }
     }
 
     private fun applyPending() {
@@ -380,12 +506,13 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     /** Call whenever the owning editor switches target; the next request captures a fresh snapshot. */
     fun invalidateRequest() {
         gate.invalidate(); job?.cancel(); job = null; clearProposal()
-        live.text = ""; live.visibility = GONE; applying = false
+        live.setMarkdown(""); live.visibility = GONE; applying = false
         setBusy(false)
     }
 
     /** The owning Activity/editor must close the panel before dropping its scope. */
     fun close() {
+        confirmation?.dismiss(); confirmation = null
         if (closed) return
         closed = true; gate.close(); job?.cancel(); job = null; clearProposal(); setBusy(false)
     }

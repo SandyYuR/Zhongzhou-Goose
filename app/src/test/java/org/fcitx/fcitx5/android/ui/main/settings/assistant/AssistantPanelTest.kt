@@ -82,6 +82,13 @@ class AssistantPanelTest {
     private fun button(panel: AssistantPanel, name: String): MaterialButton = ReflectionHelpers.getField(panel, name)
     private fun input(panel: AssistantPanel): EditText = ReflectionHelpers.getField(panel, "input")
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
+    private fun confirm(panel: AssistantPanel, positive: Boolean) {
+        val dialog: androidx.appcompat.app.AlertDialog = ReflectionHelpers.getField(panel, "confirmation")
+        assertTrue(dialog.isShowing)
+        dialog.getButton(if (positive) android.content.DialogInterface.BUTTON_POSITIVE
+            else android.content.DialogInterface.BUTTON_NEGATIVE).performClick()
+        idle()
+    }
     private fun send(panel: AssistantPanel) {
         input(panel).setText("Change this fixture")
         assertTrue(button(panel, "send").performClick())
@@ -176,15 +183,89 @@ class AssistantPanelTest {
         }
     }
 
-    @Test fun clearingHistoryInvalidatesAnAlreadyVisibleProposal() {
+    @Test fun clearingHistoryRequiresConfirmationAndInvalidatesAnAlreadyVisibleProposal() {
         page { panel, state ->
             send(panel)
             assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            val history = AssistantHistory(appContext, "layout").read()
             button(panel, "clearHistory").performClick(); idle()
+            confirm(panel, positive = false)
+            assertEquals(history, AssistantHistory(appContext, "layout").read())
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            button(panel, "clearHistory").performClick(); idle()
+            confirm(panel, positive = true)
             assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
             assertEquals(View.GONE, button(panel, "apply").visibility)
             button(panel, "apply").performClick(); idle()
             assertEquals(0, state.applied)
+        }
+    }
+
+    @Test fun clearingTheSharedKeyRequiresConfirmationAndInvalidatesTheProposal() {
+        page { panel, state ->
+            send(panel)
+            button(panel, "configure").performClick()
+            val actions: List<View> = ReflectionHelpers.getField(panel, "configActions")
+            val clearKey = actions[1] as MaterialButton
+            assertTrue(AssistantConfigStore.hasKey())
+            clearKey.performClick(); idle()
+            confirm(panel, positive = false)
+            assertTrue(AssistantConfigStore.hasKey())
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            clearKey.performClick(); idle()
+            confirm(panel, positive = true)
+            assertFalse(AssistantConfigStore.hasKey())
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(0, state.applied)
+        }
+    }
+
+    @Test fun closingAPanelDismissesConfirmationAndRejectsItsLatePositiveClick() {
+        page { panel, _ ->
+            send(panel)
+            val history = AssistantHistory(appContext, "layout").read()
+            button(panel, "clearHistory").performClick(); idle()
+            val dialog: androidx.appcompat.app.AlertDialog = ReflectionHelpers.getField(panel, "confirmation")
+            panel.close()
+            assertFalse(dialog.isShowing)
+            dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick(); idle()
+            assertEquals(history, AssistantHistory(appContext, "layout").read())
+        }
+    }
+
+    @Test fun draftUndoInvalidatesAPendingProposalWithoutApplyingOrClearingHistory() {
+        page { panel, state ->
+            var undone = 0
+            assertEquals(View.GONE, button(panel, "undoDraft").visibility)
+            panel.setDraftUndo(true) { undone++; panel.setDraftUndo(false) {} }
+            send(panel)
+            assertTrue(button(panel, "undoDraft").isEnabled)
+            val history = AssistantHistory(appContext, "layout").read()
+            button(panel, "undoDraft").performClick(); idle()
+            assertEquals(1, undone)
+            assertEquals(0, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertEquals(View.GONE, button(panel, "undoDraft").visibility)
+            assertEquals(history, AssistantHistory(appContext, "layout").read())
+        }
+    }
+
+    @Test fun draftUndoIsBlockedDuringRequestsAndAfterTheOwnerCloses() {
+        val workspace = Workspace().apply { captureGate = CompletableDeferred() }
+        page(workspace) { panel, _ ->
+            var undone = 0
+            panel.setDraftUndo(true) { undone++ }
+            send(panel)
+            assertFalse(button(panel, "undoDraft").isEnabled)
+            button(panel, "undoDraft").performClick()
+            assertEquals(0, undone)
+            button(panel, "cancel").performClick(); idle()
+            assertTrue(button(panel, "undoDraft").isEnabled)
+            panel.close()
+            assertFalse(button(panel, "undoDraft").isEnabled)
+            button(panel, "undoDraft").performClick()
+            assertEquals(0, undone)
         }
     }
 

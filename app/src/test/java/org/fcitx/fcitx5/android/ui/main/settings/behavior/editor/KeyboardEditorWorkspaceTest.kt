@@ -315,8 +315,13 @@ class KeyboardEditorWorkspaceTest {
     }
 
     @Test fun recreationRestoresBothViewportOffsetsAfterTheFormIsReady() = page { activity ->
-        fun newWorkspace() = KeyboardEditorWorkspace(activity, TextView(activity), TextView(activity),
-            preview(activity, KeyboardCanvasOverlay(activity), 480), LinearLayout(activity).apply { minimumHeight = 3000 })
+        fun newWorkspace(): KeyboardEditorWorkspace {
+            val assistantHeader = LinearLayout(activity)
+            val assistant = LinearLayout(activity).apply { addView(assistantHeader) }
+            return KeyboardEditorWorkspace(activity, TextView(activity), TextView(activity),
+                preview(activity, KeyboardCanvasOverlay(activity), 480), LinearLayout(activity).apply { minimumHeight = 3000 },
+                TextView(activity).apply { minimumHeight = 48 }, assistant, assistantHeader)
+        }
         val first = newWorkspace()
         activity.setContentView(first)
         layout(first, 800, 240)
@@ -327,6 +332,10 @@ class KeyboardEditorWorkspaceTest {
         val rebuilt = newWorkspace()
         activity.setContentView(rebuilt)
         rebuilt.restoreScrollPositions(saved)
+        rebuilt.showAssistantPanel(true)
+        layout(rebuilt, 800, 240)
+        assertArrayEquals("The hidden inspector must retain its pending offset", saved, rebuilt.scrollPositions())
+        rebuilt.showAssistantPanel(false)
         layout(rebuilt, 800, 240)
         assertArrayEquals(saved, rebuilt.scrollPositions())
     }
@@ -338,9 +347,20 @@ class KeyboardEditorWorkspaceTest {
         val selectors = TextView(activity)
         val actions = TextView(activity)
         val form = LinearLayout(activity).apply { minimumHeight = 1800 }
-        val assistant = LinearLayout(activity).apply { minimumHeight = 1800 }
+        val assistantHeader = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val assistantContent = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(assistantHeader)
+            addView(View(activity), LinearLayout.LayoutParams(-1, 1800))
+        }
+        val assistantScroll = NestedScrollView(activity).apply { addView(assistantContent) }
+        val assistant = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(assistantScroll, LinearLayout.LayoutParams(-1, 0, 1f))
+            addView(TextView(activity), LinearLayout.LayoutParams(-1, 96))
+        }
         val keyboard = preview(activity, KeyboardCanvasOverlay(activity), 480)
-        val workspace = KeyboardEditorWorkspace(activity, selectors, actions, keyboard, form, tabs, assistant)
+        val workspace = KeyboardEditorWorkspace(activity, selectors, actions, keyboard, form, tabs, assistant, assistantHeader)
         activity.setContentView(workspace)
         layout(workspace, 800, 1000)
 
@@ -352,6 +372,9 @@ class KeyboardEditorWorkspaceTest {
         assertTrue(keyboard.getGlobalVisibleRect(previewRect))
         assertTrue("The tabs belong immediately below the keyboard preview", tabRect.top >= previewRect.bottom)
         assertSame(propertiesScroll, tabs.parent.parent)
+        propertiesScroll.scrollTo(0, 500)
+        val inspectorScroll = propertiesScroll.scrollY
+        assertTrue(inspectorScroll > 0)
 
         workspace.showAssistantPanel(true)
         layout(workspace, 800, 1000)
@@ -360,16 +383,25 @@ class KeyboardEditorWorkspaceTest {
         assertFalse(selectors.isShown)
         assertTrue(assistant.isShown)
         assertTrue(assistant.height > 0)
+        assertSame(workspace, assistant.parent)
+        assertSame(assistantHeader, tabs.parent)
+        assertEquals(View.GONE, propertiesScroll.visibility)
+        previewScroll.getGlobalVisibleRect(previewRect)
 
-        propertiesScroll.scrollTo(0, Int.MAX_VALUE)
-        assertTrue("The active page must scroll beneath the tab", propertiesScroll.scrollY > 0)
+        assistantScroll.scrollTo(0, Int.MAX_VALUE)
+        assertTrue("The assistant body must scroll beneath the tab", assistantScroll.scrollY > 0)
         assertFalse("The tab must scroll out of view with its page", tabs.getGlobalVisibleRect(Rect()))
-        assertTrue("Scrolling the assistant page must leave the preview in its original viewport", previewScroll.getGlobalVisibleRect(Rect()))
+        val scrolledPreviewRect = Rect()
+        assertTrue("Scrolling the assistant page must leave the preview in its original viewport", previewScroll.getGlobalVisibleRect(scrolledPreviewRect))
+        assertEquals(previewRect, scrolledPreviewRect)
 
         workspace.showAssistantPanel(false)
         layout(workspace, 800, 1000)
         assertTrue(selectors.isShown)
         assertFalse(assistant.isShown)
+        assertSame(propertiesScroll, tabs.parent.parent)
+        assertEquals(0, assistantHeader.childCount)
+        assertEquals("Switching tabs must preserve the inspector position", inspectorScroll, propertiesScroll.scrollY)
         assertTrue(previewScroll.getGlobalVisibleRect(Rect()))
     }
 

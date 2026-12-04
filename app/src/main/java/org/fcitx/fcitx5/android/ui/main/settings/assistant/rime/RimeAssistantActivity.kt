@@ -18,6 +18,7 @@ import org.fcitx.fcitx5.android.data.RimeAssistantFiles
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import org.fcitx.fcitx5.android.ui.common.WrappingActionRow
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantPanel
+import org.fcitx.fcitx5.android.ui.main.settings.assistant.AssistantPageChrome
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
 import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangTarget
 import org.fcitx.fcitx5.android.utils.FileUtil
@@ -60,14 +61,15 @@ class RimeAssistantActivity : SettingsUiActivity() {
         body.addView(WrappingActionRow(this).apply { addView(reload) }, block())
         body.addView(EditorUi.card(this, notice), block())
         panelHost = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(toolbar, LinearLayout.LayoutParams(-1, -2))
-            // Target, scope, transcript and controls share the panel viewport in a short window.
-            addView(panelHost, LinearLayout.LayoutParams(-1, 0, 1f))
-        }
+        val root = AssistantPageChrome(this, toolbar, panelHost)
         setContentView(root)
         setSupportActionBar(toolbar)
+        // Status-bar protection stays fixed while the title independently collapses and returns.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(toolbar) { _, insets -> insets }
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(root) { view, insets ->
+            view.setPadding(0, insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top, 0, 0)
+            insets
+        }
         toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
         load()
     }
@@ -96,7 +98,7 @@ class RimeAssistantActivity : SettingsUiActivity() {
                 workspace = next
                 (body.parent as? ViewGroup)?.removeView(body)
                 panelHost.removeAllViews()
-                panel = AssistantPanel(this@RimeAssistantActivity, lifecycleScope, next, leadingContent = body).also { restored ->
+                panel = AssistantPanel(this@RimeAssistantActivity, lifecycleScope, next, leadingContent = body, scrollingActions = true).also { restored ->
                     panelUiState?.let(restored::restoreUiState)
                     panelUiState = null
                     panelHost.addView(restored, LinearLayout.LayoutParams(-1, -1))

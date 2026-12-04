@@ -48,4 +48,7 @@
     <string name="assistant_error_reads">The assistant reached its read limit. Narrow the request and try again.</string>
     <string name="assistant_error_response">The reply was incomplete, too large or did not match the supported change format. Nothing can be applied from it.</string>
     <string name="assistant_error_workspace">The workspace rejected the request: %1$s</string>
+    <string name="assistant_clear_history_confirm">Clear this assistant’s conversation history and pending preview? The other assistant’s history is kept.</string>
+    <string name="assistant_clear_key_confirm">Clear the saved API key shared by both assistants? You will need to enter a key before sending again.</string>
+    <string name="assistant_draft_undone">Undid one layout draft change.</string>
 </resources>

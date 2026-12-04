@@ -48,4 +48,7 @@
     <string name="assistant_error_reads">已达到按需读取次数上限，请缩小请求范围后重试。</string>
     <string name="assistant_error_response">回复不完整、过大或不符合支持的修改格式，无法据此应用修改。</string>
     <string name="assistant_error_workspace">工作区拒绝了本次请求：%1$s</string>
+    <string name="assistant_clear_history_confirm">清空当前助手的聊天历史和待应用预览？另一助手的历史会保留。</string>
+    <string name="assistant_clear_key_confirm">清除两个助手共用的已存 API 密钥？再次发送前需要重新填写密钥。</string>
+    <string name="assistant_draft_undone">已撤销一次布局草稿修改。</string>
 </resources>

@@ -397,9 +397,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private val layoutAssistantWorkspace by layoutAssistantWorkspaceDelegate
     private var pendingAssistantUiState: Bundle? = null
     private val layoutAssistantPanelDelegate = lazy {
-        AssistantPanel(this, lifecycleScope, layoutAssistantWorkspace).also { panel ->
+        AssistantPanel(this, lifecycleScope, layoutAssistantWorkspace, scrollingActions = true).also { panel ->
             pendingAssistantUiState?.let(panel::restoreUiState)
             pendingAssistantUiState = null
+            panel.setDraftUndo(stateLoaded && hasChanges() && (editHistory.canUndo || inlineTransactionActive)) {
+                restoreHistory(false)
+            }
         }
     }
     private val layoutAssistantPanel by layoutAssistantPanelDelegate
@@ -573,7 +576,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
     }
     private val workspace by lazy {
-        KeyboardEditorWorkspace(this, contextContainer, actionStrip, previewFrame, listContainer, viewTabs, layoutAssistantPanel)
+        KeyboardEditorWorkspace(this, contextContainer, actionStrip, previewFrame, listContainer, viewTabs, layoutAssistantPanel,
+            layoutAssistantPanel.scrollingHeaderHost)
     }
     private val ui by lazy {
         KeyboardEditorChrome(this, toolbar, workspace).apply {
@@ -4328,6 +4332,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         saveStatus.setText(if (dirty) R.string.layout_editor_dirty else R.string.layout_editor_saved)
         undoButton.isEnabled = editHistory.canUndo || inlineTransactionActive
         redoButton.isEnabled = editHistory.canRedo && !inlineTransactionActive
+        if (layoutAssistantPanelDelegate.isInitialized()) {
+            layoutAssistantPanel.setDraftUndo(dirty && undoButton.isEnabled) { restoreHistory(false) }
+        }
         undoButton.alpha = if (undoButton.isEnabled) 1f else 0.35f
         redoButton.alpha = if (redoButton.isEnabled) 1f else 0.35f
         updateLayoutButtonBehavior()

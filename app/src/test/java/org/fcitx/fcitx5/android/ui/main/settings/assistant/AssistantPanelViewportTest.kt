@@ -14,7 +14,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import androidx.core.widget.NestedScrollView
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.*
 import kotlinx.serialization.json.*
@@ -85,7 +85,7 @@ class AssistantPanelViewportTest {
         val configuration = Configuration(activity.resources.configuration).apply { this.fontScale = fontScale }
         val context = ContextThemeWrapper(activity.createConfigurationContext(configuration), R.style.Theme_FcitxSettings_Base_Light)
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-        val panel = AssistantPanel(context, scope, workspace)
+        val panel = AssistantPanel(context, scope, workspace, scrollingActions = true)
         val noNetwork = OkHttpClient.Builder().addInterceptor { error("Panel viewport fixture attempted a network request") }.build()
         ReflectionHelpers.setField(panel, "client", AssistantClient(client = noNetwork))
         activity.setContentView(panel)
@@ -106,6 +106,9 @@ class AssistantPanelViewportTest {
         return requireNotNull(find(view)) { "Button $name missing" }
     }
     private fun assertFullyVisible(panel: AssistantPanel, view: View) {
+        assertTrue("Control has zero width", view.width > 0)
+        assertTrue("Control has zero height", view.height > 0)
+        assertTrue("Control is hidden", view.isShown)
         val visible = Rect()
         assertTrue("Control has no visible rectangle", view.getGlobalVisibleRect(visible))
         val position = IntArray(2).also(view::getLocationOnScreen)
@@ -116,16 +119,14 @@ class AssistantPanelViewportTest {
     }
     private fun touch(panel: AssistantPanel, view: View) {
         assertTrue(view.isEnabled)
-        val transcript: ScrollView = ReflectionHelpers.getField(panel, "transcriptViewport")
+        val viewport: NestedScrollView = ReflectionHelpers.getField(panel, "viewport")
         var ancestor: android.view.ViewParent? = view.parent
-        while (ancestor != null && ancestor !== transcript) ancestor = ancestor.parent
-        if (ancestor === transcript) {
-            val viewport: ScrollView = ReflectionHelpers.getField(panel, "viewport")
+        while (ancestor != null && ancestor !== viewport) ancestor = ancestor.parent
+        if (ancestor === viewport) {
             val content = viewport.getChildAt(0) as ViewGroup
             val target = Rect(0, 0, view.width, view.height)
             content.offsetDescendantRectToMyCoords(view, target)
-            // Keep configuration controls on the outer short-window scrolling path.
-            viewport.requestChildRectangleOnScreen(content, target, true)
+            viewport.scrollTo(0, target.top)
         } else {
             view.requestRectangleOnScreen(Rect(0, 0, view.width, view.height), false)
         }
@@ -184,9 +185,9 @@ class AssistantPanelViewportTest {
             button(panel, "send").performClick(); idle()
             assertEquals(View.VISIBLE, button(panel, "apply").visibility)
             layout(panel, height = 260)
-            val transcriptViewport: ScrollView = ReflectionHelpers.getField(panel, "transcriptViewport")
-            assertFalse("Only the outer viewport may scroll in a short window", transcriptViewport.canScrollVertically(1))
-            assertFalse(transcriptViewport.canScrollVertically(-1))
+            assertFullyVisible(panel, field(panel, "input"))
+            assertFullyVisible(panel, button(panel, "send"))
+            assertFullyVisible(panel, button(panel, "apply"))
             touch(panel, button(panel, "apply"))
             assertEquals(1, state.applied)
             assertEquals(View.GONE, button(panel, "apply").visibility)
@@ -198,14 +199,42 @@ class AssistantPanelViewportTest {
         page { panel, _ ->
             layout(panel, height = 260)
             layout(panel, height = 1000)
-            val viewport: ScrollView = ReflectionHelpers.getField(panel, "viewport")
-            val transcriptViewport: ScrollView = ReflectionHelpers.getField(panel, "transcriptViewport")
-            assertTrue(transcriptViewport.height >= 140)
-            assertTrue("History must retain its own scroll range in a tall window", transcriptViewport.canScrollVertically(1))
-            assertFalse("The outer viewport must not also scroll", viewport.canScrollVertically(1))
-            assertFalse(viewport.canScrollVertically(-1))
+            val viewport: NestedScrollView = ReflectionHelpers.getField(panel, "viewport")
+            assertTrue(viewport.height >= 140)
+            assertTrue("Long history must scroll in the main viewport", viewport.canScrollVertically(1))
+            val composerBefore = Rect().also { assertTrue(field(panel, "input").getGlobalVisibleRect(it)) }
+            viewport.scrollTo(0, viewport.getChildAt(0).height); idle()
+            val composerAfter = Rect().also { assertTrue(field(panel, "input").getGlobalVisibleRect(it)) }
+            assertEquals("History scrolling moved the composer", composerBefore, composerAfter)
             assertFullyVisible(panel, field(panel, "input"))
             assertFullyVisible(panel, button(panel, "send"))
+        }
+    }
+
+    @Test fun longDraftKeepsStableWholeLinesAndBottomAlignedSendBesideUndoInAShortWindow() {
+        page(fontScale = 2f) { panel, _ ->
+            val request = (1..60).joinToString("\n") { "Long draft line $it remains editable" }
+            val input = field(panel, "input")
+            input.setText(request); input.setSelection(request.length)
+            panel.setDraftUndo(true) {}
+            layout(panel, height = 360)
+            assertTrue(input.requestFocus())
+            val lines = input.maxLines
+            val measuredHeight = input.height
+            repeat(4) { layout(panel, height = 360) }
+            assertEquals(request, input.text.toString())
+            assertEquals(request.length, input.selectionStart)
+            assertEquals(lines, input.maxLines)
+            assertEquals(measuredHeight, input.height)
+            assertTrue(lines in 1..4)
+            assertTrue(input.hasFocus())
+            assertFullyVisible(panel, input)
+            assertFullyVisible(panel, button(panel, "send"))
+            assertFullyVisible(panel, button(panel, "undoDraft"))
+            val send = button(panel, "send")
+            val composer = send.parent as LinearLayout
+            assertFalse(composer.isBaselineAligned)
+            assertEquals(composer.height - composer.paddingBottom, send.bottom)
         }
     }
 
