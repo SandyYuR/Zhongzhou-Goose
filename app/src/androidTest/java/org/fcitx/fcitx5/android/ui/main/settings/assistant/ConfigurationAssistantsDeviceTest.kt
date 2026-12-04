@@ -182,7 +182,15 @@ class ConfigurationAssistantsDeviceTest {
         "type" to "AlphabetKey", "main" to main, "alt" to alt, "width" to 1.0
     )
 
+    private var previousPreviewTapCompletedAt = 0L
+
     private fun tapPreview(preview: NestedScrollView, overlay: KeyboardCanvasOverlay, position: EditorKeyPosition) {
+        // Programmatic tab changes emit no pointer events between these independent taps.
+        // Keep the platform from treating the second tap as a double tap on the canvas.
+        val remaining = previousPreviewTapCompletedAt + android.view.ViewConfiguration.getDoubleTapTimeout() + 1 -
+            SystemClock.uptimeMillis()
+        if (remaining > 0) SystemClock.sleep(remaining)
+        instrumentation.waitForIdleSync()
         val (screenX, screenY) = main {
             val bounds = android.graphics.RectF(overlay.boundsProvider().single { it.position == position }.rect)
             val visible = Rect()
@@ -195,6 +203,7 @@ class ConfigurationAssistantsDeviceTest {
             x to y
         }
         shell("input tap ${screenX.toInt()} ${screenY.toInt()}")
+        previousPreviewTapCompletedAt = SystemClock.uptimeMillis()
         instrumentation.waitForIdleSync()
     }
 
@@ -320,7 +329,13 @@ class ConfigurationAssistantsDeviceTest {
             val tabs = main { field<TabLayout>(opened, "viewTabs") }
             val data = field<LayoutDataManager>(opened, "dataManager")
             val selectedPositions = java.util.Collections.synchronizedList(mutableListOf<EditorKeyPosition>())
+            val touchEvents = java.util.Collections.synchronizedList(mutableListOf<String>())
             main {
+                overlay.setOnTouchListener { _, event ->
+                    val hit = overlay.boundsProvider().firstOrNull { it.rect.contains(event.x, event.y) }?.position
+                    touchEvents += "action=${event.actionMasked}, time=${event.eventTime}, hit=$hit, layoutPending=${overlay.isLayoutRequested}"
+                    false
+                }
                 val select = overlay.onSelect
                 overlay.onSelect = { position ->
                     selectedPositions += position
@@ -361,7 +376,8 @@ class ConfigurationAssistantsDeviceTest {
                         "fields=${views(inspector).filterIsInstance<TextInputLayout>().map { it.editText?.text?.toString() }}"
                 }
                 val taps = synchronized(selectedPositions) { selectedPositions.toList() }
-                throw AssertionError("${failure.message}; state=[$pageState]; canvasSelectionCallbacks=$taps", failure)
+                val touches = synchronized(touchEvents) { touchEvents.toList() }
+                throw AssertionError("${failure.message}; state=[$pageState]; canvasSelectionCallbacks=$taps; touches=$touches", failure)
             }
 
             main { tabs.getTabAt(2)!!.select() }
