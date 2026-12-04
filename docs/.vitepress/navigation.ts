@@ -44,6 +44,7 @@ const features = [
   ] },
   { text: '布局与编辑器', collapsed: true, items: [
     { text: '键盘布局编辑器', link: '/features/editor/layout-editor' },
+    { text: '应用内配置助手', link: '/features/configuration-assistants' },
     { text: '弹出字符编辑器', link: '/features/editor/popup-editor' },
     { text: '宏编辑器', link: '/features/editor/macrokey-editor' },
     { text: '字体集编辑器', link: '/features/editor/fontset-editor' },
@@ -110,6 +111,7 @@ const maintenance = [
       { text: '有道翻译（网页版）恢复 · 2026-12-04', link: '/maintainer/changes/2026-12-04-youdao-translate' },
       { text: '天鹅风格面板 · 2026-12-03', link: '/maintainer/changes/2026-12-03-swan-picker' },
       { text: '简体中文界面 · 2026-12-03', link: '/maintainer/changes/2026-12-03-simplified-chinese-ui' },
+      { text: '应用内布局与 Rime AI 助手 · 2026-12-04', link: '/maintainer/changes/2026-12-04-configuration-assistants' },
       { text: '空方案字面输入与空格语言切换 · 2026-12-01', link: '/maintainer/changes/2026-12-01-no-schema-english-and-space-switch' },
       { text: '工具链升级与本机验证 · 2026-12-01', link: '/maintainer/changes/2026-12-01-toolchain-upgrade' },
       { text: '字母音节标签与单字优先 SDK · 2026-12-01', link: '/maintainer/changes/2026-12-01-letter-tabs-single-first-sdk' },
