@@ -22,7 +22,7 @@
 | `keys.backspace` | 退格按钮 |
 | `toolbar.random_theme` | 工具栏或状态区的随机主题动作 |
 | `toolbar.ai_assistant` | 工具栏或状态区的 AI 助手动作，默认星形图标 |
-| `toolbar.js_tools` | 工具栏或状态区的 JS App 直达动作；内置「有道翻译」默认有道官方字标，内置「哔哩哔哩翻译」默认哔哩哔哩标志，其他工具回退代码图标 |
+| `toolbar.js_tools` | 工具栏或状态区的 JS App 直达动作；内置「有道翻译（网页版）」默认有道官方字标，内置「哔哩哔哩翻译」默认哔哩哔哩标志，其他工具回退代码图标 |
 | `toolbar.language_switch` | 工具栏语言切换按钮的**中文态**图标，默认「中/En」 |
 | `toolbar.language_switch_ascii` | 工具栏语言切换按钮的**ASCII 态**图标，默认「En/中」 |
 | `keys.language` | 键盘语言键的**中文态**图标，默认「中/En」 |

@@ -50,7 +50,7 @@
 | 导入自定义 JS | 导入自包含脚本，逐插件批准网络主机；密钥由宿主保存，不交给脚本 | [导入与授权](/features/voice-input-js#导入、覆盖与移除) |
 | AIDL 外部提供方 | 接入实现协议的独立 Android 应用，适合本地模型或厂商 SDK | [外部提供方](/features/voice-input) |
 | AI 文本助手 | 可移动面板，配置三种文本接口协议；生成回复后预览并确认上屏 | [AI 助手](/features/ai-assistant) |
-| JS 工具与翻译 | 工具栏放置 JS 工具按钮，内置有道翻译、哔哩哔哩翻译等 App，面板内可切换工具 | [JS 工具](/features/voice-input-js#js-工具与内置翻译) |
+| JS 工具与翻译 | 工具栏放置 JS 工具按钮，内置有道翻译（网页版）、哔哩哔哩翻译等 App，面板内可切换工具 | [JS 工具](/features/voice-input-js#js-工具与内置翻译) |
 | 快速切换 | 工具栏语音键短按识别、长按选择首选引擎；JS 引擎可直接进入插件设置 | [语音入口](/features/voice-input) |
 
 ## 数据与常用工具
