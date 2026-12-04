@@ -46,6 +46,7 @@ class CandidateItemUi(
     // Optional: external font for batch setting (avoids repeated FontProviders access)
     private val font: Typeface? = null,
     commentFont: Typeface? = null,
+    barStyle: Boolean = false,
 ) : Ui {
     private var cachedCommentFont: Typeface? = commentFont
     private val bodyColor = CandidateForegroundSpan(theme.candidateTextColor)
@@ -84,7 +85,11 @@ class CandidateItemUi(
         applyConfiguredTypeface()
     }
 
-    private val normalBackground = pressHighlightDrawable(theme.keyPressHighlightColor)
+    private val surface = theme.candidateSurface(
+        ctx.dp(ThemeManager.prefs.candidateBarHighlightRadius.getValue().toFloat()),
+        !barStyle || (theme as? Theme.Custom)?.candidateBarUsesNinePatch != false
+    )
+    private val normalBackground = surface ?: pressHighlightDrawable(theme.keyPressHighlightColor)
 
     private val activeBackground: Drawable = GradientDrawable().apply {
         setColor(theme.genericActiveBackgroundColor)
@@ -287,7 +292,9 @@ class CandidateItemUi(
         text.invalidate()
         refreshIndexBadgeColor()
         // 高亮画在内层 [content] 上（紧贴文字），按压反馈仍铺满 [root] 整格。
-        activeBackground.alpha = if (active) 255 else 0
+        content.background = if (this.active && surface == null) activeBackground else null
+        if (surface != null) root.isSelected = this.active
+        root.background = normalBackground
     }
 
     private val candidateRoot = view(::ScrollableCandidateGestureView) {

@@ -115,7 +115,10 @@ sealed class Theme : Parcelable {
         override val clipboardEntryColor: Int,
         override val genericActiveBackgroundColor: Int,
         override val genericActiveForegroundColor: Int,
-        override val waterRippleColor: Int? = null
+        override val waterRippleColor: Int? = null,
+        val surfaceImages: Map<ThemeSurface, String> = emptyMap(),
+        val candidateBarUsesNinePatch: Boolean = true,
+        val floatingCandidatesUseNinePatch: Boolean = true,
     ) : Theme() {
         @Parcelize
         @Serializable

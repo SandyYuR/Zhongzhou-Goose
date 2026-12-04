@@ -62,6 +62,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import org.fcitx.fcitx5.android.R
+import com.google.android.material.materialswitch.MaterialSwitch
+import org.fcitx.fcitx5.android.data.theme.ThemeSurface
+import org.fcitx.fcitx5.android.data.theme.ThemeSurfaceImage
+import org.fcitx.fcitx5.android.data.theme.surfaceDrawable
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
@@ -330,6 +334,9 @@ class CustomThemeActivity : SettingsUiActivity() {
     private lateinit var scorePreview: TextView
 
     private fun updateSupplementColorPreview(themeForPreview: Theme.Custom) {
+        candidateTextPreview.background = themeForPreview.surfaceDrawable(
+            ThemeSurface.CANDIDATE, themeForPreview.candidateBarUsesNinePatch
+        )
         candidateTextPreview.setTextColor(themeForPreview.candidateTextColor)
         candidateLabelPreview.setTextColor(themeForPreview.candidateLabelColor)
         candidateCommentPreview.setTextColor(themeForPreview.candidateCommentColor)
@@ -345,13 +352,27 @@ class CustomThemeActivity : SettingsUiActivity() {
             cornerRadius = dp(4f)
             setColor(themeForPreview.clipboardEntryColor)
         }
-        genericActivePreview.background = GradientDrawable().apply {
+        genericActivePreview.background = themeForPreview.surfaceDrawable(
+            ThemeSurface.CANDIDATE_HIGHLIGHT, themeForPreview.candidateBarUsesNinePatch
+        ) ?: GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(4f)
             setColor(themeForPreview.genericActiveBackgroundColor)
         }
         genericActivePreview.setTextColor(themeForPreview.genericActiveForegroundColor)
     }
+
+    private fun ninePatchSwitch(title: Int, checked: Boolean, update: (Theme.Custom, Boolean) -> Theme.Custom) =
+        MaterialSwitch(this).apply {
+            setText(title)
+            minHeight = dp(48)
+            isChecked = checked
+            setOnCheckedChangeListener { _, enabled ->
+                theme = update(theme, enabled)
+                applyThemePreview(theme)
+                refreshSaveButtonState()
+            }
+        }
 
     private fun applyThemePreview(
         themeForPreview: Theme.Custom,
@@ -832,6 +853,16 @@ class CustomThemeActivity : SettingsUiActivity() {
                     }
                     add(header, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
                     add(group, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
+                    if (item.groupRes == R.string.theme_color_group_candidates &&
+                        theme.surfaceImages.values.any(ThemeSurfaceImage::isNinePatch)
+                    ) {
+                        group.add(ninePatchSwitch(R.string.theme_status_bar_nine_patch, theme.candidateBarUsesNinePatch) { draft, enabled ->
+                            draft.copy(candidateBarUsesNinePatch = enabled)
+                        }, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
+                        group.add(ninePatchSwitch(R.string.theme_floating_candidates_nine_patch, theme.floatingCandidatesUseNinePatch) { draft, enabled ->
+                            draft.copy(floatingCandidatesUseNinePatch = enabled)
+                        }, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
+                    }
                     groupContainer = group
                     groupIndex++
                 }
@@ -1108,6 +1139,10 @@ class CustomThemeActivity : SettingsUiActivity() {
             brightnessSeekBar.progress,
             background.cropRect,
             background.cropRotation
+        ).copy(
+            surfaceImages = theme.surfaceImages,
+            candidateBarUsesNinePatch = theme.candidateBarUsesNinePatch,
+            floatingCandidatesUseNinePatch = theme.floatingCandidatesUseNinePatch
         )
         applyThemePreview(theme, filteredDrawable)
         refreshSaveButtonState()

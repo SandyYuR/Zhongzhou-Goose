@@ -17,6 +17,9 @@ import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
+import org.fcitx.fcitx5.android.data.theme.ThemeSurface
+import org.fcitx.fcitx5.android.data.theme.surfaceDrawable
+import org.fcitx.fcitx5.android.data.theme.pressedSurface
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import android.text.TextPaint
 import android.util.TypedValue
@@ -90,6 +93,12 @@ abstract class KeyView(
     val vMargin: Int
     internal val keyFaceHorizontalInset: Int
         get() = if (!bordered && def.viewId == R.id.button_space) dp(10) else hMargin
+    internal val keyFaceVerticalInset: Int
+        get() = if (!bordered && def.viewId == R.id.button_space) spaceBarVerticalInset(bounds.height()) else vMargin
+
+    private fun spaceBarVerticalInset(height: Int): Int =
+        ((height - dp(26)) / 2).coerceIn(0, dp(16))
+
     private val hasKeyBorder: Boolean
         get() = (bordered && def.border != Border.Off) || def.border == Border.On
     protected val cornerLabelHorizontalSafeInset: Int
@@ -201,6 +210,7 @@ abstract class KeyView(
             waterRippleFillColor = null
             setupPressHighlight()
         }
+        applySurfaceBackground(0)
         add(appearanceView, lParams(matchParent, matchParent))
     }
 
@@ -286,6 +296,32 @@ abstract class KeyView(
     private fun notifyWaterRippleOcclusionChanged(previouslyOccluded: Boolean) {
         if (previouslyOccluded != shouldOccludeWaterRipple()) {
             waterRippleOcclusionChangedListeners.toList().forEach { it() }
+        }
+    }
+
+    private fun applySurfaceBackground(keyHeight: Int) {
+        if (def.transparentBackground || isStickyActiveAppearance) return
+        val (normalSlot, pressedSlot) = when {
+            def.viewId == R.id.button_return || def.variant == Variant.Accent ->
+                ThemeSurface.ACTION to ThemeSurface.ACTION_PRESSED
+            def.viewId == R.id.button_space || def.viewId == R.id.button_layout_switch ||
+                def.variant == Variant.Alternative -> ThemeSurface.FUNCTION to ThemeSurface.FUNCTION_PRESSED
+            else -> ThemeSurface.LETTER to ThemeSurface.LETTER_PRESSED
+        }
+        val normal = theme.surfaceDrawable(normalSlot) ?: theme.surfaceDrawable(ThemeSurface.KEY)
+        val pressed = theme.surfaceDrawable(pressedSlot) ?: theme.surfaceDrawable(ThemeSurface.KEY_PRESSED)
+        if (normal == null && pressed == null) return
+
+        val h = keyFaceHorizontalInset
+        val v = if (!bordered && def.viewId == R.id.button_space) spaceBarVerticalInset(keyHeight) else vMargin
+        fun inset(image: Drawable) = InsetDrawable(image, h, v, h, v)
+        if (normal != null) {
+            appearanceView.background = if (pressed == null) inset(normal) else pressedSurface(inset(pressed), inset(normal))
+            appearanceView.padding = 0
+            if (pressed == null) setupPressHighlight()
+            else appearanceView.foreground = null
+        } else if (pressed != null) {
+            appearanceView.foreground = pressedSurface(inset(pressed), appearanceView.foreground)
         }
     }
 
@@ -392,6 +428,7 @@ abstract class KeyView(
         stickySuppressesActivatedHighlight = enabled
         applyStickyAwareBackground()
         setupPressHighlight(pressHighlightMask)
+        applySurfaceBackground(height)
         onStickyActiveAppearanceChanged(enabled)
         notifyWaterRippleOcclusionChanged(previouslyOccluded)
     }
@@ -551,14 +588,14 @@ abstract class KeyView(
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        if (def.transparentBackground) return
         val specialKeyOvalShapeEnabled = ThemeManager.prefs.specialKeyOvalShape.getValue()
         when (def.viewId) {
             R.id.button_space -> {
                 if (bordered) return
                 val bkgRadius = dp(3f)
-                val minHeight = dp(26)
                 val hInset = keyFaceHorizontalInset
-                val vInset = if (h < minHeight) 0 else min((h - minHeight) / 2, dp(16))
+                val vInset = spaceBarVerticalInset(h)
                 val bkgColor = resolveBackgroundColor(theme, theme.spaceBarColor)
                 waterRippleFillColor = bkgColor
                 appearanceView.background = insetRadiusDrawable(hInset, vInset, bkgRadius, bkgColor)
@@ -586,6 +623,7 @@ abstract class KeyView(
                 }
             }
         }
+        if (usesSpecialBackground()) applySurfaceBackground(h)
     }
 
     /**
@@ -612,6 +650,7 @@ abstract class KeyView(
             setupPressHighlight()
         }
         if (isStickyActiveAppearance) applyStickyAwareBackground()
+        if (!usesSpecialBackground()) applySurfaceBackground(height)
 
         val w = appearanceView.width
         val h = appearanceView.height

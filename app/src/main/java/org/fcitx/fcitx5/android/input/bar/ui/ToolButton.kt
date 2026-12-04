@@ -21,6 +21,9 @@ import android.widget.ImageView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.core.view.updateLayoutParams
+import org.fcitx.fcitx5.android.data.theme.ThemeSurface
+import org.fcitx.fcitx5.android.data.theme.surfaceDrawable
+import org.fcitx.fcitx5.android.data.theme.pressedSurface
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.data.theme.Theme
@@ -128,7 +131,10 @@ class ToolButton(context: Context) : CustomGestureView(context) {
         updateLayoutParams { width = px }
     }
 
-    constructor(context: Context, @DrawableRes icon: Int, theme: Theme) : this(context) {
+    private var barStyle = false
+
+    constructor(context: Context, @DrawableRes icon: Int, theme: Theme, barStyle: Boolean = false) : this(context) {
+        this.barStyle = barStyle
         this.theme = theme
         image.imageTintList = ColorStateList.valueOf(theme.altKeyTextColor)
         textView.setTextColor(theme.altKeyTextColor)
@@ -247,6 +253,14 @@ class ToolButton(context: Context) : CustomGestureView(context) {
 
     private fun applyBackground() {
         val theme = theme ?: return
+        val useNinePatch = !barStyle || (theme as? Theme.Custom)?.candidateBarUsesNinePatch != false
+        val normal = theme.surfaceDrawable(ThemeSurface.TOOL, useNinePatch)
+        val pressed = theme.surfaceDrawable(ThemeSurface.TOOL_PRESSED, useNinePatch)
+        if (normal != null || pressed != null) {
+            background = if (pressed != null) pressedSurface(pressed, normal)
+            else RippleDrawable(ColorStateList.valueOf(pressHighlightColor), normal, null)
+            return
+        }
         val isText = textView.visibility == View.VISIBLE
         if (isText && isActive) {
             val activeBg = GradientDrawable().apply {

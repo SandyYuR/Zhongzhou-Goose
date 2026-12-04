@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.data.theme.CustomThemeSerializer
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
+import org.fcitx.fcitx5.android.data.theme.ThemeSurface
 import org.junit.Assert
 import org.junit.Test
 
@@ -28,6 +29,27 @@ class ThemeSerializationTest {
 
         Assert.assertEquals("Migration shouldn't happen", false, migrated)
         Assert.assertEquals("Versioning preserves the original structure", fakeCustomTheme, decoded)
+    }
+
+    @Test
+    fun candidateNinePatchSettingsRoundTripIndependently() {
+        val legacyTheme = ThemePreset.PixelLight.deriveCustomNoBackground("Sample").copy(
+            surfaceImages = mapOf(ThemeSurface.CANDIDATE to "candidate.9.png")
+        )
+        val legacyJson = legacyTheme.toJson()
+        Assert.assertFalse(legacyJson.contains("candidateBarUsesNinePatch"))
+        Assert.assertFalse(legacyJson.contains("floatingCandidatesUseNinePatch"))
+        val decoded = legacyJson.toCustomTheme().first
+        Assert.assertTrue(decoded.candidateBarUsesNinePatch)
+        Assert.assertTrue(decoded.floatingCandidatesUseNinePatch)
+
+        for (theme in listOf(
+            legacyTheme.copy(candidateBarUsesNinePatch = false),
+            legacyTheme.copy(floatingCandidatesUseNinePatch = false),
+            legacyTheme.copy(candidateBarUsesNinePatch = false, floatingCandidatesUseNinePatch = false),
+        )) {
+            Assert.assertEquals(theme, theme.toJson().toCustomTheme().first)
+        }
     }
 
     @Test

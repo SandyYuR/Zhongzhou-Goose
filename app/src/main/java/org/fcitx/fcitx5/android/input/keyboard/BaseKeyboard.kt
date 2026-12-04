@@ -3043,7 +3043,10 @@ abstract class BaseKeyboard(
                         if (popupOnKeyPress) {
                             when (event.type) {
                                 GestureType.Down -> onPopupAction(
-                                    PopupAction.PreviewAction(currentView.id, it.content, currentView.bounds)
+                                    PopupAction.PreviewAction(
+                                        currentView.id, it.content, currentView.bounds,
+                                        currentView.keyFaceHorizontalInset, currentView.keyFaceVerticalInset
+                                    )
                                 )
                                 GestureType.Move -> {
                                     val triggered = shouldTriggerSymbolBySwipe(currentView, event.totalY)
@@ -3068,7 +3071,10 @@ abstract class BaseKeyboard(
                         if (popupOnKeyPress) {
                             when (event.type) {
                                 GestureType.Down -> onPopupAction(
-                                    PopupAction.PreviewAction(currentView.id, it.content, currentView.bounds)
+                                    PopupAction.PreviewAction(
+                                        currentView.id, it.content, currentView.bounds,
+                                        currentView.keyFaceHorizontalInset, currentView.keyFaceVerticalInset
+                                    )
                                 )
                                 GestureType.Up -> {
                                     onPopupAction(PopupAction.DismissAction(currentView.id))

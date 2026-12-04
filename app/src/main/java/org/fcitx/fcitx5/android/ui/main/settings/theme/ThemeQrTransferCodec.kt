@@ -49,6 +49,7 @@ object ThemeQrTransferCodec {
         val payload = json.decodeFromString(ThemeSharePayload.serializer(), raw)
         check(payload.schema == THEME_SCHEMA) { "Unsupported theme share payload schema" }
         val (theme, migrated) = Json.decodeFromString(CustomThemeSerializer.WithMigrationStatus, payload.theme)
+        require(theme.surfaceImages.isEmpty()) { "Theme images must be imported from ZIP" }
         return DecodedTheme(theme, migrated)
     }
 
