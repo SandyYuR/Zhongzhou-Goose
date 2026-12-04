@@ -53,4 +53,11 @@
     <string name="assistant_reapply">重新应用改动</string>
     <string name="assistant_undoing">正在撤销修改…</string>
     <string name="assistant_draft_undone">已撤销一次布局草稿修改。</string>
+    <string name="assistant_restoring">正在核对上次未应用的提案…</string>
+    <string name="assistant_restored">已恢复未应用的提案，请检查差异后再应用。</string>
+    <string name="assistant_proposal_outdated">已保留上次提案供查看。目标、源内容或连接已变化，当前不能应用；请重新发送请求。</string>
+    <string name="assistant_error_response_incomplete">模型回复在完成前中断或达到输出上限，尚未生成可应用的修改。请缩小修改范围后重试。</string>
+    <string name="assistant_error_response_limit">模型回复超过本机可处理的大小，尚未应用修改。请一次只修改较少文件或按键。</string>
+    <string name="assistant_error_response_format">模型已结束回复，但未返回受支持的修改 JSON。可读说明会保留；尚未应用任何修改。</string>
+    <string name="assistant_error_response_provider">模型服务返回失败或拒绝结果，尚未生成可应用的修改。请检查模型及协议设置后重试。</string>
 </resources>

@@ -351,6 +351,36 @@ class LayoutAssistantWorkspaceTest {
         }
     }
 
+    @Test fun restoringDoesNotFlushAnInspectorAndOnlyItsEphemeralSelectionIsExcludedFromTheRecoveryFingerprint() = runWorkspaceTest {
+        val baseline = initial()
+        var current = baseline
+        var flushes = 0
+        val workspace = newWorkspace(context, { flushes++; false }, { current },
+            { _, _ -> View(context) }, { _, _ -> fail("Restore must not apply") })
+        val selected = workspace.captureForRestore()
+        assertEquals(0, flushes)
+        current = baseline.copy(selectedKey = null)
+        assertFalse(workspace.isCurrent(selected))
+        val reopened = workspace.captureForRestore()
+        assertEquals(0, flushes)
+        assertNotEquals(selected.fingerprint, reopened.fingerprint)
+        assertEquals(selected.recoveryFingerprint, reopened.recoveryFingerprint)
+        for (changed in listOf(
+            current.copy(profile = "different-profile"),
+            current.copy(entryKey = "different-entry"),
+            current.copy(orientation = "landscape"),
+            current.copy(composing = true),
+            current.copy(textEditing = true),
+            current.copy(document = current.document.copy(heights = mapOf("rime" to 42))),
+        )) {
+            current = changed
+            assertNotEquals(reopened.recoveryFingerprint, workspace.captureForRestore().recoveryFingerprint)
+        }
+        current = baseline
+        assertTrue(runCatching { workspace.capture() }.isFailure)
+        assertEquals(1, flushes)
+    }
+
     @Test fun invalidOrUnavailableInlineDraftCannotBeCapturedAndBadProposalNeverRenders() = runWorkspaceTest {
         var allow = false
         var renders = 0

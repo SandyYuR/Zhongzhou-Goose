@@ -150,8 +150,12 @@ internal class LayoutAssistantWorkspace(
     private var proposalEpoch = 0L
     private var appliedTarget: LayoutAssistantState? = null
 
-    override suspend fun capture(): AssistantSnapshot = withContext(Dispatchers.Main.immediate) {
-        check(finishEditing()) { context.getString(R.string.layout_assistant_finish_key) }
+    override suspend fun capture(): AssistantSnapshot = captureState(finishEdits = true)
+
+    override suspend fun captureForRestore(): AssistantSnapshot = captureState(finishEdits = false)
+
+    private suspend fun captureState(finishEdits: Boolean): AssistantSnapshot = withContext(Dispatchers.Main.immediate) {
+        if (finishEdits) check(finishEditing()) { context.getString(R.string.layout_assistant_finish_key) }
         val state = checkNotNull(currentState()) { context.getString(R.string.layout_assistant_unavailable) }
         revoke()
         val epoch = proposalEpoch
@@ -159,7 +163,8 @@ internal class LayoutAssistantWorkspace(
         check(epoch == proposalEpoch && state.sameSource(currentState()) && jsApps.isCurrent()) { context.getString(R.string.layout_assistant_stale) }
         val payload = state.context(jsApps.actions)
         require(payload.toString().length <= 256 * 1024) { context.getString(R.string.layout_assistant_context_large) }
-        val snapshot = AssistantSnapshot(state.profile+" / "+state.entryKey, state.fingerprint(jsApps.actions), payload)
+        val snapshot = AssistantSnapshot(state.profile+" / "+state.entryKey, state.fingerprint(jsApps.actions), payload,
+            recoveryFingerprint = state.copy(selectedKey = null).fingerprint(jsApps.actions))
         bound = Bound(snapshot, state, jsApps, epoch)
         appliedTarget = null
         snapshot

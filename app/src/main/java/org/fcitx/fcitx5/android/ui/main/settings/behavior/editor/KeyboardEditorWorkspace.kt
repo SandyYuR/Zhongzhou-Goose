@@ -19,7 +19,7 @@ internal class KeyboardEditorWorkspace(
     properties: View,
     private val tabs: View? = null,
     private val assistant: View? = null,
-    private val assistantHeader: ViewGroup? = null,
+    @Suppress("UNUSED_PARAMETER") assistantHeader: ViewGroup? = null,
 ) : LinearLayout(context) {
     internal var expandedTitleHeight = 0
         set(value) {
@@ -35,11 +35,7 @@ internal class KeyboardEditorWorkspace(
                 return
             }
             val available = (MeasureSpec.getSize(heightMeasureSpec) - expandedTitleHeight).coerceAtLeast(0)
-            val editorReserve = if (showingAssistant) {
-                // A short IME window still needs room for the fixed controls and a scrollable reply.
-                val previewMinimum = minOf(context.dp(32), available / 3)
-                context.dp(280).coerceIn(available / 3, available - previewMinimum)
-            } else context.dp(144).coerceIn(available / 3, available - available / 3)
+            val editorReserve = context.dp(144).coerceIn(available / 3, available - available / 3)
             super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(available - editorReserve, MeasureSpec.AT_MOST))
         }
     }.apply {
@@ -76,22 +72,23 @@ internal class KeyboardEditorWorkspace(
         }
     }
 
-    /** Keep the preview fixed while the active page owns its bounded viewport and scrolling tabs. */
+    /** The assistant owns the full page below fixed tabs; editor pages keep their preview and scrolling tabs. */
     fun showAssistantPanel(show: Boolean) {
         if (showingAssistant == show) return
         showingAssistant = show
-        val tabHost = if (show) assistantHeader ?: this else content
+        val tabHost = if (show) this else content
         tabs?.let {
             if (it.parent !== tabHost) {
                 (it.parent as? ViewGroup)?.removeView(it)
-                tabHost.addView(it, if (tabHost === this) 1 else 0,
-                    ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                tabHost.addView(it, if (show) 1 else 0,
+                    LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
             }
         }
+        previewViewport.visibility = if (show) View.GONE else View.VISIBLE
         editorContent.visibility = if (show) View.GONE else View.VISIBLE
         propertiesScroll.visibility = if (show) View.GONE else View.VISIBLE
         assistant?.visibility = if (show) View.VISIBLE else View.GONE
-        previewViewport.requestLayout()
+        requestLayout()
     }
 
     internal fun setVisibleTitleHeight(height: Int) {
@@ -116,7 +113,7 @@ internal class KeyboardEditorWorkspace(
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
-        if (previewViewport.height > 0) pendingPreviewScroll?.let {
+        if (previewViewport.visibility == View.VISIBLE && previewViewport.height > 0) pendingPreviewScroll?.let {
             previewViewport.scrollTo(0, it)
             pendingPreviewScroll = null
         }

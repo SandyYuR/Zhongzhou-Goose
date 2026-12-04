@@ -2,6 +2,7 @@
 package org.fcitx.fcitx5.android.ui.main.settings.assistant
 
 import android.app.Activity
+import android.content.Context
 import android.os.Looper
 import android.view.View
 import android.widget.EditText
@@ -33,18 +34,56 @@ internal class AssistantPanelClientShadow {
     @Implementation suspend fun complete(connection: AssistantConnection, system: String,
         messages: List<AssistantMessage>, onDelta: suspend (String) -> Unit): JsonObject {
         calls++
+        lastMessages = messages
+        completionGate?.await()
+        failure?.let { throw it }
         onDelta("Fixture explanation")
         return buildJsonObject {
             put("message", "Fixture explanation")
             put("operations", buildJsonArray { add(buildJsonObject { put("type", "fixture_write") }) })
         }
     }
-    companion object { var calls = 0 }
+    companion object {
+        var calls = 0
+        var lastMessages: List<AssistantMessage> = emptyList()
+        var failure: AssistantFailure? = null
+        var completionGate: CompletableDeferred<Unit>? = null
+    }
+}
+
+/** Keep deterministic panel tests separate from the AtomicFile/IO store contract tests. */
+@Implements(value = AssistantPendingStore::class, isInAndroidSdk = false)
+internal class AssistantPanelPendingStoreShadow {
+    private lateinit var kind: String
+    @Implementation fun __constructor__(context: Context, kind: String) { this.kind = kind }
+    @Implementation suspend fun begin(): String {
+        beginGate?.await()
+        return java.util.UUID.randomUUID().toString().also { tokens[kind] = it; records.remove(kind) }
+    }
+    @Implementation fun isCurrentInMemory(token: String) = tokens[kind] == token
+    @Implementation suspend fun read(): AssistantStoredPending? = records[kind]?.let { AssistantStoredPending(tokens.getValue(kind), it) }
+    @Implementation suspend fun save(token: String, record: AssistantPendingRecord): Boolean {
+        if (tokens[kind] != token) return false
+        records[kind] = record
+        return true
+    }
+    @Implementation suspend fun isCurrent(token: String) = tokens[kind] == token
+    @Implementation suspend fun clear(token: String): Boolean {
+        if (tokens[kind] != token) return false
+        tokens[kind] = java.util.UUID.randomUUID().toString(); records.remove(kind)
+        return true
+    }
+    companion object {
+        private val tokens = mutableMapOf<String, String>()
+        private val records = mutableMapOf<String, AssistantPendingRecord>()
+        var beginGate: CompletableDeferred<Unit>? = null
+        fun reset() { tokens.clear(); records.clear(); beginGate = null }
+    }
 }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = FcitxApplication::class,
-    shadows = [EditorApplicationShadow::class, AssistantSecretCryptoShadow::class, AssistantPanelClientShadow::class])
+    shadows = [EditorApplicationShadow::class, AssistantSecretCryptoShadow::class, AssistantPanelClientShadow::class, AssistantPanelPendingStoreShadow::class])
 class AssistantPanelTest {
     private class Workspace : AssistantWorkspace {
         override val kind = "layout"
@@ -53,6 +92,8 @@ class AssistantPanelTest {
         var captureGate: CompletableDeferred<Unit>? = null
         var proposalGate: CompletableDeferred<Unit>? = null
         var availabilityGate: CompletableDeferred<Unit>? = null
+        var applyGate: CompletableDeferred<Unit>? = null
+        var failApply = false
         var captured = 0
         var proposed = 0
         var applied = 0
@@ -80,16 +121,22 @@ class AssistantPanelTest {
                     availabilityGate?.let { withContext(NonCancellable) { it.await() } }
                     isCurrent(snapshot)
                 }) else null) {
+                applyGate?.await()
+                check(!failApply) { "Fixture apply failed" }
                 if (reusable) { check(isCurrent(snapshot)); draft = source + 1 }
                 applied++; "Applied fixture"
             }
         }
-        fun release() { captureGate?.complete(Unit); proposalGate?.complete(Unit); availabilityGate?.complete(Unit) }
+        fun release() { captureGate?.complete(Unit); proposalGate?.complete(Unit); availabilityGate?.complete(Unit); applyGate?.complete(Unit) }
     }
 
     @Before fun reset() {
         AssistantSecretCryptoShadow.reset()
+        AssistantPanelPendingStoreShadow.reset()
         AssistantPanelClientShadow.calls = 0
+        AssistantPanelClientShadow.lastMessages = emptyList()
+        AssistantPanelClientShadow.failure = null
+        AssistantPanelClientShadow.completionGate = null
         assertTrue(appContext.getSharedPreferences("js_voice_plugins", 0).edit().clear().commit())
         assertTrue(appContext.getSharedPreferences("configuration_assistant_history", 0).edit().clear().commit())
         assertTrue(AssistantConfigStore.save(AssistantConnection("https://model.example/v1", "fixture-model"), "fixture-key"))
@@ -142,7 +189,8 @@ class AssistantPanelTest {
             assertEquals(0, state.applied)
             assertEquals(View.GONE, button(panel, "apply").visibility)
             assertTrue(button(panel, "send").isEnabled)
-            assertEquals("Change this fixture", input(panel).text.toString())
+            assertEquals("", input(panel).text.toString())
+            assertEquals(listOf(AssistantMessage("user", "Change this fixture")), AssistantHistory(appContext, "layout").read())
         }
     }
 
@@ -174,7 +222,7 @@ class AssistantPanelTest {
             assertEquals(View.GONE, button(panel, "apply").visibility)
             button(panel, "apply").performClick(); idle()
             assertEquals(0, state.applied)
-            assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+            assertEquals(listOf(AssistantMessage("user", "Change this fixture")), AssistantHistory(appContext, "layout").read())
         }
     }
 
@@ -428,6 +476,199 @@ class AssistantPanelTest {
             panel.close()
             button(panel, "undoDraft").performClick(); idle()
             assertEquals(1, calls)
+        }
+    }
+
+    @Test fun sendImmediatelyPersistsTheUserTurnClearsOnlyItsInputAndDoesNotDuplicateItInTheRequest() {
+        page(Workspace().apply { captureGate = CompletableDeferred() }) { panel, state ->
+            send(panel)
+            assertEquals("", input(panel).text.toString())
+            val transcript: LinearLayout = ReflectionHelpers.getField(panel, "transcript")
+            assertTrue((0 until transcript.childCount).map { transcript.getChildAt(it) }
+                .filterIsInstance<TextView>().any { it.text.toString() == "Change this fixture" })
+            assertEquals(listOf("Change this fixture"), AssistantHistory(appContext, "layout").read().map { it.text })
+            input(panel).setText("Next request drafted while waiting")
+            state.release(); idle()
+            assertEquals("Next request drafted while waiting", input(panel).text.toString())
+            assertEquals(1, AssistantPanelClientShadow.lastMessages.count { it.role == "user" })
+            assertEquals("Change this fixture", Json.parseToJsonElement(AssistantPanelClientShadow.lastMessages.last().text)
+                .jsonObject.getValue("request").jsonPrimitive.content)
+        }
+    }
+
+    @Test fun reopeningAnUnappliedProposalRevalidatesItWithoutCallingTheModelAndConsumesItOnlyOnApply() {
+        page { panel, _ -> send(panel); assertTrue(button(panel, "apply").isEnabled) }
+        assertEquals(1, AssistantPanelClientShadow.calls)
+        page { panel, state ->
+            idle()
+            assertEquals(1, AssistantPanelClientShadow.calls)
+            assertEquals(1, state.proposed)
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            assertTrue(button(panel, "apply").isEnabled)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(1, state.applied)
+            assertNull(runBlocking { AssistantPendingStore(appContext, "layout").read() })
+        }
+        page { panel, state ->
+            idle()
+            assertEquals(0, state.proposed)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+        }
+    }
+
+    @Test fun aConfirmedApplyThatSucceedsAfterClosingStillConsumesItsDurableProposal() {
+        page { panel, workspace ->
+            send(panel)
+            val committed = CompletableDeferred<Unit>()
+            workspace.applyGate = committed
+            button(panel, "apply").performClick(); idle()
+            panel.close()
+            committed.complete(Unit); idle()
+            assertEquals(1, workspace.applied)
+        }
+        page { panel, workspace ->
+            idle()
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertEquals(0, workspace.proposed)
+        }
+    }
+
+    @Test fun aFailedConfirmedApplyKeepsItsValidatedProposalForAReopenAndExplicitRetry() {
+        page { panel, workspace ->
+            send(panel); workspace.failApply = true
+            button(panel, "apply").performClick(); idle()
+            assertEquals(0, workspace.applied)
+        }
+        page { panel, workspace ->
+            idle()
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            assertTrue(button(panel, "apply").isEnabled)
+            assertEquals(0, workspace.applied)
+            button(panel, "apply").performClick(); idle()
+            assertEquals(1, workspace.applied)
+        }
+    }
+
+    @Test fun aChangedSourceKeepsTheArchivedDiffReadOnlyAndReturningToItsExactSourceCanRestoreIt() {
+        page { panel, _ -> send(panel) }
+        page(Workspace().apply { current = false }) { panel, state ->
+            idle()
+            assertEquals(0, state.proposed)
+            assertEquals(0, state.applied)
+            assertEquals(View.VISIBLE, ReflectionHelpers.getField<View>(panel, "proposalView").visibility)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertNotNull(runBlocking { AssistantPendingStore(appContext, "layout").read() })
+        }
+        page { panel, _ -> idle(); assertTrue(button(panel, "apply").isEnabled) }
+        assertEquals(1, AssistantPanelClientShadow.calls)
+    }
+
+    @Test fun aNewAcceptedRequestRevokesThePersistedProposalEvenWhenItsCaptureIsCancelled() {
+        page { panel, _ -> send(panel) }
+        page(Workspace().apply { captureGate = CompletableDeferred() }) { panel, state ->
+            // Cancel restoration before starting an explicitly new request.
+            idle(); button(panel, "cancel").performClick(); idle()
+            send(panel)
+            assertNull(runBlocking { AssistantPendingStore(appContext, "layout").read() })
+            button(panel, "cancel").performClick(); state.release(); idle()
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertNull(runBlocking { AssistantPendingStore(appContext, "layout").read() })
+        }
+        page { panel, _ -> idle(); assertEquals(View.GONE, button(panel, "apply").visibility) }
+    }
+
+    @Test fun closingWhileANewSendIsRevokingTheOldRecordStillConsumesThatOldProposal() {
+        page { panel, _ -> send(panel) }
+        val blockedWrite = CompletableDeferred<Unit>()
+        AssistantPanelPendingStoreShadow.beginGate = blockedWrite
+        try {
+            page { panel, workspace ->
+                input(panel).setText("Replace the previous pending proposal")
+                assertTrue(button(panel, "send").performClick())
+                assertEquals("", input(panel).text.toString())
+                panel.close()
+                assertEquals(0, workspace.captured)
+                blockedWrite.complete(Unit); idle()
+            }
+        } finally { blockedWrite.complete(Unit); AssistantPanelPendingStoreShadow.beginGate = null }
+        page { panel, workspace ->
+            idle()
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertEquals(0, workspace.proposed)
+        }
+    }
+
+    @Test fun closingWhileConfirmedHistoryClearIsRevokingItsRecordStillClearsBothStores() {
+        page { panel, _ -> send(panel) }
+        val blockedWrite = CompletableDeferred<Unit>()
+        AssistantPanelPendingStoreShadow.beginGate = blockedWrite
+        try {
+            page { panel, _ ->
+                button(panel, "clearHistory").performClick(); confirm(panel, true)
+                panel.close()
+                assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+                blockedWrite.complete(Unit); idle()
+            }
+        } finally { blockedWrite.complete(Unit); AssistantPanelPendingStoreShadow.beginGate = null }
+        page { panel, workspace ->
+            idle()
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertEquals(0, workspace.proposed)
+        }
+    }
+
+    @Test fun anOlderPanelCannotApplyAfterAnotherPanelHasStartedANewerRequest() {
+        page { older, oldState ->
+            send(older)
+            page(Workspace().apply { captureGate = CompletableDeferred() }) { newer, state ->
+                idle(); button(newer, "cancel").performClick(); idle()
+                send(newer)
+                button(older, "apply").performClick(); idle()
+                assertEquals(0, oldState.applied)
+                button(newer, "cancel").performClick(); state.release(); idle()
+            }
+        }
+    }
+
+    @Test fun clearingHistoryInAnotherPageRejectsAnOlderStructuredExplanationBeforeItCanAppend() {
+        val older = Workspace().apply { changes = false; proposalGate = CompletableDeferred() }
+        page(workspace = older) { panel, workspace ->
+            send(panel)
+            page { newer, _ ->
+                button(newer, "clearHistory").performClick(); confirm(newer, true)
+                assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+            }
+            workspace.proposalGate!!.complete(Unit); idle()
+            assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+        }
+    }
+
+    @Test fun clearingHistoryInAnotherPageRejectsAnOlderPlainExplanationFailureBeforeItCanAppend() {
+        val response = CompletableDeferred<Unit>()
+        AssistantPanelClientShadow.completionGate = response
+        AssistantPanelClientShadow.failure = AssistantFailure("response_format", displayText = "Old read-only explanation")
+        try {
+            page { panel, _ ->
+                send(panel)
+                page { newer, _ ->
+                    button(newer, "clearHistory").performClick(); confirm(newer, true)
+                    assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+                }
+                response.complete(Unit); idle()
+                assertTrue(AssistantHistory(appContext, "layout").read().isEmpty())
+            }
+        } finally { response.complete(Unit); AssistantPanelClientShadow.completionGate = null }
+    }
+
+    @Test fun aCompletedPlainExplanationIsKeptAsTextWithoutPromotingItToAnApplicableProposal() {
+        AssistantPanelClientShadow.failure = AssistantFailure("response_format", displayText = "A readable explanation without modification JSON")
+        page { panel, state ->
+            send(panel)
+            assertEquals(0, state.proposed)
+            assertEquals(0, state.applied)
+            assertEquals(View.GONE, button(panel, "apply").visibility)
+            assertEquals(listOf("Change this fixture", "A readable explanation without modification JSON"),
+                AssistantHistory(appContext, "layout").read().map { it.text })
         }
     }
 

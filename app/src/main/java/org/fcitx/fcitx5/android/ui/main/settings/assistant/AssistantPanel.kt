@@ -37,6 +37,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private val ui = getContext()
     private val gate = AssistantRequestGate()
     private val history = AssistantHistory(ui, workspace.kind)
+    private val pendingStore = AssistantPendingStore(ui, workspace.kind)
     private val client = AssistantClient()
     private var job: Job? = null
     private var pending: Pending? = null
@@ -105,6 +106,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         val ticket: Long, val connection: AssistantConnection) {
         var applied = false
         var available = true
+        var recordToken: String? = null
     }
 
     init {
@@ -124,8 +126,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         }
         clearHistory = EditorUi.button(ui, R.string.assistant_clear_history) {
             confirmDestructive(R.string.assistant_clear_history, R.string.assistant_clear_history_confirm) {
-                invalidateRequest()
-                history.clear(); renderHistory(); status.setText(R.string.assistant_history_cleared)
+                clearHistoryAndPending()
             }
         }
         val actions = WrappingActionRow(ui).apply { addView(configure); addView(clearHistory) }
@@ -197,6 +198,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         footer.addView(composer, block())
         addView(footerViewport, full())
         refreshConnection(); renderHistory(); setBusy(false)
+        post { restorePendingProposal() }
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -290,6 +292,27 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             key.setText(""); configuration.visibility = GONE; refreshConnection()
             status.setText(R.string.assistant_connection_saved)
         } catch (_: Exception) { status.setText(R.string.assistant_error_configuration) }
+    }
+
+    private fun clearHistoryAndPending() {
+        invalidateRequest()
+        val ticket = gate.begin()
+        history.clear(); renderHistory()
+        setBusy(true)
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                withContext(NonCancellable) { pendingStore.begin() }
+                currentCoroutineContext().ensureActive()
+                if (!gate.current(ticket)) return@launch
+                status.setText(R.string.assistant_history_cleared)
+            } catch (_: CancellationException) {
+                // A newer action owns this panel.
+            } catch (error: Throwable) {
+                if (gate.current(ticket)) showError(error)
+            } finally {
+                if (gate.current(ticket)) setBusy(false)
+            }
+        }
     }
 
     private fun renderHistory() {
@@ -393,6 +416,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         availabilityJob = scope.launch {
             val available = try {
                 AssistantConfigStore.authorized(value.connection) &&
+                    (value.applied || value.recordToken?.let { pendingStore.isCurrent(it) } != false) &&
                     (if (value.applied) value.proposal.canReapply?.invoke() == true else workspace.isCurrent(value.snapshot))
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Throwable) { false }
@@ -426,16 +450,33 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         if (busy || closed) return
         val user = input.text.toString().trim()
         if (user.isEmpty()) { status.setText(R.string.assistant_request_empty); return }
+        val previousMessages = history.read()
+        history.appendUser(user)
+        input.setText("")
+        renderHistory()
         val ticket = gate.begin()
         clearProposal(); live.setMarkdown(""); live.visibility = VISIBLE; status.setText(R.string.assistant_working)
+        viewport.post { if (!closed && gate.current(ticket)) viewport.smoothScrollTo(0, transcript.bottom) }
         setBusy(true)
-        job = scope.launch {
+        // Enter the durable revocation before returning to the event loop: an immediate close
+        // may cancel model work, but must not revive the previous reviewed proposal.
+        job = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            var activeSnapshot: AssistantSnapshot? = null
+            var activeConnection: AssistantConnection? = null
+            var activeRecordToken: String? = null
             try {
+                val recordToken = withContext(NonCancellable) { pendingStore.begin() }
+                activeRecordToken = recordToken
+                currentCoroutineContext().ensureActive()
+                if (!gate.current(ticket)) throw CancellationException("Superseded")
+                val readBatches = mutableListOf<JsonArray>()
                 val connection = AssistantConfigStore.load()
+                activeConnection = connection
                 try { AssistantProtocol.endpoint(connection); require(connection.model.isNotBlank()) }
                 catch (_: Exception) { throw AssistantFailure("configuration") }
                 if (!AssistantConfigStore.hasKey()) throw AssistantFailure("key")
                 val snapshot = workspace.capture()
+                activeSnapshot = snapshot
                 ensureCurrent(ticket, snapshot)
                 if (!AssistantConfigStore.authorized(connection)) {
                     if (!confirmHost(connection, snapshot.target)) throw CancellationException("Host declined")
@@ -444,13 +485,14 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                 }
                 ensureCurrent(ticket, snapshot)
                 val system = workspace.systemPrompt() + "\n" + COMMON_PROMPT
-                val messages = history.read().toMutableList()
+                val messages = previousMessages.toMutableList()
                 messages += AssistantMessage("user", buildJsonObject {
                     put("request", user); put("target", snapshot.target); put("context", snapshot.context)
                 }.toString())
                 for (round in 0..4) {
                     val response = client.complete(connection, system, messages) { delta ->
                         withContext(Dispatchers.Main.immediate) {
+                            if (!pendingStore.isCurrentInMemory(recordToken)) throw AssistantFailure("stale")
                             if (gate.current(ticket)) { live.setMarkdown(delta); live.visibility = if (delta.isEmpty()) GONE else VISIBLE }
                         }
                     }
@@ -469,6 +511,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                         ensureCurrent(ticket, snapshot)
                         val result = workspace.read(reads, snapshot)
                         ensureCurrent(ticket, snapshot)
+                        readBatches += reads
                         require(result.toString().length <= AssistantProtocol.MAX_RESPONSE)
                         messages += AssistantMessage("assistant", response.toString())
                         messages += AssistantMessage("user", buildJsonObject { put("read_result", result) }.toString())
@@ -477,9 +520,18 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                     val proposal = workspace.propose(response, snapshot)
                     ensureCurrent(ticket, snapshot)
                     val message = response.getValue("message").jsonPrimitive.content
-                    history.append(user, message); renderHistory(); live.setMarkdown(""); live.visibility = GONE
-                    if (input.text.toString().trim() == user) input.setText("")
-                    if (proposal != null) showProposal(Pending(snapshot, proposal, ticket, connection))
+                    if (proposal != null) {
+                        val record = AssistantPendingRecord(snapshot.target, snapshot.recoveryFingerprint, connection,
+                            response, readBatches.toList(), proposal.summary, proposal.diff)
+                        if (!pendingStore.save(recordToken, record)) throw AssistantFailure("stale")
+                        ensureCurrent(ticket, snapshot)
+                    }
+                    if (!pendingStore.isCurrent(recordToken)) throw AssistantFailure("stale")
+                    ensureCurrent(ticket, snapshot)
+                    if (!pendingStore.isCurrentInMemory(recordToken)) throw AssistantFailure("stale")
+                    if (!AssistantConfigStore.authorized(connection)) throw AssistantFailure("connection_changed")
+                    history.appendAssistant(message); renderHistory(); live.setMarkdown(""); live.visibility = GONE
+                    if (proposal != null) showProposal(Pending(snapshot, proposal, ticket, connection).apply { this.recordToken = recordToken })
                     else viewport.post { if (!closed && gate.current(ticket)) viewport.smoothScrollTo(0, transcript.bottom) }
                     status.setText(if (proposal != null) R.string.assistant_review else R.string.assistant_finished)
                     break
@@ -487,11 +539,74 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             } catch (_: CancellationException) {
                 if (gate.current(ticket)) status.setText(R.string.assistant_cancelled)
             } catch (error: Throwable) {
-                if (gate.current(ticket)) { clearProposal(); showError(error) }
+                if (gate.current(ticket)) {
+                    clearProposal()
+                    val display = (error as? AssistantFailure)?.displayText
+                    val snapshot = activeSnapshot
+                    val connection = activeConnection
+                    val token = activeRecordToken
+                    val canDisplay = display != null && snapshot != null && connection != null && token != null &&
+                        runCatching { pendingStore.isCurrent(token) && workspace.isCurrent(snapshot) }.getOrDefault(false)
+                    if (!gate.current(ticket)) return@launch
+                    if (canDisplay && pendingStore.isCurrentInMemory(checkNotNull(token)) &&
+                        AssistantConfigStore.authorized(checkNotNull(connection))) {
+                        history.appendAssistant(checkNotNull(display)); renderHistory()
+                    }
+                    live.setMarkdown(""); live.visibility = GONE
+                    showError(error)
+                }
             } finally {
                 if (gate.current(ticket)) setBusy(false)
             }
         }
+    }
+
+    /** Rebuild an explicitly unconsumed proposal through the original read/propose validators. */
+    fun restorePendingProposal() {
+        if (closed || busy || pending != null) return
+        val ticket = gate.begin()
+        setBusy(true)
+        job = scope.launch {
+            try {
+                val stored = pendingStore.read() ?: return@launch
+                currentCoroutineContext().ensureActive()
+                if (!gate.current(ticket)) return@launch
+                val record = stored.record
+                showStoredProposal(record)
+                status.setText(R.string.assistant_restoring)
+                if (!AssistantConfigStore.authorized(record.connection)) throw AssistantFailure("stale")
+                val snapshot = workspace.captureForRestore()
+                ensureCurrent(ticket, snapshot)
+                if (snapshot.target != record.target || snapshot.recoveryFingerprint != record.fingerprint) throw AssistantFailure("stale")
+                for (reads in record.readBatches) {
+                    workspace.read(reads, snapshot)
+                    ensureCurrent(ticket, snapshot)
+                }
+                val proposal = workspace.propose(record.response, snapshot) ?: throw AssistantFailure("stale")
+                ensureCurrent(ticket, snapshot)
+                if (!pendingStore.isCurrent(stored.token) || !AssistantConfigStore.authorized(record.connection)) {
+                    throw AssistantFailure("stale")
+                }
+                ensureCurrent(ticket, snapshot)
+                showProposal(Pending(snapshot, proposal, ticket, record.connection).apply { recordToken = stored.token })
+                status.setText(R.string.assistant_restored)
+            } catch (_: CancellationException) {
+                // A close or a newer request owns its own UI and durable record.
+            } catch (_: Throwable) {
+                if (gate.current(ticket)) status.setText(R.string.assistant_proposal_outdated)
+            } finally {
+                if (gate.current(ticket)) setBusy(false)
+            }
+        }
+    }
+
+    private fun showStoredProposal(record: AssistantPendingRecord) {
+        clearProposal()
+        proposalView.addView(AssistantMarkdownView(ui).apply { setMarkdown(record.summary) }, block())
+        proposalView.addView(AssistantMarkdownView(ui).apply {
+            setDiff(record.diff, if (workspace.kind == "rime") "yaml" else "json")
+        }, block())
+        proposalView.visibility = VISIBLE
     }
 
     private fun showProposal(value: Pending) {
@@ -527,9 +642,25 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                     if (!gate.current(value.ticket)) throw CancellationException("Superseded")
                 } else ensureCurrent(value.ticket, value.snapshot)
                 if (!AssistantConfigStore.authorized(value.connection)) throw AssistantFailure("connection_changed")
+                if (!value.applied) value.recordToken?.let { if (!pendingStore.isCurrent(it)) throw AssistantFailure("stale") }
+                // The IO check can resume after another page accepted a new request. Everything
+                // below this final start gate runs in one Main turn until the confirmed apply starts.
+                currentCoroutineContext().ensureActive()
+                if (closed || !gate.current(value.ticket)) throw CancellationException("Superseded")
+                if (!AssistantConfigStore.authorized(value.connection)) throw AssistantFailure("connection_changed")
+                if (!value.applied) value.recordToken?.let {
+                    if (!pendingStore.isCurrentInMemory(it)) throw AssistantFailure("stale")
+                }
                 value.available = false
-                val result = value.proposal.apply()
+                // Once explicitly confirmed, completion and consumption form one boundary. An
+                // owner may commit after close; prompt cancellation must not skip its consumption.
+                val result = withContext(NonCancellable) {
+                    val applied = value.proposal.apply()
+                    value.recordToken?.let { pendingStore.clear(it) }
+                    applied
+                }
                 if (gate.current(value.ticket)) {
+                    value.recordToken = null
                     if (value.proposal.canReapply == null) clearProposal()
                     else { value.applied = true; updateProposalActions() }
                     status.text = result
@@ -537,7 +668,16 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             } catch (_: CancellationException) {
                 if (gate.current(value.ticket)) status.setText(R.string.assistant_cancelled)
             } catch (error: Throwable) {
-                if (gate.current(value.ticket)) { clearProposal(); showError(error) }
+                if (gate.current(value.ticket)) {
+                    if (error is AssistantFailure && error.reason in setOf("stale", "connection_changed")) {
+                        // Keep the reviewed diff, but detach its stale execution capability. The
+                        // durable record can only regain one through the full restore validators.
+                        availabilityRevision++; availabilityJob?.cancel(); availabilityJob = null
+                        pending = null; proposalApply?.visibility = GONE; apply.visibility = GONE
+                        updateDraftActions()
+                    }
+                    showError(error)
+                }
             } finally {
                 applying = false
                 if (gate.current(value.ticket)) { setBusy(false); refreshProposalAvailability() }
@@ -566,13 +706,17 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                 "network" -> ui.getString(R.string.assistant_error_network)
                 "timeout" -> ui.getString(R.string.assistant_error_timeout)
                 "read_limit" -> ui.getString(R.string.assistant_error_reads)
+                "response_incomplete" -> ui.getString(R.string.assistant_error_response_incomplete)
+                "response_limit" -> ui.getString(R.string.assistant_error_response_limit)
+                "response_format" -> ui.getString(R.string.assistant_error_response_format)
+                "response_provider" -> ui.getString(R.string.assistant_error_response_provider)
                 else -> ui.getString(R.string.assistant_error_response)
             }
             else -> ui.getString(R.string.assistant_error_workspace, error.message?.take(300).orEmpty())
         }
     }
 
-    /** Only editable, non-secret UI drafts survive recreation; requests and proposals never do. */
+    /** Only editable, non-secret UI drafts use the Bundle; pending proposals have a separate validated store. */
     fun saveUiState() = Bundle().apply {
         putString("request", input.text.toString())
         putBoolean("configurationExpanded", configuration.visibility == VISIBLE)
@@ -594,6 +738,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             configurationInitialized = true
         }
         configuration.visibility = if (state.getBoolean("configurationExpanded")) VISIBLE else GONE
+        post { restorePendingProposal() }
     }
 
     /** Call whenever the owning editor switches target; the next request captures a fresh snapshot. */

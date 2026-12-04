@@ -10,6 +10,8 @@ internal data class AssistantSnapshot(
     val target: String,
     val fingerprint: String,
     val context: JsonObject,
+    /** Reopening may lose a selected inspector key; absolute operations still bind the full source. */
+    val recoveryFingerprint: String = fingerprint,
 )
 
 /** A validated proposal. Only the host callback may apply it after confirmation. */
@@ -27,6 +29,8 @@ internal interface AssistantWorkspace {
     /** Stable history namespace; layout and Rime never share a transcript. */
     val kind: String
     suspend fun capture(): AssistantSnapshot
+    /** Restoration must not commit editable controls merely to reconstruct a preview. */
+    suspend fun captureForRestore(): AssistantSnapshot = capture()
     suspend fun isCurrent(snapshot: AssistantSnapshot): Boolean
     suspend fun systemPrompt(): String
     /** Interpret bounded, read-only requests in this workspace only. */

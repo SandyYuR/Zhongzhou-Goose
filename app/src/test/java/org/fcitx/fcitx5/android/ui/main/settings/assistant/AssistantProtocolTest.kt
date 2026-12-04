@@ -105,6 +105,154 @@ class AssistantProtocolTest {
         events.forEach { (protocol, event) -> assertTrue(runCatching { AssistantStreamDecoder(protocol).accept("message", event) }.isFailure) }
     }
 
+    @Test fun completeJsonFencesAcceptCrLfCaseAndBomWithoutRepairingTheBody() {
+        val json = "{\"message\":\"review\",\"operations\":[]}"
+        val fence = 96.toChar().toString().repeat(3)
+        for (raw in listOf(json, "\uFEFF" + json, "\uFEFF" + fence + "JSON\r\n" + json + "\r\n" + fence,
+            fence + "\r" + json + "\r" + fence)) {
+            assertEquals(AssistantProtocol.reply(json), AssistantProtocol.reply(raw))
+        }
+        for (raw in listOf(fence + "json\n" + json, fence + "json\n{\"message\":\"cut" + fence,
+            fence + "json\n" + json + "\n" + fence + " trailing text", "Here is the result: " + json)) {
+            val error = failure { AssistantProtocol.reply(raw) }
+            assertEquals("response_format", error.reason)
+            assertNull(error.displayText)
+        }
+    }
+
+    @Test fun onlyCompletedBoundedPureProseIsAvailableForReadOnlyDisplay() {
+        val prose = "请先读取当前方案，再决定是否修改。"
+        val error = failure { AssistantProtocol.reply(prose) }
+        assertEquals("response_format", error.reason)
+        assertEquals(prose, error.displayText)
+        for (raw in listOf("", "null", "true", "123", "\"text\"", "[]", "{\"message\":\"cut",
+            "\"operations\":[{}]", "message: unfinished", "{\"message\":\"x\",\"execute\":true}",
+            "{\"message\":\"x\",\"read\":[{}],\"operations\":[{}]}")) {
+            assertNull(raw, failure { AssistantProtocol.reply(raw) }.displayText)
+        }
+        assertEquals("response_limit", failure { AssistantProtocol.reply("x".repeat(AssistantProtocol.MAX_MESSAGE + 1)) }.reason)
+        assertEquals("response_limit", failure { AssistantProtocol.reply("x".repeat(AssistantProtocol.MAX_RESPONSE + 1)) }.reason)
+        for ((key, size) in listOf("read" to 17, "operations" to 129)) {
+            val oversized = buildJsonObject {
+                put("message", "review")
+                put(key, buildJsonArray { repeat(size) { add(buildJsonObject {}) } })
+            }
+            val oversizedError = failure { AssistantProtocol.reply(oversized.toString()) }
+            assertEquals("response_limit", oversizedError.reason)
+            assertNull(oversizedError.displayText)
+        }
+    }
+
+    @Test fun completedResponsesOutputReplacesPartialOrStaleDeltas() {
+        val finalText = "{\"message\":\"fresh\",\"operations\":[]}"
+        for (partial in listOf("{\"message\":", "{\"message\":\"stale\",\"operations\":[]}")) {
+            val decoder = AssistantStreamDecoder("responses")
+            decoder.accept("response.output_text.delta", buildJsonObject { put("delta", partial) }.toString())
+            decoder.accept("response.completed", completedResponse(finalText))
+            assertTrue(decoder.completed)
+            assertEquals(finalText, decoder.finish())
+            assertEquals("fresh", AssistantProtocol.reply(decoder.text).getValue("message").jsonPrimitive.content)
+        }
+    }
+
+    @Test fun chatCompletionCanContainAnAuthoritativeMessageInsteadOfADelta() {
+        val finalText = "{\"message\":\"final\",\"operations\":[]}"
+        val decoder = AssistantStreamDecoder("chat")
+        decoder.accept("message", buildJsonObject {
+            put("choices", buildJsonArray { add(buildJsonObject {
+                put("delta", buildJsonObject { put("content", "{\"message\":") })
+            }) })
+        }.toString())
+        decoder.accept("message", buildJsonObject {
+            put("choices", buildJsonArray { add(buildJsonObject {
+                put("finish_reason", "stop")
+                put("message", buildJsonObject { put("content", finalText) })
+            }) })
+        }.toString())
+        assertTrue(decoder.completed)
+        assertEquals(finalText, decoder.finish())
+    }
+
+    @Test fun anthropicRequiresASuccessfulStopReasonBeforeMessageStop() {
+        val missing = AssistantStreamDecoder("anthropic")
+        assertEquals("response_incomplete", failure { missing.accept("message_stop", "{\"type\":\"message_stop\"}") }.reason)
+        assertFalse(missing.completed)
+        for (reason in listOf("end_turn", "stop_sequence")) {
+            val decoder = AssistantStreamDecoder("anthropic")
+            decoder.accept("message_delta", buildJsonObject {
+                put("delta", buildJsonObject { put("stop_reason", reason) })
+            }.toString())
+            assertFalse(decoder.completed)
+            decoder.accept("message_stop", "{\"type\":\"message_stop\"}")
+            assertTrue(decoder.completed)
+        }
+    }
+
+    @Test fun malformedEventsProviderRejectionsAndInterruptedRepliesHaveDistinctFailures() {
+        assertEquals("response_format", failure { AssistantStreamDecoder("chat").accept("message", "{broken") }.reason)
+        for ((protocol, event) in listOf(
+            "chat" to "{\"choices\":[{\"finish_reason\":\"content_filter\",\"delta\":{}}]}",
+            "chat" to "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"refusal\":\"no\"}}]}",
+            "responses" to "{\"type\":\"response.refusal.delta\",\"delta\":\"no\"}",
+            "responses" to "{\"type\":\"response.failed\"}",
+            "anthropic" to "{\"type\":\"error\",\"error\":{\"message\":\"remote secret\"}}")) {
+            val error = failure { AssistantStreamDecoder(protocol).accept("message", event) }
+            assertEquals("response_provider", error.reason)
+            assertNull(error.displayText)
+            assertFalse(error.toString().contains("remote secret"))
+        }
+        val interrupted = AssistantStreamDecoder("chat")
+        interrupted.accept("message", "{\"choices\":[{\"delta\":{\"content\":\"plain but interrupted\"}}]}")
+        val error = failure { interrupted.finish() }
+        assertEquals("response_incomplete", error.reason)
+        assertNull(error.displayText)
+    }
+
+    @Test fun structuredReasoningBlocksAndRefusalsCannotBecomeReplyText() {
+        assertEquals("text", AssistantProtocol.messageText(Json.parseToJsonElement(
+            "{\"content\":\"text\",\"refusal\":null,\"tool_calls\":null,\"function_call\":null}").jsonObject))
+        assertEquals("response_incomplete", failure { AssistantProtocol.messageText(Json.parseToJsonElement(
+            "{\"content\":\"text\",\"tool_calls\":[{}]}").jsonObject) }.reason)
+        val response = Json.parseToJsonElement(completedResponse("{\"message\":\"ok\"}")).jsonObject.getValue("response").jsonObject
+        assertEquals("{\"message\":\"ok\"}", AssistantProtocol.fullText("responses", response))
+        assertEquals("response_provider", failure { AssistantProtocol.contentText(buildJsonArray {
+            add(buildJsonObject { put("type", "refusal"); put("refusal", "not an answer") })
+        }) }.reason)
+        assertEquals("", AssistantProtocol.contentText(buildJsonArray {
+            add(buildJsonObject { put("type", "thinking"); put("text", "private reasoning") })
+        }))
+    }
+
+    @Test fun incrementalFinalAndJsonFallbackBodiesKeepTheResponseBudget() {
+        val tooLong = "x".repeat(AssistantProtocol.MAX_RESPONSE + 1)
+        val delta = AssistantStreamDecoder("responses")
+        assertEquals("response_limit", failure { delta.accept("response.output_text.delta", buildJsonObject { put("delta", tooLong) }.toString()) }.reason)
+        val final = AssistantStreamDecoder("responses")
+        assertEquals("response_limit", failure { final.accept("response.completed", completedResponse(tooLong)) }.reason)
+        assertEquals("response_limit", failure { AssistantStreamDecoder("chat").accept("line", tooLong) }.reason)
+    }
+
+    private fun completedResponse(text: String): String = buildJsonObject {
+        put("type", "response.completed")
+        put("response", buildJsonObject {
+            put("status", "completed")
+            put("output", buildJsonArray {
+                add(buildJsonObject { put("type", "reasoning"); put("content", buildJsonArray {
+                    add(buildJsonObject { put("type", "text"); put("text", "not assistant output") })
+                }) })
+                add(buildJsonObject { put("type", "message"); put("content", buildJsonArray {
+                    add(buildJsonObject { put("type", "output_text"); put("text", text) })
+                }) })
+            })
+        })
+    }.toString()
+
+    private fun failure(block: () -> Any?): AssistantFailure {
+        val error = runCatching(block).exceptionOrNull()
+        assertTrue("Expected AssistantFailure, got " + error, error is AssistantFailure)
+        return error as AssistantFailure
+    }
+
     @Test fun historyIsBoundedAndCannotLoadSystemContextOrOperations() {
         assertNotEquals(AssistantHistoryCodec.key("layout"), AssistantHistoryCodec.key("rime"))
         val encoded = AssistantHistoryCodec.encode((0..50).map { AssistantMessage(if (it % 2 == 0) "user" else "assistant", "x".repeat(20000)) } +

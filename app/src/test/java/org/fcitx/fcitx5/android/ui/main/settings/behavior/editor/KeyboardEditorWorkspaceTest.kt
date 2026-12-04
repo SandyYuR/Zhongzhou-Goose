@@ -331,16 +331,18 @@ class KeyboardEditorWorkspaceTest {
         assertArrayEquals(intArrayOf(95, 700), saved)
         val rebuilt = newWorkspace()
         activity.setContentView(rebuilt)
+        layout(rebuilt, 800, 1000)
         rebuilt.restoreScrollPositions(saved)
         rebuilt.showAssistantPanel(true)
         layout(rebuilt, 800, 240)
-        assertArrayEquals("The hidden inspector must retain its pending offset", saved, rebuilt.scrollPositions())
+        assertEquals(View.GONE, rebuilt.findViewById<View>(R.id.layout_editor_preview_scroll).visibility)
+        assertArrayEquals("Both hidden editor viewports must retain their pending offsets", saved, rebuilt.scrollPositions())
         rebuilt.showAssistantPanel(false)
         layout(rebuilt, 800, 240)
         assertArrayEquals(saved, rebuilt.scrollPositions())
     }
 
-    @Test fun tabsRemainBelowThePreviewAndScrollAwayWithTheActivePage() = page { activity ->
+    @Test fun assistantHidesThePreviewAndKeepsTabsFixedWhileEditorTabsStillScroll() = page { activity ->
         val tabs = TabLayout(activity).apply {
             addTab(newTab().setText("KEY")); addTab(newTab().setText("STRUCTURE")); addTab(newTab().setText("AI"))
         }
@@ -375,25 +377,34 @@ class KeyboardEditorWorkspaceTest {
         propertiesScroll.scrollTo(0, 500)
         val inspectorScroll = propertiesScroll.scrollY
         assertTrue(inspectorScroll > 0)
+        assertFalse("KEY/STRUCTURE tabs keep scrolling with the inspector", tabs.getGlobalVisibleRect(Rect()))
 
         workspace.showAssistantPanel(true)
         layout(workspace, 800, 1000)
-        assertTrue("The original live preview must remain visible on the assistant tab", previewScroll.getGlobalVisibleRect(Rect()))
+        assertEquals(View.GONE, previewScroll.visibility)
+        assertFalse("AI uses the proposal previews inside its conversation", keyboard.isShown)
         assertTrue(tabs.isShown)
         assertFalse(selectors.isShown)
         assertTrue(assistant.isShown)
         assertTrue(assistant.height > 0)
         assertSame(workspace, assistant.parent)
-        assertSame(assistantHeader, tabs.parent)
+        assertSame(workspace, tabs.parent)
         assertEquals(View.GONE, propertiesScroll.visibility)
-        previewScroll.getGlobalVisibleRect(previewRect)
 
-        assistantScroll.scrollTo(0, Int.MAX_VALUE)
-        assertTrue("The assistant body must scroll beneath the tab", assistantScroll.scrollY > 0)
-        assertFalse("The tab must scroll out of view with its page", tabs.getGlobalVisibleRect(Rect()))
-        val scrolledPreviewRect = Rect()
-        assertTrue("Scrolling the assistant page must leave the preview in its original viewport", previewScroll.getGlobalVisibleRect(scrolledPreviewRect))
-        assertEquals(previewRect, scrolledPreviewRect)
+        listOf(800 to 1000, 1000 to 480, 800 to 240, 800 to 1000).forEach { (width, height) ->
+            layout(workspace, width, height)
+            assertEquals(3, tabs.tabCount)
+            assertEquals(0, tabs.top)
+            assertEquals("AI has no space reserved for the hidden preview", tabs.bottom, assistant.top)
+            assertEquals("The assistant fills the remaining page", height - tabs.height, assistant.height)
+            assertTrue("Short windows need a bounded conversation viewport", assistantScroll.height > 0)
+            assertEquals(View.GONE, previewScroll.visibility)
+            val fixedTabRect = Rect().also { assertTrue(tabs.getGlobalVisibleRect(it)) }
+            assistantScroll.scrollTo(0, Int.MAX_VALUE)
+            assertTrue("The assistant body must scroll beneath the fixed tabs", assistantScroll.scrollY > 0)
+            val afterScroll = Rect().also { assertTrue(tabs.getGlobalVisibleRect(it)) }
+            assertEquals("Conversation scrolling must leave all tabs visible", fixedTabRect, afterScroll)
+        }
 
         workspace.showAssistantPanel(false)
         layout(workspace, 800, 1000)
@@ -403,6 +414,8 @@ class KeyboardEditorWorkspaceTest {
         assertEquals(0, assistantHeader.childCount)
         assertEquals("Switching tabs must preserve the inspector position", inspectorScroll, propertiesScroll.scrollY)
         assertTrue(previewScroll.getGlobalVisibleRect(Rect()))
+        val restoredPreview = Rect().also { assertTrue(keyboard.getGlobalVisibleRect(it)) }
+        assertEquals("Editor pages recover the original preview geometry", previewRect, restoredPreview)
     }
 
     @Test fun tappingThePreviewBindsTheInspectorAndKeepsTheSchemaSelectorUsable() = page { activity ->

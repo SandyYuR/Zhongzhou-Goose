@@ -27,7 +27,12 @@ internal class AssistantRequestGate {
     fun invalidate() { serial.incrementAndGet() }
     fun close() { closed.set(true); invalidate() }
 }
-internal class AssistantFailure(val reason: String, val status: Int? = null) : Exception(reason)
+internal class AssistantFailure(
+    val reason: String,
+    val status: Int? = null,
+    /** Completed, unstructured assistant text only; never a response or proposal to apply. */
+    val displayText: String? = null,
+) : Exception(reason)
 
 /** Protocol-only adapter; no mutation and no inherited JS capability or host grant. */
 internal class AssistantClient(
@@ -62,9 +67,13 @@ internal class AssistantClient(
                                     if (!authorized(connection)) throw AssistantFailure("connection_changed")
                                     decoder.accept(event.event, event.data)
                                     onDelta(AssistantProtocol.messagePreview(decoder.text))
+                                    if (!authorized(connection)) throw AssistantFailure("connection_changed")
                                     if (decoder.completed) result.complete(AssistantProtocol.reply(decoder.text))
                                 }
-                                is StreamEvent.End -> result.complete(AssistantProtocol.reply(decoder.finish()))
+                                is StreamEvent.End -> {
+                                    if (!authorized(connection)) throw AssistantFailure("connection_changed")
+                                    result.complete(AssistantProtocol.reply(decoder.finish()))
+                                }
                                 is StreamEvent.Failed -> {
                                     val code = Regex("^HTTP ([0-9]{3})$").matchEntire(event.message)
                                         ?.groupValues?.get(1)?.toIntOrNull()
@@ -99,6 +108,7 @@ internal class AssistantClient(
 
 internal object AssistantProtocol {
     const val MAX_RESPONSE = 512 * 1024
+    const val MAX_MESSAGE = 32 * 1024
     val protocols = listOf("chat", "responses", "anthropic")
     private val routes = mapOf("chat" to "/chat/completions", "responses" to "/responses", "anthropic" to "/messages")
 
@@ -138,22 +148,50 @@ internal object AssistantProtocol {
         }
     }
 
+    /** Called only after the provider has reported successful completion. */
     fun reply(raw: String): JsonObject {
-        require(raw.length <= MAX_RESPONSE)
-        val fence = 96.toChar().toString().repeat(3)
-        val text = raw.trim().let { if (it.startsWith(fence + "json\n")) it.removePrefix(fence + "json\n").removeSuffix(fence).trim()
-            else if (it.startsWith(fence + "\n")) it.removePrefix(fence + "\n").removeSuffix(fence).trim() else it }
-        val reply = Json.parseToJsonElement(text).jsonObject
-        require(reply.keys.all { it in setOf("message", "read", "operations") })
-        val message = reply["message"] as? JsonPrimitive
-        require(message != null && message.isString && message.content.length <= 32 * 1024)
-        for (field in listOf("read", "operations")) {
-            val value = reply[field]
-            require(value == null || value is JsonArray)
-            require(value !is JsonArray || value.size <= if (field == "read") 16 else 128)
+        if (raw.length > MAX_RESPONSE) throw AssistantFailure("response_limit")
+        try {
+            val reply = Json.parseToJsonElement(unfenced(raw)).jsonObject
+            require(reply.keys.all { it in setOf("message", "read", "operations") })
+            val message = reply["message"] as? JsonPrimitive
+            require(message != null && message.isString)
+            if (message.content.length > MAX_MESSAGE) throw AssistantFailure("response_limit")
+            for (field in listOf("read", "operations")) {
+                val value = reply[field]
+                require(value == null || value is JsonArray)
+                if (value is JsonArray && value.size > if (field == "read") 16 else 128) {
+                    throw AssistantFailure("response_limit")
+                }
+            }
+            require(reply["read"]?.jsonArray.isNullOrEmpty() || reply["operations"]?.jsonArray.isNullOrEmpty())
+            return reply
+        } catch (error: AssistantFailure) {
+            throw error
+        } catch (_: Exception) {
+            // Preserve a completed prose answer for read-only display, never as an applicable JSON reply.
+            val prose = raw.trim().takeIf { text ->
+                text.isNotEmpty() && text.first() !in "{[\"" &&
+                    !text.startsWith(96.toChar()) && !text.startsWith('\uFEFF') &&
+                    !Regex("[\\\"']?(message|read|operations)[\\\"']?\\s*:").containsMatchIn(text) &&
+                    text !in setOf("null", "true", "false") && text.toDoubleOrNull() == null
+            }
+            if (prose != null && prose.length > MAX_MESSAGE) throw AssistantFailure("response_limit")
+            throw AssistantFailure("response_format", displayText = prose)
         }
-        require(reply["read"]?.jsonArray.isNullOrEmpty() || reply["operations"]?.jsonArray.isNullOrEmpty())
-        return reply
+    }
+
+    /** Tolerate a complete JSON fence, but never extract an object from prose or repair partial JSON. */
+    private fun unfenced(raw: String): String {
+        val text = raw.trim().removePrefix("\uFEFF").trim()
+        val fence = 96.toChar().toString().repeat(3)
+        if (!text.startsWith(fence)) return text
+        val newline = text.indexOfFirst { it == '\r' || it == '\n' }
+        require(newline >= fence.length && text.endsWith(fence))
+        val language = text.substring(fence.length, newline).trim()
+        require(language.isEmpty() || language.equals("json", ignoreCase = true))
+        require(newline < text.length - fence.length)
+        return text.substring(newline, text.length - fence.length).trim()
     }
 
     /** Decode only the message string while its enclosing JSON object is still arriving. */
@@ -161,7 +199,7 @@ internal object AssistantProtocol {
         val start = Regex("\"message\"\\s*:\\s*\"").find(raw)?.range?.last?.plus(1) ?: return ""
         val result = StringBuilder()
         var index = start
-        while (index < raw.length && result.length < 32 * 1024) {
+        while (index < raw.length && result.length < MAX_MESSAGE) {
             val char = raw[index++]
             if (char == '"') break
             if (char != '\\') { result.append(char); continue }
@@ -185,15 +223,34 @@ internal object AssistantProtocol {
     }
 
     fun fullText(protocol: String, reply: JsonObject): String = when (protocol) {
-        "chat" -> contentText(reply["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("message")?.jsonObject?.get("content"))
-        "responses" -> reply["output"]?.jsonArray.orEmpty().joinToString("") { output -> contentText(output.jsonObject["content"]) }
+        "chat" -> messageText(reply["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("message")?.jsonObject)
+        "responses" -> reply["output"]?.jsonArray.orEmpty().joinToString("") { output ->
+            val item = output.jsonObject
+            if (item["type"]?.jsonPrimitive?.contentOrNull in setOf(null, "message")) contentText(item["content"]) else ""
+        }
         "anthropic" -> contentText(reply["content"])
         else -> ""
     }
 
+    fun messageText(message: JsonObject?): String {
+        val refusal = message?.get("refusal")
+        if (refusal != null && refusal != JsonNull && refusal != JsonPrimitive("")) throw AssistantFailure("response_provider")
+        val tools = message?.get("tool_calls")
+        if ((tools != null && tools != JsonNull && tools.jsonArray.isNotEmpty()) ||
+            message?.get("function_call").let { it != null && it != JsonNull }) throw AssistantFailure("response_incomplete")
+        return contentText(message?.get("content"))
+    }
+
     fun contentText(content: JsonElement?): String = when (content) {
         is JsonPrimitive -> if (content.isString) content.content else ""
-        is JsonArray -> content.joinToString("") { block -> block.jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
+        is JsonArray -> content.joinToString("") { block ->
+            val item = block.jsonObject
+            when (item["type"]?.jsonPrimitive?.contentOrNull) {
+                "refusal" -> throw AssistantFailure("response_provider")
+                null, "text", "output_text" -> (item["text"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+                else -> ""
+            }
+        }
         else -> ""
     }
 }
@@ -203,61 +260,115 @@ internal class AssistantStreamDecoder(private val protocol: String) {
     private val output = StringBuilder()
     private val body = StringBuilder()
     private var streaming = false
+    private var anthropicStop: String? = null
     var completed = false
         private set
     val text get() = output.toString()
 
-    fun accept(event: String, data: String) {
-        if (completed) return
+    fun accept(event: String, data: String): Unit = checked {
+        if (completed) return@checked
         if (event == "line") {
-            require(body.length + data.length + 1 <= AssistantProtocol.MAX_RESPONSE)
-            body.append(data).append('\n'); return
+            if (data.length >= AssistantProtocol.MAX_RESPONSE - body.length) throw AssistantFailure("response_limit")
+            body.append(data).append('\n'); return@checked
         }
         streaming = true
-        if (data == "[DONE]") { require(protocol == "chat"); completed = true; return }
+        if (event == "error") throw AssistantFailure("response_provider")
+        if (data == "[DONE]") { require(protocol == "chat"); completed = true; return@checked }
         val reply = Json.parseToJsonElement(data).jsonObject
-        require(reply["error"] == null && event != "error")
+        checkError(reply)
         val type = reply["type"]?.jsonPrimitive?.contentOrNull ?: event
+        if (type == "error") throw AssistantFailure("response_provider")
         var delta = ""
+        var finalText: String? = null
         when (protocol) {
             "chat" -> reply["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.let { choice ->
                 val finish = choice["finish_reason"]?.jsonPrimitive?.contentOrNull
-                require(finish == null || finish == "stop")
-                delta = AssistantProtocol.contentText(choice["delta"]?.jsonObject?.get("content"))
-                if (finish == "stop") completed = true
+                stopReason(finish, setOf("stop"))
+                delta = AssistantProtocol.messageText(choice["delta"]?.jsonObject)
+                if (finish == "stop") {
+                    // Some compatible gateways send the final message instead of delta.content.
+                    choice["message"]?.jsonObject?.let { finalText = AssistantProtocol.messageText(it) }
+                    completed = true
+                }
             }
             "responses" -> when (type) {
                 "response.output_text.delta" -> delta = reply["delta"]?.jsonPrimitive?.content.orEmpty()
                 "response.completed" -> {
-                    val response = reply["response"]!!.jsonObject
-                    require(response["status"]?.jsonPrimitive?.contentOrNull == "completed")
-                    if (output.isEmpty()) delta = AssistantProtocol.fullText(protocol, response)
+                    val response = reply.getValue("response").jsonObject
+                    responseStatus(response)
+                    // The completed response is authoritative, even if some deltas were omitted.
+                    if (response["output"] != null) finalText = AssistantProtocol.fullText(protocol, response)
                     completed = true
                 }
-                "response.failed", "response.incomplete", "error" -> throw AssistantFailure("response")
+                "response.incomplete" -> throw AssistantFailure("response_incomplete")
+                "response.failed", "response.refusal.delta", "response.refusal.done" -> throw AssistantFailure("response_provider")
             }
             "anthropic" -> when (type) {
-                "content_block_start" -> delta = reply["content_block"]?.jsonObject?.get("text")?.jsonPrimitive?.content.orEmpty()
+                "content_block_start" -> {
+                    val block = reply.getValue("content_block").jsonObject
+                    if (block["type"]?.jsonPrimitive?.contentOrNull == "text") delta = block["text"]?.jsonPrimitive?.content.orEmpty()
+                }
                 "content_block_delta" -> {
-                    val block = reply["delta"]!!.jsonObject
+                    val block = reply.getValue("delta").jsonObject
                     if (block["type"]?.jsonPrimitive?.content == "text_delta") delta = block["text"]?.jsonPrimitive?.content.orEmpty()
                 }
-                "message_delta" -> require(reply["delta"]?.jsonObject?.get("stop_reason")?.jsonPrimitive?.contentOrNull in setOf(null, "end_turn", "stop_sequence"))
-                "message_stop" -> completed = true
-                "error" -> throw AssistantFailure("response")
+                "message_delta" -> {
+                    val reason = reply["delta"]?.jsonObject?.get("stop_reason")?.jsonPrimitive?.contentOrNull
+                    stopReason(reason, setOf("end_turn", "stop_sequence"))
+                    if (reason != null) anthropicStop = reason
+                }
+                "message_stop" -> {
+                    stopReason(anthropicStop, setOf("end_turn", "stop_sequence"), required = true)
+                    completed = true
+                }
             }
         }
-        require(output.length + delta.length <= AssistantProtocol.MAX_RESPONSE)
-        output.append(delta)
+        val canonical = finalText
+        if (canonical != null) {
+            if (canonical.length > AssistantProtocol.MAX_RESPONSE) throw AssistantFailure("response_limit")
+            output.clear(); output.append(canonical)
+        } else {
+            if (delta.length > AssistantProtocol.MAX_RESPONSE - output.length) throw AssistantFailure("response_limit")
+            output.append(delta)
+        }
     }
 
-    fun finish(): String {
-        if (streaming) { require(completed) { "Incomplete stream" }; return text }
+    fun finish(): String = checked {
+        if (streaming) {
+            if (!completed) throw AssistantFailure("response_incomplete")
+            return@checked text
+        }
+        if (body.isBlank()) throw AssistantFailure("response_incomplete")
         val reply = Json.parseToJsonElement(body.toString()).jsonObject
-        require(reply["error"] == null)
-        if (protocol == "chat") require(reply["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("finish_reason")?.jsonPrimitive?.contentOrNull == "stop")
-        if (protocol == "anthropic") require(reply["stop_reason"]?.jsonPrimitive?.contentOrNull in setOf("end_turn", "stop_sequence"))
-        if (protocol == "responses") require(reply["status"]?.jsonPrimitive?.contentOrNull == "completed")
-        return AssistantProtocol.fullText(protocol, reply)
+        checkError(reply)
+        when (protocol) {
+            "chat" -> stopReason(reply["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.get("finish_reason")?.jsonPrimitive?.contentOrNull,
+                setOf("stop"), required = true)
+            "anthropic" -> stopReason(reply["stop_reason"]?.jsonPrimitive?.contentOrNull, setOf("end_turn", "stop_sequence"), required = true)
+            "responses" -> responseStatus(reply)
+        }
+        AssistantProtocol.fullText(protocol, reply)
     }
+
+    private fun responseStatus(reply: JsonObject) {
+        checkError(reply)
+        when (reply["status"]?.jsonPrimitive?.contentOrNull) {
+            "completed" -> Unit
+            "failed", "cancelled" -> throw AssistantFailure("response_provider")
+            else -> throw AssistantFailure("response_incomplete")
+        }
+    }
+
+    private fun stopReason(reason: String?, success: Set<String>, required: Boolean = false) {
+        if (reason in success || (reason == null && !required)) return
+        throw AssistantFailure(if (reason in setOf("content_filter", "refusal")) "response_provider" else "response_incomplete")
+    }
+
+    private fun checkError(reply: JsonObject) {
+        if (reply["error"].let { it != null && it != JsonNull }) throw AssistantFailure("response_provider")
+    }
+
+    private inline fun <T> checked(block: () -> T): T = try { block() }
+    catch (error: AssistantFailure) { throw error }
+    catch (_: Exception) { throw AssistantFailure("response_format") }
 }

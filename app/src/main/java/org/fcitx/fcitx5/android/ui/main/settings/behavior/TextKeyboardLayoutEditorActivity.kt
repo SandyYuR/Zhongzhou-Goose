@@ -591,6 +591,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         inspector.visibility = if (editorPanel == EditorPanel.KEY) View.VISIBLE else View.GONE
         canvasHint.visibility = if (selectedKey == null && editorPanel == EditorPanel.KEY) View.VISIBLE else View.GONE
         workspace.showAssistantPanel(editorPanel == EditorPanel.ASSISTANT)
+        if (editorPanel == EditorPanel.ASSISTANT) layoutAssistantPanel.restorePendingProposal()
     }
 
     private fun selectKey(position: EditorKeyPosition, reveal: Boolean = true, formState: Bundle? = null): Boolean {

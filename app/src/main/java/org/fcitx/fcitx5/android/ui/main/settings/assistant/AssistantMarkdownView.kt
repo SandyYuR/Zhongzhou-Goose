@@ -55,7 +55,6 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
 
     init {
         orientation = VERTICAL
-        setBackgroundColor(surface)
     }
 
     fun setMarkdown(source: String) {
@@ -208,6 +207,7 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
     ): View = LinearLayout(context).apply {
         orientation = VERTICAL
         background = rounded(codeSurface)
+        clipToOutline = true
         val label = if (diff) "diff" else language.trim().take(32)
         if (label.isNotEmpty()) addView(text(label).apply {
             textSize = 12f

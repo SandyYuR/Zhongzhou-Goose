@@ -5,7 +5,7 @@ import android.content.Context
 import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 
-/** Only conversational text is persisted; snapshots, read results and proposals stay in memory. */
+/** This transcript persists only conversational text; a separate validated store owns pending proposals. */
 internal class AssistantHistory(context: Context, kind: String) {
     private val key = AssistantHistoryCodec.key(kind)
     private val preferences by lazy {
@@ -18,10 +18,17 @@ internal class AssistantHistory(context: Context, kind: String) {
         return AssistantHistoryCodec.decode(preferences.getString(key, null))
     }
 
-    fun append(user: String, assistant: String) {
+    fun append(user: String, assistant: String) = appendMessages(
+        listOf(AssistantMessage("user", user), AssistantMessage("assistant", assistant)))
+
+    /** Accept the user turn before capture/network work, so cancellation cannot lose it. */
+    fun appendUser(text: String) = appendMessages(listOf(AssistantMessage("user", text)))
+
+    fun appendAssistant(text: String) = appendMessages(listOf(AssistantMessage("assistant", text)))
+
+    private fun appendMessages(additions: List<AssistantMessage>) = synchronized(AssistantHistory::class.java) {
         FcitxDaemon.requireUserDataAvailable()
-        val messages = read() + listOf(AssistantMessage("user", user), AssistantMessage("assistant", assistant))
-        preferences.edit().putString(key, AssistantHistoryCodec.encode(messages)).apply()
+        preferences.edit().putString(key, AssistantHistoryCodec.encode(read() + additions)).apply()
     }
 
     fun clear() {

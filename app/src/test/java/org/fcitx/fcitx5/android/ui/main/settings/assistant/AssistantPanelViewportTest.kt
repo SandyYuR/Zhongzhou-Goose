@@ -37,7 +37,7 @@ import org.robolectric.util.ReflectionHelpers
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], qualifiers = "w600dp-h1200dp-mdpi", application = FcitxApplication::class, shadows = [EditorApplicationShadow::class,
-    AssistantSecretCryptoShadow::class, AssistantPanelClientShadow::class])
+    AssistantSecretCryptoShadow::class, AssistantPanelClientShadow::class, AssistantPanelPendingStoreShadow::class])
 class AssistantPanelViewportTest {
     private class Workspace : AssistantWorkspace {
         override val kind = "rime"
@@ -60,6 +60,8 @@ class AssistantPanelViewportTest {
 
     @Before fun reset() {
         AssistantSecretCryptoShadow.reset()
+        AssistantPanelPendingStoreShadow.reset()
+        AssistantPanelClientShadow.failure = null
         AssistantPanelClientShadow.calls = 0
         assertTrue(appContext.getSharedPreferences("js_voice_plugins", 0).edit().clear().commit())
         assertTrue(appContext.getSharedPreferences("configuration_assistant_history", 0).edit().clear().commit())
@@ -268,7 +270,7 @@ class AssistantPanelViewportTest {
         }
     }
 
-    @Test fun lateRecreatedPanelRestoresOnlyNonSecretDraftsAndNeverRestoresAProposal() {
+    @Test fun lateRecreatedPanelRestoresOnlyNonSecretDraftsAndSeparatelyRevalidatesItsPendingProposal() {
         lateinit var saved: Bundle
         val connection = AssistantConfigStore.load()
         page { panel, workspace ->
@@ -300,10 +302,11 @@ class AssistantPanelViewportTest {
             val configuration: LinearLayout = ReflectionHelpers.getField(panel, "configuration")
             assertEquals(View.VISIBLE, configuration.visibility)
             assertEquals("", field(panel, "key").text.toString())
-            assertEquals(View.GONE, button(panel, "apply").visibility)
-            button(panel, "apply").performClick(); idle()
+            idle()
+            assertEquals(View.VISIBLE, button(panel, "apply").visibility)
+            assertTrue(button(panel, "apply").isEnabled)
             assertEquals(0, workspace.applied)
-            assertEquals(0, workspace.captured)
+            assertTrue("The latest restored page must recapture its source", workspace.captured >= 1)
             assertEquals(callsBeforeRecreation, AssistantPanelClientShadow.calls)
             assertEquals(connection, AssistantConfigStore.load())
             assertTrue(AssistantConfigStore.authorized(connection))

@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Looper
 import android.os.SystemClock
 import android.text.Spanned
+import android.text.style.BackgroundColorSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.StyleSpan
 import android.text.style.TypefaceSpan
@@ -26,6 +27,7 @@ import android.widget.ScrollView
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
+import androidx.core.graphics.ColorUtils
 import com.google.android.material.R as MaterialR
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
@@ -234,22 +236,34 @@ class AssistantMarkdownViewTest {
         assertEquals("*literal* and a_b_c and done", texts(view).single().text.toString())
     }
 
-    @Test fun lightAndDarkSurfacesUseTheMatchingMaterialForegroundRoles() {
-        for (theme in listOf(R.style.Theme_FcitxSettings_Base_Light, R.style.Theme_FcitxSettings_Base_Dark))
-            page(theme = theme) { _, view, _ ->
-                view.setMarkdown("Body\n\n> Quote\n\n~~~yaml\ncode\n~~~")
-                assertEquals(view.context.settingsColor(MaterialR.attr.colorSurface), (view.background as ColorDrawable).color)
-                val body = texts(view).single { it.text.toString() == "Body" }
+    @Test fun baseLightDarkAndDynamicThemesKeepBodyTransparentAndClipRoundedDiffs() {
+        for (theme in listOf(R.style.Theme_FcitxSettings_Base_Light, R.style.Theme_FcitxSettings_Base_Dark,
+            R.style.Theme_FcitxSettings_Base))
+            page(theme = theme) { _, view, host ->
+                val pageSurface = view.context.settingsColor(MaterialR.attr.colorSurfaceContainer)
+                host.setBackgroundColor(pageSurface)
+                view.setMarkdown("Body with `inline`\n\n> Quote\n\n~~~diff\n+added\n-removed\n~~~")
+                assertNull(view.background)
+                assertEquals(pageSurface, (host.background as ColorDrawable).color)
+                val body = texts(view).single { it.text.toString().startsWith("Body") }
                 val quote = texts(view).single { it.text.toString() == "Quote" }
-                val code = texts(view).single { it.text.toString() == "code" }
+                val code = texts(view).single { it.typeface == Typeface.MONOSPACE }
+                assertNull(body.background)
                 assertEquals(view.context.settingsColor(MaterialR.attr.colorOnSurface), body.currentTextColor)
+                assertTrue(ColorUtils.calculateContrast(body.currentTextColor, pageSurface) >= 4.5)
+                val inlineBackground = spans<BackgroundColorSpan>(body).single().backgroundColor
+                assertEquals(view.context.settingsColor(MaterialR.attr.colorSurfaceContainerHigh), inlineBackground)
+                assertTrue(ColorUtils.calculateContrast(body.currentTextColor, inlineBackground) >= 4.5)
                 assertEquals(view.context.settingsColor(MaterialR.attr.colorOnSecondaryContainer), quote.currentTextColor)
-                assertEquals(view.context.settingsColor(MaterialR.attr.colorSecondaryContainer),
-                    (quote.background as GradientDrawable).color!!.defaultColor)
+                val quoteBackground = (quote.background as GradientDrawable).color!!.defaultColor
+                assertEquals(view.context.settingsColor(MaterialR.attr.colorSecondaryContainer), quoteBackground)
+                assertTrue(ColorUtils.calculateContrast(quote.currentTextColor, quoteBackground) >= 4.5)
+                val codeBlock = view.getChildAt(view.childCount - 1)
+                assertTrue(codeBlock.clipToOutline)
+                val codeBackground = (codeBlock.background as GradientDrawable).color!!.defaultColor
+                assertEquals(view.context.settingsColor(MaterialR.attr.colorSurfaceContainerHigh), codeBackground)
                 assertEquals(view.context.settingsColor(MaterialR.attr.colorOnSurface), code.currentTextColor)
-                val container = view.getChildAt(view.childCount - 1)
-                assertEquals(view.context.settingsColor(MaterialR.attr.colorSurfaceContainerHigh),
-                    (container.background as GradientDrawable).color!!.defaultColor)
+                assertTrue(ColorUtils.calculateContrast(code.currentTextColor, codeBackground) >= 4.5)
             }
     }
 }
