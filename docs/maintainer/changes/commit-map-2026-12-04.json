@@ -1,12 +1,68 @@
 {
-  "base": "7862636cae067b231f6854a8638e60c91a8f6d57",
-  "head": "765e1ba5bd4a11b89e1e03d32c1f3a3907367227",
+  "base": "b979c00bc782a59646be71a674c835d3c55e7890",
+  "head": "02c2ceff9698d18dbdc919295e12fa9998faa66c",
   "source": "PR #71 viui798/fcitx5-android:feat/ninepatch-theme-key-preview",
-  "documentation_baseline": "docs@cbcde91157f9e8e79b5d53a7f6e9f1a9f475a36e (PR #72)",
-  "generated": "2026-12-04",
+  "documentation_baseline": "docs@727a30cae198df4e53e567fe02dc89f2190f2f98 (PR #72 rebased onto docs)",
+  "generated": "2026-12-05",
   "commits": [
     {
-      "sha": "438852f8671df0938cb7f2da047d346520c20a63",
+      "sha": "7c2a9463780fcf99c97fbb22617160e019c28fb2",
+      "subject": "功能(主题): 移植点九主题和按键弹窗",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/FoxyThemeImport.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurface.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/CandidateUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/IdleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/TitleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/ButtonsBarUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateSurfaceDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/LabeledCandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateViewAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/LongPressPopupKeyboardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupContainerUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupEntryUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupKeyboardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupMenuUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeQrTransferCodec.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ThemeSerializationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/popup/PopupKeyboardCapacityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/popup/PressPopupReuseTest.kt"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "80f821923008e7756889e411e75e8741bbc19bda",
+      "subject": "修复(主题): 同步预览顶栏的点九图开关",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/KeyboardPreviewUi.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "f18df8f51cb8b585839257af461ec430b4404c1b",
       "subject": "修复(主题): 让滑动副标签留在点九键面内",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
@@ -21,7 +77,7 @@
       ]
     },
     {
-      "sha": "765e1ba5bd4a11b89e1e03d32c1f3a3907367227",
+      "sha": "02c2ceff9698d18dbdc919295e12fa9998faa66c",
       "subject": "修复(主题): 保留贴图工具栏文字按钮的激活状态",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",

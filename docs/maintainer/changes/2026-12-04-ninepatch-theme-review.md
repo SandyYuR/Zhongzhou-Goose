@@ -1,6 +1,6 @@
 # 2026-12-04 点九主题审阅修复
 
-本轮补充 PR #71 的点九图键帽和工具栏审阅修复说明，配套用户说明与维护实现说明随文档 PR #72 更新。代码事实源为 [PR #71](https://github.com/SandyYuR/Zhongzhou-Goose/pull/71) 作者分支 `viui798/fcitx5-android:feat/ninepatch-theme-key-preview`，基线为 `7862636cae067b231f6854a8638e60c91a8f6d57`，本轮代码终点为 [`765e1ba5bd4a11b89e1e03d32c1f3a3907367227`](https://github.com/viui798/fcitx5-android/commit/765e1ba5bd4a11b89e1e03d32c1f3a3907367227)。文档基线为 `docs@cbcde91157f9e8e79b5d53a7f6e9f1a9f475a36e`。代码 PR 与文档 PR 当时均未合并；这份记录只说明相应 PR 分支，不代表已进入默认分支或发布。逐提交、文件和文档映射见[提交映射](./commit-map-2026-12-04.json)。
+本轮记录 PR #71 的点九图键帽和工具栏审阅修复，配套用户说明与维护实现说明随文档 PR #72 更新。代码事实源为 [PR #71](https://github.com/SandyYuR/Zhongzhou-Goose/pull/71) 作者分支 `viui798/fcitx5-android:feat/ninepatch-theme-key-preview`。2026-12-05 已将代码分支变基到 `Zhongzhou-Goose@b979c00bc782a59646be71a674c835d3c55e7890`，当前代码终点为 [`02c2ceff9698d18dbdc919295e12fa9998faa66c`](https://github.com/viui798/fcitx5-android/commit/02c2ceff9698d18dbdc919295e12fa9998faa66c)；文档 PR #72 变基到 `docs@727a30cae198df4e53e567fe02dc89f2190f2f98`。变基时保留了默认分支新增的有道网页版翻译与 AI 文档内容，并解决了文档导航和变更索引的冲突。两条 PR 仍是独立分支；本记录不代表它们已合并或发布。逐提交、文件和文档映射见[提交映射](./commit-map-2026-12-04.json)。
 
 ## 审阅修复
 
@@ -13,9 +13,10 @@
 
 | 检查 | 实际结果 |
 | --- | --- |
-| 相关 JVM 回归 | 19 份报告、135 项测试，失败、错误、跳过均为 0；包含 `NinePatchThemeTest` 源图、编译图、透明边缘、大图缩放、主题切换、粘滞键恢复与工具按钮激活态用例。 |
-| 本机 Debug 与 APK 门禁 | `arm64-v8a` Debug 构建、APK 白名单校验与 native 链接审计通过，均对应代码终点 `765e1ba5`。 |
-| PR CI | [PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47354962673) 的 JVM 与 Debug 任务通过；[Direct Rime CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47354962637) 的原生原型、前端触摸与引擎、Android 冒烟通过。其完整前端 ARM64 APK 任务被跳过。 |
+| 变基审阅 | 代码分支已变基到 `b979c00b`，四笔代码提交的补丁在变基前后保持一致。文档分支已变基到 `727a30ca`，并保留默认分支期间新增的有道网页版翻译与 AI 文档内容。 |
+| 相关 JVM 回归 | 变基前 19 份报告中的 135 项测试通过，失败、错误、跳过均为 0；包含 `NinePatchThemeTest` 源图、编译图、透明边缘、大图缩放、主题切换、粘滞键恢复与工具按钮激活态用例。该结果对应旧代码终点 `765e1ba5`，不是本次变基后的新提交。 |
+| 本机 Debug 与 APK 门禁 | `arm64-v8a` Debug 构建、APK 白名单校验与 native 链接审计在变基前通过，对应旧代码终点 `765e1ba5`。本轮未重新运行测试或构建。 |
+| PR CI | [旧 PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47354962673) 的 JVM 与 Debug 任务通过；[旧 Direct Rime CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47354962637) 的原生原型、前端触摸与引擎、Android 冒烟通过，其完整前端 ARM64 APK 任务被跳过。这些结果对应变基前代码；变基后的 CI 需以新提交触发的运行结果为准。 |
 | 外观验收 | Robolectric native graphics 回归测量了副标签相对键面图像边缘的位置。运行环境没有 KVM 加速且无连接设备，未对截图中的原主题做模拟器或真机目视验收。 |
 
 ## 文档对应
