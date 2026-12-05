@@ -42,7 +42,6 @@ import java.net.URI
 
 /** Read-only Markdown for the already themed assistant context; never interprets HTML or fetches media. */
 internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
-    private val surface = context.settingsColor(MaterialR.attr.colorSurface)
     private val bodyTextColor = context.settingsColor(MaterialR.attr.colorOnSurface)
     private val codeSurface = context.settingsColor(MaterialR.attr.colorSurfaceContainerHigh)
     private val secondary = context.settingsColor(MaterialR.attr.colorSecondaryContainer)
@@ -298,24 +297,57 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
     }
 
     private fun table(lines: Lines, header: List<String>, separators: List<String>): View {
-        val table = TableLayout(context).apply { setBackgroundColor(outline) }
-        fun row(values: List<String>, heading: Boolean) {
+        val body = context.settingsColor(MaterialR.attr.colorSurfaceContainerLow)
+        val alternate = ColorUtils.blendARGB(body, codeSurface, 0.35f)
+        val headingSurface = ColorUtils.blendARGB(body, secondary, 0.45f)
+        val rule = ColorUtils.blendARGB(body, outline, 0.5f)
+        fun divider() = GradientDrawable().apply {
+            setColor(rule)
+            setSize(dp(1), dp(1))
+        }
+        val table = TableLayout(context).apply {
+            background = rounded(body).apply { setStroke(dp(1), rule) }
+            clipToOutline = true
+            setPadding(dp(1), dp(1), dp(1), dp(1))
+            dividerDrawable = divider()
+            showDividers = SHOW_DIVIDER_MIDDLE
+        }
+        fun row(values: List<String>, heading: Boolean, alternateRow: Boolean = false) {
+            val rowSurface = when {
+                heading -> headingSurface
+                alternateRow -> alternate
+                else -> body
+            }
+            // A continuous row owns the fill, including the space below shorter cells.
             table.addView(TableRow(context).apply {
-                for (column in header.indices) addView(text(inline(values[column])).apply {
-                    minWidth = dp(96)
-                    maxWidth = dp(240)
-                    gravity = Gravity.TOP or when {
-                        separators[column].startsWith(':') && separators[column].endsWith(':') -> Gravity.CENTER_HORIZONTAL
-                        separators[column].endsWith(':') -> Gravity.END
-                        else -> Gravity.START
+                setBackgroundColor(rowSurface)
+                dividerDrawable = divider()
+                showDividers = SHOW_DIVIDER_MIDDLE
+                for (column in header.indices) {
+                    val content = inline(values[column]).apply {
+                        // Keep inline code legible without the heavier block-code patches.
+                        getSpans(0, length, BackgroundColorSpan::class.java).forEach { span ->
+                            val start = getSpanStart(span)
+                            val end = getSpanEnd(span)
+                            val flags = getSpanFlags(span)
+                            removeSpan(span)
+                            setSpan(BackgroundColorSpan(ColorUtils.blendARGB(rowSurface,
+                                bodyTextColor, 0.04f)), start, end, flags)
+                        }
                     }
-                    setPadding(dp(8), dp(8), dp(8), dp(8))
-                    setBackgroundColor(if (heading) secondary else surface)
-                    setTextColor(if (heading) onSecondary else bodyTextColor)
-                    if (heading) setTypeface(typeface, Typeface.BOLD)
-                }, TableRow.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                    setMargins(dp(1), dp(1), dp(1), dp(1))
-                })
+                    addView(text(content).apply {
+                        minWidth = dp(96)
+                        maxWidth = dp(240)
+                        gravity = Gravity.TOP or when {
+                            separators[column].startsWith(':') && separators[column].endsWith(':') -> Gravity.CENTER_HORIZONTAL
+                            separators[column].endsWith(':') -> Gravity.END
+                            else -> Gravity.START
+                        }
+                        setPadding(dp(10), dp(10), dp(10), dp(10))
+                        setTextColor(bodyTextColor)
+                        if (heading) setTypeface(typeface, Typeface.BOLD)
+                    }, TableRow.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+                }
             }, TableLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT))
         }
         row(header, true)
@@ -325,7 +357,7 @@ internal class AssistantMarkdownView(context: Context) : LinearLayout(context) {
             val values = lines.peek()?.let(::tableCells) ?: break
             if (values.size != header.size) break
             lines.take()
-            row(values, false)
+            row(values, false, alternateRow = rows % 2 != 0)
             rows++
         }
         return HorizontalScrollView(context).apply {
