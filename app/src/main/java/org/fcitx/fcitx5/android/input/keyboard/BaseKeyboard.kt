@@ -4026,7 +4026,7 @@ abstract class BaseKeyboard(
     }
 
     private suspend fun sendFcitxKeyTap(code: String, macro: MacroContext) {
-        val press = sendFcitxKeyDown(code, macro)
+        val press = sendFcitxKeyDown(code, macro, isTap = true)
         try {
             // Keep the existing physical down/up interval, including standalone modifiers.
             delay(50L)
@@ -4044,20 +4044,22 @@ abstract class BaseKeyboard(
         }
     }
 
-    private fun sendFcitxKeyDown(code: String, macro: MacroContext): MacroInputController.Press {
+    private fun sendFcitxKeyDown(code: String, macro: MacroContext, isTap: Boolean = false): MacroInputController.Press {
         val press = macro.execution.press(KeyRef.Fcitx(code))
         val key = resolveMacroKey(code)
         val service = macro.service
         val editor = macro.editor
         if (service != null && editor != null && key.keyCode >= 0) {
-            fun send(keyCode: Int, scanCode: Int) {
+            // Capture the mode once for both halves; modifiers or focus can change before UP.
+            val virtualDigit = isTap && !key.shift && service.useVirtualNumpadDigitForMacroTap(key.keyCode)
+            fun send(keyCode: Int, scanCode: Int, virtualMacroKey: Boolean = false) {
                 press.send(
-                    down = { service.sendSimulatedKeyEvent(keyCode, scanCode, KeyEvent.ACTION_DOWN, fromMacro = true) },
-                    up = { cancelled -> service.releaseMacroKey(keyCode, scanCode, editor, cancelled) }
+                    down = { service.sendSimulatedKeyEvent(keyCode, scanCode, KeyEvent.ACTION_DOWN, fromMacro = true, virtualMacroKey = virtualMacroKey) },
+                    up = { cancelled -> service.releaseMacroKey(keyCode, scanCode, editor, cancelled, virtualMacroKey) }
                 )
             }
             if (key.shift) send(shiftKeyCode, shiftScanCode)
-            send(key.keyCode, key.scanCode)
+            send(key.keyCode, key.scanCode, virtualDigit)
         } else {
             press.send(
                 down = { dispatchMacroKeyAction(KeyAction.FcitxKeyAction(key.action, key.scanCode, key.states, up = false)) },
