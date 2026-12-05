@@ -664,11 +664,11 @@ class KeyboardPreviewUi(override val ctx: Context, val theme: Theme) : Ui {
     private fun rebuildToolbarPreview(theme: Theme) {
         val config = ConfigProviders.readButtonsLayoutConfig<ButtonsLayoutConfig>()?.value
             ?: ButtonsLayoutConfig.default()
-        val menuButton = ToolButton(ctx, R.drawable.ic_baseline_more_horiz_24, theme).apply {
+        val menuButton = ToolButton(ctx, R.drawable.ic_baseline_more_horiz_24, theme, barStyle = true).apply {
             id = View.generateViewId()
             isEnabled = false
         }
-        val hideButton = ToolButton(ctx, R.drawable.ic_baseline_arrow_drop_down_24, theme).apply {
+        val hideButton = ToolButton(ctx, R.drawable.ic_baseline_arrow_drop_down_24, theme, barStyle = true).apply {
             id = View.generateViewId()
             isEnabled = false
         }

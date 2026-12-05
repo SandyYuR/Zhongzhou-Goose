@@ -1,6 +1,7 @@
 package org.fcitx.fcitx5.android.data.theme
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.errorRuntime
@@ -36,7 +37,7 @@ object ThemeFilesManager {
     private const val MAX_IMPORT_JSON_BYTES = 1024 * 1024
     private const val MAX_IMPORT_ENTRY_BYTES = 16L * 1024 * 1024
     private const val MAX_IMPORT_TOTAL_BYTES = 32L * 1024 * 1024
-    private const val MAX_IMPORT_ENTRIES = 256
+    private const val MAX_IMPORT_ENTRIES = 512
 
     /** Windows 盘符式前缀，用于拒绝 "C:/..." 这类条目名。 */
     private val DRIVE_LETTER_PREFIX = Regex("^[A-Za-z]:")
@@ -154,7 +155,16 @@ object ThemeFilesManager {
                 )
             )
         } ?: theme
-        FileUtil.writeAtomically(destination, Json.encodeToString(CustomThemeSerializer, normalized))
+        val portable = normalized.mapSurfacePaths { path ->
+            surfaceFile(path).relativeTo(themeDir().canonicalFile).invariantSeparatorsPath
+        }
+        FileUtil.writeAtomically(destination, Json.encodeToString(CustomThemeSerializer, portable))
+    }
+
+    private fun surfaceFile(path: String): File {
+        val root = themeDir()
+        val file = File(path)
+        return ThemeStoragePaths.within(root, if (file.isAbsolute) file else File(root, path))
     }
 
     @Synchronized
@@ -193,6 +203,16 @@ object ThemeFilesManager {
             }
             if (!isFileInUse(it.srcFilePath, allThemes)) {
                 srcFile?.let(filesToDelete::add)
+            }
+        }
+
+        val retainedSurfaces = allThemes.asSequence().flatMap { it.surfacePaths() }
+            .mapNotNull { runCatching { surfaceFile(it) }.getOrNull() }.toSet()
+        theme.surfacePaths().forEach { path ->
+            val file = runCatching { surfaceFile(path) }.getOrNull()
+            if (file != null && file !in retainedSurfaces) {
+                filesToDelete.add(file)
+                collectParentDirs(file, dirsToCheck)
             }
         }
 
@@ -335,7 +355,7 @@ object ThemeFilesManager {
                     }
                 }
 
-                return@decode resolvedTheme
+                return@decode resolvedTheme.mapSurfacePaths { surfaceFile(it).path }
             }.onFailure { Timber.w(it, "Failed to load theme: ${file.name}") }.getOrNull() }.toMutableList()
     }
 
@@ -351,7 +371,7 @@ object ThemeFilesManager {
             }
             ZipOutputStream(dest.buffered()).use { zipStream ->
                 // we don't export the internal path of images
-                val tweakedTheme = theme.backgroundImage?.let {
+                val portableTheme = theme.backgroundImage?.let {
                     theme.copy(
                         backgroundImage = theme.backgroundImage.copy(
                             croppedFilePath = theme.backgroundImage.croppedFilePath
@@ -361,6 +381,17 @@ object ThemeFilesManager {
                         )
                     )
                 } ?: theme
+                val exported = mutableMapOf<File, String>()
+                val tweakedTheme = portableTheme.mapSurfacePaths { path ->
+                    val file = surfaceFile(path)
+                    exported.getOrPut(file) {
+                        val entry = "surfaces/${surfaceImageName(file, exported.size)}"
+                        zipStream.putNextEntry(ZipEntry(entry))
+                        file.inputStream().use { it.copyTo(zipStream) }
+                        zipStream.closeEntry()
+                        entry
+                    }
+                }
                 if (tweakedTheme.backgroundImage != null) {
                     requireNotNull(theme.backgroundImage)
                     // write cropped image
@@ -421,6 +452,7 @@ object ThemeFilesManager {
     /**
      * @return (newCreated, theme, migrated)
      */
+    @Synchronized
     fun importTheme(src: InputStream, importedName: String? = null): Result<Triple<Boolean, Theme.Custom, Boolean>> =
         runCatching {
             // 三种编码要把同一份归档完整解析三遍，所以先有界地读进内存一次（原来是无界
@@ -482,10 +514,7 @@ object ThemeFilesManager {
                         Regex("""/Android/data/[^/]+/files"""),
                         "/Android/data/${appContext.packageName}/files"
                     )
-                    val (theme, _) = Json.decodeFromString(
-                        CustomThemeSerializer.WithMigrationStatus,
-                        normalizedJson
-                    )
+                    val (theme, _) = decodeDefinition(normalizedJson)
                     ThemeStoragePaths.requireName(theme.name)
                     return theme
                 }
@@ -498,6 +527,12 @@ object ThemeFilesManager {
             }
             errorRuntime(R.string.exception_theme_json)
         }
+    }
+
+    private fun decodeDefinition(raw: String): Pair<Theme.Custom, Boolean> {
+        val root = Json.parseToJsonElement(raw).jsonObject
+        FoxyThemeImport.decode(root)?.let { return it to false }
+        return Json.decodeFromString(CustomThemeSerializer.WithMigrationStatus, raw)
     }
 
     /**
@@ -571,15 +606,13 @@ object ThemeFilesManager {
             DRIVE_LETTER_PREFIX.containsMatchIn(normalized) ||
             normalized.split('/').any { it == ".." }
         if (isUnsafe) rejectUnsafeEntryPath(entryName)
-        val target = File(tempDir, entryName)
+        val target = File(tempDir, normalized)
         val canonicalRoot = tempDir.canonicalFile
         val canonicalTarget = target.canonicalFile
-        if (canonicalTarget != canonicalRoot &&
-            !canonicalTarget.path.startsWith(canonicalRoot.path + File.separator)
-        ) {
+        if (!canonicalTarget.path.startsWith(canonicalRoot.path + File.separator)) {
             rejectUnsafeEntryPath(entryName)
         }
-        return target
+        return canonicalTarget
     }
 
     /** 丢弃一个条目的内容，最多 [limit] 字节，超限即失败；返回实际丢弃的字节数。 */
@@ -658,7 +691,8 @@ object ThemeFilesManager {
                             entryName = entry.name
                         )
                         totalBytes += written
-                        extractedPaths[entry.name] = file
+                        val key = file.relativeTo(tempDir.canonicalFile).invariantSeparatorsPath
+                        if (extractedPaths.put(key, file) != null) rejectUnsafeEntryPath(entry.name)
                         if (entry.name.endsWith(".json")) {
                             jsonFile = file
                         }
@@ -672,10 +706,7 @@ object ThemeFilesManager {
                     Regex("""/Android/data/[^/]+/files"""),
                     "/Android/data/${appContext.packageName}/files"
                 )
-                val (decoded, migrated) = Json.decodeFromString(
-                    CustomThemeSerializer.WithMigrationStatus,
-                    normalizedJson
-                )
+                val (decoded, migrated) = decodeDefinition(normalizedJson)
                 val importedThemeName = importedName ?: ThemeManager.nonActiveImportName(decoded.name)
                 ThemeStoragePaths.requireName(importedThemeName)
                 if (ThemeManager.BuiltinThemes.find { it.name == importedThemeName } != null)
@@ -683,30 +714,69 @@ object ThemeFilesManager {
                 val oldTheme = ThemeManager.getTheme(importedThemeName) as? Theme.Custom
                 val newCreated = oldTheme == null
                 val theme = decoded.copy(name = importedThemeName)
-                val newTheme = if (decoded.backgroundImage != null) {
+                val surfaces = theme.surfacePaths().distinct().associateWith { path ->
+                    val reference = resolveEntryTarget(tempDir, path)
+                        .relativeTo(tempDir.canonicalFile).invariantSeparatorsPath
+                    extractedPaths[reference] ?: throw ThemeArchiveRejectedException("Missing theme image: $path")
+                }
+                surfaces.values.toSet().forEach { file ->
+                    try {
+                        ThemeSurfaceImage.validate(file)
+                    } catch (e: Exception) {
+                        throw ThemeArchiveRejectedException("Invalid theme PNG (${file.name}): ${e.localizedMessage}")
+                    }
+                }
+                val background = decoded.backgroundImage
+                val (cropped, source) = if (background == null) {
+                    null to null
+                } else {
                     val appFilesDir = appContext.getExternalFilesDir(null) ?: appContext.filesDir
                     val baseDir = themeDir()
-
-                    // Validate legacy paths even though imported images receive fresh identities.
-                    resolveImagePath(decoded.backgroundImage.croppedFilePath, appFilesDir, baseDir)
-                    resolveImagePath(decoded.backgroundImage.srcFilePath, appFilesDir, baseDir)
-                    val srcFileNameInZip = File(decoded.backgroundImage.srcFilePath).name
-                    val croppedFileNameInZip = File(decoded.backgroundImage.croppedFilePath).name
-                    // Resolve both files before publishing either one. Existing definitions and
-                    // images remain intact if extraction, validation or JSON publication fails.
-                    val source = extractedPaths.values.find { it.name == srcFileNameInZip }
+                    resolveImagePath(background.croppedFilePath, appFilesDir, baseDir)
+                    resolveImagePath(background.srcFilePath, appFilesDir, baseDir)
+                    val source = extractedPaths.values.find { it.name == File(background.srcFilePath).name }
                         ?: errorRuntime(R.string.exception_theme_src_image)
-                    val cropped = extractedPaths.values.find { it.name == croppedFileNameInZip }
+                    val cropped = extractedPaths.values.find { it.name == File(background.croppedFilePath).name }
                         ?: errorRuntime(R.string.exception_theme_cropped_image)
-                    saveEditedTheme(theme, cropped, source)
-                } else {
-                    saveThemeFiles(theme)
-                    theme
+                    cropped to source
                 }
-                // Old images may be shared by other definitions; never delete them before
-                // the replacement definition is durable.
+                val newTheme = publishImportedTheme(theme, surfaces, cropped, source)
+                if (oldTheme != null && oldTheme.surfacePaths().any()) {
+                    val retained = ThemeManager.getAllThemes().filterIsInstance<Theme.Custom>()
+                        .filter { it.name != newTheme.name } + newTheme
+                    runCatching { deleteThemeFiles(oldTheme.copy(backgroundImage = null), retained, deleteDefinition = false) }
+                        .onFailure { Timber.w(it, "Unable to clean up replaced theme images") }
+                }
                 Triple(newCreated, newTheme, migrated)
             }
+        }
+    }
+
+    private fun surfaceImageName(file: File, index: Int): String =
+        if (file.name.endsWith(".9.png", ignoreCase = true)) "$index.9.png" else "$index.png"
+
+    @Synchronized
+    private fun publishImportedTheme(
+        theme: Theme.Custom,
+        surfaces: Map<String, File>,
+        cropped: File?,
+        source: File?
+    ): Theme.Custom {
+        if (surfaces.isEmpty()) return saveEditedTheme(theme, cropped, source)
+        val directory = File(themeDir().canonicalFile, "surfaces-${UUID.randomUUID()}")
+        check(directory.mkdir()) { "Cannot create theme image directory" }
+        var published = false
+        try {
+            val copied = mutableMapOf<File, String>()
+            val imported = theme.mapSurfacePaths { path ->
+                val file = surfaces.getValue(path)
+                copied.getOrPut(file) {
+                    file.copyTo(File(directory, surfaceImageName(file, copied.size))).path
+                }
+            }
+            return saveEditedTheme(imported, cropped, source).also { published = true }
+        } finally {
+            if (!published) directory.deleteRecursively()
         }
     }
 

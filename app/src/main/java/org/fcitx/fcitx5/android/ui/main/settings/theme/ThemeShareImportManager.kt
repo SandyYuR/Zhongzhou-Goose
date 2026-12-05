@@ -28,6 +28,7 @@ import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.CustomThemeSerializer
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.data.theme.surfacePaths
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.share.JsonFileQrShareManager
@@ -114,11 +115,11 @@ class ThemeShareImportManager(
             is Theme.Builtin -> activeTheme.deriveCustomNoBackground(UUID.randomUUID().toString())
             is Theme.Monet -> activeTheme.toCustom().copy(name = UUID.randomUUID().toString())
         }
-        if (custom.backgroundImage != null) {
+        if (custom.backgroundImage != null || custom.surfacePaths().any()) {
             MaterialAlertDialogBuilder(fragment.requireContext())
                 .setIconAttribute(android.R.attr.alertDialogIcon)
                 .setTitle(R.string.share)
-                .setMessage(R.string.theme_share_has_background_zip_tip)
+                .setMessage(R.string.theme_share_has_images_zip_tip)
                 .setPositiveButton(android.R.string.ok) { _, _ -> shareThemeAsZip(custom) }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
