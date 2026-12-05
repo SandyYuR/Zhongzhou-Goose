@@ -62,6 +62,8 @@ AI、剪贴板搜索和剪贴板编辑的共用 `JsAppDialog` 使用 IME 的 `TY
 
 布局提案展示当前条目及关联元数据的局部 JSON diff 和两张原生键盘画布；草稿、撤销和原保存入口由布局编辑器持有，助手不另建文件保存入口。Rime 助手为引擎设置下的独立页面，显示锁定的工作目录、重新加载当前配置与 YAML diff，确认操作沿配置事务保存并部署。普通 Markdown 正文透明，文字使用 `colorOnSurface` 并沿用页面表面；引用使用 `colorSecondaryContainer`／`colorOnSecondaryContainer`，行内代码与代码块使用 `colorSurfaceContainerHigh`。diff 以红／绿整行背景和保留的 `-`／`+` 前缀表示删／增，容器开启圆角轮廓裁剪，整行背景不能越过圆角；语法角色单独使用前景色，文件与 hunk 头独立区分。原生词法着色仅支持 JSON／YAML，按实际主题表面计算文字对比度；超过 64 Ki 字符、4096 行或 4096 个 span 时整块回退纯文本，保留原文和复制能力，不把着色当作语法验证。
 
+Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混合次级容器色，交替行轻混合 `colorSurfaceContainerHigh`；分隔线使用减弱的 `colorOutlineVariant`，宽 1 dp。单元格填满行高，底色由整行持有，避免长短内容下方透出网格背景；表内行内代码仅轻叠底色，文字统一使用 `colorOnSurface`。表格保留圆角裁剪、选择复制与横向滚动。
+
 文字历史与待应用提案分别保存。恢复时先展示保存的摘要和 diff，重新捕获源并通过原工作区校验、重建预览后才显示首次应用入口；源或连接变化时维持只读，不自动应用。
 
 原生页面中的问题与连接设置使用正常 Activity 输入连接，预览与历史保持只读。布局、Rime 和工具栏文本助手的工作区与窗口归属分别维护；配置提案不可借用文本助手的上屏操作。短窗口、大字号和 RTL 下需检查操作区换行、可滚动范围、取消与确认入口，真实设备验证结果单独记录。行为细节见[应用内配置助手](/features/configuration-assistants)，写入与失效边界见[正确性约束](./correctness-contracts#应用内配置助手)。

@@ -302,3 +302,20 @@ shared_prefs 从 6 份变为 3 份：bundled_presets.xml 哈希相同，应用�
 | [恢复后的布局 AI 页面](/images/configuration-assistants-layout-restored-20261205.png) | `da58301c1bf83f922461d6e21a67a3509d96521ed805ea59b07abe20b0323e22` |
 | [浅色 JSON 差异](/images/configuration-assistants-json-light-20261205.png) | `c3c6ea765a23ad69b17195c0b0bd9057a2fb515f943b365b1b5a64e589805ab1` |
 | [深色 JSON 差异](/images/configuration-assistants-json-dark-20261205.png) | `6d0566bae1073b26974fbd683cc8f8f93ac42f921312bfb26f027fac5eddf481` |
+
+## Markdown 表格主题与连续行底色（2026-12-05）
+
+表格改用柔和表头、轻微交替行底色及 1 dp 主题分隔线。整行绘制连续底色，各单元格填满行高，修复长短内容换行后短格下方露出灰色背景的问题；表内行内代码使用更轻的同色系底色，保持等宽字体、选择复制、列对齐及横向滚动。普通正文与差异视图继续使用各自既有主题规则。
+
+代码提交为 `fdcc6d3d799e802d8c72ef7ce0a5ee72e3c01e59`。相关 Markdown JVM 回归 1 份报告、10 项，失败／错误／跳过均为 0。唯一 rime／emulator-5574（API 35／x86_64）运行新增离线表格用例，1 项通过，内部遍历默认、莓色及 Monet 的浅／深色共 6 种组合：实际验证长短单元格等高、短格底部像素与整行底色一致，所有表头、正文与表内代码的合成文字对比度均不低于 4.5:1。
+
+首轮设备检查在对比度夹具处失败：行内代码混色的 alpha 浮点舍入为 254，AndroidX calculateContrast 拒绝半透明背景；这不是灰色缺口重新出现。夹具改为先把代码底色合成到实际行底色，再计算原有 4.5:1 阈值，随后完整 6 组合通过；生产配色和对比度阈值没有为此放宽。原始失败日志保留于本机验证目录。
+
+ARM64 Debug 构建 42 秒通过，22 DEX、3 个 native 库、16 KiB 对齐与 7 个静态依赖链接审计通过。最终独立保存的手机包为 `io.github.sandyyur.zhongzhougoose-nightly-0.1.3-907-gea4483e8f-20261201-100500-18-gfdcc6d3d7-fx-arm64-v8a-debug.apk`，24,847,477 字节，SHA-256：`22bdef4bcee75db3f550d04775038e7146d5fecaa2929caf59f434444126fefd`。设备使用 x86_64 包保数据覆盖安装，直接运行指定 instrumentation，不清空或卸载；测试只叠加合成表格并恢复窗口，不修改 Rime 文件或发送模型请求。
+
+以下是同一离线夹具在设备上绘制的原生组件图，莓色浅／深色各一张；内容均为合成示例，不包含真实用户配置。实际窗口截图另存本机，不以组件图替代设备断言。
+
+| 截图 | SHA-256 |
+| --- | --- |
+| [浅色表格](/images/configuration-assistants-table-light-20261205.png) | `ce016f2e52cf248aaa954ec2e10e06cdf8aee9383a03b2b09b89789ea0931873` |
+| [深色表格](/images/configuration-assistants-table-dark-20261205.png) | `a1f539442348ba9806fd0112d893d13fbde0b5957abcde2e8532d790c227dbf3` |
