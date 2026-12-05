@@ -11,6 +11,7 @@
 | 方案 ZIP 与数据目录 | 将完整方案导入应用目录或可访问的外部目录，管理多个独立工作目录 | [用户手册](/manual/DIRECT_RIME_USER_GUIDE_zh-CN#导入方案与万象) |
 | 万象更新与高级设置 | 仅万象用户：更新当前目录的方案、词库与模型，以补丁或直写模式编辑配置草稿 | [万象更新](/features/rime-scheme-updates#万象方案更新与高级设置) |
 | 中州韵方案更新 | 在设置首页「中州韵引擎」的「中州韵方案更新」中配置万象更新或自定义更新，按子目录、排除规则单项或批量更新 | [中州韵方案更新](/features/rime-scheme-updates) |
+| Rime AI 助手 | 根据当前工作目录中支持的 YAML 配置生成提案，预览确认后保存并重新部署 | [应用内配置助手](/features/configuration-assistants#rime-ai-助手) |
 | 语言、方案与开关 | 语言键短按交给方案切换中英文，长按打开方案菜单；状态区管理分组开关 | [语言键](/features/keys/language-key) |
 | 候选栏与窗口 | 调整字体、注释、序号、间距和圆角；长候选可横向浏览，展开候选与浮动窗口分别配置；浮动窗口可跟随光标，实体键盘另设位置 | [候选指南](/features/candidate-window) |
 | 选词与退格手势 | 按住候选后滑动选字或打开菜单；万象拼音可按方案排序；EVO 满足引擎与 editor 条件时，按显式绑定独立提供前移、后移、重置手动排序；存在有效 `auto_delete` 绑定时，以「重置自动调频」替代「忘记此词」并按方案按键处理，缺少有效绑定时保留「忘记此词」；合成中长按退格上滑只清编码，正文单独处理 | [Rime 功能](/features/rime-enhancements) · [万象排序](/features/candidate-window#万象拼音手动排序) · [EVO 排序](/features/candidate-window#evo-手动排序) · [退格键](/features/keys/backspace-key) |
@@ -24,6 +25,7 @@
 | 浮动、分体、单手 | 调整大小和位置；横屏可自动切换形态，浮动移动手柄可自动隐藏 | [浮动](/features/keyboard/float-keyboard) · [分体](/features/keyboard/split-keyboard) · [单手](/features/keyboard/one-handed) · [调整模式](/features/keyboard/adjust-mode) |
 | 布局文件与方案子布局 | 保存多份布局，按方案配置；支持合成态预览、独立分体排列及指定行保持连贯 | [布局编辑器](/features/editor/layout-editor) |
 | 可视化编辑 | 编辑行结构、键位、弹出字符、宏和字体集，支持草稿、保存确认与 JSON | [Popup](/features/editor/popup-editor) · [宏编辑器](/features/editor/macrokey-editor) · [字体](/features/editor/fontset-editor) |
+| 布局 AI 助手 | 在布局编辑器第三个标签中描述当前条目的调整，预览后应用到可撤销的草稿，再由原编辑器保存 | [应用内配置助手](/features/configuration-assistants#布局助手) |
 | 按键类型与字段 | 字母、宏、切层、空格、退格等按键；空白占位键用于排版，显式显示文本保留原样 | [按键参考](/features/keys/overview) |
 | 长按、上下滑动 | 分别配置动作；空格光标移动与自定义划动动作互斥 | [手势](/features/keyboard/swipe-actions) · [空格键](/features/keys/space-key) |
 | 输入时覆盖按键 | 组合状态下临时替换键面和动作；这是布局 Compose Override，不是完整 XKB Compose | [Compose Override](/features/keyboard/compose-override) |

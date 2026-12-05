@@ -38,7 +38,8 @@
 | 历次 SDK 交付与验证 | 对应日期的 `maintainer/changes/` 记录 | 引擎更新页保留版本索引表 |
 | 日常不需要引擎插件 APK | [版本共存与数据隔离](/guide/builds-and-plugins) | 介绍、FAQ、致谢只写结论 |
 | JS 插件与 AI 助手的合入版本 | [JS 插件](/features/voice-input-js) | AI 助手页、两份参考页、宿主协议链接 |
-| AI 助手操作流程 | [AI 文本助手](/features/ai-assistant) | JS 插件页只保留入口 |
+| AI 文本助手操作流程 | [AI 文本助手](/features/ai-assistant) | JS 插件页只保留入口 |
+| 应用内配置助手的共用连接、主机确认与各自历史 | [应用内配置助手](/features/configuration-assistants) | 布局编辑器、Rime 设置与用户手册只写入口及各自的应用／保存流程，工具栏 JS 文本助手保持独立 |
 | 分体、浮动与单手键盘的开关、默认值与互斥关系 | [分体、浮动与单手键盘](/features/keyboard/keyboard-modes) | 三个形态页只写各自操作 |
 | 引擎变体、万象与自定义方案更新的细节 | [中州韵引擎变体](/features/rime-engine-variants) · [中州韵方案更新](/features/rime-scheme-updates) | 设置首页的「中州韵引擎」分栏保留设置和方案更新两个入口，引擎变体放在引擎设置页内，不重复细节 |
 | 宏编辑器键名与 X11 键名的区别 | [Fcitx 键名速查](/features/keys/fcitx-keys#编辑器键名与手写键名) | MacroKey 页链接 |
