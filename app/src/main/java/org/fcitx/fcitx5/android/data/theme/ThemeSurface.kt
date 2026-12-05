@@ -3,6 +3,35 @@ package org.fcitx.fcitx5.android.data.theme
 
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.StateListDrawable
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
+
+@Parcelize
+@Serializable
+data class KeySurfaceImages(
+    val normal: String? = null,
+    val pressed: String? = null,
+    val preserveArt: Boolean = false,
+) : Parcelable
+
+internal fun Theme.keySurfaceImages(key: String): KeySurfaceImages? =
+    (this as? Theme.Custom)?.keySurfaceImages?.get(key)
+
+internal fun Theme.Custom.mapSurfacePaths(transform: (String) -> String): Theme.Custom = copy(
+    surfaceImages = surfaceImages.mapValues { (_, path) -> transform(path) },
+    keySurfaceImages = keySurfaceImages.mapValues { (_, images) ->
+        images.copy(normal = images.normal?.let(transform), pressed = images.pressed?.let(transform))
+    },
+)
+
+internal fun Theme.Custom.surfacePaths(): Sequence<String> = sequence {
+    yieldAll(surfaceImages.values)
+    for (images in keySurfaceImages.values) {
+        images.normal?.let { yield(it) }
+        images.pressed?.let { yield(it) }
+    }
+}
 
 enum class ThemeSurface {
     KEY, KEY_PRESSED,
@@ -10,11 +39,19 @@ enum class ThemeSurface {
     FUNCTION, FUNCTION_PRESSED,
     ACTION, ACTION_PRESSED,
     CANDIDATE, CANDIDATE_PRESSED, CANDIDATE_HIGHLIGHT,
-    PREEDIT, TOOL, TOOL_PRESSED, SYMBOL, SYMBOL_HIGHLIGHT
+    PREEDIT, TOOL, TOOL_PRESSED, SYMBOL, SYMBOL_HIGHLIGHT, SPACE_DECORATION,
+    BACKSPACE, BACKSPACE_PRESSED, SPACE, SPACE_PRESSED
 }
 
 internal fun Theme.surfaceDrawable(surface: ThemeSurface, useNinePatch: Boolean = true): Drawable? =
-    (this as? Theme.Custom)?.surfaceImages?.get(surface)?.let { ThemeSurfaceImage.drawable(it, useNinePatch) }
+    (this as? Theme.Custom)?.surfaceImages?.get(surface)?.let { path ->
+        when (surface) {
+            ThemeSurface.SPACE_DECORATION -> ThemeSurfaceImage.decoration(path)
+            ThemeSurface.SPACE, ThemeSurface.SPACE_PRESSED ->
+                ThemeSurfaceImage.drawable(path, useNinePatch, preservePatchHeight = true)
+            else -> ThemeSurfaceImage.drawable(path, useNinePatch)
+        }
+    }
 
 internal fun pressedSurface(pressed: Drawable, normal: Drawable? = null): Drawable =
     StateListDrawable().apply {

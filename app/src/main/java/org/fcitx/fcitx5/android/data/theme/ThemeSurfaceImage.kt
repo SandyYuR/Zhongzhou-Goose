@@ -8,14 +8,17 @@ import android.graphics.Color
 import android.graphics.ColorFilter
 import android.graphics.NinePatch
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
 import androidx.core.graphics.Insets
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 internal object ThemeSurfaceImage {
     private const val MAX_DIMENSION = 2048
@@ -29,11 +32,12 @@ internal object ThemeSurfaceImage {
         val labelContent: LabelContent? = null
     )
 
-    /** Project the content edges through the same fixed and stretchy segments as the bitmap. */
+    /** Map the content edges through the same fixed and stretchable segments as the bitmap. */
     private class PatchAxis(size: Int, divisions: List<Int>, leading: Int, trailing: Int) {
-        private fun stretchBefore(divisions: List<Int>, edge: Int) = (divisions.indices step 2).sumOf { index ->
-            (minOf(edge, divisions[index + 1]) - divisions[index]).coerceAtLeast(0)
-        }
+        private fun stretchBefore(divisions: List<Int>, edge: Int) =
+            (divisions.indices step 2).sumOf { index ->
+                (minOf(edge, divisions[index + 1]) - divisions[index]).coerceAtLeast(0)
+            }
 
         private val stretch = stretchBefore(divisions, size)
         private val fixed = size - stretch
@@ -50,7 +54,9 @@ internal object ThemeSurfaceImage {
         }
     }
 
-    private data class LabelContent(val x: PatchAxis, val y: PatchAxis) {
+    private data class LabelContent(
+        val x: PatchAxis, val y: PatchAxis
+    ) {
         fun paddingAt(width: Int, height: Int): Insets {
             val (left, right) = x.paddingAt(width)
             val (top, bottom) = y.paddingAt(height)
@@ -75,25 +81,112 @@ internal object ThemeSurfaceImage {
 
     fun isNinePatch(path: String): Boolean = load(path)?.patch != null
 
-    fun drawable(path: String, useNinePatch: Boolean = true): Drawable? {
+    fun drawable(path: String, useNinePatch: Boolean = true, preservePatchHeight: Boolean = false): Drawable? {
         val image = load(path) ?: return null
         if (!useNinePatch && image.patch != null) return null
-        // The view owns its layout and padding. The image only draws into its bounds.
-        return ImageDrawable(image)
+        return ImageDrawable(image, preservePatchHeight)
     }
 
-    fun keyLabelPadding(drawable: Drawable?, width: Int, height: Int): Insets? =
-        (drawable as? ImageDrawable)?.image?.labelContent?.paddingAt(width, height)
+    fun decoration(path: String): Drawable? = load(path)?.let { image ->
+        BitmapDrawable(android.content.res.Resources.getSystem(), image.bitmap).apply {
+            isFilterBitmap = true
+        }
+    }
 
-    private class ImageDrawable(val image: Image) : Drawable() {
+    fun hasKeyLabelPadding(drawable: Drawable?): Boolean =
+        (drawable as? ImageDrawable)?.image?.labelContent != null
+
+    fun keyLabelPadding(
+        drawable: Drawable?, width: Int, height: Int
+    ): Insets? =
+        (drawable as? ImageDrawable)?.labelPadding(width, height)
+
+    fun scaleKeyPatch(drawable: Drawable?, scale: Float) {
+        (drawable as? ImageDrawable)?.setPatchScale(scale)
+    }
+
+    private class ImageDrawable(val image: Image, private val preservePatchHeight: Boolean) : Drawable() {
         private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+        private val scaledBounds = Rect()
+        private val fittedBounds = android.graphics.RectF()
+        private var patchScale = 1f
+
+        fun setPatchScale(scale: Float) {
+            if (image.patch == null || patchScale == scale) return
+            patchScale = scale
+            invalidateSelf()
+        }
+
+        private fun virtualSize(size: Int) = (size / patchScale).roundToInt().coerceAtLeast(1)
+
+        private fun fitScale(width: Int, height: Int) =
+            minOf(width.toFloat() / image.bitmap.width, height.toFloat() / image.bitmap.height)
+
+        fun labelPadding(width: Int, height: Int): Insets? {
+            val content = image.labelContent ?: return null
+            if (preservePatchHeight && width > 0 && height > 0) {
+                val scale = fitScale(width, height)
+                val fittedWidth = (width / scale).roundToInt()
+                val fittedHeight = image.bitmap.height
+                val verticalOffset = (height - fittedHeight * scale) / 2
+                val padding = content.paddingAt(fittedWidth, fittedHeight)
+                return Insets.of(
+                    ceil(padding.left * width.toFloat() / fittedWidth).toInt(),
+                    ceil(verticalOffset + padding.top * scale).toInt(),
+                    ceil(padding.right * width.toFloat() / fittedWidth).toInt(),
+                    ceil(verticalOffset + padding.bottom * scale).toInt(),
+                )
+            }
+            if (patchScale == 1f || width <= 0 || height <= 0) {
+                return content.paddingAt(width, height)
+            }
+            val w = virtualSize(width)
+            val h = virtualSize(height)
+            val padding = content.paddingAt(w, h)
+            return Insets.of(
+                ceil(padding.left * (width.toFloat() / w)).toInt(),
+                ceil(padding.top * (height.toFloat() / h)).toInt(),
+                ceil(padding.right * (width.toFloat() / w)).toInt(),
+                ceil(padding.bottom * (height.toFloat() / h)).toInt(),
+            )
+        }
 
         override fun draw(canvas: Canvas) {
             val patch = image.patch
             if (patch == null) {
-                canvas.drawBitmap(image.bitmap, null, bounds, paint)
-            } else {
+                if (preservePatchHeight && !bounds.isEmpty) {
+                    val scale = fitScale(bounds.width(), bounds.height())
+                    val halfWidth = image.bitmap.width * scale / 2
+                    val halfHeight = image.bitmap.height * scale / 2
+                    val centerX = bounds.exactCenterX()
+                    val centerY = bounds.exactCenterY()
+                    fittedBounds.set(centerX - halfWidth, centerY - halfHeight, centerX + halfWidth, centerY + halfHeight)
+                    canvas.drawBitmap(image.bitmap, null, fittedBounds, paint)
+                } else {
+                    canvas.drawBitmap(image.bitmap, null, bounds, paint)
+                }
+            } else if (preservePatchHeight) {
+                if (bounds.isEmpty) return
+                // Keep the source height and stretch horizontally using the source markers.
+                val scale = fitScale(bounds.width(), bounds.height())
+                scaledBounds.set(0, 0, (bounds.width() / scale).roundToInt(), image.bitmap.height)
+                val save = canvas.save()
+                canvas.translate(bounds.left.toFloat(), bounds.top + (bounds.height() - scaledBounds.height() * scale) / 2)
+                canvas.scale(bounds.width().toFloat() / scaledBounds.width(), scale)
+                patch.draw(canvas, scaledBounds, paint)
+                canvas.restoreToCount(save)
+            } else if (patchScale == 1f) {
                 patch.draw(canvas, bounds, paint)
+            } else if (!bounds.isEmpty) {
+                scaledBounds.set(0, 0, virtualSize(bounds.width()), virtualSize(bounds.height()))
+                val save = canvas.save()
+                canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
+                canvas.scale(
+                    bounds.width().toFloat() / scaledBounds.width(),
+                    bounds.height().toFloat() / scaledBounds.height(),
+                )
+                patch.draw(canvas, scaledBounds, paint)
+                canvas.restoreToCount(save)
             }
         }
 
@@ -126,9 +219,9 @@ internal object ThemeSurfaceImage {
         bitmap.density = Bitmap.DENSITY_NONE
         val chunk = bitmap.ninePatchChunk
         if (chunk != null) {
-            val (horizontal, vertical) = requireNotNull(compiledDivisions(chunk, bitmap.width, bitmap.height)) {
-                "Invalid compiled nine-patch"
-            }
+            val (horizontal, vertical) = requireNotNull(
+                compiledDivisions(chunk, bitmap.width, bitmap.height)
+            ) { "Invalid compiled nine-patch" }
             val header = ByteBuffer.wrap(chunk).order(ByteOrder.nativeOrder())
             val padding = Insets.of(header.getInt(12), header.getInt(20), header.getInt(16), header.getInt(24))
             return Image(bitmap, NinePatch(bitmap, chunk), labelContent(bitmap, horizontal, vertical, padding))
@@ -173,14 +266,16 @@ internal object ThemeSurfaceImage {
             vertical.forEach { serialized.putInt(it) }
             repeat(colors) { serialized.putInt(NO_COLOR) }
             val cropped = Bitmap.createBitmap(bitmap, 1, 1, width, height)
-            // In the absence of content marks, the stretch strip alone doesn't describe the face.
-            val declared = Insets.of(
+            // Without content markers, the stretch strip alone does not describe the key face.
+            val padding = Insets.of(
                 contentX.firstOrNull() ?: 0, contentY.firstOrNull() ?: 0,
                 contentX.lastOrNull()?.let { width - it } ?: 0,
                 contentY.lastOrNull()?.let { height - it } ?: 0
             )
-            return Image(cropped, NinePatch(cropped, serialized.array()),
-                labelContent(cropped, horizontal, vertical, declared))
+            return Image(
+                cropped, NinePatch(cropped, serialized.array()),
+                labelContent(cropped, horizontal, vertical, padding)
+            )
         } finally {
             bitmap.recycle()
         }
@@ -218,21 +313,26 @@ internal object ThemeSurfaceImage {
         val threshold = (bodyAlpha * 7 / 8).coerceAtLeast(1)
         fun visibleEdge(size: Int, alpha: (Int) -> Int): Int =
             if (bodyAlpha == 0) 0 else (0 until size).firstOrNull { alpha(it) >= threshold } ?: 0
-        fun choose(size: Int, lead: Int, trail: Int, bodyLead: Int, bodyTrail: Int): Pair<Int, Int> {
-            val valid = lead in 0 until size && trail in 0 until size && lead + trail < size
-            if (!valid) return bodyLead to bodyTrail
-            val start = maxOf(lead, bodyLead)
-            val end = maxOf(trail, bodyTrail)
-            return if (start + end < size) start to end else lead to trail
+
+        fun contentEdges(size: Int, leading: Int, trailing: Int, bodyLeading: Int, bodyTrailing: Int): Pair<Int, Int> {
+            val valid = leading in 0 until size && trailing in 0 until size && leading + trailing < size
+            if (!valid) return bodyLeading to bodyTrailing
+            val start = maxOf(leading, bodyLeading)
+            val end = maxOf(trailing, bodyTrailing)
+            return if (start + end < size) start to end else leading to trailing
         }
-        // The center cross avoids the rounded corners and recognizes translucent edge shadows.
-        val (left, right) = choose(width, declared.left, declared.right,
-            visibleEdge(centerX) { Color.alpha(bitmap.getPixel(it, centerY)) },
-            visibleEdge(width - centerX) { Color.alpha(bitmap.getPixel(width - 1 - it, centerY)) })
-        val (top, bottom) = choose(height, declared.top, declared.bottom,
-            visibleEdge(centerY) { Color.alpha(bitmap.getPixel(centerX, it)) },
-            visibleEdge(height - centerY) { Color.alpha(bitmap.getPixel(centerX, height - 1 - it)) })
-        return LabelContent(PatchAxis(width, horizontal, left, right), PatchAxis(height, vertical, top, bottom))
+
+        // Sample through the center to avoid rounded corners and detect translucent shadows.
+        val visibleLeft = visibleEdge(centerX) { Color.alpha(bitmap.getPixel(it, centerY)) }
+        val visibleRight = visibleEdge(width - centerX) { Color.alpha(bitmap.getPixel(width - 1 - it, centerY)) }
+        val (left, right) = contentEdges(width, declared.left, declared.right, visibleLeft, visibleRight)
+        val visibleTop = visibleEdge(centerY) { Color.alpha(bitmap.getPixel(centerX, it)) }
+        val visibleBottom = visibleEdge(height - centerY) { Color.alpha(bitmap.getPixel(centerX, height - 1 - it)) }
+        val (top, bottom) = contentEdges(height, declared.top, declared.bottom, visibleTop, visibleBottom)
+        return LabelContent(
+            PatchAxis(width, horizontal, left, right),
+            PatchAxis(height, vertical, top, bottom)
+        )
     }
 
     private fun compiledDivisions(chunk: ByteArray, width: Int, height: Int): Pair<List<Int>, List<Int>>? {

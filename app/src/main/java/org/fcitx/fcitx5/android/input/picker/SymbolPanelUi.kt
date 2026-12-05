@@ -271,8 +271,14 @@ class SymbolPanelUi(
             val boundItems = items
             when (val item = boundItems[position]) {
                 is GridItem.Header -> (holder as HeaderHolder).label.text = item.text
-                is GridItem.Symbol -> (holder as GridHolder).bind(item.raw, popups) {
-                    if (items === boundItems) pick(item.raw)
+                is GridItem.Symbol -> {
+                    val layout = gridRecycler.layoutManager as GridLayoutManager
+                    val lookup = layout.spanSizeLookup
+                    val row = lookup.getSpanGroupIndex(position, layout.spanCount) + 1
+                    val column = lookup.getSpanIndex(position, layout.spanCount) + 1
+                    (holder as GridHolder).bind(item.raw, popups, "symbol/$row/$column") {
+                        if (items === boundItems) pick(item.raw)
+                    }
                 }
             }
         }
@@ -283,7 +289,8 @@ class SymbolPanelUi(
     private inner class GridHolder(private val keyView: TextKeyView) :
         RecyclerView.ViewHolder(keyView) {
 
-        fun bind(raw: String, popups: Boolean, pick: () -> Unit) {
+        fun bind(raw: String, popups: Boolean, surfaceAddress: String, pick: () -> Unit) {
+            keyView.themeKeyAddress = surfaceAddress
             val text = policy.transform(raw)
             keyView.mainText.text = text
             keyView.mainText.setTextSize(TypedValue.COMPLEX_UNIT_SP, gridFontSize)
@@ -653,6 +660,7 @@ class SymbolPanelUi(
                     border = border
                 ), iconSlot = iconSlot)
             }
+            if (iconSlot == "keys.backspace") key.themeKeyAddress = "symbol/backspace"
             key.bindUtilityAction(descriptionRes, action, repeat, selected)
             container.removeAllViews()
             container.addView(key, FrameLayout.LayoutParams(

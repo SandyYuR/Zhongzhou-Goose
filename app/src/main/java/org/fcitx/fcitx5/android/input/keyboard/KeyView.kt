@@ -18,6 +18,7 @@ import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
 import org.fcitx.fcitx5.android.data.theme.ThemeSurface
+import org.fcitx.fcitx5.android.data.theme.keySurfaceImages
 import org.fcitx.fcitx5.android.data.theme.surfaceDrawable
 import org.fcitx.fcitx5.android.data.theme.pressedSurface
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
@@ -115,6 +116,39 @@ abstract class KeyView(
      * alpha 看起来不是 0，只有实际填进键底的那个颜色能回答「这枚键是否透明」。
      */
     private var waterRippleFillColor: Int? = null
+    internal var themeKeyAddress: String? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            applySurfaceBackground(height)
+        }
+    private var spaceDecoration: ImageView? = null
+    private val directionalHints = mutableListOf<AutoScaleTextView>()
+    private var cornerScale = 1f
+
+    internal fun visibleDirectionalHints(): Sequence<AutoScaleTextView> =
+        directionalHints.asSequence().filter {
+            it.visibility == View.VISIBLE && it.width > 0 && it.height > 0 && !it.text.isNullOrBlank()
+        }
+
+    internal val hasPatchHintArea: Boolean
+        get() = ThemeSurfaceImage.hasKeyLabelPadding(keySurfaceImage) ||
+            ThemeSurfaceImage.hasKeyLabelPadding(pressedKeySurfaceImage)
+
+    internal fun updateCornerScale(scale: Float) {
+        if (cornerScale == scale) return
+        cornerScale = scale
+        updateSurfaceRadii()
+        if (hasPatchHintArea && def.directionalSwipeLabels) requestLayout()
+    }
+
+    private fun updateSurfaceRadii() {
+        ThemeSurfaceImage.scaleKeyPatch(keySurfaceImage, cornerScale)
+        ThemeSurfaceImage.scaleKeyPatch(pressedKeySurfaceImage, cornerScale)
+        appearanceView.background?.scaleKeyRadius(cornerScale)
+        appearanceView.foreground?.scaleKeyRadius(cornerScale)
+    }
+
     private var keySurfaceImage: Drawable? = null
     private var pressedKeySurfaceImage: Drawable? = null
 
@@ -303,8 +337,32 @@ abstract class KeyView(
         }
     }
 
+    private fun updateSpaceDecoration(drawable: Drawable?) {
+        if (drawable == null) {
+            spaceDecoration?.let { appearanceView.removeView(it) }
+            spaceDecoration = null
+            return
+        }
+        val decoration = spaceDecoration ?: ImageView(context).apply {
+            scaleType = ImageView.ScaleType.FIT_END
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            appearanceView.addView(this, 0, appearanceView.lParams(0, 0) {
+                rightToRight = parentId
+                bottomToBottom = parentId
+                rightMargin = hMargin + dp(5)
+                bottomMargin = vMargin + dp(5)
+                matchConstraintDefaultWidth = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
+                matchConstraintDefaultHeight = ConstraintLayout.LayoutParams.MATCH_CONSTRAINT_PERCENT
+                matchConstraintPercentWidth = 0.40f
+                matchConstraintPercentHeight = 0.72f
+            })
+        }.also { spaceDecoration = it }
+        decoration.setImageDrawable(drawable)
+    }
+
     private fun applySurfaceBackground(keyHeight: Int) {
         if (def.transparentBackground || isStickyActiveAppearance) {
+            updateSpaceDecoration(null)
             keySurfaceImage = null
             pressedKeySurfaceImage = null
             return
@@ -316,10 +374,31 @@ abstract class KeyView(
                 def.variant == Variant.Alternative -> ThemeSurface.FUNCTION to ThemeSurface.FUNCTION_PRESSED
             else -> ThemeSurface.LETTER to ThemeSurface.LETTER_PRESSED
         }
-        val normal = theme.surfaceDrawable(normalSlot) ?: theme.surfaceDrawable(ThemeSurface.KEY)
-        val pressed = theme.surfaceDrawable(pressedSlot) ?: theme.surfaceDrawable(ThemeSurface.KEY_PRESSED)
+        val images = themeKeyAddress?.let(theme::keySurfaceImages)
+        val ownNormal = images?.normal?.let { ThemeSurfaceImage.drawable(it, preservePatchHeight = images.preserveArt) }
+        val ownPressed = images?.pressed?.let { ThemeSurfaceImage.drawable(it, preservePatchHeight = images.preserveArt) }
+        val specialNormal = when (def.viewId) {
+            R.id.button_space -> ThemeSurface.SPACE
+            R.id.button_backspace -> ThemeSurface.BACKSPACE
+            else -> null
+        }?.let { theme.surfaceDrawable(it) }
+        val specialPressed = when (def.viewId) {
+            R.id.button_space -> ThemeSurface.SPACE_PRESSED
+            R.id.button_backspace -> ThemeSurface.BACKSPACE_PRESSED
+            else -> null
+        }?.let { theme.surfaceDrawable(it) }
+        val normal = ownNormal ?: specialNormal ?: theme.surfaceDrawable(normalSlot) ?: theme.surfaceDrawable(ThemeSurface.KEY)
+        val pressed = ownPressed ?: if (ownNormal != null) null
+            else if (def.viewId == R.id.button_space && specialNormal != null) specialPressed
+            else specialPressed ?: theme.surfaceDrawable(pressedSlot) ?: theme.surfaceDrawable(ThemeSurface.KEY_PRESSED)
+        updateSpaceDecoration(
+            if (def.viewId == R.id.button_space && ownNormal == null && specialNormal == null)
+                theme.surfaceDrawable(ThemeSurface.SPACE_DECORATION)
+            else null
+        )
         keySurfaceImage = normal
         pressedKeySurfaceImage = pressed
+        updateSurfaceRadii()
         if (normal == null && pressed == null) return
 
         val h = keyFaceHorizontalInset
@@ -362,7 +441,9 @@ abstract class KeyView(
 
     /** Keep the existing edge and corner anchors while fitting the hint into the keycap's content. */
     protected fun fitNinePatchHint(label: AutoScaleTextView, area: NinePatchHintArea?, twoLabels: Boolean) {
+        if (def.directionalSwipeLabels && label !in directionalHints) directionalHints.add(label)
         if (area == null) {
+            label.sharedHintSizePx = null
             if (label.maxHeight != Int.MAX_VALUE) label.maxHeight = Int.MAX_VALUE
             return
         }
@@ -624,6 +705,7 @@ abstract class KeyView(
             )
         }
         super.onLayout(changed, left, top, right, bottom)
+        updateSurfaceRadii()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

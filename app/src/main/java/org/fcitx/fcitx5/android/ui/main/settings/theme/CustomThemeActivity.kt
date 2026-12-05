@@ -1141,6 +1141,7 @@ class CustomThemeActivity : SettingsUiActivity() {
             background.cropRotation
         ).copy(
             surfaceImages = theme.surfaceImages,
+            keySurfaceImages = theme.keySurfaceImages,
             candidateBarUsesNinePatch = theme.candidateBarUsesNinePatch,
             floatingCandidatesUseNinePatch = theme.floatingCandidatesUseNinePatch
         )
