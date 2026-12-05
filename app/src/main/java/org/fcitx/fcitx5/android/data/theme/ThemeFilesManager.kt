@@ -37,7 +37,7 @@ object ThemeFilesManager {
     private const val MAX_IMPORT_JSON_BYTES = 1024 * 1024
     private const val MAX_IMPORT_ENTRY_BYTES = 16L * 1024 * 1024
     private const val MAX_IMPORT_TOTAL_BYTES = 32L * 1024 * 1024
-    private const val MAX_IMPORT_ENTRIES = 256
+    private const val MAX_IMPORT_ENTRIES = 512
 
     /** Windows 盘符式前缀，用于拒绝 "C:/..." 这类条目名。 */
     private val DRIVE_LETTER_PREFIX = Regex("^[A-Za-z]:")
@@ -155,9 +155,9 @@ object ThemeFilesManager {
                 )
             )
         } ?: theme
-        val portable = normalized.copy(surfaceImages = normalized.surfaceImages.mapValues { (_, path) ->
+        val portable = normalized.mapSurfacePaths { path ->
             surfaceFile(path).relativeTo(themeDir().canonicalFile).invariantSeparatorsPath
-        })
+        }
         FileUtil.writeAtomically(destination, Json.encodeToString(CustomThemeSerializer, portable))
     }
 
@@ -206,9 +206,9 @@ object ThemeFilesManager {
             }
         }
 
-        val retainedSurfaces = allThemes.flatMap { it.surfaceImages.values }
+        val retainedSurfaces = allThemes.asSequence().flatMap { it.surfacePaths() }
             .mapNotNull { runCatching { surfaceFile(it) }.getOrNull() }.toSet()
-        theme.surfaceImages.values.forEach { path ->
+        theme.surfacePaths().forEach { path ->
             val file = runCatching { surfaceFile(path) }.getOrNull()
             if (file != null && file !in retainedSurfaces) {
                 filesToDelete.add(file)
@@ -355,9 +355,7 @@ object ThemeFilesManager {
                     }
                 }
 
-                return@decode resolvedTheme.copy(surfaceImages = resolvedTheme.surfaceImages.mapValues { (_, path) ->
-                    surfaceFile(path).path
-                })
+                return@decode resolvedTheme.mapSurfacePaths { surfaceFile(it).path }
             }.onFailure { Timber.w(it, "Failed to load theme: ${file.name}") }.getOrNull() }.toMutableList()
     }
 
@@ -383,15 +381,17 @@ object ThemeFilesManager {
                         )
                     )
                 } ?: theme
-                val tweakedTheme = portableTheme.copy(surfaceImages = theme.surfaceImages.mapValues { (slot, path) ->
+                val exported = mutableMapOf<File, String>()
+                val tweakedTheme = portableTheme.mapSurfacePaths { path ->
                     val file = surfaceFile(path)
-                    val suffix = if (file.name.endsWith(".9.png", ignoreCase = true)) ".9.png" else ".png"
-                    val entry = "surfaces/${slot.name.lowercase()}$suffix"
-                    zipStream.putNextEntry(ZipEntry(entry))
-                    file.inputStream().use { it.copyTo(zipStream) }
-                    zipStream.closeEntry()
-                    entry
-                })
+                    exported.getOrPut(file) {
+                        val entry = "surfaces/${surfaceImageName(file, exported.size)}"
+                        zipStream.putNextEntry(ZipEntry(entry))
+                        file.inputStream().use { it.copyTo(zipStream) }
+                        zipStream.closeEntry()
+                        entry
+                    }
+                }
                 if (tweakedTheme.backgroundImage != null) {
                     requireNotNull(theme.backgroundImage)
                     // write cropped image
@@ -714,7 +714,7 @@ object ThemeFilesManager {
                 val oldTheme = ThemeManager.getTheme(importedThemeName) as? Theme.Custom
                 val newCreated = oldTheme == null
                 val theme = decoded.copy(name = importedThemeName)
-                val surfaces = theme.surfaceImages.mapValues { (_, path) ->
+                val surfaces = theme.surfacePaths().distinct().associateWith { path ->
                     val reference = resolveEntryTarget(tempDir, path)
                         .relativeTo(tempDir.canonicalFile).invariantSeparatorsPath
                     extractedPaths[reference] ?: throw ThemeArchiveRejectedException("Missing theme image: $path")
@@ -741,7 +741,7 @@ object ThemeFilesManager {
                     cropped to source
                 }
                 val newTheme = publishImportedTheme(theme, surfaces, cropped, source)
-                if (oldTheme != null && oldTheme.surfaceImages.isNotEmpty()) {
+                if (oldTheme != null && oldTheme.surfacePaths().any()) {
                     val retained = ThemeManager.getAllThemes().filterIsInstance<Theme.Custom>()
                         .filter { it.name != newTheme.name } + newTheme
                     runCatching { deleteThemeFiles(oldTheme.copy(backgroundImage = null), retained, deleteDefinition = false) }
@@ -752,10 +752,13 @@ object ThemeFilesManager {
         }
     }
 
+    private fun surfaceImageName(file: File, index: Int): String =
+        if (file.name.endsWith(".9.png", ignoreCase = true)) "$index.9.png" else "$index.png"
+
     @Synchronized
     private fun publishImportedTheme(
         theme: Theme.Custom,
-        surfaces: Map<ThemeSurface, File>,
+        surfaces: Map<String, File>,
         cropped: File?,
         source: File?
     ): Theme.Custom {
@@ -764,11 +767,14 @@ object ThemeFilesManager {
         check(directory.mkdir()) { "Cannot create theme image directory" }
         var published = false
         try {
-            val paths = surfaces.mapValues { (slot, file) ->
-                val suffix = if (file.name.endsWith(".9.png", ignoreCase = true)) ".9.png" else ".png"
-                file.copyTo(File(directory, slot.name.lowercase() + suffix)).path
+            val copied = mutableMapOf<File, String>()
+            val imported = theme.mapSurfacePaths { path ->
+                val file = surfaces.getValue(path)
+                copied.getOrPut(file) {
+                    file.copyTo(File(directory, surfaceImageName(file, copied.size))).path
+                }
             }
-            return saveEditedTheme(theme.copy(surfaceImages = paths), cropped, source).also { published = true }
+            return saveEditedTheme(imported, cropped, source).also { published = true }
         } finally {
             if (!published) directory.deleteRecursively()
         }

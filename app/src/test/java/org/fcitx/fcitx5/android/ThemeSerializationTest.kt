@@ -7,6 +7,9 @@ package org.fcitx.fcitx5.android
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.data.theme.CustomThemeSerializer
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.data.theme.KeySurfaceImages
+import org.fcitx.fcitx5.android.data.theme.mapSurfacePaths
+import org.fcitx.fcitx5.android.data.theme.surfacePaths
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.data.theme.ThemeSurface
 import org.junit.Assert
@@ -50,6 +53,26 @@ class ThemeSerializationTest {
         )) {
             Assert.assertEquals(theme, theme.toJson().toCustomTheme().first)
         }
+    }
+
+    @Test
+    fun perKeyImagesRoundTripAndRewriteAsThemeAssets() {
+        val legacy = ThemePreset.PixelLight.deriveCustomNoBackground("Sample")
+        Assert.assertTrue(legacy.toJson().toCustomTheme().first.keySurfaceImages.isEmpty())
+        val theme = legacy.copy(
+            surfaceImages = mapOf(ThemeSurface.KEY to "default.9.png"),
+            keySurfaceImages = mapOf(
+                "text/1/1" to KeySurfaceImages(normal = "q.9.png", pressed = "q-down.9.png", preserveArt = true),
+                "number/1/1" to KeySurfaceImages(pressed = "number-down.png")
+            )
+        )
+        val portable = theme.mapSurfacePaths { "surfaces/$it" }
+        Assert.assertEquals(portable, portable.toJson().toCustomTheme().first)
+        Assert.assertEquals(
+            setOf("surfaces/default.9.png", "surfaces/q.9.png", "surfaces/q-down.9.png", "surfaces/number-down.png"),
+            portable.surfacePaths().toSet()
+        )
+        Assert.assertEquals(theme, portable.mapSurfacePaths { it.removePrefix("surfaces/") })
     }
 
     @Test

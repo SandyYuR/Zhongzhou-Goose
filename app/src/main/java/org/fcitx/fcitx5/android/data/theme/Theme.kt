@@ -119,6 +119,7 @@ sealed class Theme : Parcelable {
         val surfaceImages: Map<ThemeSurface, String> = emptyMap(),
         val candidateBarUsesNinePatch: Boolean = true,
         val floatingCandidatesUseNinePatch: Boolean = true,
+        val keySurfaceImages: Map<String, KeySurfaceImages> = emptyMap(),
     ) : Theme() {
         @Parcelize
         @Serializable
