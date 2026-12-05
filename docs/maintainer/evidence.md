@@ -150,7 +150,7 @@
 
 说明：[index](/maintainer/audit/editor-saves-2026-10-25/)
 
-::: details 原始文件（9 个）
+::: details 原始文件（10 个）
 
 - <a href="./audit/editor-saves-2026-10-25/apk-verification.json" download>apk-verification.json</a>
 - <a href="./audit/editor-saves-2026-10-25/clipboard-after-save.png" download>clipboard-after-save.png</a>
@@ -512,6 +512,7 @@
 - <a href="./changes/commit-map-2026-11-29.json" download>commit-map-2026-11-29.json</a>
 - <a href="./changes/commit-map-2026-12-01.json" download>commit-map-2026-12-01.json</a>
 - <a href="./changes/commit-map-2026-12-03.json" download>commit-map-2026-12-03.json</a>
+- <a href="./changes/commit-map-2026-12-04.json" download>commit-map-2026-12-04.json</a>
 
 :::
 
