@@ -452,7 +452,12 @@ abstract class KeyView(
         val params = label.layoutParams as ConstraintLayout.LayoutParams
         val top = maxOf(bounds.top, params.topMargin)
         val bottom = minOf(bounds.bottom, keyHeight - params.bottomMargin)
-        val height = minOf(bottom - top, if (twoLabels) bounds.height() / 2 else bounds.height())
+        val laneHeight = when {
+            def.directionalSwipeLabels -> (bounds.height() / 3).coerceAtLeast(1)
+            twoLabels -> bounds.height() / 2
+            else -> bounds.height()
+        }
+        val height = minOf(bottom - top, laneHeight)
         if (bounds.isEmpty || height <= 0) {
             label.visibility = View.GONE
             return
@@ -1508,7 +1513,7 @@ class AltTextKeyView(
                 val stackedMinHeight = mainHeight + labelHeight + dp(1)
                 return when {
                     contentHeight >= stackedMinHeight -> AltTextLayoutMode.DirectionalTopBottom
-                    contentHeight >= cornerMinHeight -> AltTextLayoutMode.DirectionalCorners
+                    contentHeight >= cornerMinHeight || hasPatchHintArea -> AltTextLayoutMode.DirectionalCorners
                     else -> AltTextLayoutMode.Hidden
                 }
             }
@@ -1517,13 +1522,13 @@ class AltTextKeyView(
             return if (hasUpLabel) {
                 when {
                     contentHeight >= stackedMinHeight -> AltTextLayoutMode.DirectionalUpTopCenter
-                    contentHeight >= cornerMinHeight -> AltTextLayoutMode.DirectionalUpTopRight
+                    contentHeight >= cornerMinHeight || hasPatchHintArea -> AltTextLayoutMode.DirectionalUpTopRight
                     else -> AltTextLayoutMode.Hidden
                 }
             } else {
                 when {
                     contentHeight >= stackedMinHeight -> AltTextLayoutMode.DirectionalDownBottom
-                    contentHeight >= cornerMinHeight -> AltTextLayoutMode.DirectionalDownBottomRight
+                    contentHeight >= cornerMinHeight || hasPatchHintArea -> AltTextLayoutMode.DirectionalDownBottomRight
                     else -> AltTextLayoutMode.Hidden
                 }
             }
@@ -2222,7 +2227,7 @@ class ImageAltTextKeyView(
                 val stackedMinHeight = mainHeight + labelHeight + dp(1)
                 return when {
                     contentHeight >= stackedMinHeight -> AltTextLayoutMode.DirectionalTopBottom
-                    contentHeight >= cornerMinHeight -> AltTextLayoutMode.DirectionalCorners
+                    contentHeight >= cornerMinHeight || hasPatchHintArea -> AltTextLayoutMode.DirectionalCorners
                     else -> AltTextLayoutMode.Hidden
                 }
             }
@@ -2231,13 +2236,13 @@ class ImageAltTextKeyView(
             return if (hasUpLabel) {
                 when {
                     contentHeight >= stackedMinHeight -> AltTextLayoutMode.DirectionalUpTopCenter
-                    contentHeight >= cornerMinHeight -> AltTextLayoutMode.DirectionalUpTopRight
+                    contentHeight >= cornerMinHeight || hasPatchHintArea -> AltTextLayoutMode.DirectionalUpTopRight
                     else -> AltTextLayoutMode.Hidden
                 }
             } else {
                 when {
                     contentHeight >= stackedMinHeight -> AltTextLayoutMode.DirectionalDownBottom
-                    contentHeight >= cornerMinHeight -> AltTextLayoutMode.DirectionalDownBottomRight
+                    contentHeight >= cornerMinHeight || hasPatchHintArea -> AltTextLayoutMode.DirectionalDownBottomRight
                     else -> AltTextLayoutMode.Hidden
                 }
             }
