@@ -89,6 +89,7 @@ class CandidateItemUi(
         // 每次编码更新都会重建，改设置后下一次输入即生效。独立候选窗口不走这里。
         cornerRadius = ThemeManager.prefs.candidateBarHighlightRadius.getValue() *
             ctx.resources.displayMetrics.density
+        alpha = 0
     }
 
     /**
@@ -112,6 +113,7 @@ class CandidateItemUi(
      * 在「挤一行」与「换行/滚动」之间抖动。
      */
     private val content = view(::CandidateOverflowViewport) {
+        background = activeBackground
         add(text, lParams(wrapContent, matchParent) {
             gravity = gravityCenter
         })
@@ -269,13 +271,13 @@ class CandidateItemUi(
     fun setActive(active: Boolean) {
         if (this.active != active) {
             this.active = active
-            renderCandidate()
+            renderCandidate(colorsOnly = true)
         }
         text.setTextColor(if (this.active) theme.genericActiveForegroundColor else theme.candidateTextColor)
         refreshIndexBadgeColor()
         text.background = null
         // 高亮画在内层 [content] 上（紧贴文字），按压反馈仍铺满 [root] 整格。
-        content.background = if (this.active) activeBackground else null
+        activeBackground.alpha = if (this.active) 255 else 0
         root.background = normalBackground
     }
 
@@ -304,13 +306,15 @@ class CandidateItemUi(
         renderCandidate()
     }
 
-    private fun renderCandidate() {
+    private fun renderCandidate(colorsOnly: Boolean = false) {
         val fg = if (active) theme.genericActiveForegroundColor else theme.candidateTextColor
         val altFg = if (active) theme.genericActiveForegroundColor else theme.candidateCommentColor
         val commentTypeface = cachedCommentFont ?: FontProviders.resolveCommentTypeface(text.typeface)
         val commentSizePx = FontProviders.commentFontSizePx(ctx)
-        renderedCommentSignature = commentTypeface to commentSizePx
-        text.text = buildSpannedString {
+        val signature = commentTypeface to commentSizePx
+        val preserveMetrics = colorsOnly && signature == renderedCommentSignature
+        renderedCommentSignature = signature
+        val styledText = buildSpannedString {
             color(fg) {
                 append(candidate.text)
             }
@@ -325,6 +329,7 @@ class CandidateItemUi(
                 }
             }
         }
+        if (preserveMetrics) text.setTextWithUnchangedMetrics(styledText) else text.text = styledText
     }
 }
 
