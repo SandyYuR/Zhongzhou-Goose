@@ -1,0 +1,35 @@
+{
+  "base": "474d482bf535a0f1b8797e021fa4dc6bca931d60",
+  "head": "1eb7da625aa2595b5104e2bf4ceed39c11a52f4e",
+  "source": "fix/shared-letter-key-icons",
+  "documentation_baseline": "docs@727a30cae198df4e53e567fe02dc89f2190f2f98",
+  "generated": "2026-12-06",
+  "commits": [
+    {
+      "sha": "1eb7da625aa2595b5104e2bf4ceed39c11a52f4e",
+      "subject": "修复(键面图标): 支持多字母共键和统一缩放",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/ThemeLabelsDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/KeyFaceLetterGroup.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/KeyFaceLetterPair.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/IconTextKeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDef.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconLayer.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/KeyFaceIconRenderingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/BundledKeyFaceIconTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/ComposeKeyFaceGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconSemanticsTest.kt"
+      ],
+      "documentation": [
+        "features/theme/icon-themes.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-06-shared-letter-key-icons.md"
+      ]
+    }
+  ]
+}
