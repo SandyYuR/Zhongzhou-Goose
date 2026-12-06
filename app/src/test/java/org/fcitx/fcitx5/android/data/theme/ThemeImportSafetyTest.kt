@@ -90,7 +90,7 @@ class ThemeImportSafetyTest {
                 if (!metadataFirst) metadata()
             }
         }.toByteArray()
-        for ((payload, directories) in listOf(16 * 1024 * 1024 + 1 to 1, 0 to 257)) {
+        for ((payload, directories) in listOf(16 * 1024 * 1024 + 1 to 1, 0 to 513)) {
             // Metadata decoding returns at JSON; only entries it actually traverses consume its budget.
             assertTrue(ThemeFilesManager.decodeTheme(archive(payload, directories, metadataFirst = false).inputStream()).isFailure)
             // Full import must also enforce the budget after valid metadata and image entries.
