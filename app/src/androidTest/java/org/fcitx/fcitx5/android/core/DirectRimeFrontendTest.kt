@@ -19,6 +19,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
 import org.fcitx.fcitx5.android.BuildConfig
+import org.fcitx.directrime.Native
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.engine.RimeEngineSelection
 import org.fcitx.fcitx5.android.core.engine.RimeEngineStore
@@ -54,6 +55,7 @@ class DirectRimeFrontendTest {
     private var originalShowImeWithHardKeyboard: String? = null
     private var originalScreenOffTimeout: String? = null
     private var systemSettingsCaptured = false
+    private var previousPreeditMode: String? = null
     private val fixtureArchive = InstrumentationRegistry.getArguments().getString("fixtureArchive")
     private val longStringFixture = InstrumentationRegistry.getArguments().getString("longStringFixture") == "true"
     private val heavyAlgebraFixture = InstrumentationRegistry.getArguments().getString("heavyAlgebraFixture") == "true"
@@ -88,6 +90,7 @@ class DirectRimeFrontendTest {
         connection
         daemonConnected = true
         connection.runOnReady {
+            previousPreeditMode = getImConfig("rime")["cfg"]["PreeditMode"].value
             previousProfile = getAddonSubConfig("rime", "profile-manager")["Current"].value
             setAddonSubConfig("rime", "profile-manager", RawConfig(arrayOf(RawConfig("Action", "create"), RawConfig("Name", profile))))
             profileCreated = true
@@ -164,6 +167,13 @@ class DirectRimeFrontendTest {
                     setAddonSubConfig("rime", "profile-manager", RawConfig(arrayOf(
                         RawConfig("Action", "switch"), RawConfig("Name", previousProfile))))
                 }.onFailure { failure = it }
+                previousPreeditMode?.let { mode ->
+                    runCatching { setImConfig("rime", RawConfig(arrayOf(RawConfig("PreeditMode", mode)))) }
+                        .onFailure { error ->
+                            val previous = failure
+                            if (previous == null) failure = error else previous.addSuppressed(error)
+                        }
+                }
                 val profiles = buildList {
                     if (profileCreated) add(profile)
                     addAll(createdImports)
@@ -216,6 +226,47 @@ class DirectRimeFrontendTest {
         check(text.contains("translator:\n"))
         schema.writeText(text.replace("translator:\n", "translator:\n  preedit_format:\n    - 'xform/^(.)(.*)$/${'$'}1 ${'$'}2/'\n"))
         File(directory, "direct_smoke.dict.yaml").appendText("\n奶\tnai\t200\n")
+    }
+
+    @Test fun nativeSnapshotsShareOnlyEqualDisplayArrays(): Unit = runBlocking {
+        try {
+            connection.runOnReady { reset(); setRimeOption("ascii_mode", false) }
+            withContext(checkNotNull(connection.interactiveDispatcher)) {
+                val generation = connection.runImmediately { inputSession }
+                val first = Native.key(generation, 'n'.code, 0, false, false)
+                val firstValues = listOf(first.candidates, first.comments, first.tabs, first.labels).map { it.copyOf() }
+                val second = Native.key(generation, 'i'.code, 0, false, false)
+                assertTrue(first.ready && second.ready)
+                assertTrue(second.handled)
+                assertNotSame(first, second)
+                assertTrue(second.revision > first.revision)
+                assertNotEquals(first.preedit, second.preedit)
+                assertTrue(second.candidates.isNotEmpty())
+                assertArrayEquals(first.labels, second.labels)
+                for ((index, arrays) in listOf(
+                    Triple("candidates", first.candidates, second.candidates),
+                    Triple("comments", first.comments, second.comments),
+                    Triple("tabs", first.tabs, second.tabs),
+                    Triple("labels", first.labels, second.labels),
+                ).withIndex()) {
+                    val (field, original, current) = arrays
+                    assertArrayEquals("Old $field must remain immutable", firstValues[index], original)
+                    if (original.contentEquals(current)) assertSame("Unchanged $field must be shared", original, current)
+                    else assertNotSame("Changed $field must be rebuilt", original, current)
+                }
+                val before = second.candidates.copyOf()
+                val committed = Native.key(generation, ' '.code, 0, false, false)
+                assertEquals("你", committed.commit)
+                assertArrayEquals(before, second.candidates)
+                assertTrue(committed.candidates.isEmpty())
+                assertNotSame(second.candidates, committed.candidates)
+                val released = Native.key(generation, ' '.code, 0, true, false)
+                assertEquals("", released.commit)
+                assertEquals("你", committed.commit)
+            }
+        } finally {
+            connection.runOnReady { reset() }
+        }
     }
 
     @Test fun singleFirstIsScopedToTheCurrentComposition(): Unit = runBlocking {
@@ -541,7 +592,7 @@ engine:
 
     private fun writeReloadFixture(directory: File, label: String, option: String) {
         val original = instrumentation.context.assets.open("smoke/direct_smoke.schema.yaml")
-            .bufferedReader().use { it.readText() }
+            .bufferedReader().use { it.readText() }.replace("\r\n", "\n")
         val schema = File(directory, "direct_smoke.schema.yaml")
         val previousTime = schema.lastModified()
         schema.writeText(original
