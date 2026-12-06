@@ -4,21 +4,33 @@ package org.fcitx.fcitx5.android.data.theme
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.ShapeDrawable
 import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.graphics.Insets
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
+import org.fcitx.fcitx5.android.input.candidates.applyFloatingCandidateWindowStyle
+import org.fcitx.fcitx5.android.input.candidates.floatingWindowNinePatch
 import org.fcitx.fcitx5.android.input.keyboard.AltTextKeyView
 import org.fcitx.fcitx5.android.input.keyboard.ImageAltTextKeyView
+import org.fcitx.fcitx5.android.input.keyboard.ImageKeyView
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
 import org.fcitx.fcitx5.android.input.keyboard.KeyView
+import org.fcitx.fcitx5.android.input.keyboard.LayoutKeyColorResolver
 import org.fcitx.fcitx5.android.input.keyboard.SwipeHintAwareKeyView
 import org.fcitx.fcitx5.android.input.keyboard.SwipeSymbolDirection
+import org.fcitx.fcitx5.android.input.keyboard.TextKeyView
+import org.fcitx.fcitx5.android.input.preedit.PreeditUi
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.fcitx.fcitx5.android.utils.appContext
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.util.ReflectionHelpers
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.zip.ZipEntry
@@ -237,5 +250,241 @@ class NinePatchThemeTest {
             out.closeEntry()
         }
         return bytes.toByteArray()
+    }
+
+    @Test fun visibleEdgePaddingMeasuresPaintedBodyInsteadOfInnerContentMarkers() {
+        val file = File.createTempFile("ninepatch-visible-", ".9.png")
+        try {
+            keyWithShadow(file, hasContentMarkers = true, scale = 1)
+            val drawable = ThemeSurfaceImage.drawable(file.absolutePath, useNinePatch = true)
+            assertNotNull(drawable)
+            assertEquals(
+                Insets.of(6, 9, 6, 16),
+                ThemeSurfaceImage.keyLabelPadding(drawable, 36, 44, useVisibleEdges = false)
+            )
+            assertEquals(
+                Insets.of(4, 7, 4, 13),
+                ThemeSurfaceImage.keyLabelPadding(drawable, 36, 44, useVisibleEdges = true)
+            )
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun floatingWindowNinePatchFollowsSlotPriorityAndRespectsSwitch() {
+        fun writePatch(color: Int, suffix: String = ".9.png"): File =
+            File.createTempFile("floating-$suffix-", suffix).apply { writeBytes(sourceImage(color)) }
+
+        fun centerPixel(drawable: android.graphics.drawable.Drawable): Int {
+            val bitmap = Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888)
+            return try {
+                drawable.setBounds(0, 0, 20, 20)
+                drawable.draw(Canvas(bitmap))
+                bitmap.getPixel(10, 10)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+
+        val preedit = writePatch(Color.RED)
+        val candidate = writePatch(Color.GREEN)
+        val tool = writePatch(Color.YELLOW)
+        val function = writePatch(Color.CYAN)
+        val plainPng = writePatch(Color.MAGENTA, suffix = ".png")
+        try {
+            val base = ThemePreset.PixelLight.deriveCustomNoBackground("Floating Priority")
+            val all = base.copy(
+                surfaceImages = mapOf(
+                    ThemeSurface.PREEDIT to preedit.absolutePath,
+                    ThemeSurface.CANDIDATE to candidate.absolutePath,
+                    ThemeSurface.TOOL to tool.absolutePath,
+                    ThemeSurface.FUNCTION to function.absolutePath,
+                )
+            )
+            assertNull(all.copy(floatingCandidatesUseNinePatch = false).floatingWindowNinePatch())
+            assertEquals(Color.RED, centerPixel(all.floatingWindowNinePatch()!!))
+
+            val nonPatchPreedit = all.copy(
+                surfaceImages = all.surfaceImages + (ThemeSurface.PREEDIT to plainPng.absolutePath)
+            )
+            assertEquals(Color.GREEN, centerPixel(nonPatchPreedit.floatingWindowNinePatch()!!))
+
+            val onlyToolAndFunction = base.copy(
+                surfaceImages = mapOf(
+                    ThemeSurface.TOOL to tool.absolutePath,
+                    ThemeSurface.FUNCTION to function.absolutePath,
+                )
+            )
+            assertEquals(Color.YELLOW, centerPixel(onlyToolAndFunction.floatingWindowNinePatch()!!))
+
+            val onlyFunction = base.copy(
+                surfaceImages = mapOf(ThemeSurface.FUNCTION to function.absolutePath)
+            )
+            assertEquals(Color.CYAN, centerPixel(onlyFunction.floatingWindowNinePatch()!!))
+
+            assertNull(
+                base.copy(surfaceImages = mapOf(ThemeSurface.PREEDIT to plainPng.absolutePath))
+                    .floatingWindowNinePatch()
+            )
+        } finally {
+            preedit.delete()
+            candidate.delete()
+            tool.delete()
+            function.delete()
+            plainPng.delete()
+        }
+    }
+
+    @Test fun applyFloatingCandidateWindowStyleCompensatesShadowEdgesAndFallsBackToBarCard() {
+        val patch = File.createTempFile("floating-shadow-", ".9.png")
+        try {
+            keyWithShadow(patch, hasContentMarkers = true, scale = 1)
+            val themed = ThemePreset.PixelLight.deriveCustomNoBackground("Floating Style").copy(
+                barColor = 0xffeeeedd.toInt(),
+                surfaceImages = mapOf(ThemeSurface.PREEDIT to patch.absolutePath),
+                floatingCandidatesUseNinePatch = true,
+            )
+            val view = LinearLayout(appContext).apply {
+                layout(0, 0, 36, 44)
+            }
+            applyFloatingCandidateWindowStyle(view, themed, windowPaddingPx = 5, windowRadiusPx = 12f)
+            assertNotNull(view.background)
+            assertFalse(view.background is GradientDrawable)
+            assertEquals(0f, view.elevation, 0.01f)
+            assertFalse(view.clipToOutline)
+            assertEquals(5 + 4, view.paddingLeft)
+            assertEquals(5 + 7, view.paddingTop)
+            assertEquals(5 + 4, view.paddingRight)
+            assertEquals(5 + 13, view.paddingBottom)
+
+            applyFloatingCandidateWindowStyle(
+                view,
+                themed.copy(floatingCandidatesUseNinePatch = false),
+                windowPaddingPx = 5,
+                windowRadiusPx = 12f,
+            )
+            assertTrue(view.background is GradientDrawable)
+            assertTrue(view.elevation > 0f)
+            assertTrue(view.clipToOutline)
+            assertEquals(5, view.paddingLeft)
+            assertEquals(5, view.paddingTop)
+            assertEquals(5, view.paddingRight)
+            assertEquals(5, view.paddingBottom)
+        } finally {
+            patch.delete()
+        }
+    }
+
+    @Test fun independentKeyAltIconAndSpaceColorsAreResolvedAcrossResolverAndKeyViews() {
+        val letterPatch = File.createTempFile("letter-patch-", ".9.png")
+        try {
+            keyWithShadow(letterPatch, hasContentMarkers = false, scale = 1)
+            val themed = ThemePreset.PixelLight.deriveCustomNoBackground("Independent Key Colors").copy(
+                keyTextColor = 0xff101010.toInt(),
+                altKeyBackgroundColor = 0xff222222.toInt(),
+                altKeyTextColor = 0xffefefef.toInt(),
+                accentKeyTextColor = 0xff00aa00.toInt(),
+                keyAltTextColor = 0xff123456.toInt(),
+                keyIconColor = 0xff234567.toInt(),
+                altKeyIconColor = 0xff345678.toInt(),
+                accentKeyIconColor = 0xff456789.toInt(),
+                spaceKeyTextColor = 0xff56789a.toInt(),
+                spaceKeyIconColor = 0xff6789ab.toInt(),
+            )
+            assertEquals(0xff123456.toInt(), LayoutKeyColorResolver.resolveThemeTokenColor(themed, "keyAltTextColor"))
+            assertEquals(0xff234567.toInt(), LayoutKeyColorResolver.resolveThemeTokenColor(themed, "keyIconColor"))
+            assertEquals(0xff345678.toInt(), LayoutKeyColorResolver.resolveThemeTokenColor(themed, "altKeyIconColor"))
+            assertEquals(0xff456789.toInt(), LayoutKeyColorResolver.resolveThemeTokenColor(themed, "accentKeyIconColor"))
+            assertEquals(0xff56789a.toInt(), LayoutKeyColorResolver.resolveThemeTokenColor(themed, "spaceKeyTextColor"))
+            assertEquals(0xff6789ab.toInt(), LayoutKeyColorResolver.resolveThemeTokenColor(themed, "spaceKeyIconColor"))
+
+            val normalAltKey = AltTextKeyView(
+                appContext,
+                themed,
+                KeyDef.Appearance.AltText(
+                    displayText = "a",
+                    altText = "1",
+                    character = "a",
+                    textSize = 20f,
+                    variant = KeyDef.Appearance.Variant.Normal,
+                )
+            )
+            assertEquals(0xff123456.toInt(), normalAltKey.altText.currentTextColor)
+            assertEquals(0xff234567.toInt(), normalAltKey.resolveKeyFaceIconColor())
+
+            val spaceTextKey = TextKeyView(
+                appContext,
+                themed,
+                KeyDef.Appearance.Text(
+                    displayText = " ",
+                    textSize = 14f,
+                    variant = KeyDef.Appearance.Variant.Alternative,
+                    viewId = R.id.button_space,
+                )
+            )
+            assertEquals(0xff56789a.toInt(), spaceTextKey.mainText.currentTextColor)
+            assertEquals(0xff6789ab.toInt(), spaceTextKey.resolveKeyFaceIconColor())
+
+            fun iconTint(variant: KeyDef.Appearance.Variant, viewId: Int = -1) = ImageKeyView(
+                appContext,
+                themed,
+                KeyDef.Appearance.Image(
+                    src = R.drawable.ic_baseline_backspace_24,
+                    variant = variant,
+                    viewId = viewId,
+                )
+            ).img.imageTintList?.defaultColor
+
+            assertEquals(0xff234567.toInt(), iconTint(KeyDef.Appearance.Variant.Normal))
+            assertEquals(0xff234567.toInt(), iconTint(KeyDef.Appearance.Variant.AltForeground))
+            assertEquals(0xff345678.toInt(), iconTint(KeyDef.Appearance.Variant.Alternative))
+            assertEquals(0xff456789.toInt(), iconTint(KeyDef.Appearance.Variant.Accent))
+            assertEquals(0xff6789ab.toInt(), iconTint(KeyDef.Appearance.Variant.Alternative, R.id.button_space))
+
+            val patchThemed = themed.copy(surfaceImages = mapOf(ThemeSurface.LETTER to letterPatch.absolutePath))
+            val legacyPunctWithPatch = AltTextKeyView(
+                appContext,
+                patchThemed,
+                KeyDef.Appearance.AltText(
+                    displayText = ",",
+                    altText = "<",
+                    character = ",",
+                    textSize = 20f,
+                    variant = KeyDef.Appearance.Variant.Normal,
+                    altTextColorMonet = "theme:altKeyTextColor",
+                )
+            )
+            assertEquals(0xff123456.toInt(), legacyPunctWithPatch.altText.currentTextColor)
+
+            val legacyPunctWithoutPatch = AltTextKeyView(
+                appContext,
+                themed,
+                KeyDef.Appearance.AltText(
+                    displayText = ",",
+                    altText = "<",
+                    character = ",",
+                    textSize = 20f,
+                    variant = KeyDef.Appearance.Variant.Normal,
+                    altTextColorMonet = "theme:altKeyTextColor",
+                )
+            )
+            assertEquals(0xffefefef.toInt(), legacyPunctWithoutPatch.altText.currentTextColor)
+        } finally {
+            letterPatch.delete()
+        }
+    }
+
+    @Test fun preeditUiUsesCandidateTextColorForTextAndCursor() {
+        val themed = ThemePreset.PixelLight.deriveCustomNoBackground("Preedit Color").copy(
+            keyTextColor = 0xff111111.toInt(),
+            candidateTextColor = 0xffaa2233.toInt(),
+        )
+        val ui = PreeditUi(appContext, themed)
+        val upView = ReflectionHelpers.getField<TextView>(ui, "upView")
+        val downView = ReflectionHelpers.getField<TextView>(ui, "downView")
+        val cursorSpan = ReflectionHelpers.callInstanceMethod<PreeditUi.CursorSpan>(ui, "getCursorSpan")
+        assertEquals(0xffaa2233.toInt(), upView.currentTextColor)
+        assertEquals(0xffaa2233.toInt(), downView.currentTextColor)
+        assertEquals(0xffaa2233.toInt(), (cursorSpan.drawable as ShapeDrawable).paint.color)
     }
 }

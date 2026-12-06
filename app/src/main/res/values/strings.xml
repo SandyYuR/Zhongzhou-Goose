@@ -248,10 +248,14 @@
     <string name="theme_color_keyboard">键盘背景</string>
     <string name="theme_color_key_background">按键背景</string>
     <string name="theme_color_key_text">按键文字</string>
+    <string name="theme_color_key_alt_text">按键副字</string>
+    <string name="theme_color_key_icon">按键图标</string>
     <string name="theme_color_alt_key_background">副按键背景</string>
     <string name="theme_color_alt_key_text">副按键文字</string>
+    <string name="theme_color_alt_key_icon">副按键图标</string>
     <string name="theme_color_accent_key_background">强调键背景</string>
     <string name="theme_color_accent_key_text">强调键文字</string>
+    <string name="theme_color_accent_key_icon">强调键图标</string>
     <string name="theme_color_candidate_text">候选文字</string>
     <string name="theme_color_candidate_label">候选序号</string>
     <string name="theme_color_candidate_comment">候选注释</string>
@@ -261,6 +265,8 @@
     <string name="theme_color_popup_background">弹出背景</string>
     <string name="theme_color_popup_text">弹出文字</string>
     <string name="theme_color_space_bar">空格键</string>
+    <string name="theme_color_space_key_text">空格键文字</string>
+    <string name="theme_color_space_key_icon">空格键图标</string>
     <string name="theme_color_divider">分隔线</string>
     <string name="theme_color_clipboard_entry">剪贴板条目</string>
     <string name="theme_color_generic_active_background">选中项背景</string>

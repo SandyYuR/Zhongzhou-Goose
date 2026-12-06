@@ -61,7 +61,7 @@ open class PreeditUi(
 
     private val cursorSpan: CursorSpan
         get() = cursorSpanCache
-            ?: CursorSpan(ctx, theme.keyTextColor, upView.paint.fontMetricsInt)
+            ?: CursorSpan(ctx, theme.candidateTextColor, upView.paint.fontMetricsInt)
                 .also { cursorSpanCache = it }
 
     /**
@@ -83,7 +83,7 @@ open class PreeditUi(
     }
 
     private fun createTextView() = textView {
-        setTextColor(theme.keyTextColor)
+        setTextColor(theme.candidateTextColor)
         setupTextView?.invoke(this)
         applyConfiguredFont(this)
     }

@@ -55,11 +55,11 @@ internal object ThemeSurfaceImage {
     }
 
     private data class LabelContent(
-        val x: PatchAxis, val y: PatchAxis
+        val x: PatchAxis, val y: PatchAxis, val visibleX: PatchAxis, val visibleY: PatchAxis
     ) {
-        fun paddingAt(width: Int, height: Int): Insets {
-            val (left, right) = x.paddingAt(width)
-            val (top, bottom) = y.paddingAt(height)
+        fun paddingAt(width: Int, height: Int, useVisibleEdges: Boolean): Insets {
+            val (left, right) = (if (useVisibleEdges) visibleX else x).paddingAt(width)
+            val (top, bottom) = (if (useVisibleEdges) visibleY else y).paddingAt(height)
             return Insets.of(left, top, right, bottom)
         }
     }
@@ -97,9 +97,9 @@ internal object ThemeSurfaceImage {
         (drawable as? ImageDrawable)?.image?.labelContent != null
 
     fun keyLabelPadding(
-        drawable: Drawable?, width: Int, height: Int
+        drawable: Drawable?, width: Int, height: Int, useVisibleEdges: Boolean = false
     ): Insets? =
-        (drawable as? ImageDrawable)?.labelPadding(width, height)
+        (drawable as? ImageDrawable)?.labelPadding(width, height, useVisibleEdges)
 
     fun scaleKeyPatch(drawable: Drawable?, scale: Float) {
         (drawable as? ImageDrawable)?.setPatchScale(scale)
@@ -122,14 +122,14 @@ internal object ThemeSurfaceImage {
         private fun fitScale(width: Int, height: Int) =
             minOf(width.toFloat() / image.bitmap.width, height.toFloat() / image.bitmap.height)
 
-        fun labelPadding(width: Int, height: Int): Insets? {
+        fun labelPadding(width: Int, height: Int, useVisibleEdges: Boolean): Insets? {
             val content = image.labelContent ?: return null
             if (preservePatchHeight && width > 0 && height > 0) {
                 val scale = fitScale(width, height)
                 val fittedWidth = (width / scale).roundToInt()
                 val fittedHeight = image.bitmap.height
                 val verticalOffset = (height - fittedHeight * scale) / 2
-                val padding = content.paddingAt(fittedWidth, fittedHeight)
+                val padding = content.paddingAt(fittedWidth, fittedHeight, useVisibleEdges)
                 return Insets.of(
                     ceil(padding.left * width.toFloat() / fittedWidth).toInt(),
                     ceil(verticalOffset + padding.top * scale).toInt(),
@@ -138,11 +138,11 @@ internal object ThemeSurfaceImage {
                 )
             }
             if (patchScale == 1f || width <= 0 || height <= 0) {
-                return content.paddingAt(width, height)
+                return content.paddingAt(width, height, useVisibleEdges)
             }
             val w = virtualSize(width)
             val h = virtualSize(height)
-            val padding = content.paddingAt(w, h)
+            val padding = content.paddingAt(w, h, useVisibleEdges)
             return Insets.of(
                 ceil(padding.left * (width.toFloat() / w)).toInt(),
                 ceil(padding.top * (height.toFloat() / h)).toInt(),
@@ -331,7 +331,9 @@ internal object ThemeSurfaceImage {
         val (top, bottom) = contentEdges(height, declared.top, declared.bottom, visibleTop, visibleBottom)
         return LabelContent(
             PatchAxis(width, horizontal, left, right),
-            PatchAxis(height, vertical, top, bottom)
+            PatchAxis(height, vertical, top, bottom),
+            PatchAxis(width, horizontal, visibleLeft, visibleRight),
+            PatchAxis(height, vertical, visibleTop, visibleBottom)
         )
     }
 

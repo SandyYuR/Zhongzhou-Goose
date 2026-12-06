@@ -253,6 +253,14 @@ abstract class KeyView(
     }
 
     private fun resolveColorOverride(staticColor: Int?, colorRef: String?, theme: Theme = this.theme): Int? {
+        if (colorRef == "theme:altKeyTextColor" &&
+            surfaceSlot().first == ThemeSurface.LETTER &&
+            keySurfaceImage != null
+        ) {
+            // 普通键使用普通贴图（如白底标点键）时，旧布局写的 theme:altKeyTextColor 实际意为普通键副字色，
+            // 避免在「浅色字母键 + 深色功能键」主题下把深底功能键的浅字画到浅色标点键上。
+            return theme.resolvedKeyAltTextColor
+        }
         return LayoutKeyColorResolver.resolve(context, theme, staticColor, colorRef)
     }
 
@@ -360,6 +368,14 @@ abstract class KeyView(
         decoration.setImageDrawable(drawable)
     }
 
+    private fun surfaceSlot(): Pair<ThemeSurface, ThemeSurface> = when {
+        def.viewId == R.id.button_return || def.variant == Variant.Accent ->
+            ThemeSurface.ACTION to ThemeSurface.ACTION_PRESSED
+        def.viewId == R.id.button_space || def.viewId == R.id.button_layout_switch ||
+            def.variant == Variant.Alternative -> ThemeSurface.FUNCTION to ThemeSurface.FUNCTION_PRESSED
+        else -> ThemeSurface.LETTER to ThemeSurface.LETTER_PRESSED
+    }
+
     private fun applySurfaceBackground(keyHeight: Int) {
         if (def.transparentBackground || isStickyActiveAppearance) {
             updateSpaceDecoration(null)
@@ -367,13 +383,7 @@ abstract class KeyView(
             pressedKeySurfaceImage = null
             return
         }
-        val (normalSlot, pressedSlot) = when {
-            def.viewId == R.id.button_return || def.variant == Variant.Accent ->
-                ThemeSurface.ACTION to ThemeSurface.ACTION_PRESSED
-            def.viewId == R.id.button_space || def.viewId == R.id.button_layout_switch ||
-                def.variant == Variant.Alternative -> ThemeSurface.FUNCTION to ThemeSurface.FUNCTION_PRESSED
-            else -> ThemeSurface.LETTER to ThemeSurface.LETTER_PRESSED
-        }
+        val (normalSlot, pressedSlot) = surfaceSlot()
         val images = themeKeyAddress?.let(theme::keySurfaceImages)
         val ownNormal = images?.normal?.let { ThemeSurfaceImage.drawable(it, preservePatchHeight = images.preserveArt) }
         val ownPressed = images?.pressed?.let { ThemeSurfaceImage.drawable(it, preservePatchHeight = images.preserveArt) }
@@ -843,15 +853,7 @@ class ToolbarTextKeyView(
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
         fontKey = "key_main_font"
         setTypeface(typeface, def.textStyle)
-        setTextColor(
-            resolveTextColor(
-                when (def.variant) {
-                    Variant.Normal -> theme.keyTextColor
-                    Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        setTextColor(resolveTextColor(theme.mainTextColorFor(def)))
     }
 
     init {
@@ -888,15 +890,7 @@ class ToolbarTextKeyView(
 
     override fun updateTheme(newTheme: Theme) {
         super.updateTheme(newTheme)
-        label.setTextColor(
-            resolveTextColor(
-                when (def.variant) {
-                    Variant.Normal -> newTheme.keyTextColor
-                    Variant.AltForeground, Variant.Alternative -> newTheme.altKeyTextColor
-                    Variant.Accent -> newTheme.accentKeyTextColor
-                }
-            )
-        )
+        label.setTextColor(resolveTextColor(newTheme.mainTextColorFor(def)))
     }
 }
 
@@ -958,15 +952,7 @@ open class TextKeyView(
         // Set font key for batch setting in BaseKeyboard.reloadLayout()
         fontKey = "key_main_font"
         setTypeface(typeface, def.textStyle)
-        setTextColor(
-            resolveTextColor(
-                when (def.variant) {
-                    Variant.Normal -> theme.keyTextColor
-                    Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        setTextColor(resolveTextColor(theme.mainTextColorFor(def)))
     }
 
     init {
@@ -994,13 +980,12 @@ open class TextKeyView(
         mainText.requestLayout()
     }
 
-    private fun variantDefaultTextColor(theme: Theme): Int = resolveTextColor(
-        when (def.variant) {
-            Variant.Normal -> theme.keyTextColor
-            Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-            Variant.Accent -> theme.accentKeyTextColor
-        }
-    )
+    private fun variantDefaultTextColor(theme: Theme): Int =
+        resolveTextColor(theme.mainTextColorFor(def))
+
+    internal fun resolveKeyFaceIconColor(): Int =
+        if (isStickyActiveAppearance && isActivated) stickyActiveTextColor()
+        else resolveTextColor(theme.iconColorFor(def))
 
     /**
      * 同步主标签颜色。
@@ -1132,14 +1117,7 @@ class AltTextKeyView(
         setTypeface(typeface, Typeface.BOLD)
         text = def.altText
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
-        setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        setTextColor(resolveAltTextColor(theme.altTextColorFor(def)))
     }
 
     val altText1 = view(::AutoScaleTextView) {
@@ -1153,14 +1131,7 @@ class AltTextKeyView(
         setTypeface(typeface, Typeface.BOLD)
         text = def.altText1 ?: ""
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
-        setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        setTextColor(resolveAltTextColor(theme.altTextColorFor(def)))
     }
 
     private fun applyCornerAltTextPadding(label: AutoScaleTextView) {
@@ -1702,22 +1673,8 @@ class AltTextKeyView(
 
     override fun updateTheme(newTheme: Theme) {
         super.updateTheme(newTheme)
-        altText.setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> newTheme.altKeyTextColor
-                    Variant.Accent -> newTheme.accentKeyTextColor
-                }
-            )
-        )
-        altText1.setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> newTheme.altKeyTextColor
-                    Variant.Accent -> newTheme.accentKeyTextColor
-                }
-            )
-        )
+        altText.setTextColor(resolveAltTextColor(newTheme.altTextColorFor(def)))
+        altText1.setTextColor(resolveAltTextColor(newTheme.altTextColorFor(def)))
         iconLayer?.refresh(force = false)
         lastLayoutMode = null
         lastGestureLayoutMode = null
@@ -1800,15 +1757,7 @@ class ImageAltTextKeyView(
     }
 
     val img = imageView { configure(theme, def.src, def.variant) }.apply {
-        imageTintList = ColorStateList.valueOf(
-            resolveTextColor(
-                when (def.variant) {
-                    Variant.Normal -> theme.keyTextColor
-                    Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        imageTintList = ColorStateList.valueOf(resolveTextColor(theme.iconColorFor(def)))
     }
 
     val altText = view(::AutoScaleTextView) {
@@ -1822,14 +1771,7 @@ class ImageAltTextKeyView(
         setTypeface(typeface, Typeface.BOLD)
         text = def.altText
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
-        setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        setTextColor(resolveAltTextColor(theme.altTextColorFor(def)))
     }
 
     val altText1 = view(::AutoScaleTextView) {
@@ -1843,14 +1785,7 @@ class ImageAltTextKeyView(
         setTypeface(typeface, Typeface.BOLD)
         text = def.altText1 ?: ""
         textDirection = View.TEXT_DIRECTION_FIRST_STRONG_LTR
-        setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        setTextColor(resolveAltTextColor(theme.altTextColorFor(def)))
     }
 
     private fun applyCornerAltTextPadding(label: AutoScaleTextView) {
@@ -1900,15 +1835,7 @@ class ImageAltTextKeyView(
     private fun applyIconTint(currentTheme: Theme) {
         val shouldTint = iconThemeTintWithTheme != false
         if (shouldTint) {
-            img.imageTintList = ColorStateList.valueOf(
-                resolveTextColor(
-                    when (def.variant) {
-                        Variant.Normal -> currentTheme.keyTextColor
-                        Variant.AltForeground, Variant.Alternative -> currentTheme.altKeyTextColor
-                        Variant.Accent -> currentTheme.accentKeyTextColor
-                    }
-                )
-            )
+            img.imageTintList = ColorStateList.valueOf(resolveTextColor(currentTheme.iconColorFor(def)))
         } else {
             img.imageTintList = null
             img.drawable?.setTintList(null)
@@ -2422,22 +2349,8 @@ class ImageAltTextKeyView(
     override fun updateTheme(newTheme: Theme) {
         super.updateTheme(newTheme)
         applyIconTint(newTheme)
-        altText.setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> newTheme.altKeyTextColor
-                    Variant.Accent -> newTheme.accentKeyTextColor
-                }
-            )
-        )
-        altText1.setTextColor(
-            resolveAltTextColor(
-                when (def.variant) {
-                    Variant.Normal, Variant.AltForeground, Variant.Alternative -> newTheme.altKeyTextColor
-                    Variant.Accent -> newTheme.accentKeyTextColor
-                }
-            )
-        )
+        altText.setTextColor(resolveAltTextColor(newTheme.altTextColorFor(def)))
+        altText1.setTextColor(resolveAltTextColor(newTheme.altTextColorFor(def)))
         reapplyIconThemeOverride()
         lastLayoutMode = null
         lastGestureLayoutMode = null
@@ -2465,15 +2378,7 @@ class ImageKeyView(
     private var asciiMode = false
     override val themedIconSlot: String? get() = iconSlot
     val img = imageView { configure(theme, def.src, def.variant) }.apply {
-        imageTintList = ColorStateList.valueOf(
-            resolveTextColor(
-                when (def.variant) {
-                    Variant.Normal -> theme.keyTextColor
-                    Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        imageTintList = ColorStateList.valueOf(resolveTextColor(theme.iconColorFor(def)))
     }
 
     init {
@@ -2515,15 +2420,7 @@ class ImageKeyView(
     private fun applyIconTint(currentTheme: Theme) {
         val shouldTint = iconThemeTintWithTheme != false
         if (shouldTint) {
-            img.imageTintList = ColorStateList.valueOf(
-                resolveTextColor(
-                    when (def.variant) {
-                        Variant.Normal -> currentTheme.keyTextColor
-                        Variant.AltForeground, Variant.Alternative -> currentTheme.altKeyTextColor
-                        Variant.Accent -> currentTheme.accentKeyTextColor
-                    }
-                )
-            )
+            img.imageTintList = ColorStateList.valueOf(resolveTextColor(currentTheme.iconColorFor(def)))
         } else {
             img.imageTintList = null
             img.drawable?.setTintList(null)
@@ -2540,13 +2437,7 @@ class ImageKeyView(
 private fun ImageView.configure(theme: Theme, @DrawableRes src: Int, variant: Variant) = apply {
     isClickable = false
     isFocusable = false
-    imageTintList = ColorStateList.valueOf(
-        when (variant) {
-            Variant.Normal -> theme.keyTextColor
-            Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-            Variant.Accent -> theme.accentKeyTextColor
-        }
-    )
+    imageTintList = ColorStateList.valueOf(theme.iconColorFor(variant))
     imageResource = src
 }
 
@@ -2564,15 +2455,7 @@ class ImageTextKeyView(
     override val themedIconSlot: String? get() = iconSlot
     val img = imageView {
         configure(theme, def.src, def.variant)
-        imageTintList = ColorStateList.valueOf(
-            resolveTextColor(
-                when (def.variant) {
-                    Variant.Normal -> theme.keyTextColor
-                    Variant.AltForeground, Variant.Alternative -> theme.altKeyTextColor
-                    Variant.Accent -> theme.accentKeyTextColor
-                }
-            )
-        )
+        imageTintList = ColorStateList.valueOf(resolveTextColor(theme.iconColorFor(def)))
     }
 
     init {
@@ -2610,15 +2493,7 @@ class ImageTextKeyView(
     private fun applyIconTint(currentTheme: Theme) {
         val shouldTint = iconThemeTintWithTheme != false
         if (shouldTint) {
-            img.imageTintList = ColorStateList.valueOf(
-                resolveTextColor(
-                    when (def.variant) {
-                        Variant.Normal -> currentTheme.keyTextColor
-                        Variant.AltForeground, Variant.Alternative -> currentTheme.altKeyTextColor
-                        Variant.Accent -> currentTheme.accentKeyTextColor
-                    }
-                )
-            )
+            img.imageTintList = ColorStateList.valueOf(resolveTextColor(currentTheme.iconColorFor(def)))
         } else {
             img.imageTintList = null
             img.drawable?.setTintList(null)
@@ -2655,4 +2530,35 @@ class ImageTextKeyView(
         applyIconTint(newTheme)
         reapplyIconThemeOverride()
     }
+}
+
+private fun Theme.mainTextColorFor(def: KeyDef.Appearance): Int =
+    if (def.viewId == R.id.button_space) resolvedSpaceKeyTextColor
+    else mainTextColorFor(def.variant)
+
+private fun Theme.mainTextColorFor(variant: Variant): Int = when (variant) {
+    Variant.Normal -> keyTextColor
+    Variant.AltForeground -> resolvedKeyAltTextColor
+    Variant.Alternative -> altKeyTextColor
+    Variant.Accent -> accentKeyTextColor
+}
+
+private fun Theme.altTextColorFor(def: KeyDef.Appearance): Int =
+    if (def.viewId == R.id.button_space) spaceKeyTextColor ?: resolvedKeyAltTextColor
+    else altTextColorFor(def.variant)
+
+private fun Theme.altTextColorFor(variant: Variant): Int = when (variant) {
+    Variant.Normal, Variant.AltForeground -> resolvedKeyAltTextColor
+    Variant.Alternative -> altKeyTextColor
+    Variant.Accent -> accentKeyTextColor
+}
+
+private fun Theme.iconColorFor(def: KeyDef.Appearance): Int =
+    if (def.viewId == R.id.button_space) resolvedSpaceKeyIconColor
+    else iconColorFor(def.variant)
+
+private fun Theme.iconColorFor(variant: Variant): Int = when (variant) {
+    Variant.Normal, Variant.AltForeground -> resolvedKeyIconColor
+    Variant.Alternative -> resolvedAltKeyIconColor
+    Variant.Accent -> resolvedAccentKeyIconColor
 }
