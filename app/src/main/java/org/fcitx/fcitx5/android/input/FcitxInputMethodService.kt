@@ -1845,8 +1845,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             keyCode, scanCode, action, event.unicodeChar)
         forwardKeyEvent(event, preserveModifierState = true, virtualMacroKey = virtualMacroKey)
         if (fromMacro) {
-            inputView?.clearKawaiiBarFocusState()
-            inputView?.post { inputView?.clearKawaiiBarFocusState() }
+            inputView?.clearKawaiiBarFocusAfterMacro()
         }
 
         if (action == KeyEvent.ACTION_UP) {

@@ -3279,6 +3279,7 @@ abstract class BaseKeyboard(
         // fired on ACTION_UP) enters the fcitx pipeline, for UP->candidates-visible
         // latency measurement in Perfetto.
         trace("KeyView ACTION_UP dispatch") {
+            if (!dispatchingMacroKeyAction) releaseTransientMacroTaps()
             when (action) {
                 is MacroAction -> executeMacro(preprocessMacroAction(action, source))
                 else -> keyActionListener?.onKeyAction(action, source)
@@ -3295,6 +3296,7 @@ abstract class BaseKeyboard(
      * Repeat、双击、左右滑动与弹窗不经过这里，永不消费。
      */
     private fun onStickyConsumableAction(action: KeyAction) {
+        releaseTransientMacroTaps()
         val service = getService()
         val listener = keyActionListener
         if (service == null || listener == null || !service.stickyModifiers.hasActiveModifiers) {
@@ -3480,6 +3482,7 @@ abstract class BaseKeyboard(
         val controller = service?.macroInput ?: previewMacroInput
         val isStandaloneFcitxTap = macroAction.singleFcitxTapCode() != null
         findViewTreeLifecycleOwner()?.lifecycleScope?.launch {
+            controller.releaseTransientTaps()
             val execution = controller.begin(coroutineContext.job) {
                 editor?.isCurrent() ?: (isAttachedToWindow && keyActionListener === listener)
             }
@@ -3506,7 +3509,7 @@ abstract class BaseKeyboard(
                                     is KeyRef.Android -> sendAndroidKeyDown(keyRef.code, macro)
                                 }
                             }
-                            delay(50) // key interval
+                            if (index < macroAction.steps.lastIndex) delay(50)
                         }
                         is MacroStep.Up -> {
                             step.keys.forEach { keyRef ->
@@ -3518,7 +3521,7 @@ abstract class BaseKeyboard(
                                     is KeyRef.Android -> sendAndroidKeyUp(keyRef.code, macro)
                                 }
                             }
-                            delay(50) // key interval
+                            if (index < macroAction.steps.lastIndex) delay(50)
                         }
                         is MacroStep.Tap -> {
                             step.keys.forEach { keyRef ->
@@ -3530,7 +3533,7 @@ abstract class BaseKeyboard(
                                     is KeyRef.Android -> sendAndroidKeyTap(keyRef.code, macro)
                                 }
                             }
-                            delay(50) // key interval
+                            if (index < macroAction.steps.lastIndex) delay(50)
                         }
                         is MacroStep.Text -> {
                             Timber.v("executeMacro: Text length=%d", step.text.length)
@@ -4027,7 +4030,7 @@ abstract class BaseKeyboard(
     }
 
     private suspend fun sendFcitxKeyTap(code: String, macro: MacroContext, allowVirtualDigit: Boolean = false) {
-        val press = sendFcitxKeyDown(code, macro, allowVirtualDigit)
+        val press = sendFcitxKeyDown(code, macro, allowVirtualDigit = allowVirtualDigit, transientTap = true)
         try {
             // Keep the existing physical down/up interval, including standalone modifiers.
             delay(50L)
@@ -4045,8 +4048,17 @@ abstract class BaseKeyboard(
         }
     }
 
-    private fun sendFcitxKeyDown(code: String, macro: MacroContext, allowVirtualDigit: Boolean = false): MacroInputController.Press {
-        val press = macro.execution.press(KeyRef.Fcitx(code))
+    private fun releaseTransientMacroTaps() {
+        (getService()?.macroInput ?: previewMacroInput).releaseTransientTaps()
+    }
+
+    private fun sendFcitxKeyDown(
+        code: String,
+        macro: MacroContext,
+        allowVirtualDigit: Boolean = false,
+        transientTap: Boolean = false,
+    ): MacroInputController.Press {
+        val press = macro.execution.press(KeyRef.Fcitx(code), transientTap)
         val key = resolveMacroKey(code)
         val service = macro.service
         val editor = macro.editor

@@ -18,9 +18,9 @@ internal class MacroInputController(private val onReleaseFailure: (Throwable) ->
             if (!isCurrent) throw CancellationException("Macro editor session ended")
         }
 
-        fun press(key: KeyRef): Press {
+        fun press(key: KeyRef, transientTap: Boolean = false): Press {
             checkCurrent()
-            return Press(this, key).also { pressed.add(it) }
+            return Press(this, key, transientTap).also { pressed.add(it) }
         }
 
         fun release(key: KeyRef, fallback: () -> Unit) {
@@ -37,7 +37,11 @@ internal class MacroInputController(private val onReleaseFailure: (Throwable) ->
         }
     }
 
-    inner class Press internal constructor(internal val owner: Execution, internal val key: KeyRef) {
+    inner class Press internal constructor(
+        internal val owner: Execution,
+        internal val key: KeyRef,
+        internal val transientTap: Boolean
+    ) {
         private val releases = mutableListOf<(Boolean) -> Unit>()
 
         fun send(down: () -> Unit, up: (cancelled: Boolean) -> Unit) {
@@ -66,6 +70,10 @@ internal class MacroInputController(private val onReleaseFailure: (Throwable) ->
 
     fun begin(job: Job, isCurrent: () -> Boolean): Execution =
         Execution(job, isCurrent).also { it.checkCurrent(); running.add(it) }
+
+    fun releaseTransientTaps() {
+        pressed.filter { it.transientTap }.asReversed().forEach { it.release() }
+    }
 
     fun cancelAll() {
         running.toList().forEach { it.job.cancel(CancellationException("Input editor changed")) }
