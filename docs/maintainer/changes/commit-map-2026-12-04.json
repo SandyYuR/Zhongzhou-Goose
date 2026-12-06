@@ -1,12 +1,12 @@
 {
-  "base": "b979c00bc782a59646be71a674c835d3c55e7890",
-  "head": "02c2ceff9698d18dbdc919295e12fa9998faa66c",
+  "base": "5914302f3a32929cf5ebd91bf52a80a09d05d965",
+  "head": "64ca1e83278a22af57dba18ff02ca8c8ee67aec5",
   "source": "PR #71 viui798/fcitx5-android:feat/ninepatch-theme-key-preview",
   "documentation_baseline": "docs@727a30cae198df4e53e567fe02dc89f2190f2f98 (PR #72 rebased onto docs)",
-  "generated": "2026-12-05",
+  "generated": "2026-12-06",
   "commits": [
     {
-      "sha": "7c2a9463780fcf99c97fbb22617160e019c28fb2",
+      "sha": "75afb6ab216cb95398172cac43cc1edfadd32f4d",
       "subject": "功能(主题): 移植点九主题和按键弹窗",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/data/theme/FoxyThemeImport.kt",
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "sha": "80f821923008e7756889e411e75e8741bbc19bda",
+      "sha": "741eec0f7b1f57381c478289d5d0f5a904d6623e",
       "subject": "修复(主题): 同步预览顶栏的点九图开关",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/KeyboardPreviewUi.kt"
@@ -62,7 +62,7 @@
       ]
     },
     {
-      "sha": "f18df8f51cb8b585839257af461ec430b4404c1b",
+      "sha": "df03f05a5d7b26df3697708990a8fd80233bc641",
       "subject": "修复(主题): 让滑动副标签留在点九键面内",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
@@ -77,10 +77,84 @@
       ]
     },
     {
-      "sha": "02c2ceff9698d18dbdc919295e12fa9998faa66c",
+      "sha": "a440115d963107e7be3c5152b4da20c0a0be5c74",
       "subject": "修复(主题): 保留贴图工具栏文字按钮的激活状态",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "b3f784b641f0d9aed65818fed0aa4048f3de0cd2",
+      "subject": "功能(主题): 支持逐键点九贴图并适配键盘形态",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurface.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/AutoScaleTextView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/NumberRow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/expanded/ExpandedCandidateLayout.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/NumberKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeQrTransferCodec.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ThemeSerializationTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "7e1474d424c61a0bd9cf14eee36e8b9326a9e77d",
+      "subject": "修复(主题): 矮键帽保留方向副字",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "e56517667ced2d90b6c80486bca408594b25063e",
+      "subject": "测试(主题): 修正主题导入条目上限单测阈值",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeImportSafetyTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "64ca1e83278a22af57dba18ff02ca8c8ee67aec5",
+      "subject": "功能(主题): 新增按键副字/图标/空格独立配色及悬浮候选点九外框与预览",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateSurfaceDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconLayer.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/LayoutKeyColorResolver.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ThemeSerializationTest.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt"
       ],
       "documentation": [

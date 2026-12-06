@@ -91,6 +91,10 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 图片键帽的上、下滑副标签按点九图内容边距布局。源图内容标记和编译图的 `npTc` padding 会按拉伸段投影到显示尺寸；图片未标记内容区时，根据键面中心边缘的透明度估算可用范围。文字键和图标键沿用相同的边界约束及 `AutoScaleTextView` 等比缩放，触摸边界和手势方向仍由 `KeyView` 的原有定义决定。`ToolButton` 的文字激活态在普通与按压主题图片上保留强调色底。
 
+悬浮候选窗使用 `CandidateSurfaceDrawable.kt` 的 `floatingWindowNinePatch` 与 `applyFloatingCandidateWindowStyle` 统一绘制：开启「悬浮候选使用点九图」时依次尝试 `PREEDIT`、`CANDIDATE`、`TOOL` 和 `FUNCTION` 槽位的 `.9.png`，并通过 `ThemeSurfaceImage.keyLabelPadding(..., useVisibleEdges = true)` 测量可见实体边缘叠加候选内边距；未启用或缺少点九图时回退为 `barColor` 填充、1dp 描边和 `elevation` 卡片阴影。`PreeditUi` 文字与 `CursorSpan` 统一采用 `theme.candidateTextColor`。主题页与主题编辑页的顶部悬浮候选预览共用同一样式辅助，以保证编辑即所得。
+
+`Theme` 的 `keyAltTextColor`、`keyIconColor`、`altKeyIconColor`、`accentKeyIconColor`、`spaceKeyTextColor` 和 `spaceKeyIconColor` 六个可选字段（及各自 `resolved*` 回退）经 `Theme.Monet.toCustom()`、`LayoutKeyColorResolver`、`KeyFaceIconLayer.resolveKeyFaceIconColor()` 和 `KeyView` 统一解析；普通贴图键（`ThemeSurface.LETTER`）遇到旧布局 `theme:altKeyTextColor` 时改用 `resolvedKeyAltTextColor`，与功能键底色解耦。
+
 键盘样式的 `key_ripple_mode` 是唯一选择：`None` 保留静态按压，`Spread` 保留原有局部反馈与整盘扩散，`KeyOnly` 使用与键帽同轮廓的系统 `RippleDrawable`，不创建扩散层、不发送扩散请求。缓存行须区分完整模式；没有整盘层的文本编辑与符号面板保持原有局部反馈。旧布尔设置只在新选择缺失时迁移，不能覆盖用户的新选择。参见 `KeyRipplePreferenceTest`、`KeyRippleModeRenderingTest` 和 `KeyPressHighlightGeometryTest`。
 
 [2026-11-26 按压高亮轮廓验证](../audit/key-press-highlight-2026-11-26/)记录旧实现的重复内缩、像素回归和模拟器验证条件。
@@ -100,7 +104,7 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 先检查生产调用链，再运行相关 JVM 测试和 Debug 构建；窗口、键盘及触摸行为补实际设备或模拟器验证。
 
 - `KeyPressHighlightGeometryTest`：SDK 28/35 的真实键视图布局后比较键帽填充、按压遮罩和激活高亮的 alpha 轮廓，覆盖描边、单键边框覆写、胶囊、空格及主题刷新；`WaterRippleOcclusionTest` 保证透明键仍不产生遮挡。
-- `NinePatchThemeTest`：原始和 AAPT2 编译点九图、缺少内容区标记与大图缩放下的文字键及图标键副标签边界；验证激活文字工具按钮叠加普通和按压贴图，并覆盖主题切换与粘滞键布局恢复。
+- `NinePatchThemeTest`：原始和 AAPT2 编译点九图、缺少内容区标记与大图缩放下的文字键及图标键副标签边界；验证激活文字工具按钮叠加普通和按压贴图、主题切换与粘滞键布局恢复；覆盖 `useVisibleEdges = true` 阴影留白测量、悬浮候选窗点九槽位顺序与开关回退、6 项独立配色与普通贴图键防撞色兼容以及 `PreeditUi` 采用 `candidateTextColor`；`ThemeSerializationTest` 补充 6 项独立配色往返、缺省回退与 `Theme.Monet.toCustom()` 透传用例。
 - `JsAppDialogAppearanceTest`：浅色、深色、窄窗口、大字号、按钮可见范围与图标。
 - `JsAppFloatingPanelTest`：首次显示、键盘边界、移动、真实光标亮暗像素、暂停/恢复和菜单行高。
 - `MacroEditorDialogLayoutTest`、`WanxiangAdvancedActivityTest`：动态表单的输入法窗口策略、动作切换及原始 YAML 输入与草稿边界。
