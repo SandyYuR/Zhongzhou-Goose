@@ -512,6 +512,7 @@
 - <a href="./changes/commit-map-2026-11-29.json" download>commit-map-2026-11-29.json</a>
 - <a href="./changes/commit-map-2026-12-01.json" download>commit-map-2026-12-01.json</a>
 - <a href="./changes/commit-map-2026-12-03.json" download>commit-map-2026-12-03.json</a>
+- <a href="./changes/commit-map-2026-12-06.json" download>commit-map-2026-12-06.json</a>
 
 :::
 
