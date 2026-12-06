@@ -106,8 +106,11 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-04 有道翻译（网页版）恢复', link: '/maintainer/changes/2026-12-04-youdao-translate' },
+    { text: '最新：12-06 应用侧性能复核', link: '/maintainer/changes/2026-12-06-app-perf-review' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '应用侧性能复核与取舍 · 2026-12-06', link: '/maintainer/changes/2026-12-06-app-perf-review' },
+      { text: '应用侧候选与 JNI 分配复测 · 2026-12-06', link: '/maintainer/changes/2026-12-06-app-pipeline-perf' },
+      { text: '宏按键与候选高亮本机对照 · 2026-12-06', link: '/maintainer/changes/2026-12-06-macro-candidate-perf' },
       { text: '有道翻译（网页版）恢复 · 2026-12-04', link: '/maintainer/changes/2026-12-04-youdao-translate' },
       { text: '天鹅风格面板 · 2026-12-03', link: '/maintainer/changes/2026-12-03-swan-picker' },
       { text: '简体中文界面 · 2026-12-03', link: '/maintainer/changes/2026-12-03-simplified-chinese-ui' },
