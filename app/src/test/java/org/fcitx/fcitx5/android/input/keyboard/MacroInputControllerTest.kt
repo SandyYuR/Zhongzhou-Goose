@@ -124,6 +124,26 @@ class MacroInputControllerTest {
         assertEquals(listOf("up:e:true", "up:ctrl:true"), events.takeLast(2))
     }
 
+    @Test fun failedTransientReleaseDoesNotInterruptCleanupOrTheNextInput() {
+        val execution = controller.begin(Job()) { true }
+        val first = execution.press(ctrl, transientTap = true)
+        first.send({}, { events += "ctrl up" })
+        val second = execution.press(key, transientTap = true)
+        second.send({}, { events += "shift up" })
+        second.send({}, {
+            events += "key up"
+            error("release failed")
+        })
+
+        controller.releaseTransientTaps()
+        val next = controller.begin(Job()) { true }
+        press(next, key, "next")
+        assertEquals(listOf("key up", "shift up", "release failed", "ctrl up", "down:next"), events)
+        first.release()
+        second.release()
+        assertEquals(5, events.size)
+    }
+
     @Test fun isolatedTransientTapRemainsHeldUntilItsReleaseOrCancellation() {
         val execution = controller.begin(Job()) { true }
         val tap = execution.press(key, transientTap = true)

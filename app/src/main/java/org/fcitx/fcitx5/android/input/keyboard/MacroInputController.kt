@@ -72,7 +72,14 @@ internal class MacroInputController(private val onReleaseFailure: (Throwable) ->
         Execution(job, isCurrent).also { it.checkCurrent(); running.add(it) }
 
     fun releaseTransientTaps() {
-        pressed.filter { it.transientTap }.asReversed().forEach { it.release() }
+        if (pressed.isEmpty()) return
+        for (press in pressed.filter { it.transientTap }.asReversed()) {
+            try {
+                press.release()
+            } catch (failure: Exception) {
+                onReleaseFailure(failure)
+            }
+        }
     }
 
     fun cancelAll() {

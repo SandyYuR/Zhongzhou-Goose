@@ -35,7 +35,7 @@ class CandidateRenderingStateTest {
                 ui.setActive(active)
                 assertFalse("Color changes must not invalidate text metrics", text.isLayoutRequested)
                 assertFalse("Highlight background must not invalidate layout", ui.root.isLayoutRequested)
-                assertEquals("Highlight must retain the displayed content", original.toString(), text.text.toString())
+                assertSame("Highlight must retain the displayed text and spans", original, text.text)
                 assertEquals(
                     if (active) ui.theme.genericActiveForegroundColor else ui.theme.candidateTextColor,
                     text.currentTextColor,
@@ -48,8 +48,10 @@ class CandidateRenderingStateTest {
         ui.updateCandidate(CandidateWord("1", "body", "comment", true))
         layout(ui)
         val width = text.measuredWidth
+        val original = text.text
         for (active in listOf(true, false, true)) {
             ui.setActive(active)
+            assertSame(original, text.text)
             assertFalse(text.isLayoutRequested)
             assertFalse(ui.root.isLayoutRequested)
             assertEquals(width, text.measuredWidth)

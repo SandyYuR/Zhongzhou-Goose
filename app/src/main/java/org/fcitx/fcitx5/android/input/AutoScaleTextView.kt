@@ -90,7 +90,6 @@ class AutoScaleTextView @JvmOverloads constructor(
     private val runPaint = TextPaint()
     private var textRuns: List<TextRun> = emptyList()
     private var textRunsDirty = true
-    private var reuseRunMetrics = false
 
     private fun applyRunStyles(styles: Array<CharacterStyle>) {
         runPaint.set(paint)
@@ -100,7 +99,6 @@ class AutoScaleTextView @JvmOverloads constructor(
     private fun prepareTextRuns() {
         if (!textRunsDirty) return
         val spanned = text as? Spanned
-        val previous = textRuns
         textRuns = buildList {
             var start = 0
             var offset = 0f
@@ -108,20 +106,14 @@ class AutoScaleTextView @JvmOverloads constructor(
                 val end = spanned?.nextSpanTransition(start, plainText.length, CharacterStyle::class.java)
                     ?: plainText.length
                 val styles = spanned?.getSpans(start, end, CharacterStyle::class.java) ?: emptyArray()
-                val cached = previous.getOrNull(size)?.takeIf {
-                    reuseRunMetrics && it.start == start && it.end == end
-                }
-                val advance = cached?.advance ?: run {
-                    applyRunStyles(styles)
-                    runPaint.measureText(plainText, start, end)
-                }
+                applyRunStyles(styles)
+                val advance = runPaint.measureText(plainText, start, end)
                 add(TextRun(start, end, offset, advance, styles))
                 offset += advance
                 start = end
             }
         }
         textRunsDirty = false
-        reuseRunMetrics = false
     }
 
     private var needsMeasureText = true
@@ -190,7 +182,6 @@ class AutoScaleTextView @JvmOverloads constructor(
         needsMeasureText = true
         needsCalculateTransform = true
         textRunsDirty = true
-        reuseRunMetrics = false
     }
 
     override fun setTypeface(tf: Typeface?) {
@@ -201,7 +192,6 @@ class AutoScaleTextView @JvmOverloads constructor(
             needsMeasureText = true
             needsCalculateTransform = true
             textRunsDirty = true
-            reuseRunMetrics = false
             requestLayout()
             invalidate()
         }
@@ -213,14 +203,6 @@ class AutoScaleTextView @JvmOverloads constructor(
     /** The parent fixes both dimensions and anchors this view by its edges. */
     internal fun setTextInFixedBounds(text: CharSequence) = updateText(text, affectsSize = false)
 
-    internal fun setTextWithUnchangedMetrics(charSequence: CharSequence) {
-        check(charSequence.toString() == plainText)
-        text = charSequence
-        textRunsDirty = true
-        reuseRunMetrics = !needsMeasureText
-        invalidate()
-    }
-
     private fun updateText(charSequence: CharSequence?, affectsSize: Boolean) {
         // setText can be called from the super constructor; guard against the
         // shadowed `text` field not yet being initialized by comparing safely.
@@ -228,7 +210,6 @@ class AutoScaleTextView @JvmOverloads constructor(
             needsMeasureText = true
             needsCalculateTransform = true
             textRunsDirty = true
-            reuseRunMetrics = false
             text = charSequence ?: ""
             plainText = text.toString()
             if (affectsSize) requestLayout()
