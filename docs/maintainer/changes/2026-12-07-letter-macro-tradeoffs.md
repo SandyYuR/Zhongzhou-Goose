@@ -38,7 +38,7 @@
 
 - 旧版 [PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47640732475) 红在 JVM 的 `MovingCandidateBadgeTest` 两条断言，API 23 和默认配置共 4 次失败。断言仍把高亮背景当作 `ColorDrawable`，局部颜色更新改为保留背景对象并切换透明度。`81497d9c` 同时把高亮快路径限于测量不变的颜色更新，并隔离各枚瞬时宏键的释放异常，确保其余键继续释放。该修复的 [PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47664941515) 与 [Direct Rime CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47664941489) 均通过，含 3,498 个 JVM、64 个前端模拟器用例。
 - 字母路径的 JVM 用例覆盖单个虚拟下行事件、编辑器只提交一次、显式持有及 Shift、显示标签不匹配、弹窗和专用编辑器。前端设备用例用内置水彩布局输入 `ni`，检查预编辑、匹配候选以及点击后只提交一次 `你`。
-- 本地定向 JVM 45 项均通过，失败、错误、跳过均为 0，AndroidTest Kotlin 编译成功。产品提交为 `a53b4fe62098532be91af983915cd7ac661df633`。远端构建与模拟器结果见 [PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47726795005) 和 [Direct Rime CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47726795071)。
+- 产品提交 `a53b4fe62098532be91af983915cd7ac661df633` 的 45 项本地定向 JVM 测试和 AndroidTest Kotlin 编译通过。远端全量 JVM 3,502 项通过，API 35 x86_64 前端回归 65 项通过，含新加的水彩字母宏用例。两套测试报告的失败、错误、跳过均为 0。Debug APK 构建及 lint、Direct Rime 原生契约和引擎冒烟均通过。 [PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47726795005) · [Direct Rime CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/47726795071)
 - 表中 P95 来自专用实验源版本；产品提交用于验证实际入口和正确性。12 月 6 日本机门禁中的重绑失败仍留在旧报告，12 月 7 日的 CI 成功也不能替代高频 `restartInput` 压力用例、真机呈现及 Release 性能对照。
 
 代码分支 `perf/app-input-candidate-20261206`，本轮文档基线 `8e309ae95eeae1ec52c128e20512735b509c32db`。发布前待代码与文档 PR 合入。 [新增代码提交与文档映射](./commit-map-2026-12-07.json)
