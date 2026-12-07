@@ -70,7 +70,7 @@ A 和 B 均来自 `b979c00bc782a59646be71a674c835d3c55e7890` 加对应工作区�
 | `e71da43521b614113119eba8332a3fd2003397cd` | JNI 展示数组复用及真实引擎契约 |
 | `e2deb3f8e2809280ace143efebf117173aa2eebc` | 独立性能探针 |
 
-机器可校验的完整路径映射见 [commit-map-2026-12-06.json](./commit-map-2026-12-06.json)。文档基线为 `727a30cae198df4e53e567fe02dc89f2190f2f98`，文档分支为 `docs-app-input-perf-20261206`，面向 `docs` 单独提 PR。提交及 PR 不代表已经合入或发布。
+机器可校验的完整路径映射见 [commit-map-2026-12-06-app-perf.json](./commit-map-2026-12-06-app-perf.json)。文档基线为 `727a30cae198df4e53e567fe02dc89f2190f2f98`，文档分支为 `docs-app-input-perf-20261206`，面向 `docs` 单独提 PR。提交及 PR 不代表已经合入或发布。
 
 ## 最终源码上的验证
 

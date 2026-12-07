@@ -1,0 +1,68 @@
+{
+  "base": "5914302f3a32929cf5ebd91bf52a80a09d05d965",
+  "head": "e2deb3f8e2809280ace143efebf117173aa2eebc",
+  "source": "perf/app-input-candidate-20261206",
+  "documentation_baseline": "docs@727a30cae198df4e53e567fe02dc89f2190f2f98",
+  "generated": "2026-12-06",
+  "commits": [
+    {
+      "sha": "539240a9586c9409b4097a4ed70c58f5cebbe37e",
+      "subject": "修复(宏按键): 提前释放瞬时点击并合并延后焦点清理",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/MacroInputController.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/MacroInputControllerTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-06-macro-candidate-perf.md",
+        "maintainer/changes/2026-12-06-app-perf-review.md"
+      ]
+    },
+    {
+      "sha": "6f035056adcc291a7eb8534981b85d96b8948a8b",
+      "subject": "优化(候选): 复用高亮布局和文字段测量结果",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/AutoScaleTextView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/CandidateRenderingStateTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-06-macro-candidate-perf.md",
+        "maintainer/changes/2026-12-06-app-pipeline-perf.md",
+        "maintainer/changes/2026-12-06-app-perf-review.md"
+      ]
+    },
+    {
+      "sha": "e71da43521b614113119eba8332a3fd2003397cd",
+      "subject": "优化(JNI): 共享同代次内容相同的展示数组",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "direct-rime/src/main/cpp/bridge.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-06-app-pipeline-perf.md",
+        "maintainer/changes/2026-12-06-app-perf-review.md"
+      ]
+    },
+    {
+      "sha": "e2deb3f8e2809280ace143efebf117173aa2eebc",
+      "subject": "测试(性能): 增加隔离配置的宏键中文与快照分配探针",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/SnapshotAllocationPerfTest.kt",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/MacroAndPipelinePerfTest.kt",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/MacroPerfShellInjector.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-06-macro-candidate-perf.md",
+        "maintainer/changes/2026-12-06-app-pipeline-perf.md",
+        "maintainer/changes/2026-12-06-app-perf-review.md"
+      ]
+    }
+  ]
+}
