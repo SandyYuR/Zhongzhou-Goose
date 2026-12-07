@@ -27,6 +27,9 @@ import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.InputView
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
+import org.fcitx.fcitx5.android.input.keyboard.MacroKey
+import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
+import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.manager.SubModeManager
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeImportActivity
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor
@@ -1143,6 +1146,10 @@ end
 
     @Test fun immediateTypingAndCandidateTapAfterRebind(): Unit = runBlocking { keyboardTouchScenario(true) }
 
+    @Test fun letterMacroTouchesComposeAndCommitOnce(): Unit = runBlocking {
+        keyboardTouchScenario(false, macroLetters = true)
+    }
+
     @Test fun statusAreaModeMenuFollowsTouchSwitches(): Unit = runBlocking {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
         val previous = shell("settings get secure default_input_method")
@@ -1626,7 +1633,11 @@ end
         }
     }
 
-    private suspend fun keyboardTouchScenario(immediate: Boolean, punctuation: Boolean = false) {
+    private suspend fun keyboardTouchScenario(
+        immediate: Boolean,
+        punctuation: Boolean = false,
+        macroLetters: Boolean = false,
+    ) {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
         val previous = shell("settings get secure default_input_method")
         val enabled = component in shell("ime list -s")
@@ -1672,7 +1683,7 @@ end
             shell("settings put secure show_ime_with_hard_keyboard 1")
             instrumentation.runOnMainSync {
                 prefs.candidates.mode.setValue(FloatingCandidatesMode.Disabled)
-                prefs.keyboard.textKeyboardLayoutProfile.setValue("default")
+                prefs.keyboard.textKeyboardLayoutProfile.setValue(if (macroLetters) "水彩" else "default")
             }
             shell("ime enable $component"); shell("ime set $component")
             val beforeShowBinding = if (immediate) androidBinding() else null
@@ -1776,6 +1787,29 @@ end
                 }
             }
             await("Keyboard must be visible before mode switching") { key("n") != null }
+            if (macroLetters) {
+                await("The letter macro keyboard must bind its actual editor") { androidBinding(editor) != null }
+                val binding = requireNotNull(androidBinding(editor))
+                instrumentation.runOnMainSync {
+                    assertTrue(binding.service.useVirtualLetterForMacroTap())
+                    val letters = TextKeyboard.getLayout(TextKeyboardLayoutState(TextKeyboard.ime)).flatten()
+                        .filterIsInstance<MacroKey>()
+                        .mapNotNull { it.textLetterTap }
+                    assertTrue("Watercolor N and I must be eligible letter macros", 'n' in letters && 'i' in letters)
+                }
+                tap("n")
+                expectPreedit("n")
+                tap("i")
+                tap("你")
+                await("Selecting a candidate from letter macros must commit into the Android editor") {
+                    var text = ""
+                    instrumentation.runOnMainSync { text = editor.text.toString() }
+                    text == "你"
+                }
+                assertEquals("你", withTimeout(10_000) { commits.receive() })
+                assertNull("A candidate from letter macros must commit exactly once", withTimeoutOrNull(250) { commits.receive() })
+                return
+            }
             if (punctuation) {
                 await("Punctuation test must bind its actual editor") { androidBinding(editor) != null }
                 val symbolLabel = if (key(".") != null) "." else "。"

@@ -2157,7 +2157,7 @@ abstract class BaseKeyboard(
             applySpaceLabelOverride(this, activeDef)
             // 空格键的「长按重复输入」在 applyBehaviorPopupBindings 内部按视图重绑
             // （它会先清空 repeat 回调，所以由它自己收尾最稳），这里不再单独调用。
-            applyBehaviorPopupBindings(this, baseline, activeDef.behaviors, activeDef.popup)
+            applyBehaviorPopupBindings(this, baseline, activeDef)
             if (def is BackspaceKey) {
                 // 长按退格进入连删时弹出"上滑清空"提示条；手指滑进提示条区域即清空。
                 // 必须在 applyBehaviorPopupBindings 之后绑定：它会先把这两个回调清空。
@@ -2225,7 +2225,7 @@ abstract class BaseKeyboard(
 
         // First, rebind behaviors on existing views so taps during transition already use new actions.
         updates.forEach { u ->
-            applyBehaviorPopupBindings(u.item.keyView, u.item.baseline, u.activeDef.behaviors, u.activeDef.popup)
+            applyBehaviorPopupBindings(u.item.keyView, u.item.baseline, u.activeDef)
         }
 
         // Never swap out a view that currently has a finger on it: the old instance owns the
@@ -2257,7 +2257,7 @@ abstract class BaseKeyboard(
             // 合成态切换会把键面文字重置成外观自带的 displayText，自定义空格标签要跟着
             // activeDef 重新落一次（合成态用的是 composeOverride 里的键定义）。
             applySpaceLabelOverride(u.item.keyView, u.activeDef)
-            applyBehaviorPopupBindings(u.item.keyView, u.item.baseline, u.activeDef.behaviors, u.activeDef.popup)
+            applyBehaviorPopupBindings(u.item.keyView, u.item.baseline, u.activeDef)
         }
 
         // Behaviors were already rebound above, so the held key acts on the new composition
@@ -2829,9 +2829,10 @@ abstract class BaseKeyboard(
     private fun applyBehaviorPopupBindings(
         view: KeyView,
         baseline: GestureBaseline,
-        behaviors: Set<KeyDef.Behavior>,
-        popup: Array<KeyDef.Popup>?
+        def: KeyDef,
     ) {
+        val behaviors = def.behaviors
+        val popup = def.popup
         view.setOnClickListener(null)
         view.setOnLongClickListener(null)
         view.repeatEnabled = false
@@ -2876,8 +2877,9 @@ abstract class BaseKeyboard(
                     val action = it.action
                     view.letterTapHandoverEnabled = !vivoKeypressWorkaround && action.isSingleVirtualLetterTap()
                     if (action !is StickyModifierAction) {
+                        val textLetter = (def as? MacroKey)?.textLetterTap
                         view.setOnClickListener { _ ->
-                            onStickyConsumableAction(action)
+                            onStickyConsumableAction(action, textLetter)
                         }
                     }
                 }
@@ -3302,12 +3304,20 @@ abstract class BaseKeyboard(
      * 其余动作（多步宏、文本、弹窗等）仍走普通 [onAction]。
      * Repeat、双击、左右滑动与弹窗不经过这里，永不消费。
      */
-    private fun onStickyConsumableAction(action: KeyAction) {
+    private fun onStickyConsumableAction(action: KeyAction, textLetter: Char? = null) {
         val service = getService()
         releaseTransientMacroTaps(service)
         val listener = keyActionListener
         if (service == null || listener == null || !service.stickyModifiers.hasActiveModifiers) {
-            onAction(action)
+            // A letter-labelled primary tap can use the same dispatch as AlphabetKey.
+            // KeyboardWindow consumes the one-shot layer once through that action.
+            val keyboard = this as? TextKeyboard
+            if (textLetter != null && listener != null && keyboard?.isDisplayCapsOn() == false &&
+                service?.useVirtualLetterForMacroTap() == true) {
+                onAction(KeyAction.FcitxKeyAction(textLetter.toString()))
+            } else {
+                onAction(action)
+            }
             return
         }
         // 自定义布局的普通字母/符号是「单键 Tap 宏」，与普通按键等价，同样消费粘滞组合。
