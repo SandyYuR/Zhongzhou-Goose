@@ -67,6 +67,11 @@ sealed class Theme : Parcelable {
     abstract val altKeyTextColor: Int
     open val altKeyIconColor: Int? get() = null
 
+    open val backspaceKeyTextColor: Int? get() = null
+    open val backspaceKeyIconColor: Int? get() = null
+    val resolvedBackspaceKeyTextColor: Int get() = backspaceKeyTextColor ?: altKeyTextColor
+    val resolvedBackspaceKeyIconColor: Int get() = backspaceKeyIconColor ?: resolvedAltKeyIconColor
+
     abstract val accentKeyBackgroundColor: Int
     abstract val accentKeyTextColor: Int
     open val accentKeyIconColor: Int? get() = null
@@ -106,7 +111,7 @@ sealed class Theme : Parcelable {
         /**
          * absolute paths of cropped and src png files
          */
-        val backgroundImage: CustomBackground?,
+        val backgroundImage: CustomBackground? = null,
         override val backgroundColor: Int,
         override val barColor: Int,
         override val keyboardColor: Int,
@@ -139,6 +144,14 @@ sealed class Theme : Parcelable {
         override val accentKeyIconColor: Int? = null,
         override val spaceKeyTextColor: Int? = null,
         override val spaceKeyIconColor: Int? = null,
+        override val backspaceKeyTextColor: Int? = null,
+        override val backspaceKeyIconColor: Int? = null,
+        val standaloneBarBackground: Boolean = false,
+        val barUsesSurfaceImage: Boolean = true,
+        val boundKeyboardLayout: String? = null,
+        val boundSoundSet: String? = null,
+        val boundIconTheme: String? = null,
+        val boundFontSet: String? = null,
     ) : Theme() {
         @Parcelize
         @Serializable
@@ -401,7 +414,9 @@ sealed class Theme : Parcelable {
             altKeyIconColor = altKeyIconColor,
             accentKeyIconColor = accentKeyIconColor,
             spaceKeyTextColor = spaceKeyTextColor,
-            spaceKeyIconColor = spaceKeyIconColor
+            spaceKeyIconColor = spaceKeyIconColor,
+            backspaceKeyTextColor = backspaceKeyTextColor,
+            backspaceKeyIconColor = backspaceKeyIconColor
         )
 
         fun deriveCustomBackground(
@@ -450,7 +465,9 @@ sealed class Theme : Parcelable {
             altKeyIconColor = altKeyIconColor,
             accentKeyIconColor = accentKeyIconColor,
             spaceKeyTextColor = spaceKeyTextColor,
-            spaceKeyIconColor = spaceKeyIconColor
+            spaceKeyIconColor = spaceKeyIconColor,
+            backspaceKeyTextColor = backspaceKeyTextColor,
+            backspaceKeyIconColor = backspaceKeyIconColor
         )
     }
 
@@ -556,7 +573,9 @@ sealed class Theme : Parcelable {
             altKeyIconColor = altKeyIconColor,
             accentKeyIconColor = accentKeyIconColor,
             spaceKeyTextColor = spaceKeyTextColor,
-            spaceKeyIconColor = spaceKeyIconColor
+            spaceKeyIconColor = spaceKeyIconColor,
+            backspaceKeyTextColor = backspaceKeyTextColor,
+            backspaceKeyIconColor = backspaceKeyIconColor
         )
     }
 }

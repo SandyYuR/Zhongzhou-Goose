@@ -174,7 +174,7 @@ class IconThemeEditorActivity : SettingsUiActivity() {
         }
         val customizedIcons = mutableIcons.filterValues { it.isNotEmpty() }
         val generatedThumbnail = IconThemeManager.buildThemeThumbnailSvg(customizedIcons)
-        val updated = IconTheme(
+        val updated = theme.copy(
             name = themeName,
             author = theme.author,
             version = theme.version + 1,

@@ -22,7 +22,13 @@ data class IconTheme(
     @SerialName("thumbnail_svg")
     val thumbnailSvg: String? = null,
     @SerialName("icons")
-    val icons: Map<String, String> = emptyMap()
+    val icons: Map<String, String> = emptyMap(),
+    @SerialName("toolbar_icon_scale")
+    val toolbarIconScale: Float = 1f,
+    @SerialName("key_icon_scale")
+    val keyIconScale: Float = 1f,
+    @SerialName("space_icon_scale")
+    val spaceIconScale: Float? = null,
 ) {
     companion object {
         /**

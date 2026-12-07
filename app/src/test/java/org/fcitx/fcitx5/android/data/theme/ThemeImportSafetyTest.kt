@@ -128,4 +128,20 @@ class ThemeImportSafetyTest {
         assertEquals(imported, ThemeFilesManager.listThemes().first { it.name == "safe-import" })
         ThemeFilesManager.deleteThemeFiles(imported)
     }
+
+    @Test fun batchImportFromBoundedBytesUsesReservedNamesInsteadOfReplacingEarlierThemes() {
+        val theme = ThemePreset.PixelLight.deriveCustomBackground("batch-duplicate", "source.png", "cropped.png")
+        val archive = zip(theme)
+
+        val first = ThemeFilesManager.importTheme(archive, reservedNames = emptySet()).getOrThrow().second
+        val second = ThemeFilesManager.importTheme(archive, reservedNames = setOf(first.name)).getOrThrow().second
+
+        assertEquals("batch-duplicate", first.name)
+        assertEquals("batch-duplicate (imported)", second.name)
+        assertNotEquals(first.name, second.name)
+        assertTrue(File(first.backgroundImage!!.srcFilePath).isFile)
+        assertTrue(File(second.backgroundImage!!.srcFilePath).isFile)
+        ThemeFilesManager.deleteThemeFiles(second)
+        ThemeFilesManager.deleteThemeFiles(first)
+    }
 }

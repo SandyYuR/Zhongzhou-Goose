@@ -12,11 +12,14 @@ import android.graphics.Rect
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.BitmapDrawable
+import android.os.SystemClock
 import android.util.LruCache
 import androidx.core.graphics.Insets
 import java.io.File
+import java.io.FileInputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -25,11 +28,20 @@ internal object ThemeSurfaceImage {
     private const val MAX_BYTES = 16 * 1024 * 1024
     private const val CHUNK_HEADER_BYTES = 32
     private const val NO_COLOR = 1
+    private const val PATH_STAT_TTL_MS = 500L
+    private val PNG_SIGNATURE = byteArrayOf(
+        0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+    )
 
     private data class Image(
         val bitmap: Bitmap,
         val patch: NinePatch? = null,
         val labelContent: LabelContent? = null
+    )
+
+    private data class PathCacheEntry(
+        val cacheKey: String,
+        val checkedAtMs: Long
     )
 
     /** Map the content edges through the same fixed and stretchable segments as the bitmap. */
@@ -64,19 +76,46 @@ internal object ThemeSurfaceImage {
         }
     }
 
-    private val cache = object : LruCache<String, Image>(24 * 1024 * 1024) {
+    private val cache = object : LruCache<String, Image>(32 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Image) = value.bitmap.allocationByteCount
     }
 
+    private val pathCache = ConcurrentHashMap<String, PathCacheEntry>()
+    private val decodeLocks = ConcurrentHashMap<String, Any>()
+
     fun validate(file: File) {
+        pathCache.remove(file.path)
         val image = decode(file)
         image.bitmap.recycle()
     }
 
+    fun prewarm(theme: Theme) {
+        val custom = theme as? Theme.Custom ?: return
+        custom.surfacePaths().distinct().forEach { load(it) }
+    }
+
     private fun load(path: String): Image? = runCatching {
+        val now = SystemClock.uptimeMillis()
+        val cachedPath = pathCache[path]
+        if (cachedPath != null && now - cachedPath.checkedAtMs < PATH_STAT_TTL_MS) {
+            cache[cachedPath.cacheKey]?.let { return@runCatching it }
+        }
         val file = File(path)
         val key = "$path:${file.lastModified()}:${file.length()}"
-        cache[key] ?: decode(file).also { cache.put(key, it) }
+        cache[key]?.let {
+            pathCache[path] = PathCacheEntry(key, now)
+            return@runCatching it
+        }
+        val lock = decodeLocks.computeIfAbsent(key) { Any() }
+        val image = try {
+            synchronized(lock) {
+                cache[key] ?: decode(file).also { cache.put(key, it) }
+            }
+        } finally {
+            decodeLocks.remove(key, lock)
+        }
+        pathCache[path] = PathCacheEntry(key, now)
+        image
     }.getOrNull()
 
     fun isNinePatch(path: String): Boolean = load(path)?.patch != null
@@ -152,9 +191,10 @@ internal object ThemeSurfaceImage {
         }
 
         override fun draw(canvas: Canvas) {
+            if (bounds.isEmpty) return
             val patch = image.patch
             if (patch == null) {
-                if (preservePatchHeight && !bounds.isEmpty) {
+                if (preservePatchHeight) {
                     val scale = fitScale(bounds.width(), bounds.height())
                     val halfWidth = image.bitmap.width * scale / 2
                     val halfHeight = image.bitmap.height * scale / 2
@@ -166,7 +206,6 @@ internal object ThemeSurfaceImage {
                     canvas.drawBitmap(image.bitmap, null, bounds, paint)
                 }
             } else if (preservePatchHeight) {
-                if (bounds.isEmpty) return
                 // Keep the source height and stretch horizontally using the source markers.
                 val scale = fitScale(bounds.width(), bounds.height())
                 scaledBounds.set(0, 0, (bounds.width() / scale).roundToInt(), image.bitmap.height)
@@ -177,7 +216,7 @@ internal object ThemeSurfaceImage {
                 canvas.restoreToCount(save)
             } else if (patchScale == 1f) {
                 patch.draw(canvas, bounds, paint)
-            } else if (!bounds.isEmpty) {
+            } else {
                 scaledBounds.set(0, 0, virtualSize(bounds.width()), virtualSize(bounds.height()))
                 val save = canvas.save()
                 canvas.translate(bounds.left.toFloat(), bounds.top.toFloat())
@@ -204,12 +243,34 @@ internal object ThemeSurfaceImage {
         override fun getOpacity() = PixelFormat.TRANSLUCENT
     }
 
+    private fun readPngDimensions(file: File): Pair<Int, Int>? {
+        val header = ByteArray(24)
+        val read = FileInputStream(file).use { stream ->
+            var offset = 0
+            while (offset < header.size) {
+                val n = stream.read(header, offset, header.size - offset)
+                if (n <= 0) break
+                offset += n
+            }
+            offset
+        }
+        if (read < header.size) return null
+        for (i in PNG_SIGNATURE.indices) {
+            if (header[i] != PNG_SIGNATURE[i]) return null
+        }
+        if (header[12] != 'I'.code.toByte() ||
+            header[13] != 'H'.code.toByte() ||
+            header[14] != 'D'.code.toByte() ||
+            header[15] != 'R'.code.toByte()
+        ) return null
+        val buf = ByteBuffer.wrap(header, 16, 8).order(ByteOrder.BIG_ENDIAN)
+        return buf.int to buf.int
+    }
+
     private fun decode(file: File): Image {
         require(file.isFile && file.length() in 1..MAX_BYTES.toLong()) { "Invalid PNG size" }
-        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, options)
-        require(options.outMimeType == "image/png" &&
-            options.outWidth in 1..MAX_DIMENSION && options.outHeight in 1..MAX_DIMENSION) {
+        val dims = readPngDimensions(file)
+        require(dims != null && dims.first in 1..MAX_DIMENSION && dims.second in 1..MAX_DIMENSION) {
             "Expected a PNG with width and height at most $MAX_DIMENSION pixels"
         }
         val bitmap = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply {
@@ -232,21 +293,24 @@ internal object ThemeSurfaceImage {
             val width = bitmap.width - 2
             val height = bitmap.height - 2
             require(width > 0 && height > 0) { "Nine-patch needs a one-pixel marker border" }
-            val corner = bitmap.getPixel(0, 0)
+            val fullW = width + 2
+            val fullH = height + 2
+            val topRow = IntArray(fullW).also { bitmap.getPixels(it, 0, fullW, 0, 0, fullW, 1) }
+            val bottomRow = IntArray(fullW).also { bitmap.getPixels(it, 0, fullW, 0, fullH - 1, fullW, 1) }
+            val leftCol = IntArray(fullH).also { bitmap.getPixels(it, 0, 1, 0, 0, 1, fullH) }
+            val rightCol = IntArray(fullH).also { bitmap.getPixels(it, 0, 1, fullW - 1, 0, 1, fullH) }
+            val corner = topRow[0]
             require(Color.alpha(corner) == 0 || corner == Color.WHITE) { "Invalid nine-patch border" }
-            for (x in listOf(0, width + 1)) {
-                for (y in listOf(0, height + 1)) {
-                    val pixel = bitmap.getPixel(x, y)
-                    require(pixel == corner || (Color.alpha(pixel) == 0 && Color.alpha(corner) == 0)) {
-                        "Invalid nine-patch corner"
-                    }
+            for (pixel in intArrayOf(topRow[0], topRow[fullW - 1], bottomRow[0], bottomRow[fullW - 1])) {
+                require(pixel == corner || (Color.alpha(pixel) == 0 && Color.alpha(corner) == 0)) {
+                    "Invalid nine-patch corner"
                 }
             }
-            val horizontal = markers(width, corner) { bitmap.getPixel(it + 1, 0) }
-            val vertical = markers(height, corner) { bitmap.getPixel(0, it + 1) }
+            val horizontal = markers(width, corner) { topRow[it + 1] }
+            val vertical = markers(height, corner) { leftCol[it + 1] }
             require(horizontal.isNotEmpty() && vertical.isNotEmpty()) { "Nine-patch is missing stretch markers" }
-            val contentX = markers(width, corner, true) { bitmap.getPixel(it + 1, height + 1) }
-            val contentY = markers(height, corner, true) { bitmap.getPixel(width + 1, it + 1) }
+            val contentX = markers(width, corner, true) { bottomRow[it + 1] }
+            val contentY = markers(height, corner, true) { rightCol[it + 1] }
             require(contentX.size <= 2 && contentY.size <= 2) { "Invalid nine-patch content markers" }
             val x = contentX.ifEmpty { horizontal }
             val y = contentY.ifEmpty { vertical }
@@ -309,7 +373,10 @@ internal object ThemeSurfaceImage {
         val height = bitmap.height
         val centerX = width / 2
         val centerY = height / 2
-        val bodyAlpha = Color.alpha(bitmap.getPixel(centerX, centerY))
+        // 批量读取中轴整行与整列像素，减少逐像素 getPixel 的 JNI 跨界开销。
+        val midRow = IntArray(width).also { bitmap.getPixels(it, 0, width, 0, centerY, width, 1) }
+        val midCol = IntArray(height).also { bitmap.getPixels(it, 0, 1, centerX, 0, 1, height) }
+        val bodyAlpha = Color.alpha(midRow[centerX])
         val threshold = (bodyAlpha * 7 / 8).coerceAtLeast(1)
         fun visibleEdge(size: Int, alpha: (Int) -> Int): Int =
             if (bodyAlpha == 0) 0 else (0 until size).firstOrNull { alpha(it) >= threshold } ?: 0
@@ -323,11 +390,11 @@ internal object ThemeSurfaceImage {
         }
 
         // Sample through the center to avoid rounded corners and detect translucent shadows.
-        val visibleLeft = visibleEdge(centerX) { Color.alpha(bitmap.getPixel(it, centerY)) }
-        val visibleRight = visibleEdge(width - centerX) { Color.alpha(bitmap.getPixel(width - 1 - it, centerY)) }
+        val visibleLeft = visibleEdge(centerX) { Color.alpha(midRow[it]) }
+        val visibleRight = visibleEdge(width - centerX) { Color.alpha(midRow[width - 1 - it]) }
         val (left, right) = contentEdges(width, declared.left, declared.right, visibleLeft, visibleRight)
-        val visibleTop = visibleEdge(centerY) { Color.alpha(bitmap.getPixel(centerX, it)) }
-        val visibleBottom = visibleEdge(height - centerY) { Color.alpha(bitmap.getPixel(centerX, height - 1 - it)) }
+        val visibleTop = visibleEdge(centerY) { Color.alpha(midCol[it]) }
+        val visibleBottom = visibleEdge(height - centerY) { Color.alpha(midCol[height - 1 - it]) }
         val (top, bottom) = contentEdges(height, declared.top, declared.bottom, visibleTop, visibleBottom)
         return LabelContent(
             PatchAxis(width, horizontal, left, right),

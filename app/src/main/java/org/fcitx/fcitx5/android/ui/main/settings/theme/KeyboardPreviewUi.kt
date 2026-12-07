@@ -5,6 +5,8 @@
 
 package org.fcitx.fcitx5.android.ui.main.settings.theme
 
+import org.fcitx.fcitx5.android.data.theme.barBackgroundDrawable
+
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -690,7 +692,7 @@ class KeyboardPreviewUi(override val ctx: Context, val theme: Theme) : Ui {
         }
 
         fakeKawaiiBar.removeAllViews()
-        fakeKawaiiBar.backgroundColor = if (keyBorder) Color.TRANSPARENT else theme.barColor
+        fakeKawaiiBar.background = theme.barBackgroundDrawable(ctx, keyBorder)
         fakeKawaiiBar.updateLayoutParams<ConstraintLayout.LayoutParams> {
             height = barHeight
         }

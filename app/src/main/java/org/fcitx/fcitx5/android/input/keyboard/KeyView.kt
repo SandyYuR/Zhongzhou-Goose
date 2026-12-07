@@ -96,6 +96,10 @@ abstract class KeyView(
     val vMargin: Int
     internal val keyFaceHorizontalInset: Int
         get() = if (!bordered && def.viewId == R.id.button_space) dp(10) else hMargin
+    internal val keyFaceLeftInset: Int
+        get() = if (themeKeyAddress?.let(theme::keySurfaceImages)?.joinLeft == true) 0 else keyFaceHorizontalInset
+    internal val keyFaceRightInset: Int
+        get() = if (themeKeyAddress?.let(theme::keySurfaceImages)?.joinRight == true) 0 else keyFaceHorizontalInset
     internal val keyFaceVerticalInset: Int
         get() = if (!bordered && def.viewId == R.id.button_space) spaceBarVerticalInset(bounds.height()) else vMargin
 
@@ -253,6 +257,10 @@ abstract class KeyView(
     }
 
     private fun resolveColorOverride(staticColor: Int?, colorRef: String?, theme: Theme = this.theme): Int? {
+        if (def.viewId == R.id.button_backspace) {
+            if (colorRef == "theme:altKeyTextColor" && theme.backspaceKeyTextColor != null) return theme.resolvedBackspaceKeyTextColor
+            if (colorRef == "theme:altKeyIconColor" && theme.backspaceKeyIconColor != null) return theme.resolvedBackspaceKeyIconColor
+        }
         if (colorRef == "theme:altKeyTextColor" &&
             surfaceSlot().first == ThemeSurface.LETTER &&
             keySurfaceImage != null
@@ -413,7 +421,7 @@ abstract class KeyView(
 
         val h = keyFaceHorizontalInset
         val v = if (!bordered && def.viewId == R.id.button_space) spaceBarVerticalInset(keyHeight) else vMargin
-        fun inset(image: Drawable) = InsetDrawable(image, h, v, h, v)
+        fun inset(image: Drawable) = InsetDrawable(image, keyFaceLeftInset, v, keyFaceRightInset, v)
         if (normal != null) {
             appearanceView.background = if (pressed == null) inset(normal) else pressedSurface(inset(pressed), inset(normal))
             appearanceView.padding = 0
@@ -432,7 +440,7 @@ abstract class KeyView(
         if (width <= 0 || height <= 0) return null
         val h = keyFaceHorizontalInset
         val v = if (!bordered && def.viewId == R.id.button_space) spaceBarVerticalInset(height) else vMargin
-        val imageWidth = (width - 2 * h).coerceAtLeast(1)
+        val imageWidth = (width - keyFaceLeftInset - keyFaceRightInset).coerceAtLeast(1)
         val imageHeight = (height - 2 * v).coerceAtLeast(1)
         val normal = ThemeSurfaceImage.keyLabelPadding(keySurfaceImage, imageWidth, imageHeight)
         val pressed = ThemeSurfaceImage.keyLabelPadding(pressedKeySurfaceImage, imageWidth, imageHeight)
@@ -443,8 +451,8 @@ abstract class KeyView(
         }
         val clearance = dp(1)
         val bounds = Rect(
-            h + content.left + clearance, v + content.top + clearance,
-            width - h - content.right - clearance, height - v - content.bottom - clearance
+            keyFaceLeftInset + content.left + clearance, v + content.top + clearance,
+            width - keyFaceRightInset - content.right - clearance, height - v - content.bottom - clearance
         )
         return NinePatchHintArea(bounds, width, height)
     }
@@ -2534,6 +2542,7 @@ class ImageTextKeyView(
 
 private fun Theme.mainTextColorFor(def: KeyDef.Appearance): Int =
     if (def.viewId == R.id.button_space) resolvedSpaceKeyTextColor
+    else if (def.viewId == R.id.button_backspace) resolvedBackspaceKeyTextColor
     else mainTextColorFor(def.variant)
 
 private fun Theme.mainTextColorFor(variant: Variant): Int = when (variant) {
@@ -2545,6 +2554,7 @@ private fun Theme.mainTextColorFor(variant: Variant): Int = when (variant) {
 
 private fun Theme.altTextColorFor(def: KeyDef.Appearance): Int =
     if (def.viewId == R.id.button_space) spaceKeyTextColor ?: resolvedKeyAltTextColor
+    else if (def.viewId == R.id.button_backspace) resolvedBackspaceKeyTextColor
     else altTextColorFor(def.variant)
 
 private fun Theme.altTextColorFor(variant: Variant): Int = when (variant) {
@@ -2555,6 +2565,7 @@ private fun Theme.altTextColorFor(variant: Variant): Int = when (variant) {
 
 private fun Theme.iconColorFor(def: KeyDef.Appearance): Int =
     if (def.viewId == R.id.button_space) resolvedSpaceKeyIconColor
+    else if (def.viewId == R.id.button_backspace) resolvedBackspaceKeyIconColor
     else iconColorFor(def.variant)
 
 private fun Theme.iconColorFor(variant: Variant): Int = when (variant) {

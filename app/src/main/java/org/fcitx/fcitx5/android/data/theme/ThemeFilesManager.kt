@@ -458,12 +458,25 @@ object ThemeFilesManager {
             // 三种编码要把同一份归档完整解析三遍，所以先有界地读进内存一次（原来是无界
             // readBytes()，超大 zip 会直接 OOM）。
             val zipBytes = readArchive(src)
+            importTheme(zipBytes, importedName).getOrThrow()
+        }
+
+    /** Import a previously bounded archive without decoding it once just to discover its name. */
+    @Synchronized
+    internal fun importTheme(
+        zipBytes: ByteArray,
+        importedName: String? = null,
+        reservedNames: Set<String> = emptySet(),
+    ): Result<Triple<Boolean, Theme.Custom, Boolean>> = runCatching {
+            require(zipBytes.size <= MAX_IMPORT_ARCHIVE_BYTES) {
+                appContext.getString(R.string.exception_theme_zip_too_large, MAX_IMPORT_ARCHIVE_BYTES / (1024 * 1024))
+            }
             // Try importing with different ZIP encodings (UTF-8, GBK, Big5)
             // This handles ZIP files created on Windows with non-UTF-8 encodings
             val encodings = listOf("UTF-8", "GBK", "Big5")
             for (encoding in encodings) {
                 try {
-                    return@runCatching importThemeWithEncoding(zipBytes.inputStream(), encoding, importedName)
+                    return@runCatching importThemeWithEncoding(zipBytes.inputStream(), encoding, importedName, reservedNames)
                 } catch (e: ThemeArchiveRejectedException) {
                     // 限额/路径校验失败与编码无关，再换编码也只是把同一个归档重放一遍。
                     throw e
@@ -529,7 +542,7 @@ object ThemeFilesManager {
         }
     }
 
-    private fun decodeDefinition(raw: String): Pair<Theme.Custom, Boolean> {
+    internal fun decodeDefinition(raw: String): Pair<Theme.Custom, Boolean> {
         val root = Json.parseToJsonElement(raw).jsonObject
         FoxyThemeImport.decode(root)?.let { return it to false }
         return Json.decodeFromString(CustomThemeSerializer.WithMigrationStatus, raw)
@@ -663,7 +676,8 @@ object ThemeFilesManager {
     private fun importThemeWithEncoding(
         src: InputStream,
         encoding: String?,
-        importedName: String?
+        importedName: String?,
+        reservedNames: Set<String> = emptySet(),
     ): Triple<Boolean, Theme.Custom, Boolean> {
         val charset = encoding?.let { Charset.forName(it) }
         return compatibleZipInputStream(src, charset).use { zipStream ->
@@ -707,7 +721,7 @@ object ThemeFilesManager {
                     "/Android/data/${appContext.packageName}/files"
                 )
                 val (decoded, migrated) = decodeDefinition(normalizedJson)
-                val importedThemeName = importedName ?: ThemeManager.nonActiveImportName(decoded.name)
+                val importedThemeName = importedName ?: ThemeManager.nonActiveImportName(decoded.name, reservedNames)
                 ThemeStoragePaths.requireName(importedThemeName)
                 if (ThemeManager.BuiltinThemes.find { it.name == importedThemeName } != null)
                     errorRuntime(R.string.exception_theme_name_clash)
@@ -750,6 +764,34 @@ object ThemeFilesManager {
                 Triple(newCreated, newTheme, migrated)
             }
         }
+    }
+
+    internal fun installedThemeNames(): Set<String> = themeDir().listFiles()
+        ?.filter { it.isFile && it.extension == "json" }?.map { it.nameWithoutExtension }?.toSet().orEmpty()
+
+    /** A bundle already extracted and bounded its entries; publish directly without another ZIP pass. */
+    @Synchronized
+    internal fun importExtractedTheme(
+        theme: Theme.Custom,
+        root: File,
+        entries: Map<String, File>,
+    ): Result<Theme.Custom> = runCatching {
+        ThemeStoragePaths.requireName(theme.name)
+        require(ThemeManager.getTheme(theme.name) == null) { "Theme name already exists" }
+        val surfaces = theme.surfacePaths().distinct().associateWith { path ->
+            val reference = resolveEntryTarget(root, path).relativeTo(root.canonicalFile).invariantSeparatorsPath
+            entries[reference] ?: throw ThemeArchiveRejectedException("Missing theme image: $path")
+        }
+        surfaces.values.toSet().forEach(ThemeSurfaceImage::validate)
+        val background = theme.backgroundImage
+        fun image(path: String): File {
+            resolveImagePath(path, themeDir().parentFile!!, themeDir())
+            return entries.values.singleOrNull { it.name == File(path).name }
+                ?: throw ThemeArchiveRejectedException("Missing or ambiguous background: $path")
+        }
+        val cropped = background?.let { image(it.croppedFilePath) }
+        val source = background?.let { image(it.srcFilePath) }
+        publishImportedTheme(theme, surfaces, cropped, source)
     }
 
     private fun surfaceImageName(file: File, index: Int): String =

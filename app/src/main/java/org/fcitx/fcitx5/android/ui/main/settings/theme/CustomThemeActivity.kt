@@ -162,6 +162,8 @@ class CustomThemeActivity : SettingsUiActivity() {
         ThemeColorEditItem(R.string.theme_color_alt_key_background, "Alt Key Background", R.string.theme_color_group_keys, { t: Theme.Custom -> t.altKeyBackgroundColor }, { t: Theme.Custom, c: Int -> t.copy(altKeyBackgroundColor = c) }),
         ThemeColorEditItem(R.string.theme_color_alt_key_text, "Alt Key Text", R.string.theme_color_group_keys, { t: Theme.Custom -> t.altKeyTextColor }, { t: Theme.Custom, c: Int -> t.copy(altKeyTextColor = c) }),
         ThemeColorEditItem(R.string.theme_color_alt_key_icon, "Alt Key Icon", R.string.theme_color_group_keys, { t: Theme.Custom -> t.resolvedAltKeyIconColor }, { t: Theme.Custom, c: Int -> t.copy(altKeyIconColor = c) }),
+        ThemeColorEditItem(R.string.theme_color_backspace_text, "Backspace Text", R.string.theme_color_group_keys, { t: Theme.Custom -> t.resolvedBackspaceKeyTextColor }, { t: Theme.Custom, c: Int -> t.copy(backspaceKeyTextColor = c) }),
+        ThemeColorEditItem(R.string.theme_color_backspace_icon, "Backspace Icon", R.string.theme_color_group_keys, { t: Theme.Custom -> t.resolvedBackspaceKeyIconColor }, { t: Theme.Custom, c: Int -> t.copy(backspaceKeyIconColor = c) }),
         ThemeColorEditItem(R.string.theme_color_accent_key_background, "Accent Key Background", R.string.theme_color_group_keys, { t: Theme.Custom -> t.accentKeyBackgroundColor }, { t: Theme.Custom, c: Int -> t.copy(accentKeyBackgroundColor = c) }),
         ThemeColorEditItem(R.string.theme_color_accent_key_text, "Accent Key Text", R.string.theme_color_group_keys, { t: Theme.Custom -> t.accentKeyTextColor }, { t: Theme.Custom, c: Int -> t.copy(accentKeyTextColor = c) }),
         ThemeColorEditItem(R.string.theme_color_accent_key_icon, "Accent Key Icon", R.string.theme_color_group_keys, { t: Theme.Custom -> t.resolvedAccentKeyIconColor }, { t: Theme.Custom, c: Int -> t.copy(accentKeyIconColor = c) }),
@@ -866,6 +868,14 @@ class CustomThemeActivity : SettingsUiActivity() {
                     }
                     add(header, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
                     add(group, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
+                    if (item.groupRes == R.string.theme_color_group_candidates) {
+                        group.add(ninePatchSwitch(R.string.theme_standalone_bar, theme.standaloneBarBackground) { draft, enabled ->
+                            draft.copy(standaloneBarBackground = enabled)
+                        }, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
+                        group.add(ninePatchSwitch(R.string.theme_bar_surface_image, theme.barUsesSurfaceImage) { draft, enabled ->
+                            draft.copy(barUsesSurfaceImage = enabled)
+                        }, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
+                    }
                     if (item.groupRes == R.string.theme_color_group_candidates &&
                         theme.surfaceImages.values.any(ThemeSurfaceImage::isNinePatch)
                     ) {
@@ -1174,6 +1184,14 @@ class CustomThemeActivity : SettingsUiActivity() {
             accentKeyIconColor = theme.accentKeyIconColor,
             spaceKeyTextColor = theme.spaceKeyTextColor,
             spaceKeyIconColor = theme.spaceKeyIconColor,
+            backspaceKeyTextColor = theme.backspaceKeyTextColor,
+            backspaceKeyIconColor = theme.backspaceKeyIconColor,
+            standaloneBarBackground = theme.standaloneBarBackground,
+            barUsesSurfaceImage = theme.barUsesSurfaceImage,
+            boundIconTheme = theme.boundIconTheme,
+            boundFontSet = theme.boundFontSet,
+            boundKeyboardLayout = theme.boundKeyboardLayout,
+            boundSoundSet = theme.boundSoundSet,
         )
         applyThemePreview(theme, filteredDrawable)
         refreshSaveButtonState()

@@ -364,7 +364,7 @@ class ThemeShareImportManager(
             val cr = ctx.contentResolver
             val filename = runCatching { ctx.contentResolver.queryFileName(uri) ?: "" }.getOrDefault("")
             val ext = filename.substringAfterLast('.', "")
-            if (ext.isNotEmpty() && ext != "zip") {
+            if (ext.isNotEmpty() && ext.lowercase() !in setOf("zip", "tgskin")) {
                 ctx.importErrorDialog(R.string.exception_theme_filename, ext)
                 return@launch
             }
@@ -374,6 +374,17 @@ class ThemeShareImportManager(
                 }
             }.getOrElse {
                 ctx.importErrorDialog(it)
+                return@launch
+            }
+            if (ext.equals("tgskin", ignoreCase = true) ||
+                org.fcitx.fcitx5.android.data.theme.ThemeBundleArchive.canDecodeBundleZip(zipBytes)
+            ) {
+                val result = withContext(Dispatchers.IO) {
+                    org.fcitx.fcitx5.android.data.theme.ThemeBundleArchive.importBundle(zipBytes)
+                }
+                result.onSuccess { imported ->
+                    onImported(true, imported.themes.first(), imported.migratedCount > 0)
+                }.onFailure { ctx.importErrorDialog(it) }
                 return@launch
             }
 

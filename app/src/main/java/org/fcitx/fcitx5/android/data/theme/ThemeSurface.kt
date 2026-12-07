@@ -13,6 +13,9 @@ data class KeySurfaceImages(
     val normal: String? = null,
     val pressed: String? = null,
     val preserveArt: Boolean = false,
+    // 通用连体键开关：为 true 时对应侧去除横向键距内缩，使相邻贴图无缝拼合
+    val joinLeft: Boolean = false,
+    val joinRight: Boolean = false,
 ) : Parcelable
 
 internal fun Theme.keySurfaceImages(key: String): KeySurfaceImages? =
@@ -34,6 +37,7 @@ internal fun Theme.Custom.surfacePaths(): Sequence<String> = sequence {
 }
 
 enum class ThemeSurface {
+    BAR,
     KEY, KEY_PRESSED,
     LETTER, LETTER_PRESSED,
     FUNCTION, FUNCTION_PRESSED,
@@ -47,7 +51,7 @@ internal fun Theme.surfaceDrawable(surface: ThemeSurface, useNinePatch: Boolean 
     (this as? Theme.Custom)?.surfaceImages?.get(surface)?.let { path ->
         when (surface) {
             ThemeSurface.SPACE_DECORATION -> ThemeSurfaceImage.decoration(path)
-            ThemeSurface.SPACE, ThemeSurface.SPACE_PRESSED ->
+            ThemeSurface.BAR, ThemeSurface.SPACE, ThemeSurface.SPACE_PRESSED ->
                 ThemeSurfaceImage.drawable(path, useNinePatch, preservePatchHeight = true)
             else -> ThemeSurfaceImage.drawable(path, useNinePatch)
         }
