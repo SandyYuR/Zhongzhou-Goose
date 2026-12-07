@@ -1,0 +1,47 @@
+{
+  "base": "e2deb3f8e2809280ace143efebf117173aa2eebc",
+  "head": "a53b4fe62098532be91af983915cd7ac661df633",
+  "source": "perf/app-input-candidate-20261206",
+  "documentation_baseline": "docs-app-input-perf-20261206@8e309ae95eeae1ec52c128e20512735b509c32db",
+  "generated": "2026-12-07",
+  "commits": [
+    {
+      "sha": "81497d9c0688f2a743a4d7187b1e0046a810eae0",
+      "subject": "修复(输入与候选): 隔离宏键释放异常并保留高亮布局",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/AutoScaleTextView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/MacroInputController.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/CandidateRenderingStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/horizontal/MovingCandidateBadgeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/MacroInputControllerTest.kt",
+        "tools/test-direct-rime-frontend.sh"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-07-letter-macro-tradeoffs.md"
+      ]
+    },
+    {
+      "sha": "a53b4fe62098532be91af983915cd7ac661df633",
+      "subject": "优化(宏按键): 普通文本字母轻点复用虚拟字母派发",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/MacroInputController.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/NumericMacroDeliveryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StickyModifierDispatchTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-07-letter-macro-tradeoffs.md"
+      ]
+    }
+  ]
+}

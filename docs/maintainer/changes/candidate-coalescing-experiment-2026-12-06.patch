@@ -1,0 +1,216 @@
+diff --git a/app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt b/app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt
+index f02cb78f7..8909fb01f 100644
+--- a/app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt
++++ b/app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt
+@@ -94,6 +94,8 @@ class DirectRimeBackend(context: Context) : InputEngine {
+     private val events = InputEventQueue()
+     private val flow = MutableSharedFlow<FcitxEvent<*>>(extraBufferCapacity = 64)
+     override val eventFlow = flow.asSharedFlow()
++    private val batches = MutableSharedFlow<List<FcitxEvent<*>>>(extraBufferCapacity = 64)
++    override val eventBatches = batches.asSharedFlow()
+     private val config = DirectRimeConfig(this.context)
+     private val engineRepository by lazy { RimeEngineStore.repository(this.context) }
+     private val profileOperations by lazy {
+@@ -232,9 +234,13 @@ class DirectRimeBackend(context: Context) : InputEngine {
+         // Emission is independent of the native owner. A slow UI never drops commits
+         // and cannot deadlock the owner by requesting a candidate page while collecting.
+         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+-            while (true) for (event in events.receive()) {
+-                InputDiagnostics.emitting(event)
+-                flow.emit(event)
++            while (true) {
++                val batch = events.receive()
++                for (event in batch) {
++                    InputDiagnostics.emitting(event)
++                    flow.emit(event)
++                }
++                batches.emit(batch)
+             }
+         }
+     }
+diff --git a/app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt b/app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt
+index a503be516..41f310348 100644
+--- a/app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt
++++ b/app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt
+@@ -23,6 +23,7 @@ interface FcitxAPI {
+      * Subscribe this flow to receive event sent from fcitx
+      */
+     val eventFlow: SharedFlow<FcitxEvent<*>>
++    val eventBatches: SharedFlow<List<FcitxEvent<*>>>? get() = null
+
+     /** Synchronous invalidation prevents queued results reaching a different editor. */
+     fun invalidateInputSession(): Long = 0
+diff --git a/app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt b/app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt
+index f2862b069..bef21194e 100644
+--- a/app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt
++++ b/app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt
+@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
+ import kotlinx.coroutines.withContext
+ import org.fcitx.fcitx5.android.core.FcitxEvent
+ import org.fcitx.fcitx5.android.core.CandidateActionContext
++import org.fcitx.fcitx5.android.core.coalescedPresentationEvents
+ import org.fcitx.fcitx5.android.daemon.FcitxConnection
+ import org.fcitx.fcitx5.android.daemon.FcitxDisconnectedException
+ import org.fcitx.fcitx5.android.data.InputFeedbacks
+@@ -60,7 +61,7 @@ abstract class BaseInputView(
+             // Since C31 that surfaces as FcitxDisconnectedException instead of a
+             // CancellationException, so it has to be caught rather than left to crash.
+             val events = try {
+-                fcitx.runImmediately { eventFlow }
++                fcitx.runImmediately { coalescedPresentationEvents() }
+             } catch (e: FcitxDisconnectedException) {
+                 Timber.d(e, "fcitx event flow unavailable for this view")
+                 return@launch
+diff --git a/app/src/main/java/org/fcitx/fcitx5/android/core/CoalescedPresentationFlow.kt b/app/src/main/java/org/fcitx/fcitx5/android/core/CoalescedPresentationFlow.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/java/org/fcitx/fcitx5/android/core/CoalescedPresentationFlow.kt
+@@ -0,0 +1,30 @@
++package org.fcitx.fcitx5.android.core
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.coroutineScope
++import kotlinx.coroutines.flow.SharedFlow
++import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.flow
++import kotlinx.coroutines.launch
++
++internal fun FcitxAPI.coalescedPresentationEvents(): Flow<FcitxEvent<*>> =
++    eventBatches?.coalescePendingPresentation() ?: eventFlow
++
++internal fun SharedFlow<List<FcitxEvent<*>>>.coalescePendingPresentation(
++    dispatcher: CoroutineDispatcher = Dispatchers.Default,
++) = flow {
++    coroutineScope {
++        val pending = InputEventQueue(diagnostics = object : InputEventQueue.Diagnostics {})
++        launch(dispatcher, start = CoroutineStart.UNDISPATCHED) {
++            this@coalescePendingPresentation.collect { batch ->
++                pending.awaitCapacity()
++                pending.offer(batch)
++            }
++        }
++        while (true) {
++            for (event in pending.receive()) emit(event)
++        }
++    }
++}
+diff --git a/app/src/test/java/org/fcitx/fcitx5/android/core/CoalescedPresentationFlowTest.kt b/app/src/test/java/org/fcitx/fcitx5/android/core/CoalescedPresentationFlowTest.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/test/java/org/fcitx/fcitx5/android/core/CoalescedPresentationFlowTest.kt
+@@ -0,0 +1,113 @@
++package org.fcitx.fcitx5.android.core
++
++import java.util.concurrent.Executors
++import kotlinx.coroutines.CompletableDeferred
++import kotlinx.coroutines.CoroutineStart
++import kotlinx.coroutines.asCoroutineDispatcher
++import kotlinx.coroutines.async
++import kotlinx.coroutines.cancelAndJoin
++import kotlinx.coroutines.flow.MutableSharedFlow
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.flow.take
++import kotlinx.coroutines.launch
++import kotlinx.coroutines.runBlocking
++import kotlinx.coroutines.withContext
++import kotlinx.coroutines.withTimeout
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertSame
++import org.junit.Test
++
++class CoalescedPresentationFlowTest {
++    private fun panel(text: String) = FcitxEvent.InputPanelEvent(
++        FcitxEvent.InputPanelEvent.Data(FormattedText(arrayOf(text), intArrayOf(0), 0),
++            FormattedText.Empty, FormattedText.Empty, emptyArray()))
++
++    private fun commit(text: String) = FcitxEvent.CommitStringEvent(FcitxEvent.CommitStringEvent.Data(text, -1))
++
++    @Test fun eachSlowSubscriberKeepsLatestStateAndEverySideEffect() = runBlocking {
++        val upstream = MutableSharedFlow<List<FcitxEvent<*>>>()
++        val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
++        try {
++            val release = CompletableDeferred<Unit>()
++            val started = List(2) { CompletableDeferred<Unit>() }
++            val results = List(2) { mutableListOf<FcitxEvent<*>>() }
++            val consumers = results.mapIndexed { index, received ->
++                async(start = CoroutineStart.UNDISPATCHED) {
++                    upstream.coalescePendingPresentation(dispatcher).take(8).collect { event ->
++                        received += event
++                        if (received.size == 1) {
++                            started[index].complete(Unit)
++                            release.await()
++                        }
++                    }
++                }
++            }
++            upstream.emit(listOf(commit("block")))
++            withTimeout(5000) { started.forEach { it.await() } }
++            repeat(100) { upstream.emit(listOf(panel("first-$it"))) }
++            val middle = commit("中")
++            val ready = FcitxEvent.ReadyEvent()
++            upstream.emit(listOf(middle, panel("committed")))
++            repeat(100) { upstream.emit(listOf(panel("second-$it"))) }
++            upstream.emit(listOf(ready))
++            val forwarded = FcitxEvent.KeyEvent(FcitxEvent.KeyEvent.Data(KeySym('a'.code), KeyStates(0u), 'a'.code, false, 0))
++            upstream.emit(listOf(forwarded))
++            upstream.emit(listOf(FcitxEvent.ReadyEvent()))
++            withContext(dispatcher) {}
++            release.complete(Unit)
++            withTimeout(5000) { consumers.forEach { it.await() } }
++            for (received in results) {
++                assertEquals(listOf(commit("block"), panel("first-99"), middle, panel("committed"),
++                    panel("second-99"), ready, forwarded, FcitxEvent.ReadyEvent()), received)
++                assertSame(middle, received[2])
++                assertSame(forwarded, received[6])
++            }
++            assertEquals(0, upstream.subscriptionCount.value)
++        } finally {
++            dispatcher.close()
++        }
++    }
++
++    @Test fun cancellingAViewUnsubscribesItsBackgroundCollector() = runBlocking {
++        val upstream = MutableSharedFlow<List<FcitxEvent<*>>>()
++        val consumer = launch(start = CoroutineStart.UNDISPATCHED) {
++            upstream.coalescePendingPresentation().collect {}
++        }
++        withTimeout(5000) { upstream.subscriptionCount.first { it == 1 } }
++        consumer.cancelAndJoin()
++        assertEquals(0, upstream.subscriptionCount.value)
++    }
++
++    @Test fun coalescingPreservesTheLatestCandidateObjectAndItsSelectionTarget() = runBlocking {
++        val upstream = MutableSharedFlow<List<FcitxEvent<*>>>()
++        val dispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
++        try {
++            val blocked = CompletableDeferred<Unit>()
++            val release = CompletableDeferred<Unit>()
++            val received = mutableListOf<FcitxEvent<*>>()
++            val consumer = async(start = CoroutineStart.UNDISPATCHED) {
++                upstream.coalescePendingPresentation(dispatcher).take(3).collect {
++                    received += it
++                    if (received.size == 1) { blocked.complete(Unit); release.await() }
++                }
++            }
++            upstream.emit(listOf(commit("block")))
++            withTimeout(5000) { blocked.await() }
++            upstream.emit(listOf(FcitxEvent.PagedCandidateEvent(FcitxEvent.PagedCandidateEvent.Data.Empty)))
++            val current = FcitxEvent.PagedCandidateEvent(FcitxEvent.PagedCandidateEvent.Data.Empty).apply {
++                inputSession = 9
++                candidateActionContext = CandidateActionContext(9, 27)
++            }
++            upstream.emit(listOf(current))
++            upstream.emit(listOf(FcitxEvent.ReadyEvent()))
++            withContext(dispatcher) {}
++            release.complete(Unit)
++            withTimeout(5000) { consumer.await() }
++            assertSame(current, received[1])
++            assertEquals(CandidateActionContext(9, 27), received[1].candidateActionContext)
++            assertEquals(9L, received[1].inputSession)
++        } finally {
++            dispatcher.close()
++        }
++    }
++}

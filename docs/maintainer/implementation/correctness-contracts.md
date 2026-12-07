@@ -19,6 +19,12 @@
 
 `InputEventQueueTest` 检查慢 UI 状态合并、提交/Ready 顺序和背压时 owner 仍可读取；`InputKeyGateTest` 检查按键接收门控。检查工作流是否仍执行这些测试，并核对测试行为，而不是只看名称。
 
+服务和 `BaseInputView` 继续独立订阅同一个完整 `eventFlow`，不得竞争消费 `InputEventQueue`。2026-12-06 曾试验在视图订阅处另加批次流及后台合并队列，因真实中文场景尚未证明稳定收益，最终提交范围撤回该试验；原 owner 前的队列合并与背压不变。取舍与对照见[应用侧性能复核](../changes/2026-12-06-app-perf-review)。
+
+`MacroInputController` 区分 `tap` 的瞬时按住与显式 `down` 持有。下一次输入前可提前释放尚在等待 UP 的瞬时 Fcitx Tap，释放回调必须幂等；不得释放显式 Down、清掉其修饰键或改变取消时的兜底释放。孤立 Tap 保留 50ms DOWN/UP 间隔，只移除宏最后一步之后无后续步骤的额外步间等待。`MacroInputControllerTest` 检查释放顺序、重复释放、跨执行持有及取消边界；不把该改动描述为消除首字固定 50ms 延迟。宏键焦点清理保留即时动作，同一 InputView 的待执行延后回调只排一次，并在 detach 时取消。
+
+键位主点击在当前 `TextKeyboard` 实际绑定的 `MacroKey` 上判断资格。匹配键名和键面的单字母 Fcitx Tap 可在普通文本会话走 `AlphabetKey` 的 `FcitxKeyAction`。在检查显式持有、粘滞修饰键与大小写状态前先释放旧瞬时 Tap。虚拟事件仍使用既有 `InputKeyGate` ticket、队列和 owner，`KeyboardWindow` 按普通字母路径只消费一次单次层。物理宏继续由 `MacroConsumedAction` 处理层消费。条件、对照实验及回归见[字母宏路径和候选交付复测](../changes/2026-12-07-letter-macro-tradeoffs)。
+
 服务队列中的工作是挂在共享引擎作用域下的惰性 `Job`，但由当前输入法服务负责启动。服务退出会先关闭自己的队列：尚未被消费者取走、或向已关闭队列发送失败的工作必须取消并结算 ticket／完成回调；已经取走并开始运行的工作不能随缓冲区一起中断。候选分页模式请求在未交付工作取消后不得向同一条关闭队列递归重排。`FcitxServiceJobQueueTest` 覆盖缓冲、拒收、运行中工作和另一个客户端仍持有共享引擎的情况。
 
 细粒度输入诊断只在 `inputDiagnostics` 构建中启用；关闭时不创建 `ServiceTask`，也不为诊断登记逐任务完成回调。`rime.service.waiting/running` 描述已接收工作的生命周期，`rime.service.wait_ns` 从服务入队算到工作开始；`rime.events.pending_batches` 是 `InputEventQueue` 的真实批次数，`rime.events.presentation_replaced` 只计算相邻展示替换；`rime.events.result_wait_ns` 从事件批次产生算到服务开始处理，另以 `rime.events.flow_wait_ns` 区分 Flow 交付。它们不是丢键计数，也不能将不同阶段的分位数相加成端到端分位数。
@@ -105,13 +111,15 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 `BaseInputView.bindCandidateGesture` 在真正上滑打开选字窗时才对当次绑定文字调用 `candidateCharacters()`，普通绑定和点击不提前拆分字形簇；既有触摸取消、重绑失效及选择目标校验继续保留。`AutoScaleTextView.setTypeface` 在实际字体引用变化时清理测量／绘制变换缓存，重新请求布局与绘制；正文、注释和高亮的 span 行为继续保留。字体状态回归见 `CandidateRenderingStateTest`，真实前端与字形行为沿 `tools/test-direct-rime-frontend.sh` 的设备用例验证。
 
+候选优化只在正文及注释字体／字号均未变的高亮更新中复用文字测量与缩放缓存，同时保留实际 span；背景对象通过透明度切换，不能因颜色变化重新布局。`AutoScaleTextView` 缓存各 span 段的宽度和横向起点，重绘时复用单个 `TextPaint`，不逐帧重新测量；颜色更新保留边界相同的段宽并读取新 span，真实内容、字体和字号变化仍走完整失效。前阶段结果见[宏键与高亮本机对照](../changes/2026-12-06-macro-candidate-perf)，最终提交范围及未通过的验证边界见[应用侧性能复核](../changes/2026-12-06-app-perf-review)。局部绘制收益不得外推为万象引擎或按键到屏幕的稳定提速。
+
 方案菜单的当前项由 `SubModeManager.resolveSelectedSchemaAction` 从同一份动作列表的勾选状态解析，不能用 `currentIme().subMode` 的西文/密码直接输入标记推断方案。方案切换后，密码字段仍应保持直接输入和原编辑器焦点。
 
 Android 光标位置以 UTF-16 计，服务交给引擎 API 的位置以显示文本 Unicode 码点计，Rime setter 使用原始编码 UTF-8 字节位置。`moveCursorIfCurrent` 在原 owner 上委托 `DirectRimeInteractionTargets.moveCursor`，校验排队时的编辑器及预编辑文本，再经 Backend 回调按需调用 `Native.rawInput(generation, revision)`。原始读取不消费 commit、不推进 revision，也不加入每键快照；`preeditCursorToRawBytes` 只接受可确定的文字、分隔符和边界映射，无法确定时重新发送当前 client preedit 恢复光标。“候选预览”不按预测词位置改写原始编码。
 
 `refreshPresentation` 使用 native action 13 读取新结果，仍只消费一次待提交文字，但不调用 `set_caret_pos` 或重新 Compose。同模式重新呈现可以发送候选而不增加 `candidateVersion`；native `revision` 仍然前进。不能重新发送带旧 commit 的缓存快照，也不能把显示偏移传给原始光标 setter。
 
-JNI 仅对未处理、无新 commit、同代次且所有展示值相同的结果复用字符串和数组。`Snapshot.reusePresentation` 必须创建新的不可变快照、使用新 revision 并清空旧 commit；接收方不得修改共享数组。缓存至多一份，文本预算为 64 KiB、数组字符串合计至多 1024 个；大结果走完整打包。完整打包可在一次 `newSnapshot` 内复用 grow-only UTF-16 转换缓冲，因为每次 `NewString` 返回前已经复制输入；缓冲不能跨 snapshot 保存或替代 Java 字符串所有权。停止、部署及同步返回时清理展示缓存。这是缓存预算，不是进程内存或延迟测量值。
+JNI 对未处理、无新 commit、同代次且所有展示值相同的结果沿用 `Snapshot.reusePresentation`，创建新 revision 且清空旧 commit 的不可变快照。其他结果同样返回携带本次 revision、handled、commit 与统计元数据的新 `Snapshot`；同一输入 generation 内，可逐字段复用与上一份可缓存展示内容完全相同的 candidates／comments／tabs／labels 数组。值变化立即重建，跨 generation 或引擎切换不借用旧会话数组，接收方不得修改共享数组；不能因此跳过 native 按键、读取 commit 或推进／校验发布版本。缓存至多一份，文本预算为 64 KiB、数组字符串合计至多 1024 个，大结果不进入缓存。打包时可在一次 `newSnapshot` 内复用 grow-only UTF-16 转换缓冲，因为每次 `NewString` 返回前已经复制输入；缓冲不能跨 snapshot 保存或替代 Java 字符串所有权。停止、部署及同步返回时清理展示缓存。这是缓存预算，不是进程内存或延迟测量值。`DirectRimeFrontendTest.nativeSnapshotsShareOnlyEqualDisplayArrays` 使用真实引擎检查复用、变化重建和提交不重放；分配／耗时探针独立放在 `SnapshotAllocationPerfTest`，不进入普通前端门禁。
 
 JNI 分配失败后停止后续构造，只做允许的引用释放，已有 Java 异常优先于新包装的 native 异常。成功取得的 Rime 结果与 JNI 字符引用由作用域清理保护，包装层后续复制失败仍恰好释放一次。候选迭代需区分两种失败：`candidate_list_next` 正常返回后，包装复制失败可以调用 `candidate_list_end`；锁定 SDK 的 `candidate_list_next` 内部会先释放旧文本，若它自身抛出异常，指针可能部分失效，此时禁止再次调用 `end`。这避免包装层二次释放，不表示已修复 SDK 内部所有部分分配的回收。`engine_test.cpp` 的 `testCandidateIteratorFailureDoesNotReclosePartialApiState` 固定该边界。
 
@@ -294,6 +302,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 `BaseKeyboard.onStickyConsumableAction` 只接单击、直接派发单键的长按及上下滑单键动作。宏只有一个 `tap` step 且仅含一个 Fcitx 键引用时才视为单键；Repeat、双击、左右滑、弹窗选择、多步宏、文本提交和显式按住/释放宏保持原动作语义，不消费组合。MacroKey 长按弹窗与直接单键长按须分别验证。粘滞键自身的上滑 / 下滑 / 长按是可选附加动作，按按下前状态执行，不切换也不消费粘滞状态。
 
 快捷键沿 `sendSimulatedKeyEvent` 派发修饰键 Down、目标键 Down/Up，再在 `finally` 中逆序释放修饰键；`releaseMacroKey` 在编辑器失效时只平衡内部计数，不向旧编辑器补发 Up。字面逗号/句号与命名键均使用统一物理键映射，符号必需的 Shift 必须保留并去重；布局把字母写成大写名称不能自动增加快捷键 Shift。仅粘滞 Shift 加字母走虚拟大写字母通道，`TextKeyboard.onStickyShiftLetter` 只消费 `CapsState.Once`，保留 Lock，并只在当前编辑器内配对投递。
+
+物理 Fcitx Tap 和显式 Down 沿用本页的瞬时释放、焦点清理与幂等规则。多步宏、带修饰键的动作、非主点击和专用编辑器继续适用各自的语义。同编辑器 restart 保留编辑器 token，仍受引擎输入代次检查约束。分类提交及第一阶段设备验证见[应用侧性能复核](../changes/2026-12-06-app-perf-review)。
 
 点亮外观由 `KeyView` 按当前激活状态选择键底与文字色：配置了 `activeBackgroundColor` / `activeTextColor` 时优先使用，否则回落主题的选中项背景与文字色。有边框主题用 `StateListDrawable` 切换激活底色，无边框主题只在点亮时补激活底色；常亮前景填充在点亮状态下必须让位，避免盖住键底激活色。水波纹遮挡判定必须与当前实际底色（普通态或点亮态）一致，并在主题切换、键底重新绑定与视图重新挂载后刷新。
 

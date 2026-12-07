@@ -2,6 +2,8 @@
 
 本目录收录中州鹅的验证说明和维护附件，包括无独立正文的旧实验目录。测试结果、截图、ZIP 和 JSON 对应记录时点，不能自动视为当前版本再次通过。
 
+[2026-12-07 字母宏路径和候选交付复测](./changes/2026-12-07-letter-macro-tradeoffs)登记万象四组测试的精确源码、CI 产物摘要、逐键匹配口径及独立 CPU 采样来源。
+
 近期记录包括 [2026-11-22 气泡、输入调度与长句 CPU](./perf/input-fluency-2026-11-22/)及 [2026-11-21 CyIME 同方案与冷缓存](./perf/cyime-wanxiang-2026-11-21/)。逐键数据、配对结果、调用栈汇总和散点图均附在报告中。[2026-11-08 冻结版本对照](./perf/wanxiang-2026-11-08/)保留前一阶段的万象与旧 Fcitx 实验。
 
 ## 按报告查找
@@ -501,8 +503,9 @@
 
 说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync)
 
-::: details 原始文件（9 个）
+::: details 原始文件（14 个）
 
+- <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
 - <a href="./changes/commit-map-2026-11-05.json" download>commit-map-2026-11-05.json</a>
 - <a href="./changes/commit-map-2026-11-22.json" download>commit-map-2026-11-22.json</a>
@@ -512,7 +515,9 @@
 - <a href="./changes/commit-map-2026-11-29.json" download>commit-map-2026-11-29.json</a>
 - <a href="./changes/commit-map-2026-12-01.json" download>commit-map-2026-12-01.json</a>
 - <a href="./changes/commit-map-2026-12-03.json" download>commit-map-2026-12-03.json</a>
+- <a href="./changes/commit-map-2026-12-06-app-perf.json" download>commit-map-2026-12-06-app-perf.json</a>
 - <a href="./changes/commit-map-2026-12-06.json" download>commit-map-2026-12-06.json</a>
+- <a href="./changes/commit-map-2026-12-07.json" download>commit-map-2026-12-07.json</a>
 - <a href="./changes/commit-map-2026-12-07-pr77.json" download>commit-map-2026-12-07-pr77.json</a>
 
 :::
