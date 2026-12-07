@@ -15,7 +15,7 @@
 | 数据恢复进程 | `restoreUiContext` 仅使用资源主题与系统深浅，不读取正在替换的偏好、数据库或启动原生引擎 |
 | 用户键盘画布 | 继续由用户键盘主题、布局和比例控制；辅助界面的一致性规则不能覆盖这些设置 |
 
-`PopupComponent` 复用已挂载的固定尺寸按键气泡，显隐和位置通过可见性与位移更新。`AutoScaleTextView` 在固定边界内重算文字缩放并重绘。主题字体变化刷新缓存，多指气泡按显示先后绘制。`PressPopupReuseTest` 检查文字、字体和重叠绘制。[气泡布局回放](../perf/input-fluency-2026-11-22/#气泡布局)
+`PopupComponent` 复用已挂载的按键气泡，按可见键帽调整气泡宽度和位置。相同尺寸的气泡复用布局，`AutoScaleTextView` 在固定边界内重算文字缩放并重绘。配置字体变化后刷新缓存，多指气泡按显示先后绘制。长按选项卡片共用布局，宏动作可作为首项。回归入口为 `PressPopupReuseTest` 和 `PopupKeyboardCapacityTest`。[气泡布局回放](../perf/input-fluency-2026-11-22/#气泡布局)
 
 颜色从 `SettingsUiPreferences` 的选择和 Material 颜色角色读取。Monet、手动色板、对比度、纯黑及跟随键盘取色共用现有设置，不另增一套自动主题状态。
 
@@ -89,7 +89,29 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 `KeyView` 的高亮遮罩与键帽填充共用按键坐标，横纵间距只应用一次。`RippleDrawable` 的激活填充与遮罩采用 `PADDING_MODE_STACK`，避免激活层报告的 padding 再次内缩遮罩。普通键的高亮圆角服从全局边框设置和单键 `Border.On` / `Border.Off` 的最终判定；胶囊键及无边框空格保留自身的间距和圆角。尺寸变化与主题刷新后仍须满足同一几何约束，透明占位键继续没有键底和高亮。
 
+图片键帽的上、下滑副标签按点九图内容边距布局。源图内容标记和编译图的 `npTc` padding 会按拉伸段投影到显示尺寸；图片未标记内容区时，根据键面中心边缘的透明度估算可用范围。文字键和图标键沿用相同的边界约束及 `AutoScaleTextView` 等比缩放，触摸边界和手势方向仍由 `KeyView` 的原有定义决定。`ToolButton` 的文字激活态在普通与按压主题图片上保留强调色底。
+
+悬浮候选窗使用 `CandidateSurfaceDrawable.kt` 的 `floatingWindowNinePatch` 与 `applyFloatingCandidateWindowStyle` 统一绘制：开启「悬浮候选使用点九图」时依次尝试 `PREEDIT`、`CANDIDATE`、`TOOL` 和 `FUNCTION` 槽位的 `.9.png`，并通过 `ThemeSurfaceImage.keyLabelPadding(..., useVisibleEdges = true)` 测量可见实体边缘叠加候选内边距；未启用或缺少点九图时回退为 `barColor` 填充、1dp 描边和 `elevation` 卡片阴影。`PreeditUi` 文字与 `CursorSpan` 统一采用 `theme.candidateTextColor`。主题页与主题编辑页的顶部悬浮候选预览共用同一样式辅助，以保证编辑即所得。
+
+`Theme` 的 `keyAltTextColor`、`keyIconColor`、`altKeyIconColor`、`accentKeyIconColor`、`spaceKeyTextColor` 和 `spaceKeyIconColor` 六个可选字段（及各自 `resolved*` 回退）经 `Theme.Monet.toCustom()`、`LayoutKeyColorResolver`、`KeyFaceIconLayer.resolveKeyFaceIconColor()` 和 `KeyView` 统一解析；普通贴图键（`ThemeSurface.LETTER`）遇到旧布局 `theme:altKeyTextColor` 时改用 `resolvedKeyAltTextColor`，与功能键底色解耦。
+
 键盘样式的 `key_ripple_mode` 是唯一选择：`None` 保留静态按压，`Spread` 保留原有局部反馈与整盘扩散，`KeyOnly` 使用与键帽同轮廓的系统 `RippleDrawable`，不创建扩散层、不发送扩散请求。缓存行须区分完整模式；没有整盘层的文本编辑与符号面板保持原有局部反馈。旧布尔设置只在新选择缺失时迁移，不能覆盖用户的新选择。参见 `KeyRipplePreferenceTest`、`KeyRippleModeRenderingTest` 和 `KeyPressHighlightGeometryTest`。
+
+普通候选项保持同一 `activeBackground`，高亮切换只修改透明度，避免背景替换触发布局或丢失移动后的高亮对象；有候选贴图时则保留同一状态背景并更新 `isSelected`。两条路径分别由 `CandidateRenderingStateTest`、`MovingCandidateBadgeTest` 和点九主题测试覆盖。
+
+## 双模皮肤与资源绑定
+
+`ThemeFamily` 按名称与明暗归组；同极性冲突保留为独立卡片。双模选择统一设置日间／夜间主题及随系统选项，列表用 `DiffUtil` 更新并保留选中标记、莫奈标记、编辑和导出入口。批量删除仍逐项调用 `ThemeManager.deleteThemeFromEditor()`，保留原文件事务与选择回退，不直接绕过主题管理器删除文件；字体和图标不随主题删除，防止破坏共用资源。
+
+`ThemeBundleArchive` 读取 `tigcitr_theme_bundle` v1，支持一浅一深两份主题、内联图标及按用途配置的字体文件和字号。已解压主题交给 `ThemeFilesManager.importExtractedTheme()`，避免逐变体重新压缩解压；批量导入持有本批名称集合，重复名称分配新名字。集合包逐包回滚，新建资源失败时清理，复用的图标资源保留。原主题 ZIP 的导入流程继续独立使用。
+
+集合包的根 `manifest.json` 可位于任意条目位置；只要清单存在，就交给集合包解析器校验，错误版本或损坏清单不会退回单主题解析。压缩输入上限 128 MiB，文件数含目录最多 512，单条目最多 64 MiB、JSON 最多 4 MiB、清单最多 1 MiB、解压合计最多 192 MiB；拒绝越界路径与规范化后重复的文件名。导出字体只打包配置实际引用的文件。
+
+`Theme.Custom.boundIconTheme` 与 `boundFontSet` 在主题生效时统一同步。图标绑定保留全局选择，切回无绑定主题时恢复；`disabled_categories` 在取文字或解析 SVG／文件图标前生效。绑定字体位于 `fonts/theme-fontsets/<name>/fontset.json`，`ConfigProviders` 的有效文件入口同时用于读取、监听和刷新；`FontsetEditorActivity` 捕获打开时的文件并在保存时使用，避免皮肤切换后写错配置。未绑定或文件不存在时回退全局字体。
+
+本轮未移植 Tigcitr 独立的布局／音效集管理与字符范围字体系统，因此相关集合包组件明确拒绝；`file:` 图标仍使用既有图标 ZIP 单独传递。没有将 TigerClaw 引擎、专有配置或第三方皮肤素材加入代码 PR。20 份来源皮肤只通过本地 `TIGCITR_SKINS_DIR` 参与兼容验收，不作为仓库 fixture。
+
+顶栏的 `barBackgroundDrawable()` 优先使用启用的 `BAR` 整条贴图，再使用独立胶囊底色，否则沿用原背景；`joinLeft`／`joinRight` 控制逐键图片接缝。点九图片读取先检查 PNG IHDR 尺寸，按路径锁合并并发解码，批量读取像素；路径 stat 热缓存有效期 500 ms。以上是实现手段，不代表已在中州鹅测得来源报告中的导入耗时收益。
 
 [2026-11-26 按压高亮轮廓验证](../audit/key-press-highlight-2026-11-26/)记录旧实现的重复内缩、像素回归和模拟器验证条件。
 
@@ -98,6 +120,8 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 先检查生产调用链，再运行相关 JVM 测试和 Debug 构建；窗口、键盘及触摸行为补实际设备或模拟器验证。
 
 - `KeyPressHighlightGeometryTest`：SDK 28/35 的真实键视图布局后比较键帽填充、按压遮罩和激活高亮的 alpha 轮廓，覆盖描边、单键边框覆写、胶囊、空格及主题刷新；`WaterRippleOcclusionTest` 保证透明键仍不产生遮挡。
+- `NinePatchThemeTest`：原始和 AAPT2 编译点九图、缺少内容区标记与大图缩放下的文字键及图标键副标签边界；验证激活文字工具按钮叠加普通和按压贴图、主题切换与粘滞键布局恢复；覆盖 `useVisibleEdges = true` 阴影留白测量、悬浮候选窗点九槽位顺序与开关回退、6 项独立配色与普通贴图键防撞色兼容以及 `PreeditUi` 采用 `candidateTextColor`；`ThemeSerializationTest` 补充 6 项独立配色往返、缺省回退与 `Theme.Monet.toCustom()` 透传用例。
+- `ThemeBundleArchiveTest`、`ThemeFamilyTest`：双模与批内重名、绑定字体保存、嵌套字体格式、回滚、路径、清单顺序、错误清单、文件图标拒绝和导出回导；`IconThemeSlotCatalogTest` 覆盖分类关闭与重新启用，`SettingsUiPolishTest` 验证合并后的莫奈标记与卡片复用。
 - `JsAppDialogAppearanceTest`：浅色、深色、窄窗口、大字号、按钮可见范围与图标。
 - `JsAppFloatingPanelTest`：首次显示、键盘边界、移动、真实光标亮暗像素、暂停/恢复和菜单行高。
 - `MacroEditorDialogLayoutTest`、`WanxiangAdvancedActivityTest`：动态表单的输入法窗口策略、动作切换及原始 YAML 输入与草稿边界。
