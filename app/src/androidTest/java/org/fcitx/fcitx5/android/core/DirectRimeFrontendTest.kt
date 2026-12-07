@@ -69,8 +69,12 @@ class DirectRimeFrontendTest {
     private fun await(message: String, condition: () -> Boolean) {
         val wait = InstrumentationRegistry.getArguments().getString("waitMs")?.toLongOrNull() ?: 30_000L
         val deadline = SystemClock.uptimeMillis() + wait
-        while (!condition() && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(50)
-        assertTrue(message, condition())
+        var satisfied = false
+        while (!satisfied && SystemClock.uptimeMillis() < deadline) {
+            satisfied = condition()
+            if (!satisfied) SystemClock.sleep(50)
+        }
+        assertTrue(message, satisfied)
     }
     @Before fun prepare(): Unit = runBlocking {
         originalShowImeWithHardKeyboard = shell("settings get secure show_ime_with_hard_keyboard")
