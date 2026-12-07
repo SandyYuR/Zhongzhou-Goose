@@ -1,0 +1,37 @@
+{
+  "base": "ba0b3c2ee13b9801b403dadc198cf5caf5037185",
+  "head": "305ed71dc5b2a85e043514af33937d446295bd01",
+  "source": "PR #77 / lihuichang:fix/cand-block",
+  "merged_commit": "2bdcd7a0c6e387a2e18deccd9216e182237649a3",
+  "merge_parent": "5659d312bf375d4c4ac174e89df3b093406027ed",
+  "merge_tree": "a4a03bdbcb63bf2ebf5560fc8429bfc739c5ba39",
+  "merge_method": "squash",
+  "documentation_baseline": "docs@ef6f2340eb86954a42091882a125d9d02f8c5981",
+  "generated": "2026-12-07",
+  "commits": [
+    {
+      "sha": "73810c7f0db51c499e2b10f98d4b5d94da7256c1",
+      "subject": "修复(剪贴板): 粘滞Ctrl+X/V后候选栏冻结与剪贴板空白",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-07-clipboard-notifications.md"
+      ]
+    },
+    {
+      "sha": "305ed71dc5b2a85e043514af33937d446295bd01",
+      "subject": "修复(剪贴板): 拒绝过期的主线程更新通知",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardNotificationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-07-clipboard-notifications.md"
+      ]
+    }
+  ]
+}

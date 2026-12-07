@@ -220,6 +220,7 @@ APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 
 | 纯 Kotlin | 相关 JVM 测试，必要时 Debug 出包 |
 | UI、IME、协程和输入链路 | 目标测试 + Debug；行为改动补设备回归。空方案直通重点运行 `InputBindingStartupTest`、`InputKeyGateTest` 和维护协调测试；空格长按运行 `SpaceLongPressBehaviorTest`，另在设备核对空方案字面输入、导入部署后的恢复与长按实际切换 |
 | 粘滞修饰键与布局键型 | `StickyModifier*`（含 `StickyModifierPressLifecycleTest`）、`CustomGestureView*`、`MacroKeyReleaseTest`、`WaterRippleOcclusionTest` 与布局编辑器相关 JVM + Debug/lint；按[消费和释放约束](implementation/correctness-contracts.md#粘滞修饰键)分别补抬手点亮、取消、单键长按、方向动作、弹窗、点亮配色和目标应用快捷键设备验证 |
+| 剪贴板建议、历史与编辑 | [剪贴板定向回归](#剪贴板建议与历史回归) + Debug；涉及实际 IME 建议显示、复制、删除与编辑交互时补设备回归 |
 | JS 语音 | `--tests 'org.fcitx.fcitx5.android.input.voice.*'` + Debug；API 改动补真实脚本契约测试 |
 | JNI、native 或 librime | native 出包 + APK 白名单和链接审计 |
 | Gradle、AGP、Kotlin、KSP 与构建约定 | 全量 `./gradlew --no-daemon -p build-logic :convention:test`，再用 `python3 tools/check-junit-results.py build-logic/convention/build/test-results/test/` 核对；应用 JVM、Debug、四 ABI Release、签名、APK 白名单与链接审计；按授权补设备及远端 CI |
@@ -249,6 +250,29 @@ Commit CI 与 PR CI 在调用 `prepare_personal_build.sh` 前先执行 `gradle/a
 
 Windows 文件回归同样须实际覆盖旧文件并核对失败时原件保留，不能以平台或测试类名豁免。符号链接用例须先实际创建链接；只有创建步骤明确报权限不足时，才可记录宿主环境未覆盖，不能计作功能通过。原生主机可执行文件的位置约束见[本机构建环境](LOCAL_BUILD_ENVIRONMENT_zh-CN.md#原生主机测试的可执行文件位置)。
 没有跑的检查明确写“未运行”。Gradle 构建成功只证明能出包，不证明功能已经验收。
+
+### 剪贴板建议与历史回归
+
+修改剪贴板建议通知、URL 入库、编辑保存或 Kawaii 异步预览时，在主代码工作区联合运行以下完整测试类；交付语义见[剪贴板建议通知](implementation/correctness-contracts.md#剪贴板建议通知)。
+
+```sh
+./gradlew :app:testFxDebugUnitTest \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationTest' \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardUrlHistoryTest' \
+  --tests 'org.fcitx.fcitx5.android.ui.main.ClipboardEditActivityTest' \
+  --tests 'org.fcitx.fcitx5.android.input.bar.KawaiiBarAsyncInvalidationTest'
+```
+
+Windows 本机先加载 `D:/GitHub/fx2-rime/tools-env.ps1`，并按[本机构建环境](LOCAL_BUILD_ENVIRONMENT_zh-CN.md)复用共享 Robolectric 缓存，显式传入 `-I D:/GitHub/fx2-rime/local-tests.init.gradle.kts`；不要为临时 worktree 建独立下载目录。
+
+| 测试类 | 定向覆盖 | Robolectric SDK |
+| --- | --- | --- |
+| `ClipboardNotificationTest` | Main 通知、排队更新／清空被新发布覆盖、同一条目引用再次发布、交付前移除监听器，以及真实 Room 重复复制导入与删除交错 | 23、28、35 |
+| `ClipboardUrlHistoryTest` | URL 过滤先于插件处理、URL／邮箱提取保留原文及排序、敏感文本不提取 | 23、28；其中提取用例仅 28 |
+| `ClipboardEditActivityTest` | 真实 Room 写入完成后再结束或复制、失败重试、重复确认、删除和过期加载／保存结果 | 23、28 |
+| `KawaiiBarAsyncInvalidationTest` | teardown 后空剪贴板更新仍取消旧预览与超时，空 inline response 仍取消旧 inflation 任务树 | 30、35 |
+
+这些 SDK 配置都是 JVM 上的 Robolectric 覆盖，API 23／28／35 的通知测试也不代表相应版本的模拟器或真机验证。核对实际 JUnit 逐例结果；实际 IME 建议显示、复制／删除及编辑交互仍需单独记录设备范围与结果。
 
 ## 资产、数据与配置维护
 
