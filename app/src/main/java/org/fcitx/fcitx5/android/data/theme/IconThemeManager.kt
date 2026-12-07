@@ -525,8 +525,7 @@ object IconThemeManager {
     }
 
     fun resolveIcon(slot: String): String? {
-        val value = activeTheme.icons[slot]
-        return if (value.isNullOrEmpty()) null else value
+        return activeTheme.resolveEnabledIcon(slot)
     }
 
     fun buildThemeThumbnailSvg(icons: Map<String, String>): String? {
@@ -622,7 +621,7 @@ object IconThemeManager {
         wideLimit: Int? = null,
         inlineOnly: Boolean = false
     ): KeyFaceIconInfo? {
-        val value = theme.icons[slot] ?: return null
+        val value = theme.resolveEnabledIcon(slot) ?: return null
         val isFileIcon = ButtonIconFile.isFileIcon(value)
         val sourceKey = "$slot:${theme.name}"
         val original = if (!isFileIcon && svgStartTag.containsMatchIn(value)) {

@@ -377,7 +377,7 @@ class ThemeShareImportManager(
                 return@launch
             }
             if (ext.equals("tgskin", ignoreCase = true) ||
-                org.fcitx.fcitx5.android.data.theme.ThemeBundleArchive.canDecodeBundleZip(zipBytes)
+                org.fcitx.fcitx5.android.data.theme.ThemeBundleArchive.containsBundleManifest(zipBytes)
             ) {
                 val result = withContext(Dispatchers.IO) {
                     org.fcitx.fcitx5.android.data.theme.ThemeBundleArchive.importBundle(zipBytes)

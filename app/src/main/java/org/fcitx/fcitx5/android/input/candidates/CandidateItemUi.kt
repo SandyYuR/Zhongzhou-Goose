@@ -121,7 +121,7 @@ class CandidateItemUi(
      * 在「挤一行」与「换行/滚动」之间抖动。
      */
     private val content = view(::CandidateOverflowViewport) {
-        background = activeBackground
+        background = if (surface == null) activeBackground else null
         add(text, lParams(wrapContent, matchParent) {
             gravity = gravityCenter
         })
@@ -292,9 +292,11 @@ class CandidateItemUi(
         text.invalidate()
         refreshIndexBadgeColor()
         // 高亮画在内层 [content] 上（紧贴文字），按压反馈仍铺满 [root] 整格。
-        content.background = if (this.active && surface == null) activeBackground else null
-        if (surface != null) root.isSelected = this.active
-        root.background = normalBackground
+        if (surface != null) {
+            root.isSelected = active
+        } else {
+            activeBackground.alpha = if (active) 255 else 0
+        }
     }
 
     private val candidateRoot = view(::ScrollableCandidateGestureView) {

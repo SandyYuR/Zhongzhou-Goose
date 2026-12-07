@@ -1457,4 +1457,10 @@
     <string name="theme_export_single">当前配色（.zip）</string>
     <string name="theme_color_backspace_text">退格键文字</string>
     <string name="theme_color_backspace_icon">退格键图标</string>
+    <string name="fontset_bound_profile">皮肤字体集：%1$s</string>
+    <string name="icon_theme_categories">启用图标分类</string>
+    <string name="icon_theme_category_function">功能按键</string>
+    <string name="icon_theme_category_toolbar">工具栏</string>
+    <string name="icon_theme_category_system">状态区</string>
+    <string name="icon_theme_category_letters">字母键</string>
 </resources>

@@ -140,6 +140,9 @@ class FontsetEditorActivity : SettingsUiActivity() {
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setTitle(R.string.edit_fontset)
+        fontsetFile.parentFile?.takeIf { it.parentFile?.name == "theme-fontsets" }?.name?.let {
+            supportActionBar?.subtitle = getString(R.string.fontset_bound_profile, it)
+        }
 
 
         loadState()

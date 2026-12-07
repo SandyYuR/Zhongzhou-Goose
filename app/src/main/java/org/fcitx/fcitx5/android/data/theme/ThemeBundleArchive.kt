@@ -95,10 +95,16 @@ object ThemeBundleArchive {
             name = ThemeFamily.parseBase(first).first,
             darkThemeEntry = if (ordered.size == 2) "theme_dark/theme.json" else null,
             iconTheme = icon?.let { ComponentRef(it.name, "icons/icon_theme.json") },
-            fontSet = font?.let { ComponentRef(first.boundFontSet!!, "fonts/fontset.json", "fonts/files") },
+            fontSet = font?.let { ComponentRef(requireNotNull(first.boundFontSet), "fonts/fontset.json", "fonts/files") },
         )
         ZipOutputStream(dest.buffered()).use { zip ->
+            var total = 0L
+            var count = 0
             fun write(entry: String, bytes: ByteArray) {
+                total += bytes.size
+                require(++count <= MAX_ENTRIES && bytes.size <= MAX_ENTRY_BYTES && total <= MAX_TOTAL_BYTES) {
+                    "主题集合包超过导出限制"
+                }
                 zip.putNextEntry(ZipEntry(entry))
                 zip.write(bytes)
                 zip.closeEntry()
@@ -117,23 +123,41 @@ object ThemeBundleArchive {
             }
             icon?.let { write("icons/icon_theme.json", json.encodeToString(it).toByteArray(Charsets.UTF_8)) }
             font?.let { file ->
-                val files = file.parentFile!!.listFiles()?.filter { it.isFile && it.name != "fontset.json" }.orEmpty()
+                val paths = UserJsonConfigStore.readFontsetPathMapSnapshot(file).getOrThrow()?.value.orEmpty()
+                val files = paths.filterKeys { !it.endsWith("_size") }.values.flatten().distinct().map { name ->
+                    ThemeStoragePaths.within(file.parentFile!!, File(file.parentFile, name)).also {
+                        require(it.isFile && it.length() <= MAX_ENTRY_BYTES) { "字体文件缺失或过大：" + name }
+                    }
+                }
+                require(file.length() <= MAX_JSON_BYTES) { "字体集配置过大" }
                 write("fonts/fontset.json", file.readBytes())
                 files.forEach { write("fonts/files/" + it.name, it.readBytes()) }
             }
         }
     }
 
-    fun canDecodeBundleZip(bytes: ByteArray): Boolean = runCatching {
-        if (bytes.size < 4 || bytes[0] != 0x50.toByte() || bytes[1] != 0x4B.toByte()) return false
+    /** Presence selects the bundle parser even when its manifest is invalid or unsupported. */
+    fun containsBundleManifest(bytes: ByteArray): Boolean = runCatching {
+        if (bytes.size > MAX_ARCHIVE_BYTES || bytes.size < 4 ||
+            bytes[0] != 0x50.toByte() || bytes[1] != 0x4B.toByte()) return false
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            var count = 0
+            var total = 0L
+            val buffer = ByteArray(8192)
+            while (true) {
                 val entry = zip.nextEntry ?: return false
-                if (!entry.isDirectory && entry.name == MANIFEST_FILE) {
-                    val manifest = json.decodeFromString<Manifest>(
-                        readBounded(zip, MAX_MANIFEST_BYTES).decodeToString()
-                    )
-                    return manifest.type == BUNDLE_TYPE && manifest.version == BUNDLE_VERSION
+                require(++count <= MAX_ENTRIES) { "主题集合包文件数量超过限制" }
+                val name = entry.name.replace('\\', '/').split('/').filter { it != "." }.joinToString("/")
+                if (!entry.isDirectory && name == MANIFEST_FILE) return true
+                var size = 0L
+                while (true) {
+                    val read = zip.read(buffer)
+                    if (read < 0) break
+                    size += read
+                    total += read
+                    require(size <= MAX_ENTRY_BYTES && total <= MAX_TOTAL_BYTES) { "主题集合包超过解压限制" }
                 }
+            }
         }
         false
     }.getOrDefault(false)
@@ -152,6 +176,7 @@ object ThemeBundleArchive {
         try {
             val extracted = unpack(bytes, tempDir)
             val manifestFile = extracted[MANIFEST_FILE] ?: error("主题集合包缺少 manifest.json")
+            require(manifestFile.length() <= MAX_MANIFEST_BYTES) { "主题集合包清单过大" }
             val manifest = json.decodeFromString<Manifest>(manifestFile.readText(Charsets.UTF_8))
             require(manifest.type == BUNDLE_TYPE && manifest.version == BUNDLE_VERSION) {
                 "不支持此主题集合包版本"
@@ -213,7 +238,7 @@ object ThemeBundleArchive {
             importedIconName = iconImport?.first
             createdIconTheme = iconImport?.second == true
 
-            var migratedCount = 0
+            val migratedCount = 0
             decodedThemes.forEach { (entry, decoded) ->
                 val finalName = if (decodedThemes.size > 1) {
                     val suffix = if (decoded.isDark) "·深色" else "·浅色"
@@ -308,6 +333,9 @@ object ThemeBundleArchive {
         if (ref == null) return null
         val file = entries[ref.entry] ?: error("主题集合包缺少图标主题配置")
         val theme = json.decodeFromString(IconTheme.serializer(), file.readText(Charsets.UTF_8))
+        require(IconThemeManager.collectFileReferences(theme).isEmpty()) {
+            "文件图标请使用图标主题的 ZIP 导入"
+        }
         return IconPlan(ref.name, theme)
     }
 
@@ -317,7 +345,8 @@ object ThemeBundleArchive {
                 current.thumbnailSvg == plan.theme.thumbnailSvg &&
                 current.toolbarIconScale == plan.theme.toolbarIconScale &&
                 current.keyIconScale == plan.theme.keyIconScale &&
-                current.spaceIconScale == plan.theme.spaceIconScale
+                current.spaceIconScale == plan.theme.spaceIconScale &&
+                current.disabledCategories == plan.theme.disabledCategories
         }
         if (existing != null) return existing.name to false
         val names = IconThemeManager.iconThemes.map { it.name }.toSet()

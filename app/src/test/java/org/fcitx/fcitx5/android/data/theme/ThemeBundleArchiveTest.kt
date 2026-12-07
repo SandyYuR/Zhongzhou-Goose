@@ -59,11 +59,40 @@ class ThemeBundleArchiveTest {
     @Test fun dualBundleImportsBothModesWithoutChangingActiveTheme() {
         val active = ThemeManager.activeTheme
         val bytes = archive(entries())
-        assertTrue(ThemeBundleArchive.canDecodeBundleZip(bytes))
+        assertTrue(ThemeBundleArchive.containsBundleManifest(bytes))
         val imported = ThemeBundleArchive.importBundle(bytes).getOrThrow()
         assertEquals(setOf(false, true), imported.themes.map { it.isDark }.toSet())
         assertEquals(1, ThemeFamily.group(imported.themes).size)
         assertEquals(active, ThemeManager.activeTheme)
+    }
+
+    @Test fun manifestNeedNotBeFirstAndInvalidManifestsStillUseTheBundleParser() {
+        val values = entries("manifest-last")
+        val manifest = values.remove("manifest.json")!!
+        values["manifest.json"] = manifest
+        assertTrue(ThemeBundleArchive.containsBundleManifest(archive(values)))
+        assertEquals(2, ThemeBundleArchive.importBundle(archive(values)).getOrThrow().themes.size)
+        for (invalid in listOf("{}", "{broken", Json.encodeToString(
+            ThemeBundleArchive.Manifest(name = "bad-version", version = 999),
+        ))) {
+            values["manifest.json"] = invalid.toByteArray()
+            val bytes = archive(values)
+            assertTrue(ThemeBundleArchive.containsBundleManifest(bytes))
+            assertTrue(ThemeBundleArchive.importBundle(bytes).isFailure)
+        }
+    }
+
+    @Test fun fileIconBindingsAreRejectedBeforeInstallingAnyResources() {
+        val values = entries("file-icons", font = true)
+        values["manifest.json"] = Json.encodeToString(ThemeBundleArchive.Manifest(
+            name = "file-icons", fontSet = ThemeBundleArchive.ComponentRef("file-icons", "fonts/fontset.json"),
+            iconTheme = ThemeBundleArchive.ComponentRef("file-icons", "icons/icon_theme.json"),
+        )).toByteArray()
+        values["icons/icon_theme.json"] = Json.encodeToString(IconTheme(
+            name = "file-icons", icons = mapOf("keys.space" to "file:button_icons/missing.png"),
+        )).toByteArray()
+        assertTrue(ThemeBundleArchive.importBundle(archive(values)).isFailure)
+        assertFalse(UserConfigFiles.themeFontsetJson("file-icons")!!.parentFile!!.exists())
     }
 
     @Test fun sameBatchFamilyNamesRemainDistinctEvenWhenOneVariantNameIsOccupied() {

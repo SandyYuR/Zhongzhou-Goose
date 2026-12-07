@@ -267,7 +267,7 @@ class ThemeListFragment : Fragment() {
                         require(extension in setOf("zip", ThemeBundleArchive.FILE_EXTENSION)) { getString(R.string.theme_batch_zip_only) }
                         val zipBytes = cr.openInputStream(uri)?.use(ThemeBundleArchive::readArchive)
                             ?: error(getString(R.string.theme_batch_read_failed))
-                        if (extension == ThemeBundleArchive.FILE_EXTENSION || ThemeBundleArchive.canDecodeBundleZip(zipBytes)) {
+                        if (extension == ThemeBundleArchive.FILE_EXTENSION || ThemeBundleArchive.containsBundleManifest(zipBytes)) {
                             val bundle = ThemeBundleArchive.importBundle(zipBytes, reservedNames).getOrThrow()
                             bundle.themes.map { it.name } to bundle.migratedCount
                         } else {
