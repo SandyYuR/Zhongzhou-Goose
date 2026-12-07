@@ -41,6 +41,7 @@ import org.fcitx.fcitx5.android.utils.WeakHashSet
 import org.fcitx.fcitx5.android.utils.appContext
 import org.fcitx.fcitx5.android.utils.clipboardManager
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicReference
 
 object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
     CoroutineScope by CoroutineScope(SupervisorJob() + Dispatchers.Default) {
@@ -99,27 +100,35 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         launch { removeOutdated() }
     }
 
-    var lastEntry: ClipboardEntry? = null
+    private class LastEntryState(val entry: ClipboardEntry?)
+
+    // One atomic state ties the visible entry to its publication identity across dispatchers.
+    // A fresh state also distinguishes repeated publications of the same entry instance.
+    private val lastEntryState = AtomicReference(LastEntryState(null))
+
+    var lastEntry: ClipboardEntry?
+        get() = lastEntryState.get().entry
+        set(value) {
+            lastEntryState.set(LastEntryState(value))
+        }
 
     private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    private fun updateLastEntry(entry: ClipboardEntry) {
-        lastEntry = entry
-        mainScope.launch {
-            onUpdateListeners.forEach { it.onUpdate(entry) }
-        }
-    }
+    private fun updateLastEntry(entry: ClipboardEntry) = publishLastEntry(entry)
 
-    private fun clearLastEntry() {
-        lastEntry = null
+    private fun clearLastEntry() = publishLastEntry(null)
+
+    private fun publishLastEntry(entry: ClipboardEntry?) {
+        val state = LastEntryState(entry)
+        lastEntryState.set(state)
         mainScope.launch {
-            onUpdateListeners.forEach {
-                it.onUpdate(
-                    ClipboardEntry(
-                        text = "",
-                        timestamp = System.currentTimeMillis()
-                    )
-                )
+            // A Main.immediate clear/update can overtake an older worker's queued callback.
+            if (lastEntryState.get() !== state) return@launch
+            val update = entry ?: ClipboardEntry(text = "", timestamp = System.currentTimeMillis())
+            onUpdateListeners.forEach { listener ->
+                // A listener may synchronously publish a newer state while being notified.
+                if (lastEntryState.get() !== state) return@launch
+                listener.onUpdate(update)
             }
         }
     }
