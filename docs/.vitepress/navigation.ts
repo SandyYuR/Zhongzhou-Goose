@@ -108,6 +108,7 @@ const maintenance = [
     { text: '对照索引', link: '/maintainer/changes/' },
     { text: '最新：12-07 剪贴板主线程通知与过期建议', link: '/maintainer/changes/2026-12-07-clipboard-notifications' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '双模皮肤与绑定字体 · 2026-12-08', link: '/maintainer/changes/2026-12-08-theme-bundles' },
       { text: '剪贴板主线程通知与过期建议 · 2026-12-07', link: '/maintainer/changes/2026-12-07-clipboard-notifications' },
       { text: '字母宏路径和候选交付复测 · 2026-12-07', link: '/maintainer/changes/2026-12-07-letter-macro-tradeoffs' },
       { text: '应用侧性能复核与取舍 · 2026-12-06', link: '/maintainer/changes/2026-12-06-app-perf-review' },

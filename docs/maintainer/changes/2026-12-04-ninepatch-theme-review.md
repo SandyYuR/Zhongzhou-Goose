@@ -1,5 +1,7 @@
 # 2026-12-04 点九主题审阅与跟进更新
 
+> **后续复核（2026-12-08）：** PR #71 已再次变基，并继续接入双模皮肤、批量管理、资源绑定与字体入口修复。现行基线、提交映射、重新验证结果及兼容边界见[12 月 8 日记录](./2026-12-08-theme-bundles)。下文保留上一轮的来源与验证事实。
+
 本轮记录 PR #71 的点九图键帽、工具栏审阅修复及后续 6 项独立按键/图标/空格配色、悬浮候选窗点九外框与主题预览更新，配套用户说明与维护实现说明随文档 PR #72 更新。代码事实源为 [PR #71](https://github.com/SandyYuR/Zhongzhou-Goose/pull/71) 作者分支 `viui798/fcitx5-android:feat/ninepatch-theme-key-preview`。2026-12-06 已将代码分支变基到 `Zhongzhou-Goose@5914302f3a32929cf5ebd91bf52a80a09d05d965`，当前代码终点为 [`64ca1e83278a22af57dba18ff02ca8c8ee67aec5`](https://github.com/viui798/fcitx5-android/commit/64ca1e83278a22af57dba18ff02ca8c8ee67aec5)；文档 PR #72 基线为 `docs@727a30cae198df4e53e567fe02dc89f2190f2f98`。两条 PR 仍是独立分支；本记录不代表它们已合并或发布。逐提交、文件和文档映射见[提交映射](./commit-map-2026-12-04.json)。
 
 ## 审阅修复与新增功能

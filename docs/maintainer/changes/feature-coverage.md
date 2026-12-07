@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-08 皮肤 PR 增量：[PR #71](https://github.com/SandyYuR/Zhongzhou-Goose/pull/71) 在 `95d38c05b969143dc78498f2d164b008533f50ed` 提供双模包、按套管理、图标分类与绑定字体编辑，尚未合入默认分支。新增源码入口为 [ThemeBundleArchive](https://github.com/viui798/fcitx5-android/blob/95d38c05b969143dc78498f2d164b008533f50ed/app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchive.kt)、[ThemeFamily](https://github.com/viui798/fcitx5-android/blob/95d38c05b969143dc78498f2d164b008533f50ed/app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt)；用户页面、完整映射与验证边界见[本轮记录](./2026-12-08-theme-bundles)。
+
 按日期倒序；每段固定当时的默认分支提交与核对范围，不随现行代码改写。
 
 2026-12-01 空方案输入与空格切换增量：[PR #64](https://github.com/SandyYuR/Zhongzhou-Goose/pull/64) 以两条单父提交变基合入默认分支，最终为 [`0d56dac82`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/0d56dac82df2bdf4ec9eb77d06db8e54720c7b1e)。普通文本框只在引擎已启动、方案列表为空且绑定仅因 NoSession 不可用时允许字面按键直通；空格长按新增可选的「语言切换」，复用既有独立 Shift 动作。门控限制、原 PR head 的本机验证及合入后未补设备验收的边界见[本轮记录](./2026-12-01-no-schema-english-and-space-switch)。

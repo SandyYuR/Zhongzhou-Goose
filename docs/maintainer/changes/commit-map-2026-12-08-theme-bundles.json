@@ -1,0 +1,244 @@
+{
+  "base": "e96e2d31267f00607e4c30b04e27da121bfd467a",
+  "head": "95d38c05b969143dc78498f2d164b008533f50ed",
+  "source": "PR #71 viui798/fcitx5-android:feat/ninepatch-theme-key-preview",
+  "documentation_baseline": "docs@049f6fe1",
+  "generated": "2026-12-08",
+  "rewritten_from_2026_12_04": {
+    "75afb6ab216cb95398172cac43cc1edfadd32f4d": "def843330646f954fcaf96b24c16797fc58d3410",
+    "741eec0f7b1f57381c478289d5d0f5a904d6623e": "836a4a94de63d8aa6dcdc550da6b1e75ed17dada",
+    "df03f05a5d7b26df3697708990a8fd80233bc641": "3df2483aa3c241ee70eb70aa888c0505377219d8",
+    "a440115d963107e7be3c5152b4da20c0a0be5c74": "9b17c967cbb0dee2eaa17f7e548f8701a87ec168",
+    "b3f784b641f0d9aed65818fed0aa4048f3de0cd2": "94db3597068441be76652018aaec71e22f032a6f",
+    "7e1474d424c61a0bd9cf14eee36e8b9326a9e77d": "42f9807c424940235577ef277f5e561a4c8abef4",
+    "e56517667ced2d90b6c80486bca408594b25063e": "17503829ae4daa02f861e4c353a18f7cb777c0ef",
+    "64ca1e83278a22af57dba18ff02ca8c8ee67aec5": "3bb9e3329e6b9d2e11920b587c1e17ce78aec8c5"
+  },
+  "commits": [
+    {
+      "sha": "def843330646f954fcaf96b24c16797fc58d3410",
+      "subject": "功能(主题): 移植点九主题和按键弹窗",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/FoxyThemeImport.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurface.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/CandidateUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/IdleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/TitleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/ButtonsBarUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateSurfaceDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/LabeledCandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateViewAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/LongPressPopupKeyboardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupContainerUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupEntryUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupKeyboardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupMenuUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeQrTransferCodec.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ThemeSerializationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/popup/PopupKeyboardCapacityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/popup/PressPopupReuseTest.kt"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "836a4a94de63d8aa6dcdc550da6b1e75ed17dada",
+      "subject": "修复(主题): 同步预览顶栏的点九图开关",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/KeyboardPreviewUi.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "3df2483aa3c241ee70eb70aa888c0505377219d8",
+      "subject": "修复(主题): 让滑动副标签留在点九键面内",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt",
+        "app/src/test/resources/theme/key-label-content-aapt2.png"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "9b17c967cbb0dee2eaa17f7e548f8701a87ec168",
+      "subject": "修复(主题): 保留贴图工具栏文字按钮的激活状态",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "94db3597068441be76652018aaec71e22f032a6f",
+      "subject": "功能(主题): 支持逐键点九贴图并适配键盘形态",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurface.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/AutoScaleTextView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/NumberRow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/expanded/ExpandedCandidateLayout.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/NumberKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeQrTransferCodec.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ThemeSerializationTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "42f9807c424940235577ef277f5e561a4c8abef4",
+      "subject": "修复(主题): 矮键帽保留方向副字",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "17503829ae4daa02f861e4c353a18f7cb777c0ef",
+      "subject": "测试(主题): 修正主题导入条目上限单测阈值",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeImportSafetyTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "3bb9e3329e6b9d2e11920b587c1e17ce78aec8c5",
+      "subject": "功能(主题): 新增按键副字/图标/空格独立配色及悬浮候选点九外框与预览",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateSurfaceDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconLayer.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/LayoutKeyColorResolver.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ThemeSerializationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/NinePatchThemeTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-04-ninepatch-theme-review.md"
+      ]
+    },
+    {
+      "sha": "f68705784935cf8da2312109d02bc142e5751561",
+      "subject": "功能(主题): 同步双模皮肤包、批量管理与绑定字体编辑",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeBarBackground.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchive.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurface.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/UserConfigFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/UserJsonConfigStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/DefaultFontProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/KeyboardPreviewUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeThumbnailUi.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeFamilyTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeImportSafetyTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "features/theme/icon-themes.md",
+        "features/editor/fontset-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-08-theme-bundles.md"
+      ]
+    },
+    {
+      "sha": "95d38c05b969143dc78498f2d164b008533f50ed",
+      "subject": "功能(主题): 补齐图标分类与集合包校验并兼容候选高亮",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchive.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/LegacyApiCompatibilityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/IconThemeSlotCatalogTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsUiPolishTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "features/theme/icon-themes.md",
+        "features/editor/fontset-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-08-theme-bundles.md"
+      ]
+    }
+  ]
+}
