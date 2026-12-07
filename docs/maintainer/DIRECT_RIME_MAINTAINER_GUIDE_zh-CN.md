@@ -130,7 +130,9 @@ bash .devcontainer/test.sh           # 全量 JVM 与严格 JUnit 校验
 
 普通文本框只有在引擎已启动、方案列表为空，且绑定仅因 `NoSession`（门控状态 2）无法建立 Rime 会话时，才允许字面按键直达编辑器；这不提供组字、候选或方案标点转换。有方案但会话不可用，或处于维护、过期绑定、部署失败等拒绝状态时，不开放直通。密码、显式禁用组词的输入框及首次解锁前的输入另按既有直接输入策略处理，所有路径仍经过相同的 ticket、代次和有序事件队列。`InputBindingStartupTest` 覆盖空方案英文字面输入、无方案密码输入、DOWN/UP 顺序、重复 focus 与过期会话拒绝。
 
-绑定时直接使用 `Native.beginInput` 返回的 Rime 初始快照，不再把上一编辑器的方案和 ASCII 状态回放给引擎。`reset`、已保存开关及 `fix_schema_list_order` 的选择结果由 librime 决定。同应用只有前后都非敏感且原 session 有效时才复用；进入密码、PIN 或禁止个性化学习的输入框后，回到文本框也会创建新会话，避免带回 Lua 内部状态。状态菜单的 action 6/8 共用按 `switcher/save_options` 保存的入口；独立 Shift 由 Rime `ascii_composer` 处理，不能把按键中的临时西文强制记为长期偏好。
+绑定时直接使用 `Native.beginInput` 返回的 Rime 初始快照，不再把上一编辑器的方案和 ASCII 状态回放给引擎。普通可学习编辑器默认经「使用单一 Rime 会话」跨应用复用有效 live session，关闭后退回同应用复用；复用前清空 composition，但 librime commit history 和组件私有状态会随 live session 保留，公开 API 无法只清除这部分状态。部署、同步、维护或停止后创建的新会话才由 librime 应用 `reset`、已保存开关及 `fix_schema_list_order`。进入密码、PIN 或禁止个性化学习的输入框后，回到文本框也会创建新会话，避免敏感输入带回普通会话的 Lua 内部状态。状态菜单的 action 6/8 共用按 `switcher/save_options` 保存的入口；独立 Shift 由 Rime `ascii_composer` 处理，不能把按键中的临时西文强制记为长期偏好。
+
+长会话下不能依赖会话销毁触发 librime auto-save。前端 action 6/8 写入后立即冲刷 `user.yaml`；librime 内部 Switcher 绕过前端入口时，owner 在 key/action 返回后比较内存值和已落盘缓存，只冲刷实际变化的 `save_options`。写入失败保留待写项并在后续输入或绑定时重试；序列化只走公开 Rime Config API，成功重写会规范化 YAML，不承诺保留注释或原键序。
 
 Direct Boot 启动时，应用设置使用 `directBootAwareContext`，引擎只在 DE 内部文件目录建立独立空 profile，不访问受凭据保护的外部方案目录。已解锁进程通过 `DirectBootLayoutSync` 将当前选中布局同步为固定的 DE 快照，首次解锁前由 `ConfigProvider` 读取；不在锁屏阶段扫描外部布局目录。缺失、解析失败或没有可用按键时，密码布局沿回退链继续选择，最终使用内置 QWERTY。字体、图标及日常中文方案仍待解锁后的进程重启恢复；旧 CE 资产清理也只在解锁后执行。
 

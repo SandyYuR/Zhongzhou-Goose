@@ -40,7 +40,9 @@ JNI 返回的 `Snapshot` 同时包含本次 commit 和对应展示。提交先�
 
 ## 会话、候选与维护
 
-同应用、普通可学习编辑器可以复用仍有效的 native session，并清空上一段 composition。跨应用、密码、禁止学习或 Direct Boot 的边界必须隔离会话；方案 reset 与保存开关由 Rime 决定，前端不回放上一编辑器的临时状态。
+普通可学习编辑器默认经「使用单一 Rime 会话」复用仍有效的跨应用 native session，并在绑定前清空上一段 composition；关闭该设置后退回同应用复用。该 live session 还会保留 librime commit history 与组件私有状态；公开 API 无法只清除这些上下文，这是跨应用单会话的固有权衡。密码、禁止学习或 Direct Boot 的边界必须隔离会话；部署、同步、维护或停止后创建的新会话才由 Rime 应用方案 reset 与保存开关，前端不回放上一编辑器的临时状态。
+
+`save_options` 的持久化也不能依赖 live session 的最终销毁。Engine 前端写入后立即冲刷；librime 内部 Switcher 写入由 owner 在 key/action 返回后按内存值与已落盘缓存的差异识别并冲刷。原子替换失败会保留待写项重试；该实现使用公开 Rime Config API 序列化，不能使用私有 `Config::Save` ABI。
 
 候选显示文字和选择目标是不同信息。`CandidateSelectionTarget` 带 generation、候选版本和原始序号；音节动作还依赖 `tabsRevision`。即使两段显示文字相同，旧目标也未必仍有效。优化中不能通过修改已发布对象的目标，把旧候选重新标成当前候选。
 
