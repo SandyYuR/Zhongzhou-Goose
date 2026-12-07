@@ -101,20 +101,26 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
 
     var lastEntry: ClipboardEntry? = null
 
+    private val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
     private fun updateLastEntry(entry: ClipboardEntry) {
         lastEntry = entry
-        onUpdateListeners.forEach { it.onUpdate(entry) }
+        mainScope.launch {
+            onUpdateListeners.forEach { it.onUpdate(entry) }
+        }
     }
 
     private fun clearLastEntry() {
         lastEntry = null
-        onUpdateListeners.forEach {
-            it.onUpdate(
-                ClipboardEntry(
-                    text = "",
-                    timestamp = System.currentTimeMillis()
+        mainScope.launch {
+            onUpdateListeners.forEach {
+                it.onUpdate(
+                    ClipboardEntry(
+                        text = "",
+                        timestamp = System.currentTimeMillis()
+                    )
                 )
-            )
+            }
         }
     }
 
