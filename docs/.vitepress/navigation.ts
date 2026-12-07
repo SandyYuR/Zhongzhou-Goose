@@ -106,8 +106,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-06 应用侧性能复核', link: '/maintainer/changes/2026-12-06-app-perf-review' },
+    { text: '最新：12-07 字母宏路径和候选交付复测', link: '/maintainer/changes/2026-12-07-letter-macro-tradeoffs' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '字母宏路径和候选交付复测 · 2026-12-07', link: '/maintainer/changes/2026-12-07-letter-macro-tradeoffs' },
       { text: '应用侧性能复核与取舍 · 2026-12-06', link: '/maintainer/changes/2026-12-06-app-perf-review' },
       { text: '应用侧候选与 JNI 分配复测 · 2026-12-06', link: '/maintainer/changes/2026-12-06-app-pipeline-perf' },
       { text: '宏按键与候选高亮本机对照 · 2026-12-06', link: '/maintainer/changes/2026-12-06-macro-candidate-perf' },

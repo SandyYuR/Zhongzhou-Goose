@@ -23,6 +23,8 @@
 
 `MacroInputController` 区分 `tap` 的瞬时按住与显式 `down` 持有。下一次输入前可提前释放尚在等待 UP 的瞬时 Fcitx Tap，释放回调必须幂等；不得释放显式 Down、清掉其修饰键或改变取消时的兜底释放。孤立 Tap 保留 50ms DOWN/UP 间隔，只移除宏最后一步之后无后续步骤的额外步间等待。`MacroInputControllerTest` 检查释放顺序、重复释放、跨执行持有及取消边界；不把该改动描述为消除首字固定 50ms 延迟。宏键焦点清理保留即时动作，同一 InputView 的待执行延后回调只排一次，并在 detach 时取消。
 
+键位主点击在当前 `TextKeyboard` 实际绑定的 `MacroKey` 上判断资格。匹配键名和键面的单字母 Fcitx Tap 可在普通文本会话走 `AlphabetKey` 的 `FcitxKeyAction`。在检查显式持有、粘滞修饰键与大小写状态前先释放旧瞬时 Tap。虚拟事件仍使用既有 `InputKeyGate` ticket、队列和 owner，`KeyboardWindow` 按普通字母路径只消费一次单次层。物理宏继续由 `MacroConsumedAction` 处理层消费。条件、对照实验及回归见[字母宏路径和候选交付复测](../changes/2026-12-07-letter-macro-tradeoffs)。
+
 服务队列中的工作是挂在共享引擎作用域下的惰性 `Job`，但由当前输入法服务负责启动。服务退出会先关闭自己的队列：尚未被消费者取走、或向已关闭队列发送失败的工作必须取消并结算 ticket／完成回调；已经取走并开始运行的工作不能随缓冲区一起中断。候选分页模式请求在未交付工作取消后不得向同一条关闭队列递归重排。`FcitxServiceJobQueueTest` 覆盖缓冲、拒收、运行中工作和另一个客户端仍持有共享引擎的情况。
 
 细粒度输入诊断只在 `inputDiagnostics` 构建中启用；关闭时不创建 `ServiceTask`，也不为诊断登记逐任务完成回调。`rime.service.waiting/running` 描述已接收工作的生命周期，`rime.service.wait_ns` 从服务入队算到工作开始；`rime.events.pending_batches` 是 `InputEventQueue` 的真实批次数，`rime.events.presentation_replaced` 只计算相邻展示替换；`rime.events.result_wait_ns` 从事件批次产生算到服务开始处理，另以 `rime.events.flow_wait_ns` 区分 Flow 交付。它们不是丢键计数，也不能将不同阶段的分位数相加成端到端分位数。
@@ -301,7 +303,7 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 快捷键沿 `sendSimulatedKeyEvent` 派发修饰键 Down、目标键 Down/Up，再在 `finally` 中逆序释放修饰键；`releaseMacroKey` 在编辑器失效时只平衡内部计数，不向旧编辑器补发 Up。字面逗号/句号与命名键均使用统一物理键映射，符号必需的 Shift 必须保留并去重；布局把字母写成大写名称不能自动增加快捷键 Shift。仅粘滞 Shift 加字母走虚拟大写字母通道，`TextKeyboard.onStickyShiftLetter` 只消费 `CapsState.Once`，保留 Lock，并只在当前编辑器内配对投递。
 
-2026-12-06 的宏优化把瞬时 Fcitx Tap 与显式 Down 区分：孤立 Tap 保留 50ms 物理持键，下一次输入前可提前释放旧 Tap 及其合成 Shift，不能释放显式 Down。原定时 release 与取消释放必须保持幂等，只移除最后一步之后的冗余步间等待。宏产生的每个物理事件仍立即清理工具栏焦点，同一 InputView 最多保留一个待执行的延后焦点清理，detach 时移除；这不合并或省略 DOWN／UP。同编辑器 restart 保留编辑器 token，但仍受引擎输入代次检查约束；不为通过压测放宽旧输入拒绝规则。分类提交及设备验证范围见[应用侧性能复核](../changes/2026-12-06-app-perf-review)，前阶段原始对照另行保留。
+物理 Fcitx Tap 和显式 Down 沿用本页的瞬时释放、焦点清理与幂等规则。多步宏、带修饰键的动作、非主点击和专用编辑器继续适用各自的语义。同编辑器 restart 保留编辑器 token，仍受引擎输入代次检查约束。分类提交及第一阶段设备验证见[应用侧性能复核](../changes/2026-12-06-app-perf-review)。
 
 点亮外观由 `KeyView` 按当前激活状态选择键底与文字色：配置了 `activeBackgroundColor` / `activeTextColor` 时优先使用，否则回落主题的选中项背景与文字色。有边框主题用 `StateListDrawable` 切换激活底色，无边框主题只在点亮时补激活底色；常亮前景填充在点亮状态下必须让位，避免盖住键底激活色。水波纹遮挡判定必须与当前实际底色（普通态或点亮态）一致，并在主题切换、键底重新绑定与视图重新挂载后刷新。
 
