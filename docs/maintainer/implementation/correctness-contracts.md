@@ -328,6 +328,16 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 主题“外观模式”的历史回退决定仍生效；只有用户明确要求重做，才重新评估数据迁移与主题切换耦合。
 `normal_mode_theme` 不能加入 `ThemePrefs.dayNightModePrefNames`；未确认不把已存的 `follow_system_dark_mode` 布尔值改成三态。
 
+## 剪贴板建议通知
+
+`data/clipboard/ClipboardManager.kt` 通过 `Dispatchers.Main.immediate` 交付 `OnClipboardUpdateListener`：主线程可立即通知，后台发布则排队到主线程。`lastEntry` 的条目与发布身份由同一个 `AtomicReference<LastEntryState>` 保存；每次更新、清空或直接赋值都创建独立身份，即使再次发布同一个 `ClipboardEntry` 引用也不能复用旧身份。直接赋值只替换状态，不发通知；清空通知沿用空文本条目。
+
+排队任务开始和调用每个监听器之前都核对发布身份，过期便结束该次交付。因此较新的更新或清空可以使旧通知失效，同步监听器发布新状态后也会阻止旧通知继续交给后续监听器。交付保证限于这些检查点；允许略过已被替换的显示建议，不改变数据库历史、写入事务或按键／提交等输入副作用的保序保全要求。
+
+`input/bar/KawaiiBarComponent.kt` 继续保留独立的 generation／teardown 护栏：收到更新（含空文本）先使旧预览代次失效并取消预览与超时任务，再检查建议开关及作用域状态；缩略图读取完成后复查任务、代次、开关与 teardown。Inline suggestion 也保留自己的代次、任务取消与 teardown 检查，不能用通知发布身份替代这些视图生命周期约束。
+
+定向回归联合通知、URL 历史、编辑写入和 Kawaii 异步失效，完整入口及 Robolectric／设备覆盖边界见[维护手册](../DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md#剪贴板建议与历史回归)。
+
 ## 输入统计与键盘测试
 
 本节功能已于 2026-11-07 合入默认分支，对应 [`fx-rime-only@2e48466ef`](https://github.com/SandyYuR/Zhongzhou-Goose/tree/2e48466efdb6bf600302eea1dae898acf0b3d18c)。行为参考固定在 [`qxm888/trime-mie@415ff9c37f5c9b439e8455316b64d7fffe3cffc9`](https://github.com/qxm888/trime-mie/tree/415ff9c37f5c9b439e8455316b64d7fffe3cffc9)，数据层、表单和图表按行为规格独立实现，不包含上游统计实现代码。

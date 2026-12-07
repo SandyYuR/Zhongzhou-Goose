@@ -513,6 +513,7 @@
 - <a href="./changes/commit-map-2026-12-01.json" download>commit-map-2026-12-01.json</a>
 - <a href="./changes/commit-map-2026-12-03.json" download>commit-map-2026-12-03.json</a>
 - <a href="./changes/commit-map-2026-12-06.json" download>commit-map-2026-12-06.json</a>
+- <a href="./changes/commit-map-2026-12-07-pr77.json" download>commit-map-2026-12-07-pr77.json</a>
 
 :::
 
@@ -1210,6 +1211,7 @@
 | `maintainer/audit/foxy-themes-editor-2026-11-26/` | [水彩／普蓝资源与常规编辑布局 · 2026-11-26](/maintainer/changes/2026-11-26-foxy-themes-editor) |
 | `maintainer/audit/wanxiang-engine-features-2026-11-26/` | [引擎入口、输入类型与字符集准入移植（2026-11-26）](/maintainer/audit/wanxiang-engine-features-2026-11-26/) |
 | `maintainer/audit/2026-12-01-pr64-no-schema/` | [空方案字面输入与空格语言切换 · 2026-12-01](/maintainer/changes/2026-12-01-no-schema-english-and-space-switch) |
+| `maintainer/audit/2026-12-07-pr77-clipboard/` | [2026-12-07 剪贴板主线程通知与过期建议](/maintainer/changes/2026-12-07-clipboard-notifications) |
 
 <!-- evidence-roots:end -->
 

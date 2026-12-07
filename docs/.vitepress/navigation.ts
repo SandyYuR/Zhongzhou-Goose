@@ -106,8 +106,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-06 共键字母图标与统一缩放', link: '/maintainer/changes/2026-12-06-shared-letter-key-icons' },
+    { text: '最新：12-07 剪贴板主线程通知与过期建议', link: '/maintainer/changes/2026-12-07-clipboard-notifications' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '剪贴板主线程通知与过期建议 · 2026-12-07', link: '/maintainer/changes/2026-12-07-clipboard-notifications' },
       { text: '共键字母图标与统一缩放 · 2026-12-06', link: '/maintainer/changes/2026-12-06-shared-letter-key-icons' },
       { text: '有道翻译（网页版）恢复 · 2026-12-04', link: '/maintainer/changes/2026-12-04-youdao-translate' },
       { text: '天鹅风格面板 · 2026-12-03', link: '/maintainer/changes/2026-12-03-swan-picker' },

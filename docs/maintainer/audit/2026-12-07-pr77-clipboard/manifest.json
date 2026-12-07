@@ -1,0 +1,218 @@
+{
+  "date": "2026-12-07",
+  "pr": 77,
+  "baseline": "ba0b3c2ee13b9801b403dadc198cf5caf5037185",
+  "original_head": "73810c7f0db51c499e2b10f98d4b5d94da7256c1",
+  "fixed_head": "305ed71dc5b2a85e043514af33937d446295bd01",
+  "merged_commit": "2bdcd7a0c6e387a2e18deccd9216e182237649a3",
+  "archive": "validation-evidence.zip",
+  "archive_bytes": 53706,
+  "archive_sha256": "7173e5e89849d5e04a8333a91e0d812be1c02d9d53ee85b5cffa73df5ec0df9d",
+  "files": [
+    {
+      "path": "baseline/summary.json",
+      "bytes": 932,
+      "sha256": "912a03aa804c439373b9ae15c0df2645c63d278da7902f9edeb417d35732800e"
+    },
+    {
+      "path": "baseline/TEST-org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationReviewTest.xml",
+      "bytes": 11483,
+      "sha256": "29f29cbe27cfa99bf73614fdb5a60b8bc4a356a65d40a96d5f5c9b9f96072927"
+    },
+    {
+      "path": "branch-cleanup.json",
+      "bytes": 640,
+      "sha256": "b2fc68bec741f46375b21187b500e7baf4ca5f421f7641b59b829a48e4dc6a45"
+    },
+    {
+      "path": "comparison.json",
+      "bytes": 2774,
+      "sha256": "5d6a330b9677a8f8121a49dda9fda0e86ad6ef50b45dea60127d9a1cfc58c58f"
+    },
+    {
+      "path": "docs-build.log",
+      "bytes": 1084,
+      "sha256": "4ab9a099512269b0b1684fa294e35d87dd7b9e70dddc9de17ad8d026fb5c25bb"
+    },
+    {
+      "path": "docs-final-gates.log",
+      "bytes": 828,
+      "sha256": "eca68cc6f0f8166a5b17c23b750fbd1e7bd1088ec956e878802326985c5998c3"
+    },
+    {
+      "path": "docs-gates.log",
+      "bytes": 622,
+      "sha256": "4835f5ae2860a1dec8b77fc779d0b1b559b4cc08e49c9daef318b15502c5729b"
+    },
+    {
+      "path": "docs-prechecks.log",
+      "bytes": 328,
+      "sha256": "2aae41945cbe4f7146902a06f378af88ed8b01c93cd729fb47f3a0f931e80e6b"
+    },
+    {
+      "path": "fix/summary.json",
+      "bytes": 961,
+      "sha256": "2f9bf09e0b40b1d67966fc1eeb33032d22cd37fec97d212fc71b50bcbe8a96a7"
+    },
+    {
+      "path": "fix/TEST-org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationTest.xml",
+      "bytes": 3403,
+      "sha256": "095311a7c63f061057c4960de8fe8a3aa4300ec8ecf45741a3556258c7e643bd"
+    },
+    {
+      "path": "fix/TEST-org.fcitx.fcitx5.android.data.clipboard.ClipboardUrlHistoryTest.xml",
+      "bytes": 893,
+      "sha256": "5064f8074fecd4052a112ad2ebfb4a2499a57ca76ebdffe24b6374c7cbd89532"
+    },
+    {
+      "path": "fix/TEST-org.fcitx.fcitx5.android.input.bar.KawaiiBarAsyncInvalidationTest.xml",
+      "bytes": 1080,
+      "sha256": "b8bb11d75f94985da4b675ce7611666e50bafea0843a2392bae35e6b0aac2f45"
+    },
+    {
+      "path": "fix/TEST-org.fcitx.fcitx5.android.ui.main.ClipboardEditActivityTest.xml",
+      "bytes": 4740,
+      "sha256": "a8c60971cb97ea8d8128a4e577270ff17beec50241da625eece627c0ce6aa7fd"
+    },
+    {
+      "path": "fix-apk.json",
+      "bytes": 1356,
+      "sha256": "d078ad8b19dd1056c12c3ab6220fde4a3fc84399a8141e80249d8491240f1966"
+    },
+    {
+      "path": "fix-commit-message.txt",
+      "bytes": 528,
+      "sha256": "5ac03fa7df20cab4f0553daa2f05d5ee2c7a6e4c52b3e5c0b6468eb0dc0e19c5"
+    },
+    {
+      "path": "fix-debug.log",
+      "bytes": 7495,
+      "sha256": "abd9029da60a978629f6d1a0add559c7ed5c2709960f8b978e9074e2d1fbbf7b"
+    },
+    {
+      "path": "fix-jvm.log",
+      "bytes": 18166,
+      "sha256": "cf52149593c14ee72928dc6e27137fdaf937b7f706b1dcd5c454ad92c7352872"
+    },
+    {
+      "path": "fix-link.json",
+      "bytes": 1311,
+      "sha256": "fa060314139fc6f0ad3dcdc89a680d4bc044e552bedeb282591d172d3ad7624c"
+    },
+    {
+      "path": "fix-validation.md",
+      "bytes": 2868,
+      "sha256": "83168cb328ce53d4ae74bcc5e75116b4f927fb2f9feb33c859568aa396ccee02"
+    },
+    {
+      "path": "fix.patch",
+      "bytes": 13635,
+      "sha256": "0ef0603997e05867eda9e0b3898a38a90acec3a6964afcf4c2b6e7cf11f4dd69"
+    },
+    {
+      "path": "head/summary.json",
+      "bytes": 1737,
+      "sha256": "144e734c5c847038a6b6bb895519e2b7723b809097f6b1aa1b0cf8a8d73c1f9d"
+    },
+    {
+      "path": "head/TEST-org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationReviewTest.xml",
+      "bytes": 20348,
+      "sha256": "a4e5f66ac21255f172ba4dbc9725f49222d52b54c41af2c228210266bccfaa81"
+    },
+    {
+      "path": "head-initial/binary/output-events.bin",
+      "bytes": 290,
+      "sha256": "0608fb20ffd0a4fc081129d4fccced600cf98ccaf1fe7102fcc12b8498ece9cf"
+    },
+    {
+      "path": "head-initial/binary/results-generic.bin",
+      "bytes": 15982,
+      "sha256": "c3e2ef3dd6f69f5e08b93154bb7328a540cb74c7062713d52bee57180fe55112"
+    },
+    {
+      "path": "head-initial/TEST-org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationReviewTest.xml",
+      "bytes": 10955,
+      "sha256": "a6c5e61b38cfe2dde9bd4fbea23e23d4b422a0add96a51c3844d25113668f140"
+    },
+    {
+      "path": "head-initial/TEST-org.fcitx.fcitx5.android.data.clipboard.ClipboardUrlHistoryTest.xml",
+      "bytes": 892,
+      "sha256": "f2db17fa148c52a0f0df7c063c7d7283dfe2db6a150c8ca23e16b4b3264fc594"
+    },
+    {
+      "path": "head-initial/TEST-org.fcitx.fcitx5.android.input.bar.KawaiiBarAsyncInvalidationTest.xml",
+      "bytes": 1081,
+      "sha256": "a09ae6f76203394c0d2c3d2893b5c9dc76c669a95b0fb779dbc0d5aff569cad2"
+    },
+    {
+      "path": "head-initial/TEST-org.fcitx.fcitx5.android.ui.main.ClipboardEditActivityTest.xml",
+      "bytes": 4740,
+      "sha256": "8a16f1300d900d910b4972cd452b9c686648575dc8cd5180962e82b767489686"
+    },
+    {
+      "path": "local-code-cleanup.json",
+      "bytes": 1727,
+      "sha256": "13dc88bf037d48e4b64194a2121c17544965ce795a228e06eecf4d944468a32c"
+    },
+    {
+      "path": "merge-receipt.json",
+      "bytes": 179,
+      "sha256": "db3bb665298c31324fd3dabe4ee947514aaedd017d67dbe24a5aba8d397c1670"
+    },
+    {
+      "path": "merge-request.json",
+      "bytes": 616,
+      "sha256": "f0ae87b46fcfc4b9ebb8a94541aaef9e0308c73d8b7ead1f6027322853f44b93"
+    },
+    {
+      "path": "merge-verification.json",
+      "bytes": 512,
+      "sha256": "9022cf856a4df3bd592eb2270d2e4990a705df120339bfbf3981f2c5f0a7b5e8"
+    },
+    {
+      "path": "merged-code-ci.json",
+      "bytes": 15523,
+      "sha256": "a9b6d7427c4fca071c2df67ec6e26da0c171d369a162ab2e1a0ebcc1d9f488a3"
+    },
+    {
+      "path": "original-review-probe.kt",
+      "bytes": 6749,
+      "sha256": "ea61f59dfbcce151278ce2ccebdac711dfec4a03b1b085ec15b247cb01678453"
+    },
+    {
+      "path": "pr-merged.json",
+      "bytes": 23207,
+      "sha256": "d481aa2e6ab3b08b09bc758f1fa75bb0c9bee2f66fb74fc5875f46b4b67e6dbb"
+    },
+    {
+      "path": "pr-update.json",
+      "bytes": 1831,
+      "sha256": "c3923628a2ddbeb71b17c12a78a139fbdd3a3d8941cc9f1e0e8277eb9e0e66ce"
+    },
+    {
+      "path": "pr-updated.json",
+      "bytes": 22085,
+      "sha256": "53537d98a92c36005845dbd78c41a2af794cae32022f9deaa67f80a0131b35d8"
+    },
+    {
+      "path": "premerge-git.json",
+      "bytes": 4476,
+      "sha256": "08d6045886ff950ad5d7390b0d00e0bf9ed3ba147b63647345228f2cdcdea544"
+    },
+    {
+      "path": "premerge-pr.json",
+      "bytes": 20913,
+      "sha256": "e2ff9cfd7d7157c1037401c7f8fc28001dcc05712ffc94f964b40cb9314e1a7e"
+    },
+    {
+      "path": "push-receipt.json",
+      "bytes": 1061,
+      "sha256": "0e596abcb7b1572c7cd34193d5ed3a718417dabeac92cf2b0652221e7364e043"
+    },
+    {
+      "path": "review.md",
+      "bytes": 4999,
+      "sha256": "e0adb56de22d00bd8764b69e9a9f0fbbdf085e085949ae4c2407020b0af4040b"
+    }
+  ]
+}
