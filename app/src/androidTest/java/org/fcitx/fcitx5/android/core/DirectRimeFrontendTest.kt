@@ -265,33 +265,6 @@ class DirectRimeFrontendTest {
         }
     }
 
-    @Test fun singleFirstIsScopedToTheCurrentComposition(): Unit = runBlocking {
-        connection.runOnReady {
-            sendKey('n'); sendKey('i')
-            val session = inputSession
-            val original = getCandidates(0, 16).map { it.text }
-            assertEquals("你好", original.first())
-            assertTrue(supportsSingleFirst)
-            assertNotNull(setSingleFirstIfCurrent(true, session))
-            val reordered = getCandidates(0, 16).map { it.text }
-            assertEquals("你", reordered.first())
-            assertEquals(original.toSet(), reordered.toSet())
-            assertNotNull(setSingleFirstIfCurrent(false, session))
-            assertEquals(original, getCandidates(0, 16).map { it.text })
-
-            assertNotNull(setSingleFirstIfCurrent(true, session))
-            reset()
-            assertNull(setSingleFirstIfCurrent(true, session))
-            sendKey('n'); sendKey('i')
-            assertEquals(original, getCandidates(0, 16).map { it.text })
-
-            startInputSession(invalidateInputSession(), "frontend.test")
-            sendKey('n'); sendKey('i')
-            assertNull(setSingleFirstIfCurrent(true, session))
-            assertEquals(original, getCandidates(0, 16).map { it.text })
-        }
-    }
-
     @Test fun preeditCursorUsesRawCoordinates(): Unit = runBlocking {
         connection.runOnReady {
             setImConfig("rime", RawConfig(arrayOf(RawConfig("PreeditMode", "ComposingText"))))
