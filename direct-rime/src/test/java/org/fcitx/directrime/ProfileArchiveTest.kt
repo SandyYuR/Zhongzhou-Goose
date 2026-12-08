@@ -40,6 +40,22 @@ class ProfileArchiveTest {
         } }
         return ByteArrayInputStream(output.toByteArray())
     }
+
+    @Test fun interruptedExtractionDoesNotPublishOrLeaveArtifacts() {
+        val root = Files.createTempDirectory("rime-import-test").toFile()
+        try {
+            Thread.currentThread().interrupt()
+            try {
+                ProfileArchive.extract(zip("default.yaml" to "new"), File(root, "incoming"))
+                fail("interrupted extraction must not publish the profile")
+            } catch (_: InterruptedException) {
+                assertTrue(root.list()!!.isEmpty())
+            }
+        } finally {
+            Thread.interrupted()
+            root.deleteRecursively()
+        }
+    }
     @Test fun rejectsTraversalAbsolutePathsAndOversizedProfilesWithoutChangingOldData() {
         val root = Files.createTempDirectory("rime-import-test").toFile()
         try {
