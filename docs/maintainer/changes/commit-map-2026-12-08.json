@@ -1,0 +1,37 @@
+{
+  "base": "92f2018915e8b76636a5ba766dcf646ff292bbf8",
+  "head": "130d14bc4631acc55663011d888833c73539f5f7",
+  "source": "Zhongzhou-Goose",
+  "documentation_baseline": "docs@cd6e37fb538ca31a470c598f6f3594c1c992f375",
+  "generated": "2026-12-08",
+  "squashed_from": [
+    "354acfbe35d8f5f0066260a68d5f218bbf610c27",
+    "e1cdf671375f9cb31b0a86f0795c16af121337ea"
+  ],
+  "commits": [
+    {
+      "sha": "130d14bc4631acc55663011d888833c73539f5f7",
+      "subject": "修复(万象): 恢复附加词库拉取和高级设置文件下拉",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangSettingsUiTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionaries.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangGithub.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionariesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangGithubTest.kt",
+        "app/src/test/resources/wanxiang/extra-dicts-2026-12-04.txt",
+        "tools/test-direct-rime-frontend.sh"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/2026-12-08-wanxiang-update-fixes.md",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md"
+      ]
+    }
+  ]
+}
