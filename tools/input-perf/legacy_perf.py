@@ -34,7 +34,9 @@ class Device:
             raise ValueError('Connected serial does not match --serial')
         if self('get-state').stdout.strip() != 'device':
             raise ValueError('The named emulator is not online')
-        names = self('emu', 'avd', 'name').stdout.strip().splitlines()
+        # Windows emulator-console output can use CR-CR-LF, which universal
+        # newline decoding turns into empty lines. Compare every nonempty field.
+        names = [line.strip() for line in self('emu', 'avd', 'name').stdout.splitlines() if line.strip()]
         if names and names[-1] == 'OK':
             names.pop()
         if names != [args.expected_avd_name]:
