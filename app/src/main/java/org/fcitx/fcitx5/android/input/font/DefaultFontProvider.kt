@@ -8,6 +8,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import org.fcitx.fcitx5.android.input.config.ConfigProviders
+import org.fcitx.fcitx5.android.input.config.DefaultConfigProvider
+import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.utils.LogTag
 import org.fcitx.fcitx5.android.utils.Logx
 import java.io.File
@@ -245,7 +247,14 @@ class DefaultFontProvider : FontProviderApi {
 
     private fun readFontConfig(): FontConfig? {
         val snapshot = ConfigProviders.readFontsetPathMapSnapshot().getOrNull() ?: return null
-        val fontsDir = snapshot.file?.parentFile ?: return null
+        val sourceDir = snapshot.file?.parentFile ?: return null
+        // Named sets and theme-bound profiles keep their JSON in subdirectories, while
+        // imported font files remain in the shared app-owned fonts directory.
+        val fontsDir = if (ConfigProviders.provider === DefaultConfigProvider) {
+            UserConfigFiles.fontsDir() ?: sourceDir
+        } else {
+            sourceDir
+        }
         return FontConfig(snapshot.value, fontsDir)
     }
 
