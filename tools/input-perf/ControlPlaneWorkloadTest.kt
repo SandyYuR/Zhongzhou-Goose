@@ -1310,7 +1310,22 @@ class ControlPlaneWorkloadTest {
             // A real editable field in a second package establishes an Android input binding.
             val app = ins.startActivitySync(Intent(ctx, RimeImportActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as RimeImportActivity
-            restore("app editor activity") { main { app.finish() } }
+            val returnEvidence = JSONObject()
+                .put("policy", "single_explicit_reorder_keep_editor_until_cleanup_v1")
+                .put("editor_finish_phase", "finally_cleanup")
+                .put("return_request_ns", JSONObject.NULL).put("show_host_returned_ns", JSONObject.NULL)
+                .put("editor_finish_call_started_ns", JSONObject.NULL).put("editor_finish_call_finished_ns", JSONObject.NULL)
+            report.put("application_return", returnEvidence)
+            restore("app editor activity") { main {
+                returnEvidence.put("editor_finish_call_started_ns", now())
+                    .put("editor_finishing_before_cleanup", app.isFinishing).put("editor_destroyed_before_cleanup", app.isDestroyed)
+                try { app.finish() }
+                finally {
+                    // finish() returning is not evidence that Activity destruction has completed.
+                    returnEvidence.put("editor_finish_call_finished_ns", now())
+                        .put("editor_destroyed_after_finish_call", app.isDestroyed)
+                }
+            } }
             val input = app.findViewById<EditText>(R.id.direct_rime_test_editor)
             val appEdits = JSONArray(); val appDraws = JSONArray()
             val textWatcher = object : android.text.TextWatcher {
@@ -1350,9 +1365,11 @@ class ControlPlaneWorkloadTest {
                 (0 until appDraws.length()).any { appDraws.getJSONObject(it).optString("text") == input.text.toString() &&
                     appDraws.getJSONObject(it).optString("text").endsWith("你") }
             } }
-            main { app.finish() }
+            // Switch tasks once; the background editor is finished by the registered cleanup.
             val returnAt = now()
+            returnEvidence.put("return_request_ns", returnAt)
             showHost(true)
+            returnEvidence.put("show_host_returned_ns", now())
             check(hostDump().getString("text") == retainedText) { "BenchHost was recreated or modified during application round trip" }
             check(state().getString("schema_icon") == "fcitx-rime:wanxiang")
             typeNi("after-application-return").put("return_request_ns", returnAt)
