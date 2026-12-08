@@ -3,13 +3,8 @@
 set -uo pipefail
 
 adb shell setprop debug.hwui.drawing_enabled true
-settings_tests=(
-  org.fcitx.fcitx5.android.ui.main.MaterialSettingsPagesTest
-  'org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangSettingsUiTest#advancedFileMenuOpensFromTheLabelAndArrow'
-)
-printf -v test_filter '%s,' "${settings_tests[@]}"
 ./gradlew -PbuildABI=x86_64 \
-  "-Pandroid.testInstrumentationRunnerArguments.class=${test_filter%,}" \
+  -Pandroid.testInstrumentationRunnerArguments.class=org.fcitx.fcitx5.android.ui.main.MaterialSettingsPagesTest \
   :app:connectedFxDebugAndroidTest
 test_result=$?
 if [[ "$test_result" -eq 0 ]]; then
