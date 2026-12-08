@@ -174,6 +174,40 @@ class RunCadenceTest(unittest.TestCase):
         self.output_mock.assert_not_called()
         self.assertFalse(self.output.exists())
 
+    def test_keep_installed_uses_upgrade_and_retains_explicit_data_reset(self):
+        self.main(['--allow-destructive-reset', '--keep-installed'])
+        self.assertFalse(any(command[3] == 'uninstall' for command in self.commands))
+        installs = [command[3:] for command in self.commands if command[3] == 'install']
+        self.assertEqual(5, len(installs))
+        self.assertTrue(all(command[1] == '-r' for command in installs))
+        self.assertIn(['adb', '-s', SERIAL, 'shell', 'pm', 'clear', PACKAGE], self.commands)
+
+    def test_keep_installed_does_not_authorize_resets(self):
+        with self.assertRaises(SystemExit):
+            self.main(['--keep-installed'])
+        self.assert_no_subprocess()
+
+    def test_failed_trial_retains_available_raw_report(self):
+        self.fail_replay = True
+        with self.assertRaisesRegex(RuntimeError, 'before trial 1 failed'):
+            self.main(['--allow-destructive-reset', '--keep-installed'])
+        self.assertTrue((self.output / 'before-1.ime-failed.json').is_file())
+        self.assertIn(['adb', '-s', SERIAL, 'shell', 'run-as', PACKAGE, 'rm', '-f',
+                       'files/candidate-taps.json'], self.commands)
+
+    def test_failed_trial_records_missing_raw_without_masking_failure(self):
+        self.fail_replay = True
+        original = self.fake_run
+        def missing(command, **kwargs):
+            if command[3:] == ['shell', 'run-as', PACKAGE, 'cat', 'files/candidate-taps.json']:
+                self.commands.append(command)
+                return subprocess.CompletedProcess(command, 1, '', 'No such file')
+            return original(command, **kwargs)
+        self.run_mock.side_effect = missing
+        with self.assertRaisesRegex(RuntimeError, 'before trial 1 failed'):
+            self.main(['--allow-destructive-reset', '--keep-installed'])
+        self.assertIn('No such file', (self.output / 'before-1.ime-failed-unavailable.txt').read_text())
+
     def test_import_does_not_parse_arguments_or_touch_device(self):
         module = importlib.util.module_from_spec(SPEC)
         with patch.object(runner.argparse.ArgumentParser, 'parse_args') as parse:
