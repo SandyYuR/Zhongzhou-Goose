@@ -121,6 +121,7 @@ const maintenance = [
       { text: '键盘样式测试隔离与 CI 复验 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-settings-ci' },
       { text: '键盘样式分组与光效调色盘 · 2026-12-10', link: '/maintainer/changes/2026-12-10-keyboard-style-follow-up' },
       { text: '笔画筛选、主题与输入动效 · 2026-12-10', link: '/maintainer/changes/2026-12-10-stroke-themes-and-effects' },
+      { text: '输入与控制面分支对照 · 2026-12-08', link: '/maintainer/changes/2026-12-08-input-control-plane' },
       { text: '虎鹅内联 PNG 图标兼容 · 2026-12-08', link: '/maintainer/changes/2026-12-08-inline-png-icons' },
       { text: '万象附加词库与文件下拉 · 2026-12-08', link: '/maintainer/changes/2026-12-08-wanxiang-update-fixes' },
       { text: '虎鹅主题、图标与字体模块 · 2026-12-08', link: '/maintainer/changes/2026-12-08-icon-font-ui' },

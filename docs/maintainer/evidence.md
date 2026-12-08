@@ -523,6 +523,7 @@
 - <a href="./changes/commit-map-2026-12-08-theme-bundles.json" download>commit-map-2026-12-08-theme-bundles.json</a>
 - <a href="./changes/commit-map-2026-12-08-icon-font-ui.json" download>commit-map-2026-12-08-icon-font-ui.json</a>
 - <a href="./changes/commit-map-2026-12-08-inline-png-icons.json" download>commit-map-2026-12-08-inline-png-icons.json</a>
+- <a href="./changes/commit-map-2026-12-08-input-control-plane.json" download>commit-map-2026-12-08-input-control-plane.json</a>
 - <a href="./changes/commit-map-2026-12-08.json" download>commit-map-2026-12-08.json</a>
 - <a href="./changes/commit-map-2026-12-10-keyboard-style-follow-up.json" download>commit-map-2026-12-10-keyboard-style-follow-up.json</a>
 - <a href="./changes/commit-map-2026-12-11-foxy-lookup-compat.json" download>commit-map-2026-12-11-foxy-lookup-compat.json</a>
