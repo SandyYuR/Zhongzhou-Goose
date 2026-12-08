@@ -1346,10 +1346,25 @@ end
             var generation = Long.MIN_VALUE
             var stableSince = SystemClock.uptimeMillis()
             await("The candidate menu needs a settled visible editor") {
-                val next = connection.runImmediately { inputSession }
-                if (next != generation) { generation = next; stableSince = SystemClock.uptimeMillis() }
-                inputView()?.service?.isInputViewShown == true && imm.isActive(editor) &&
-                    SystemClock.uptimeMillis() - stableSince >= 750
+                var settled = false
+                instrumentation.runOnMainSync {
+                    // Observe the active editor and its generation together: waiting for Main
+                    // must not combine an earlier TYPE_NULL binding with a later visible editor.
+                    val before = connection.runImmediately { inputSession }
+                    val service = inputView()?.service
+                    val editorReady = service?.isInputViewShown == true &&
+                        service.currentInputEditorInfo?.fieldId == editor.id &&
+                        service.currentInputEditorInfo?.inputType == editor.inputType &&
+                        activity!!.hasWindowFocus() && editor.hasFocus() && imm.isActive(editor)
+                    val next = connection.runImmediately { inputSession }
+                    val now = SystemClock.uptimeMillis()
+                    if (!editorReady || before != next || next != generation) {
+                        generation = next
+                        stableSince = now
+                    }
+                    settled = editorReady && before == next && now - stableSince >= 750
+                }
+                settled
             }
             connection.runOnReady { sendKey('n'); sendKey('i') }
             var anchor: org.fcitx.fcitx5.android.input.keyboard.CustomGestureView? = null
@@ -1362,6 +1377,7 @@ end
                 }
                 anchor != null
             }
+            var menuGeneration = Long.MIN_VALUE
             instrumentation.runOnMainSync {
                 val view = requireNotNull(inputView())
                 val field = org.fcitx.fcitx5.android.input.BaseInputView::class.java.getDeclaredField("displayedCandidateContext")
@@ -1369,8 +1385,11 @@ end
                 assertTrue("Candidate view must handle events", view.handleEvents)
                 assertTrue("The original view must own the service", view.service.inputView === view)
                 assertNotNull("The editor session must still be active", view.service.editorSession.capture())
-                assertEquals("Displayed candidates must keep their producer context",
-                    connection.runImmediately { candidateActionContext }, field.get(view))
+                val producerContext = requireNotNull(connection.runImmediately { candidateActionContext })
+                menuGeneration = connection.runImmediately { inputSession }
+                assertEquals("Candidate preparation must not rebind the settled editor", generation, menuGeneration)
+                assertEquals("Candidate producer must belong to the active editor", menuGeneration, producerContext.inputSession)
+                assertEquals("Displayed candidates must keep their producer context", producerContext, field.get(view))
                 view.showCandidateActionMenu(0, "你", requireNotNull(anchor))
             }
             await("The current candidate action menu must be usable") { menuVisible() }
@@ -1385,7 +1404,7 @@ end
                 assertTrue(flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
                 assertEquals(0, flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
             }
-            assertEquals("Candidate actions must not rebind the editor", generation,
+            assertEquals("Candidate actions must not rebind the editor", menuGeneration,
                 connection.runImmediately { inputSession })
             shell("screencap -p /data/local/tmp/candidate-menu-current.png")
             instrumentation.runOnMainSync {
