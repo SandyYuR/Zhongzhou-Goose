@@ -18,6 +18,10 @@ internal object ProfileArchive {
         return topLevel.single().takeIf { it.isNotEmpty() && it != "." && it != ".." }
     }
 
+    private fun throwIfInterrupted() {
+        if (Thread.currentThread().isInterrupted) throw InterruptedException("解压已取消")
+    }
+
     fun extract(input: InputStream, staging: File, maxBytes: Long = 512L * 1024 * 1024) {
         check(!staging.exists() && staging.mkdirs())
         val scratch = File(staging.parentFile, ".${staging.name}-extract-${UUID.randomUUID()}")
@@ -32,6 +36,7 @@ internal object ProfileArchive {
             val seen = HashSet<String>()
             ZipInputStream(input).use { zip ->
                 while (true) {
+                    throwIfInterrupted()
                     val entry = zip.nextEntry ?: break
                     require(++entries <= 20_000) { "压缩包文件数量过多" }
                     val path = entry.name
@@ -46,6 +51,7 @@ internal object ProfileArchive {
                         target.outputStream().use { output ->
                             val buffer = ByteArray(32 * 1024)
                             while (true) {
+                                throwIfInterrupted()
                                 val count = zip.read(buffer)
                                 if (count < 0) break
                                 bytes += count
