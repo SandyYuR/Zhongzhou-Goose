@@ -46,8 +46,12 @@ class Device:
         return [self.executable, '-s', self.serial, *map(str, parts)]
 
     def __call__(self, *parts, check=True, timeout=900, input=None):
-        return subprocess.run(self.command(*parts), input=input, text=True,
-                              capture_output=True, check=check, timeout=timeout)
+        try:
+            return subprocess.run(self.command(*parts), input=input, text=True,
+                                  capture_output=True, check=check, timeout=timeout)
+        except subprocess.CalledProcessError as error:
+            raise RuntimeError(f"ADB command failed ({error.returncode}): {error.cmd!r}\n"
+                               f"stdout: {error.stdout or ''}\nstderr: {error.stderr or ''}") from error
 
 
 def find_aapt():

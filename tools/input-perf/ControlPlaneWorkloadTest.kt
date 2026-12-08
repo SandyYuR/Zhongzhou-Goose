@@ -2,6 +2,8 @@
 package org.fcitx.fcitx5.android.core
 
 import android.app.Activity
+import android.app.Application
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Rect
@@ -9,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.PowerManager
 import android.os.SystemClock
 import android.os.Trace
 import android.view.*
@@ -47,6 +50,7 @@ import java.lang.reflect.Modifier
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.IdentityHashMap
+import java.util.Random
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -85,8 +89,8 @@ class ControlPlaneWorkloadTest {
         @Suppress("UNCHECKED_CAST") return value as T
     }
     private suspend fun await(label: String, timeout: Long = 30_000, predicate: () -> Boolean) {
-        withTimeout(timeout) { while (!predicate()) delay(10) }
-        check(predicate()) { label }
+        val completed = withTimeoutOrNull(timeout) { while (!predicate()) delay(10); true }
+        check(completed == true) { "Timed out after " + timeout + " ms waiting for " + label }
     }
     private fun descendants(view: View): Sequence<View> = sequence {
         yield(view)
@@ -137,9 +141,50 @@ class ControlPlaneWorkloadTest {
             decodeHex(pieces[0]) to decodeHex(pieces[1])
         }
 
-    private class Target(val view: View, val bounds: Rect)
+    private class Target(val view: View, val bounds: Rect, val expectedWindow: Window,
+                         val labels: List<AutoScaleTextView>) {
+        val expectedToken = expectedWindow.decorView.windowToken
+    }
+    private class WindowReceipt {
+        var windowIdentity = 0; var tokenIdentity: Int? = null; var targetTokenIdentity: Int? = null
+        var label: String? = null
+        var expectedWindow = false; var expectedToken = false
+        var rawX = 0f; var rawY = 0f; var x = 0f; var y = 0f
+        val screen = IntArray(2); val window = IntArray(2)
+        val decorScreen = IntArray(2); val decorWindow = IntArray(2)
+        var width = 0; var height = 0
+        var rawHit = false; var localHit = false
+        @Volatile var at = 0L
+        fun capture(event: MotionEvent, actual: Window, name: String, target: Target, time: Long) {
+            windowIdentity = System.identityHashCode(actual); label = name
+            val token = actual.decorView.windowToken
+            tokenIdentity = token?.let(System::identityHashCode)
+            targetTokenIdentity = target.view.windowToken?.let(System::identityHashCode)
+            expectedWindow = actual === target.expectedWindow
+            expectedToken = target.expectedToken != null && token == target.expectedToken && target.view.windowToken == target.expectedToken
+            rawX = event.rawX; rawY = event.rawY; x = event.x; y = event.y
+            target.view.getLocationOnScreen(screen); target.view.getLocationInWindow(window)
+            actual.decorView.getLocationOnScreen(decorScreen); actual.decorView.getLocationInWindow(decorWindow)
+            width = target.view.width; height = target.view.height
+            rawHit = rawX >= screen[0] && rawX < screen[0] + width && rawY >= screen[1] && rawY < screen[1] + height
+            localHit = x >= window[0] && x < window[0] + width && y >= window[1] && y < window[1] + height
+            at = time
+        }
+        fun json(): Any = if (at == 0L) JSONObject.NULL else JSONObject()
+            .put("at_ns", at).put("window", label).put("window_identity", windowIdentity)
+            .put("window_token_identity", tokenIdentity ?: JSONObject.NULL)
+            .put("target_token_identity", targetTokenIdentity ?: JSONObject.NULL)
+            .put("expected_window", expectedWindow).put("expected_token", expectedToken)
+            .put("raw_xy", JSONArray(listOf(rawX, rawY))).put("local_xy", JSONArray(listOf(x, y)))
+            .put("target_screen_xy", JSONArray(screen.toList())).put("target_window_xy", JSONArray(window.toList()))
+            .put("target_size", JSONArray(listOf(width, height)))
+            .put("decor_screen_xy", JSONArray(decorScreen.toList())).put("decor_window_xy", JSONArray(decorWindow.toList()))
+            .put("mapping_delta_xy", JSONArray(listOf((rawX - x) - (screen[0] - window[0]), (rawY - y) - (screen[1] - window[1]))))
+            .put("screen_hit", rawHit).put("window_local_hit", localHit)
+    }
     private class Touch(val label: String, val target: Target, val planned: Long) {
-        val location = IntArray(2)
+        val downReceipt = WindowReceipt(); val upReceipt = WindowReceipt()
+        @Volatile var observationError: Throwable? = null
         @Volatile var injected = 0L
         @Volatile var released = 0L
         @Volatile var downReturned = 0L
@@ -148,6 +193,8 @@ class ControlPlaneWorkloadTest {
         @Volatile var upReceived = 0L
         @Volatile var dispatchReturned = 0L
         @Volatile var hit = false
+        @Volatile var cachedDownTargetValidity = "not-dispatched"
+        @Volatile var cachedUpTargetValidity = "not-dispatched"
         val done = CountDownLatch(1)
         fun json() = JSONObject().put("key", label).put("planned_down_ns", planned)
             .put("planned_up_ns", planned + 20_000_000L).put("inject_down_ns", injected)
@@ -155,6 +202,145 @@ class ControlPlaneWorkloadTest {
             .put("inject_up_return_ns", upReturned).put("dispatch_down_ns", received)
             .put("dispatch_up_ns", upReceived).put("dispatch_return_ns", dispatchReturned)
             .put("geometry_valid", hit).put("hold_ns", released - injected)
+            .apply {
+                target.expectedWindow.let { window ->
+                    put("cached_target_identity", System.identityHashCode(target.view))
+                    put("cached_window_identity", System.identityHashCode(window))
+                    put("expected_window_token_identity", target.expectedToken?.let(System::identityHashCode) ?: JSONObject.NULL)
+                    put("window_down", downReceipt.json()).put("window_up", upReceipt.json())
+                    put("observation_error", observationError?.toString() ?: JSONObject.NULL)
+                    put("cached_target_bounds", JSONArray(listOf(target.bounds.left, target.bounds.top, target.bounds.right, target.bounds.bottom)))
+                    put("cached_down_target_validity", cachedDownTargetValidity).put("cached_up_target_validity", cachedUpTargetValidity)
+                    put("inject_lateness_ns", if (injected > 0L) injected - planned else JSONObject.NULL)
+                }
+            }
+    }
+
+    private data class DisplayEvent(val kind: String, val at: Long, val visible: Boolean?, val active: Int)
+    // Public Insets observation is separate from the actual first-key routing receipt.
+    private inner class ImeDisplayPreparation(val launchRequested: Long) : Application.ActivityLifecycleCallbacks {
+        private var activity: Activity? = null
+        private var view: View? = null
+        private var installed = 0L; private var requested = 0L; private var attempted = 0L
+        private var observedInsets = 0
+        private var observedImeAnimations = 0
+        private var visible: Boolean? = null
+        private var visibleBeforeShow: Boolean? = null
+        private var unknown: String? = if (Build.VERSION.SDK_INT < 30) "WindowInsetsAnimation requires API 30" else null
+        private var status = "pending"
+        private val active = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<WindowInsetsAnimation, Boolean>())
+        private val events = ArrayList<DisplayEvent>()
+        private var omitted = 0
+        private fun record(kind: String) {
+            if (events.size < 128) events.add(DisplayEvent(kind, now(), visible, active.size)) else {
+                omitted++
+                if (unknown == null) unknown = "Public Insets event record limit exceeded"
+            }
+        }
+        private fun observe(action: () -> Unit) {
+            try { action() } catch (error: Throwable) { if (unknown == null) unknown = error.toString() }
+        }
+        override fun onActivityPostCreated(activity: Activity, savedInstanceState: Bundle?) {
+            if (activity !is RimeImportActivity || this.activity != null) return
+            this.activity = activity
+            if (Build.VERSION.SDK_INT < 30) return
+            observe {
+                val parent = requireNotNull(activity.findViewById<ViewGroup>(android.R.id.content))
+                val leaf = View(activity).apply {
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                    isClickable = false; isFocusable = false
+                }
+                view = leaf
+                leaf.setOnApplyWindowInsetsListener { _, insets ->
+                    observe { visible = insets.isVisible(WindowInsets.Type.ime()); observedInsets++; record("apply") }
+                    insets
+                }
+                leaf.setWindowInsetsAnimationCallback(object : WindowInsetsAnimation.Callback(WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    override fun onPrepare(animation: WindowInsetsAnimation) {
+                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) observe {
+                            if (active.add(animation)) observedImeAnimations++
+                            record("prepare")
+                        }
+                    }
+                    override fun onProgress(insets: WindowInsets, runningAnimations: MutableList<WindowInsetsAnimation>): WindowInsets {
+                        observe {
+                            visible = insets.isVisible(WindowInsets.Type.ime())
+                            for (animation in runningAnimations) if ((animation.typeMask and WindowInsets.Type.ime()) != 0 && active.add(animation)) {
+                                unknown = "IME animation progress observed without its prepare callback"
+                                record("uncovered_animation")
+                            }
+                        }
+                        return insets
+                    }
+                    override fun onEnd(animation: WindowInsetsAnimation) {
+                        if ((animation.typeMask and WindowInsets.Type.ime()) != 0) observe {
+                            if (!active.remove(animation) && unknown == null) unknown = "IME animation end observed without its prepare callback"
+                            record("end")
+                        }
+                    }
+                })
+                parent.addView(leaf, ViewGroup.LayoutParams(1, 1))
+                installed = now(); leaf.requestApplyInsets(); record("installed_before_activity_start")
+            }
+        }
+        fun beforeShow(app: Activity) {
+            requested = now()
+            val leaf = view
+            if (Build.VERSION.SDK_INT < 30 || leaf == null || activity !== app || installed == 0L || !leaf.isAttachedToWindow ||
+                leaf.rootView !== app.window.decorView || observedInsets == 0) {
+                if (unknown == null) unknown = "Test-owned Insets observer did not cover the pre-show state"
+            } else {
+                visibleBeforeShow = leaf.rootWindowInsets?.isVisible(WindowInsets.Type.ime())
+                if (visibleBeforeShow == null && unknown == null) unknown = "Pre-show root insets unavailable"
+            }
+            record("show_requested")
+        }
+        fun canAttempt(): Boolean {
+            if (unknown != null) { status = "unknown"; return true }
+            val leaf = view
+            if (Build.VERSION.SDK_INT < 30 || leaf == null || !leaf.isAttachedToWindow || requested == 0L) {
+                unknown = "Public show-cycle observation unavailable"; status = "unknown"; return true
+            }
+            val insets = leaf.rootWindowInsets
+            if (insets == null) { unknown = "Current root insets unavailable"; status = "unknown"; return true }
+            visible = insets.isVisible(WindowInsets.Type.ime())
+            if (visible == true && visibleBeforeShow == false && observedImeAnimations == 0) {
+                unknown = "IME became visible without an observed animation lifecycle"; status = "unknown"; return true
+            }
+            val ready = visible == true && active.isEmpty()
+            status = if (ready) "observed_public_ready" else "awaiting_public_state"
+            return ready
+        }
+        fun markAttempt() { attempted = now(); record("attempt_admitted") }
+        fun result() = JSONObject().put("status", if (unknown != null) "unknown" else status).put("unknown_reason", unknown ?: JSONObject.NULL)
+            .put("semantics", "public Insets visibility and observed animation completion only; actual first-key routing is checked separately")
+            .put("input_dispatcher_mapping_guaranteed", false)
+            .put("launch_requested_ns", launchRequested).put("observer_installed_ns", installed.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("show_requested_ns", requested.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("attempt_admitted_ns", attempted.takeIf { it > 0L } ?: JSONObject.NULL)
+            .put("launch_to_admission_ns", if (attempted > 0L) attempted - launchRequested else JSONObject.NULL)
+            .put("show_to_admission_ns", if (attempted > 0L && requested > 0L) attempted - requested else JSONObject.NULL)
+            .put("insets_visible_before_show", visibleBeforeShow ?: JSONObject.NULL).put("insets_visible", visible ?: JSONObject.NULL)
+            .put("observed_insets_count", observedInsets).put("observed_ime_animations", observedImeAnimations)
+            .put("active_observed_ime_animations", active.size)
+            .put("events", JSONArray(events.map { JSONObject().put("kind", it.kind).put("at_ns", it.at)
+                .put("visible", it.visible ?: JSONObject.NULL).put("active_observed_ime_animations", it.active) }))
+            .put("omitted_events", omitted)
+        fun close() {
+            view?.let { leaf ->
+                leaf.setOnApplyWindowInsetsListener(null)
+                if (Build.VERSION.SDK_INT >= 30) leaf.setWindowInsetsAnimationCallback(null)
+                (leaf.parent as? ViewGroup)?.removeView(leaf)
+            }
+            view = null
+        }
+        override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
     }
 
     private inner class Probe(val scenario: String, val scope: CoroutineScope) {
@@ -163,6 +349,9 @@ class ControlPlaneWorkloadTest {
         }
         val connection by lazy { FcitxDaemon.connect(javaClass.name + ":" + scenario) }
         val report = JSONObject().put("protocol", "control_plane_visible_structure_v1")
+            .put("target_policy", "expected_ime_window_cached_pair_v1")
+            .put("observer_policy", "actual_window_and_coordinate_receipt_v1")
+            .put("settings_display_policy", "test_owned_public_insets_show_cycle_v1")
             .put("scenario", scenario).put("source_commit", BuildConfig.BUILD_GIT_HASH)
             .put("package", ctx.packageName).put("pid", android.os.Process.myPid())
             .put("clock", "elapsedRealtimeNanos across product and neutral host")
@@ -293,16 +482,35 @@ class ControlPlaneWorkloadTest {
             val callback = object : Window.Callback by previous {
                 override fun dispatchTouchEvent(event: MotionEvent): Boolean {
                     val touch = touches[event.downTime]
-                    if (touch != null && event.actionMasked == MotionEvent.ACTION_DOWN) {
-                        touch.received = now()
-                        val view = touch.target.view
-                        if (view.isAttachedToWindow && view.isShown) {
-                            view.getLocationOnScreen(touch.location)
-                            touch.hit = Rect(touch.location[0], touch.location[1], touch.location[0] + view.width,
-                                touch.location[1] + view.height).contains(touch.target.bounds.centerX(), touch.target.bounds.centerY())
+                    if (touch != null && event.actionMasked == MotionEvent.ACTION_DOWN) touch.received = now()
+                    if (touch != null && event.actionMasked == MotionEvent.ACTION_UP) touch.upReceived = now()
+                    if (touch != null && (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_UP)) {
+                        // Bounded receipts only; always dispatch to the original callback exactly once.
+                        val receipt = if (event.actionMasked == MotionEvent.ACTION_DOWN) touch.downReceipt else touch.upReceipt
+                        val validity = try {
+                            receipt.capture(event, window, label, touch.target, now())
+                            val view = touch.target.view
+                            when {
+                                !receipt.expectedWindow -> "wrong_window"
+                                !receipt.expectedToken -> "window_token_changed"
+                                !view.isAttachedToWindow -> "detached"
+                                !view.isShown -> "hidden"
+                                view.rootView !== window.decorView -> "window_changed"
+                                touch.target.labels.none { it.isShown && (it.text.toString().trim().equals(touch.label, true) ||
+                                    (touch.label == "你" && it.text.toString().trim().startsWith(touch.label))) } -> "label_changed"
+                                !receipt.rawHit || !receipt.localHit -> "coordinate_mismatch"
+                                else -> "valid"
+                            }
+                        } catch (error: Throwable) {
+                            touch.observationError = error
+                            "observation_incomplete"
+                        }
+                        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                            touch.hit = validity == "valid"; touch.cachedDownTargetValidity = validity
+                        } else {
+                            touch.hit = touch.hit && validity == "valid"; touch.cachedUpTargetValidity = validity
                         }
                     }
-                    if (touch != null && event.actionMasked == MotionEvent.ACTION_UP) touch.upReceived = now()
                     return try { previous.dispatchTouchEvent(event) } finally {
                         if (touch != null && event.actionMasked == MotionEvent.ACTION_UP) {
                             touch.dispatchReturned = now(); touch.done.countDown()
@@ -334,9 +542,40 @@ class ControlPlaneWorkloadTest {
             }
         }
         suspend fun showHost(reorder: Boolean = false) {
-            shell("am start -W " + (if (reorder) "--activity-reorder-to-front " else "") + "-n " + host + "/.BenchHost")
-            await("BenchHost IME binding") { main { ime()?.service?.currentInputEditorInfo?.packageName == host && key("n") != null } }
-            watch(main { ime()!!.service.window.window!! }, "ime")
+            val power = ctx.getSystemService(PowerManager::class.java)
+            val keyguard = ctx.getSystemService(KeyguardManager::class.java)
+            fun displayState() = JSONObject().put("interactive", power.isInteractive)
+                .put("keyguard_locked", keyguard.isKeyguardLocked).put("device_locked", keyguard.isDeviceLocked)
+            val preparation = report.optJSONArray("preparation") ?: JSONArray().also { report.put("preparation", it) }
+            val record = JSONObject().put("name", "BenchHost launch and IME binding").put("started_ns", now())
+                .put("status", "running").put("before_display", displayState()).put("reorder", reorder)
+            preparation.put(record)
+            try {
+                // A longer screen-off timeout does not wake an already sleeping device.
+                // Wake only during preparation; the host keeps its visible window awake.
+                if (!power.isInteractive) record.put("wake_output", shell("input keyevent KEYCODE_WAKEUP"))
+                await("Interactive display before BenchHost", 5_000) { power.isInteractive }
+                if (keyguard.isKeyguardLocked) {
+                    check(!keyguard.isKeyguardSecure) { "Unlock the secure keyguard before running the probe" }
+                    record.put("dismiss_keyguard_output", shell("wm dismiss-keyguard"))
+                    await("Unlocked display before BenchHost", 5_000) { !keyguard.isKeyguardLocked }
+                }
+                record.put("launch_output", shell("am start -W " + (if (reorder) "--activity-reorder-to-front " else "") + "-n " + host + "/.BenchHost"))
+                await("BenchHost IME binding") { main { ime()?.service?.currentInputEditorInfo?.packageName == host && key("n") != null } }
+                watch(main { ime()!!.service.window.window!! }, "ime")
+                record.put("status", "ready")
+            } catch (error: Throwable) {
+                record.put("status", "failed").put("error", error.toString())
+                throw error
+            } finally {
+                record.put("finished_ns", now()).put("after_display", displayState())
+                record.put("binding", main {
+                    val view = ime()
+                    JSONObject().put("visible_ime", view != null)
+                        .put("editor_package", view?.service?.currentInputEditorInfo?.packageName ?: JSONObject.NULL)
+                        .put("n_key_visible", key("n") != null).put("i_key_visible", key("i") != null)
+                })
+            }
         }
         suspend fun readyChinese() {
             connection.runOnReady { reset(); activateIme("rime"); setCandidatePagingMode(1) }
@@ -376,15 +615,23 @@ class ControlPlaneWorkloadTest {
                 main { if (window.decorView.viewTreeObserver.isAlive) window.decorView.viewTreeObserver.removeOnPreDrawListener(listener) }
             }
         }
-        fun tap(label: String, planned: Long): Touch {
-            val target = main {
-                val view = requireNotNull(key(label)) { "Missing visible key " + label }
-                val xy = IntArray(2); view.getLocationOnScreen(xy)
-                Target(view, Rect(xy[0], xy[1], xy[0] + view.width, xy[1] + view.height))
-            }
+        fun target(label: String, expectedWindow: Window? = null): Target = main { targetOnMain(label, expectedWindow) }
+        private fun targetOnMain(label: String, expectedWindow: Window? = null): Target {
+            val input = requireNotNull(ime()) { "Missing active input view" }
+            val window = input.service.window.window!!
+            check(input.service.inputView === input && (expectedWindow == null || expectedWindow === window))
+            val view = requireNotNull(key(label)) { "Missing visible key " + label }
+            check(view.isAttachedToWindow && view.rootView === window.decorView) { "Key belongs to a different window" }
+            val xy = IntArray(2); view.getLocationOnScreen(xy)
+            return Target(view, Rect(xy[0], xy[1], xy[0] + view.width, xy[1] + view.height), window,
+                descendants(view).filterIsInstance<AutoScaleTextView>().toList())
+        }
+        fun tap(label: String, planned: Long): Touch = tapCached(Touch(label, target(label), planned))
+        fun tapCached(touch: Touch): Touch {
+            val planned = touch.planned
+            val target = touch.target
             while (now() < planned) SystemClock.sleep(((planned - now()).coerceAtLeast(0) + 999999) / 1000000)
             val downTime = SystemClock.uptimeMillis()
-            val touch = Touch(label, target, planned)
             check(touches.putIfAbsent(downTime, touch) == null)
             allTouches.add(touch)
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
@@ -403,6 +650,9 @@ class ControlPlaneWorkloadTest {
         }
         fun delivered(touch: Touch) {
             check(touch.done.await(30, TimeUnit.SECONDS)) { "Touch dispatch missing: " + touch.label }
+            validateDelivered(touch)
+        }
+        fun validateDelivered(touch: Touch) {
             check(touch.hit && touch.received > 0 && touch.upReceived >= touch.received &&
                 touch.dispatchReturned >= touch.upReceived && touch.released - touch.injected >= 20_000_000L) {
                 "Invalid touch: " + touch.json()
@@ -413,10 +663,16 @@ class ControlPlaneWorkloadTest {
             val before = if (appEditor == null) hostDump().getString("text") else main { appEditor.text.toString() }
             val stage = JSONObject().put("name", name).put("before_structure", structure()).put("before_state", state())
             stages.put(stage)
+            val letters = main { targetOnMain("n") to targetOnMain("i") }
             val planned = now() + 30_000_000L
-            val n = tap("n", planned)
-            val i = tap("i", planned + 100_000_000L)
-            delivered(n); delivered(i)
+            val n = tapCached(Touch("n", letters.first, planned))
+            val i = tapCached(Touch("i", letters.second, planned + 100_000_000L))
+            val dispatchDeadline = now() + 30_000_000_000L
+            for (touch in listOf(n, i)) check(touch.done.await((dispatchDeadline - now()).coerceAtLeast(0L), TimeUnit.NANOSECONDS)) {
+                "Touch dispatch missing: " + touch.json()
+            }
+            // Keep both real UP receipts before classifying a wrong-window first key.
+            validateDelivered(n); validateDelivered(i)
             await("ni publication") { eventSnapshot().any { it.optString("preedit") == "ni" && it.getLong("at_ns") >= planned } }
             val ni = eventSnapshot().first { it.optString("preedit") == "ni" && it.getLong("at_ns") >= planned }.getLong("at_ns")
             val visible = visible(name + "-candidate", main { ime()!!.service.window.window!! }, { key("你") != null }) { }
@@ -480,7 +736,8 @@ class ControlPlaneWorkloadTest {
         var failure: Throwable? = null
         try {
             probe.start(); probe.block()
-            probe.report.put("status", if (probe.report.optString("concurrency_coverage") == "incomplete") "incomplete" else "complete")
+            probe.report.put("status", if (probe.report.optString("concurrency_coverage") == "incomplete" ||
+                probe.report.optString("public_admission_coverage") == "unknown") "incomplete" else "complete")
         }
         catch (error: Throwable) { failure = error; probe.report.put("error", error.toString()) }
         finally {
@@ -630,19 +887,54 @@ class ControlPlaneWorkloadTest {
             require(assets.containsAll(listOf("default.yaml", "direct_smoke.dict.yaml", "direct_smoke.schema.yaml"))) {
                 "Build overlay with the existing androidTest smoke assets"
             }
+            val payloadSeed = 20261208L
+            val payloadEntryBytes = 4 * 1024 * 1024
+            val payloadNames = List(32) { "p0_payload/" + it.toString().padStart(3, '0') + ".bin" }
+            val payloadBytes = payloadNames.size * payloadEntryBytes.toLong()
+            report.put("import_workload", "synthetic-import-io").put("import_payload_seed", payloadSeed)
+                .put("import_payload_random", "java.util.Random.nextBytes").put("import_payload_bytes", payloadBytes)
+                .put("import_payload_entry_bytes", payloadEntryBytes).put("import_payload_entry_count", payloadNames.size)
+                .put("import_archive_entry_count", assets.size + payloadNames.size)
+                .put("import_zip_method", "DEFLATED").put("import_zip_level", 1).put("import_zip_entry_time_ms", 0)
+                .put("import_workload_semantics", "smoke schema plus fixed synthetic I/O payload; not the full Wanxiang fixture")
+            // Prepare and hash before the API interval. Keep the production 512MiB limit unchanged.
+            require(directory.usableSpace >= payloadBytes * 3 + 32L * 1024 * 1024) { "Insufficient space for the fixed import payload" }
+            report.put("import_archive_prepare_started_ns", now())
+            val random = Random(payloadSeed)
+            val buffer = ByteArray(64 * 1024)
+            var smokeBytes = 0L
             ZipOutputStream(archive.outputStream().buffered()).use { zip ->
+                zip.setLevel(1)
                 assets.forEach { name ->
                     zip.putNextEntry(ZipEntry(name).apply { time = 0 })
-                    ins.context.assets.open("smoke/" + name).use { it.copyTo(zip) }; zip.closeEntry()
+                    ins.context.assets.open("smoke/" + name).use { smokeBytes += it.copyTo(zip) }; zip.closeEntry()
+                }
+                payloadNames.forEach { name ->
+                    zip.putNextEntry(ZipEntry(name).apply { time = 0 })
+                    repeat(payloadEntryBytes / buffer.size) { random.nextBytes(buffer); zip.write(buffer) }
+                    zip.closeEntry()
                 }
             }
+            check(payloadBytes + smokeBytes <= 512L * 1024 * 1024)
             report.put("import_archive_sha256", hash(archive)).put("import_archive_bytes", archive.length())
+                .put("import_archive_uncompressed_bytes", payloadBytes + smokeBytes)
+                .put("import_archive_prepare_completed_ns", now())
+                .put("import_archive_prepare_semantics", "generation and hash finish before import API and scheduled touches")
             val stage = JSONObject().put("name", "import-api-with-touch").put("before_state", state()).put("before_structure", structure())
+                .put("expected_touch_count", 12).put("planned_interval_ns", 100_000_000L).put("first_touch_offset_ns", 10_000_000L)
+                .put("payload_verification", "not-reached").put("status", "failed")
+                .put("overlap_semantics", "DOWN timestamp within API request/completion; no stage or owner interval")
             stages.put(stage)
             val started = AtomicLong(); val finished = AtomicLong()
-            val injected = mutableListOf<Touch>()
+            val plannedTouches = mutableListOf<Touch>()
+            val touchFailures = JSONArray()
+            stage.put("touch_failures", touchFailures)
             val visibleSamples = JSONArray()
             val measuredWindow = main { ime()!!.service.window.window!! }
+            watch(measuredWindow, "ime")
+            val targets = listOf("n", "i").associateWith { target(it, measuredWindow) }
+            stage.put("cached_window_identity", identity(measuredWindow))
+                .put("target_policy", "cache n/i and original window before import; never reacquire or resend after invalidation")
             val contentListener = ViewTreeObserver.OnPreDrawListener {
                 if (visibleSamples.length() < 240) {
                     val root = ime()
@@ -658,42 +950,99 @@ class ControlPlaneWorkloadTest {
             stage.put("visible_samples", visibleSamples).put("visible_sample_limit", 240)
                 .put("visible_sampling_semantics", "bounded content snapshots on pre-draw during import/taps; observer overhead is included")
             main { measuredWindow.decorView.viewTreeObserver.addOnPreDrawListener(contentListener) }
-            coroutineScope {
-                val import = async(Dispatchers.Default) {
-                    delay(40)
-                    started.set(now()); Trace.beginAsyncSection("controlplane.import-api", 2)
-                    try { withTimeout(240_000) { connection.runOnReady {
-                        setAddonSubConfig("rime", "import-profile", RawConfig(arrayOf(
-                            RawConfig("Archive", archive.absolutePath), RawConfig("Destination", directory.absolutePath))))
-                    } } } finally { finished.set(now()); Trace.endAsyncSection("controlplane.import-api", 2) }
-                }
-                val plan = now() + 10_000_000L
-                repeat(12) { index ->
-                    // Reacquire between taps: import may recreate the keyboard. Lateness stays visible.
-                    await("Keyboard during import", 60_000) { main { key(if (index % 2 == 0) "n" else "i") != null } }
-                    watch(main { ime()!!.service.window.window!! }, "ime")
-                    injected += tap(if (index % 2 == 0) "n" else "i", plan + index * 100_000_000L)
-                }
-                injected.forEach(::delivered)
-                import.await()
+            missing.put("Maintenance admission changes may reject taps; these events alone cannot classify missing commits as lost text")
+            var touchFailure: Throwable? = null
+            fun recordTouchFailure(error: Throwable) {
+                touchFailures.put(error.toString())
+                if (touchFailure == null) touchFailure = error else touchFailure!!.addSuppressed(error)
             }
-            main { measuredWindow.decorView.viewTreeObserver.removeOnPreDrawListener(contentListener) }
-            val imported = connection.profiles()
-            check(imported["Current"].value !in beforeProfiles) { "Import did not select a new profile" }
-            check(File(paths(imported).getValue(imported["Current"].value)).canonicalPath.startsWith(directory.canonicalPath + File.separator))
-            val overlap = injected.count { it.injected >= started.get() && it.injected <= finished.get() }
-            stage.put("request_ns", started.get()).put("completed_ns", finished.get()).put("touch_api_overlap_count", overlap)
-                .put("status", if (overlap > 0) "observed" else "incomplete")
-                .put("after_state", state()).put("after_structure", structure()).put("editor_after_import", hostDump())
-            if (overlap == 0) missing.put("Import completed between touches: no actual API/touch overlap; do not claim concurrency coverage")
+            var failed = false
+            try {
+                coroutineScope {
+                    val apiStarted = CompletableDeferred<Long>()
+                    val import = async(Dispatchers.Default) {
+                        started.set(now()); Trace.beginAsyncSection("controlplane.import-api", 2)
+                        apiStarted.complete(started.get())
+                        try { withTimeout(240_000) { connection.runOnReady {
+                            setAddonSubConfig("rime", "import-profile", RawConfig(arrayOf(
+                                RawConfig("Archive", archive.absolutePath), RawConfig("Destination", directory.absolutePath))))
+                        } } } finally { finished.set(now()); Trace.endAsyncSection("controlplane.import-api", 2) }
+                    }
+                    val plan = apiStarted.await() + 10_000_000L
+                    repeat(12) { index ->
+                        val label = if (index % 2 == 0) "n" else "i"
+                        plannedTouches += Touch(label, targets.getValue(label), plan + index * 100_000_000L)
+                    }
+                    // No main-thread lookup or dispatch acknowledgement gates this absolute schedule.
+                    for (touch in plannedTouches) {
+                        try { tapCached(touch) } catch (error: Throwable) {
+                            if (error is CancellationException) throw error
+                            recordTouchFailure(error); break
+                        }
+                    }
+                    // Bound the whole dispatch wait, including a window replaced during the import.
+                    val dispatchDeadline = now() + 30_000_000_000L
+                    for (touch in plannedTouches.filter { it.injected > 0L }) {
+                        try {
+                            check(touch.done.await((dispatchDeadline - now()).coerceAtLeast(0L), TimeUnit.NANOSECONDS)) {
+                                "Touch dispatch missing: " + touch.json()
+                            }
+                            delivered(touch)
+                        } catch (error: Throwable) {
+                            if (error is CancellationException) throw error
+                            recordTouchFailure(error)
+                        }
+                    }
+                    import.await()
+                }
+                main { measuredWindow.decorView.viewTreeObserver.removeOnPreDrawListener(contentListener) }
+                val imported = connection.profiles()
+                val importedName = imported["Current"].value
+                check(importedName !in beforeProfiles) { "Import did not select a new profile" }
+                val importedDirectory = File(paths(imported).getValue(importedName)).canonicalFile
+                check(importedDirectory.path.startsWith(directory.canonicalPath + File.separator))
+                var verifiedBytes = 0L
+                payloadNames.forEach { name ->
+                    val file = File(importedDirectory, name)
+                    check(file.isFile && file.length() == payloadEntryBytes.toLong()) { "Imported payload missing or truncated: " + name }
+                    verifiedBytes += file.length()
+                }
+                check(verifiedBytes == payloadBytes)
+                stage.put("imported_profile", importedName).put("imported_directory", importedDirectory.path)
+                    .put("payload_verification", "complete").put("payload_verified_entries", payloadNames.size)
+                    .put("payload_verified_bytes", verifiedBytes)
+                    .put("after_state", state()).put("after_structure", structure()).put("editor_after_import", hostDump())
+                touchFailure?.let { throw it }
+            } catch (error: Throwable) {
+                failed = true
+                stage.put("error", error.toString())
+                throw error
+            } finally {
+                val request = started.get(); val completed = finished.get()
+                fun inApi(at: Long) = request > 0L && completed >= request && at >= request && at <= completed
+                fun valid(touch: Touch) = touch.injected > 0L && touch.done.count == 0L && touch.hit && touch.received > 0L &&
+                    touch.upReceived >= touch.received && touch.dispatchReturned >= touch.upReceived &&
+                    touch.released - touch.injected >= 20_000_000L
+                val injectedOverlap = plannedTouches.count { inApi(it.injected) }
+                val dispatchOverlap = plannedTouches.count { inApi(it.received) }
+                val validDispatchOverlap = plannedTouches.count { valid(it) && inApi(it.received) }
+                stage.put("request_ns", request).put("completed_ns", completed)
+                    .put("touch_api_overlap_count", injectedOverlap).put("touch_inject_api_overlap_count", injectedOverlap)
+                    .put("touch_dispatch_api_overlap_count", dispatchOverlap)
+                    .put("touch_valid_dispatch_api_overlap_count", validDispatchOverlap)
+                    .put("injected_touch_count", plannedTouches.count { it.injected > 0L })
+                    .put("valid_touch_count", plannedTouches.count { valid(it) })
+                    .put("scheduled_touches", JSONArray(plannedTouches.map { it.json() }))
+                    .put("status", if (failed) "failed" else if (validDispatchOverlap > 0) "observed" else "incomplete")
+                report.put("concurrency_coverage", if (validDispatchOverlap > 0) "api-overlap-observed" else "incomplete")
+                if (validDispatchOverlap == 0) missing.put("No valid window-delivered touch DOWN inside import API interval; injection overlap alone is insufficient")
+            }
             connection.runOnReady { reset(); setAddonSubConfig("rime", "profile-manager", RawConfig(arrayOf(
                 RawConfig("Action", "switch"), RawConfig("Name", "candidate-bench")))) }
             showHost(true); readyChinese()
             typeNi("after-import-restored").put("import_completed_ns", finished.get())
-            report.put("coverage", JSONArray(listOf("real public import-profile", "twelve scheduled n/i taps",
+            report.put("coverage", JSONArray(listOf("real public import-profile with fixed synthetic I/O payload", "twelve scheduled cached n/i taps",
                 "bounded IME content pre-draw observations during import", "restored-profile input")))
-            report.put("concurrency_coverage", if (overlap > 0) "api-overlap-observed" else "incomplete")
-            missing.put("Maintenance admission changes may reject taps; these events alone cannot classify missing commits as lost text")
         }
     }
 
@@ -761,6 +1110,24 @@ class ControlPlaneWorkloadTest {
             report.put("preview_preserved_runtime_raw_json", sameRaw)
             check(sameRaw) { "Preview changed the live layout JSON cache" }
             main { editor.finish(); activity.finish() }
+            // Register before launch; never replace any listener owned by the application.
+            val display = ImeDisplayPreparation(now())
+            val application = ctx.applicationContext as Application
+            val displayEvidence = JSONObject().put("launch_requested_ns", display.launchRequested)
+            report.put("second_editor_display", displayEvidence)
+            restore("test-owned public Insets observer") { main {
+                try {
+                    val finalObservation = display.result()
+                    displayEvidence.put("final_observation", finalObservation)
+                    if (finalObservation.getString("status") == "unknown") {
+                        if (report.optString("public_admission_coverage") != "unknown") missing.put("Public show-cycle coverage became unknown; see final_observation")
+                        report.put("public_admission_coverage", "unknown")
+                        if (report.optString("status") == "complete") report.put("status", "incomplete")
+                    }
+                }
+                finally { application.unregisterActivityLifecycleCallbacks(display); display.close() }
+            } }
+            main { application.registerActivityLifecycleCallbacks(display) }
             // A real editable field in a second package establishes an Android input binding.
             val app = ins.startActivitySync(Intent(ctx, RimeImportActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as RimeImportActivity
@@ -782,10 +1149,20 @@ class ControlPlaneWorkloadTest {
             await("App editor window focus") { main { input.isShown && app.hasWindowFocus() } }
             main {
                 input.addTextChangedListener(textWatcher); input.viewTreeObserver.addOnDrawListener(appDraw)
-                input.requestFocus(); (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                input.requestFocus()
+                display.beforeShow(app)
+                (ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
                     .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
             }
-            await("Actual app editor binding") { main { ime()?.service?.currentInputEditorInfo?.packageName == ctx.packageName && key("n") != null } }
+            await("Actual app editor binding and observed public display state") { main {
+                val editor = ime()?.service?.currentInputEditorInfo
+                editor != null && editor.packageName == ctx.packageName && editor.fieldId == input.id && key("n") != null && display.canAttempt()
+            } }
+            main { display.markAttempt(); displayEvidence.put("at_admission", display.result()) }
+            val publicAdmission = displayEvidence.getJSONObject("at_admission").getString("status")
+            report.put("public_admission_coverage", publicAdmission)
+            if (publicAdmission == "unknown") missing.put("Second-editor public show-cycle observation is unknown; real first-key routing remains a separate observation")
+            missing.put("Public Insets observation is not proof of InputDispatcher window mapping; actual first-key window is validated separately")
             watch(main { ime()!!.service.window.window!! }, "ime"); watch(app.window, "app-editor")
             val stateInApp = state()
             check(stateInApp.getString("schema_icon") == "fcitx-rime:wanxiang")
