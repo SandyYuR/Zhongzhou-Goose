@@ -1,0 +1,37 @@
+{
+  "base": "130d14bc4631acc55663011d888833c73539f5f7",
+  "head": "bde8e2554d2b4f46632af2185d06517f4194735e",
+  "source": "PR #83 viui798/fcitx5-android:fix/inline-png-icon-themes",
+  "documentation_baseline": "docs@c3f24f2aa",
+  "generated": "2026-12-08",
+  "commits": [
+    {
+      "sha": "bde8e2554d2b4f46632af2185d06517f4194735e",
+      "subject": "修复(图标): 兼容虎鹅内联 PNG 主题",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/InlinePngIconDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/InlinePngIcon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/IdleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/ButtonsBarUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaEntryUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/KeyboardPreviewUi.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/InlinePngIconTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorPreviewTest.kt"
+      ],
+      "documentation": [
+        "features/theme/icon-themes.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-08-inline-png-icons.md",
+        "maintainer/changes/commit-map-2026-12-08-inline-png-icons.json",
+        "maintainer/changes/index.md",
+        ".vitepress/navigation.ts",
+        "maintainer/evidence.md"
+      ]
+    }
+  ]
+}

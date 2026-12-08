@@ -108,6 +108,7 @@ const maintenance = [
     { text: '对照索引', link: '/maintainer/changes/' },
     { text: '最新 · 12-08 万象附加词库与文件下拉', link: '/maintainer/changes/2026-12-08-wanxiang-update-fixes' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '虎鹅内联 PNG 图标兼容 · 2026-12-08', link: '/maintainer/changes/2026-12-08-inline-png-icons' },
       { text: '万象附加词库与文件下拉 · 2026-12-08', link: '/maintainer/changes/2026-12-08-wanxiang-update-fixes' },
       { text: '虎鹅主题、图标与字体模块 · 2026-12-08', link: '/maintainer/changes/2026-12-08-icon-font-ui' },
       { text: '双模皮肤与绑定字体 · 2026-12-08', link: '/maintainer/changes/2026-12-08-theme-bundles' },
