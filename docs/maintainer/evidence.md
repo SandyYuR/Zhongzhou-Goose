@@ -501,9 +501,9 @@
 
 ### changes
 
-说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync)
+说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui)
 
-::: details 原始文件（15 个）
+::: details 原始文件（16 个）
 
 - <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
@@ -521,6 +521,7 @@
 - <a href="./changes/commit-map-2026-12-07-pr77.json" download>commit-map-2026-12-07-pr77.json</a>
 - <a href="./changes/commit-map-2026-12-04.json" download>commit-map-2026-12-04.json</a>
 - <a href="./changes/commit-map-2026-12-08-theme-bundles.json" download>commit-map-2026-12-08-theme-bundles.json</a>
+- <a href="./changes/commit-map-2026-12-08-icon-font-ui.json" download>commit-map-2026-12-08-icon-font-ui.json</a>
 
 :::
 

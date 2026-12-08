@@ -1,0 +1,82 @@
+{
+  "base": "b65bdfcdac9a00048cbb889b9a0e23c1d9ffdf32",
+  "head": "00b0700e7283199c38ab5ab7ac80e3f377668318",
+  "source": "PR #80 viui798/fcitx5-android:feat/tigcitr-icon-font-ui",
+  "documentation_baseline": "docs@652421b4",
+  "generated": "2026-12-08",
+  "commits": [
+    {
+      "sha": "1affc47dec2c33a926db028cf5cd3235a53e04ba",
+      "subject": "功能(主题): 移植字体图标管理与主题页面",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/AutoScaleTextView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/UserJsonConfigStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/DefaultFontProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontFaceSpans.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSet.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSetArchive.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSetPreferences.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/ORIGIN.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/ShellFonts.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeActionSheetDialog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyCardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragment.kt",
+        "app/src/main/res/values/ids.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/LegacyApiCompatibilityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/font/FontSetTest.kt"
+      ],
+      "documentation": [
+        "features/editor/fontset-editor.md",
+        "features/theme/icon-themes.md",
+        "features/theme/theme-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-08-icon-font-ui.md",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md",
+        ".vitepress/navigation.ts",
+        "maintainer/changes/commit-map-2026-12-08-icon-font-ui.json",
+        "maintainer/evidence.md"
+      ]
+    },
+    {
+      "sha": "00b0700e7283199c38ab5ab7ac80e3f377668318",
+      "subject": "修复(字体): 补齐主题绑定与资源作用域并修正检查",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/candidates/CandidateTypefaceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/LabeledCandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/DefaultFontProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontProviders.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSetArchive.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/font/FontSetIntegrationTest.kt",
+        "app/src/test/resources/robolectric.properties"
+      ],
+      "documentation": [
+        "features/editor/fontset-editor.md",
+        "features/theme/icon-themes.md",
+        "features/theme/theme-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-08-icon-font-ui.md",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md",
+        ".vitepress/navigation.ts",
+        "maintainer/changes/commit-map-2026-12-08-icon-font-ui.json",
+        "maintainer/evidence.md"
+      ]
+    }
+  ]
+}

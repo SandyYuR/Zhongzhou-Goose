@@ -106,8 +106,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新：12-07 剪贴板主线程通知与过期建议', link: '/maintainer/changes/2026-12-07-clipboard-notifications' },
+    { text: '最新：12-08 Tigcitr 主题、图标与字体同步', link: '/maintainer/changes/2026-12-08-icon-font-ui' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '虎鹅主题、图标与字体模块 · 2026-12-08', link: '/maintainer/changes/2026-12-08-icon-font-ui' },
       { text: '双模皮肤与绑定字体 · 2026-12-08', link: '/maintainer/changes/2026-12-08-theme-bundles' },
       { text: '剪贴板主线程通知与过期建议 · 2026-12-07', link: '/maintainer/changes/2026-12-07-clipboard-notifications' },
       { text: '字母宏路径和候选交付复测 · 2026-12-07', link: '/maintainer/changes/2026-12-07-letter-macro-tradeoffs' },
