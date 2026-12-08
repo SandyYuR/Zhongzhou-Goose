@@ -23,10 +23,18 @@ class PreeditEmptyStateComponent :
         private set
 
     fun updatePreeditEmptyState(
-        clientPreedit: FormattedText = fcitx.runImmediately { clientPreeditCached },
-        preedit: FormattedText = fcitx.runImmediately { inputPanelCached.preedit }
+        clientPreedit: FormattedText? = null,
+        preedit: FormattedText? = null
     ) {
-        val empty = clientPreedit.isEmpty() && preedit.isEmpty()
+        val (resolvedClientPreedit, resolvedPreedit) =
+            if (clientPreedit != null && preedit != null) {
+                clientPreedit to preedit
+            } else {
+                fcitx.runImmediately {
+                    (clientPreedit ?: clientPreeditCached) to (preedit ?: inputPanelCached.preedit)
+                }
+            }
+        val empty = resolvedClientPreedit.isEmpty() && resolvedPreedit.isEmpty()
         if (isEmpty == empty) return
         isEmpty = empty
         broadcaster.onPreeditEmptyStateUpdate(isEmpty)
