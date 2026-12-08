@@ -1769,17 +1769,21 @@ end
                 return result
             }
             val touchTrace = org.json.JSONArray()
-            fun tap(text: String, pressMs: Long = 50) {
+            fun tapFirstStable(labels: List<String>, pressMs: Long = 50): String {
                 // Target validity is orthogonal to native readiness: the IME window can
                 // still be animating after Android binding. Never inject at a moving key position.
+                var selected: String? = null
                 var bounds: Rect? = null
                 var stable = 0
-                await("Original keyboard did not settle key '$text'") {
-                    val next = key(text)
-                    stable = if (next != null && next == bounds) stable + 1 else 0
-                    bounds = next
+                await("Original keyboard did not settle key " + labels.joinToString(" or ")) {
+                    // A missing label during layout does not prove its alias is present.
+                    val next = labels.firstNotNullOfOrNull { label -> key(label)?.let { label to it } }
+                    stable = if (next != null && next.first == selected && next.second == bounds) stable + 1 else 0
+                    selected = next?.first
+                    bounds = next?.second
                     stable >= 5
                 }
+                val text = requireNotNull(selected)
                 val target = bounds!!
                 val trace = if (immediate) org.json.JSONObject().apply {
                     put("key", text); put("bounds", target.toShortString())
@@ -1806,7 +1810,9 @@ end
                 SystemClock.sleep(pressMs)
                 inject(MotionEvent.ACTION_UP)
                 instrumentation.waitForIdleSync()
+                return text
             }
+            fun tap(text: String, pressMs: Long = 50) { tapFirstStable(listOf(text), pressMs) }
             fun expectPreedit(expected: String) {
                 try { await("Touch keys did not produce '$expected'") {
                     connection.runImmediately { inputPanelCached.preedit.toString() } == expected
@@ -1842,8 +1848,7 @@ end
             }
             if (punctuation) {
                 await("Punctuation test must bind its actual editor") { androidBinding(editor) != null }
-                val symbolLabel = if (key(".") != null) "." else "。"
-                tap(symbolLabel)
+                val symbolLabel = tapFirstStable(listOf(".", "。"))
                 await("The SymbolKey must let Rime convert period to Chinese punctuation") {
                     var text = ""
                     instrumentation.runOnMainSync { text = editor.text.toString() }
