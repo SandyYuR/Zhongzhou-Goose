@@ -522,6 +522,7 @@
 - <a href="./changes/commit-map-2026-12-04.json" download>commit-map-2026-12-04.json</a>
 - <a href="./changes/commit-map-2026-12-08-theme-bundles.json" download>commit-map-2026-12-08-theme-bundles.json</a>
 - <a href="./changes/commit-map-2026-12-08-icon-font-ui.json" download>commit-map-2026-12-08-icon-font-ui.json</a>
+- <a href="./changes/commit-map-2026-12-08-inline-png-icons.json" download>commit-map-2026-12-08-inline-png-icons.json</a>
 - <a href="./changes/commit-map-2026-12-08.json" download>commit-map-2026-12-08.json</a>
 
 :::
