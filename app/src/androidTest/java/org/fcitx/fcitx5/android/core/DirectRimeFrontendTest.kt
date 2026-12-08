@@ -1367,30 +1367,32 @@ end
                 settled
             }
             connection.runOnReady { sendKey('n'); sendKey('i') }
-            var anchor: org.fcitx.fcitx5.android.input.keyboard.CustomGestureView? = null
-            await("Candidate view must bind the Chinese fixture") {
+            var menuGeneration = Long.MIN_VALUE
+            val field = org.fcitx.fcitx5.android.input.BaseInputView::class.java.getDeclaredField("displayedCandidateContext")
+                .apply { isAccessible = true }
+            await("Candidate view must bind the Chinese fixture from its current producer") {
+                var opened = false
                 instrumentation.runOnMainSync {
-                    anchor = inputView()?.let { view -> descendants(view)
+                    val view = inputView() ?: return@runOnMainSync
+                    val producerContext = requireNotNull(connection.runImmediately { candidateActionContext })
+                    // sendKey completes on the owner before Main necessarily collects its candidates.
+                    // A matching word alone may still belong to an earlier candidate publication.
+                    if (field.get(view) != producerContext) return@runOnMainSync
+                    val anchor = descendants(view)
                         .filterIsInstance<org.fcitx.fcitx5.android.input.keyboard.CustomGestureView>()
                         .firstOrNull { root -> descendants(root).filterIsInstance<android.widget.TextView>()
-                            .any { it.text.toString() == "你" } } }
+                            .any { it.text.toString() == "你" } } ?: return@runOnMainSync
+                    assertTrue("Candidate view must handle events", view.handleEvents)
+                    assertTrue("The original view must own the service", view.service.inputView === view)
+                    assertNotNull("The editor session must still be active", view.service.editorSession.capture())
+                    menuGeneration = connection.runImmediately { inputSession }
+                    assertEquals("Candidate preparation must not rebind the settled editor", generation, menuGeneration)
+                    assertEquals("Candidate producer must belong to the active editor", menuGeneration, producerContext.inputSession)
+                    assertEquals("Displayed candidates must keep their producer context", producerContext, field.get(view))
+                    view.showCandidateActionMenu(0, "你", anchor)
+                    opened = true
                 }
-                anchor != null
-            }
-            var menuGeneration = Long.MIN_VALUE
-            instrumentation.runOnMainSync {
-                val view = requireNotNull(inputView())
-                val field = org.fcitx.fcitx5.android.input.BaseInputView::class.java.getDeclaredField("displayedCandidateContext")
-                    .apply { isAccessible = true }
-                assertTrue("Candidate view must handle events", view.handleEvents)
-                assertTrue("The original view must own the service", view.service.inputView === view)
-                assertNotNull("The editor session must still be active", view.service.editorSession.capture())
-                val producerContext = requireNotNull(connection.runImmediately { candidateActionContext })
-                menuGeneration = connection.runImmediately { inputSession }
-                assertEquals("Candidate preparation must not rebind the settled editor", generation, menuGeneration)
-                assertEquals("Candidate producer must belong to the active editor", menuGeneration, producerContext.inputSession)
-                assertEquals("Displayed candidates must keep their producer context", producerContext, field.get(view))
-                view.showCandidateActionMenu(0, "你", requireNotNull(anchor))
+                opened
             }
             await("The current candidate action menu must be usable") { menuVisible() }
             delay(800)
