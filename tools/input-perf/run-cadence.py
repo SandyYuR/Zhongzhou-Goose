@@ -50,7 +50,9 @@ class Adb:
             raise RuntimeError('Connected serial does not match --serial')
         if self('get-state').stdout.strip() != 'device':
             raise RuntimeError('The named emulator is not online')
-        lines = self('emu', 'avd', 'name').stdout.strip().splitlines()
+        # Windows emulator-console output can use CR-CR-LF, which universal
+        # newline decoding turns into empty lines. Compare every nonempty field.
+        lines = [line.strip() for line in self('emu', 'avd', 'name').stdout.splitlines() if line.strip()]
         if lines and lines[-1] == 'OK':
             lines.pop()
         if lines != [expected_name]:
@@ -159,6 +161,9 @@ def run(args):
         'harness_sha256':record['harness_sha256'],'neutral_host_sha256':hashlib.sha256(args.host.read_bytes()).hexdigest(),
         'serial':args.serial,'expected_avd_name':args.expected_avd_name,'allow_destructive_reset':True},indent=2)+'\n')
     host = 'io.github.sandyyur.inputbench'
+    idle_ime = 'com.android.inputmethod.latin/.LatinIME'
+    if idle_ime not in adb('shell', 'ime', 'list', '-s').stdout.splitlines():
+        raise RuntimeError('The AOSP stock IME is required to isolate fresh-process trials')
 
     active_trace = None
     def preserve_failed_trace():
@@ -179,6 +184,7 @@ def run(args):
         adb('shell', 'settings', 'put', 'secure', 'show_ime_with_hard_keyboard', '1')
         adb('shell', 'settings', 'put', 'system', 'screen_off_timeout', '1800000')
         adb('install', '-r', args.host)
+        adb('shell', 'pm', 'clear', host)
         adb('push', args.fixture, '/data/local/tmp/candidate-fixture.zip')
         results = {}
         installed_products = set()
@@ -208,8 +214,14 @@ def run(args):
             trials = []
             for trial in range(args.trials):
                 print(f'Testing {label} fresh process {trial + 1}', flush=True)
+                adb('shell', 'ime', 'set', idle_ime)
+                if adb('shell', 'settings', 'get', 'secure', 'default_input_method').stdout.strip() != idle_ime:
+                    raise RuntimeError('Device did not select the stock IME before process reset')
+                # BenchHost keeps editor/collectors only in memory and replaces its
+                # dump on request. A fresh process is sufficient here: pm clear
+                # broadcasts can wake DocumentsUI and restart the IME provider
+                # before instrumentation applies --no-hidden-api-checks.
                 adb('shell', 'am', 'force-stop', host)
-                adb('shell', 'pm', 'clear', host)
                 for installed_package in sorted(installed_products):
                     adb('shell', 'am', 'force-stop', installed_package)
                 adb('logcat', '-c')

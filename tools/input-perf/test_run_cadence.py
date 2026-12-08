@@ -73,6 +73,7 @@ class RunCadenceTest(unittest.TestCase):
             '--serial', SERIAL, '--expected-avd-name', 'rime',
         ]
         self.actual_avd = 'rime'
+        self.avd_output = None
         self.actual_serial = SERIAL
         self.device_state = 'device'
         self.default_ime = COMPONENT
@@ -128,11 +129,14 @@ class RunCadenceTest(unittest.TestCase):
         elif parts == ['get-state']:
             stdout = self.device_state + '\n'
         elif parts == ['emu', 'avd', 'name']:
-            stdout = self.actual_avd + '\nOK\n'
+            stdout = self.avd_output if self.avd_output is not None else self.actual_avd + '\nOK\n'
         elif parts[:2] == ['logcat', '-d']:
             stdout = 'started: replay(org.fcitx.fcitx5.android.core.CandidateTapTest)\n'
+        elif parts == ['shell', 'ime', 'list', '-s']:
+            stdout = 'com.android.inputmethod.latin/.LatinIME\n' + COMPONENT + '\n'
         elif parts == ['shell', 'settings', 'get', 'secure', 'default_input_method']:
-            stdout = self.default_ime + '\n'
+            stock_selected = self.commands[-2][3:] == ['shell', 'ime', 'set', 'com.android.inputmethod.latin/.LatinIME']
+            stdout = ('com.android.inputmethod.latin/.LatinIME' if stock_selected else self.default_ime) + '\n'
         elif parts[:2] == ['shell', 'perfetto']:
             stdout = '1234\n'
         elif parts[:3] == ['shell', 'test', '-d']:
@@ -212,6 +216,11 @@ class RunCadenceTest(unittest.TestCase):
         self.popen_mock.assert_not_called()
         self.assertFalse(self.output.exists())
 
+    def test_avd_console_blank_lines_are_ignored_before_device_writes(self):
+        self.avd_output = self.actual_avd + '\n\nOK\n\n'
+        self.main(['--allow-destructive-reset'])
+        self.assertTrue((self.output / 'comparison.json').is_file())
+
     def test_wrong_serial_or_offline_device_fails_before_any_device_write(self):
         self.actual_serial = 'emulator-5554'
         with self.assertRaisesRegex(RuntimeError, 'serial does not match'):
@@ -247,6 +256,23 @@ class RunCadenceTest(unittest.TestCase):
         self.assertEqual(SERIAL, manifest['serial'])
         self.assertEqual('rime', manifest['expected_avd_name'])
         self.assertIs(True, manifest['allow_destructive_reset'])
+
+    def test_fresh_host_trials_do_not_emit_package_data_clear_broadcasts(self):
+        self.main(['--allow-destructive-reset', '--trials', '3'])
+        parts = [command[3:] for command in self.commands]
+        clear = ['shell', 'pm', 'clear', 'io.github.sandyyur.inputbench']
+        self.assertEqual(1, parts.count(clear))
+        first_instrument = next(i for i, command in enumerate(parts)
+                                if command[:3] == ['shell', 'am', 'instrument'])
+        self.assertLess(parts.index(clear), first_instrument)
+        host_stop = ['shell', 'am', 'force-stop', 'io.github.sandyyur.inputbench']
+        self.assertEqual(6, parts.count(host_stop))
+        for index, command in enumerate(parts):
+            if command == host_stop:
+                self.assertEqual(['shell', 'ime', 'set', 'com.android.inputmethod.latin/.LatinIME'], parts[index - 2])
+                self.assertEqual(['shell', 'settings', 'get', 'secure', 'default_input_method'], parts[index - 1])
+        for call in self.popen_mock.call_args_list:
+            self.assertIn('--no-hidden-api-checks', call.args[0])
 
     def test_old_harness_protocol_cannot_start_device_writes(self):
         self.products['protocol'] = 'fixed_cadence_100ms_input_manager_async_cached_letters'

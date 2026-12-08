@@ -103,7 +103,12 @@ class DirectRimeFrontendTest {
             val archive = File(context.filesDir, fixtureArchive)
             require(archive.canonicalFile.parentFile == context.filesDir.canonicalFile)
             check(directory.delete())
-            archive.inputStream().use { org.fcitx.directrime.ProfileArchive.extract(it, directory) }
+            // The frozen performance fixture includes its model and generated caches.
+            // This test-only budget matches the cadence probe; production imports keep
+            // ProfileArchive's default limit. Extraction happens before timed input.
+            archive.inputStream().use {
+                org.fcitx.directrime.ProfileArchive.extract(it, directory, maxBytes = 1024L * 1024 * 1024)
+            }
         } else {
             instrumentation.context.assets.list("smoke")!!.forEach { name ->
                 instrumentation.context.assets.open("smoke/$name").use { input -> File(directory, name).outputStream().use { input.copyTo(it) } }

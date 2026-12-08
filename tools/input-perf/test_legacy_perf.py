@@ -58,6 +58,15 @@ class LegacyDeviceTest(unittest.TestCase):
         self.assertEqual(['adb', '-s', SERIAL, 'shell', 'pm', 'clear', DEBUG],
                          device.command('shell', 'pm', 'clear', DEBUG))
 
+    def test_avd_console_blank_lines_are_ignored(self):
+        def blank_line_fake(command, **kwargs):
+            values = {'get-serialno': SERIAL, 'get-state': 'device', 'emu': 'test\n\nOK\n\n'}
+            return subprocess.CompletedProcess(command, 0, values[command[3]], '')
+
+        with patch('legacy_perf.subprocess.run', side_effect=blank_line_fake):
+            device = legacy_perf.Device(self.args())
+        self.assertEqual(SERIAL, device.serial)
+
 
 class LegacyManifestTest(unittest.TestCase):
     def test_debug_historical_and_uri_namespaces_are_parsed(self):
