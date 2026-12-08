@@ -55,7 +55,9 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -141,9 +143,25 @@ class ControlPlaneWorkloadTest {
             decodeHex(pieces[0]) to decodeHex(pieces[1])
         }
 
+    private class PreparationIncomplete(message: String) : IllegalStateException(message)
+    private class ShowCycle(val id: Int, val expectedPackage: String, val record: JSONObject) {
+        var syncAttempted = false
+        var firstTouch: Touch? = null
+        var firstCommit = 0L
+    }
+    private class PreparedLetters(val cycle: ShowCycle, val record: JSONObject, val targets: Map<String, Target>)
     private class Target(val view: View, val bounds: Rect, val expectedWindow: Window,
-                         val labels: List<AutoScaleTextView>) {
-        val expectedToken = expectedWindow.decorView.windowToken
+                         val labels: List<AutoScaleTextView>, val input: BaseInputView) {
+        val decor = expectedWindow.decorView
+        val expectedToken = decor.windowToken
+        val targetToken = view.windowToken
+        val editor = input.service.currentInputEditorInfo
+        val windowLocation = IntArray(2).also(view::getLocationInWindow)
+        val decorScreen = IntArray(2).also(decor::getLocationOnScreen)
+        val decorWindow = IntArray(2).also(decor::getLocationInWindow)
+        val decorWidth = decor.width; val decorHeight = decor.height
+        val ancestors = generateSequence(view) { it.parent as? View }.toList()
+        val parents = ancestors.map { it.parent }
     }
     private class WindowReceipt {
         var windowIdentity = 0; var tokenIdentity: Int? = null; var targetTokenIdentity: Int? = null
@@ -381,12 +399,154 @@ class ControlPlaneWorkloadTest {
         private var omittedDrawRecords = 0
         val reportFile = File(ctx.filesDir, "control-plane-" + scenario + "-" + runId + ".json")
         fun restore(label: String, block: suspend () -> Unit) { cleanup += label to block }
+        private val preparationThread = Thread.currentThread()
+        private val showCycles = ArrayList<ShowCycle>()
+        private var showCycle: ShowCycle? = null
+        fun beginShowCycle(name: String, expectedPackage: String): ShowCycle {
+            val rows = report.optJSONArray("preparation") ?: JSONArray().also { report.put("preparation", it) }
+            val record = JSONObject().put("name", name).put("show_cycle_id", showCycles.size + 1)
+                .put("expected_editor_package", expectedPackage).put("started_ns", now()).put("status", "running")
+                .put("preparation_policy", "per_show_cache_observers_sync_noarg_validate_v1")
+                .put("sync_call_count", 0).put("internal_wait_status", "unknown")
+                .put("instrumentation_thread", preparationThread.name)
+                .put("sync_semantics", "noarg API return does not prove internal waits succeeded or establish input-window mapping")
+                .put("letter_preparations", JSONArray())
+            rows.put(record)
+            return ShowCycle(showCycles.size + 1, expectedPackage, record).also { showCycles.add(it); showCycle = it }
+        }
+        private fun <T> preparationMain(record: JSONObject, prefix: String, block: () -> T): T {
+            check(Thread.currentThread() === preparationThread) { "Preparation must run on the instrumentation thread" }
+            val queued = now(); val entered = AtomicLong(); val ended = AtomicLong()
+            val done = CountDownLatch(1); val abandoned = AtomicBoolean()
+            val value = AtomicReference<T>(); val failure = AtomicReference<Throwable>()
+            val handler = Handler(android.os.Looper.getMainLooper())
+            val action = Runnable {
+                if (!abandoned.get()) {
+                    entered.set(now())
+                    try { value.set(block()) } catch (error: Throwable) { failure.set(error) }
+                    finally { ended.set(now()); done.countDown() }
+                }
+            }
+            record.put(prefix + "_queued_ns", queued).put(prefix + "_timeout_ms", 5000)
+            val posted = handler.post(action)
+            val completed = posted && done.await(5, TimeUnit.SECONDS)
+            if (!completed) { abandoned.set(true); handler.removeCallbacks(action) }
+            record.put(prefix + "_entered_ns", entered.get().takeIf { it > 0L } ?: JSONObject.NULL)
+                .put(prefix + "_finished_ns", ended.get().takeIf { it > 0L } ?: JSONObject.NULL)
+                .put(prefix + "_wait_return_ns", now()).put(prefix + "_completed", completed)
+                .put(prefix + "_queue_wait_ns", if (entered.get() > 0L) entered.get() - queued else JSONObject.NULL)
+                .put(prefix + "_execution_ns", if (ended.get() > 0L) ended.get() - entered.get() else JSONObject.NULL)
+            if (!completed) throw PreparationIncomplete("Bounded main preparation did not finish: " + prefix)
+            failure.get()?.let { throw it }
+            return value.get()
+        }
+        fun cacheLetters(name: String, stage: JSONObject, expectedWindow: Window? = null): PreparedLetters {
+            val cycle = requireNotNull(showCycle) { "Missing editor show cycle" }
+            val record = JSONObject().put("name", name).put("show_cycle_id", cycle.id)
+                .put("started_ns", now()).put("status", "preparing")
+            cycle.record.getJSONArray("letter_preparations").put(record)
+            stage.put("input_preparation", record)
+            try {
+                val targets = preparationMain(record, "cache_main") {
+                    val letters = mapOf("n" to targetOnMain("n", expectedWindow), "i" to targetOnMain("i", expectedWindow))
+                    letters.values.forEach { watchOnMain(it.expectedWindow, "ime") }
+                    letters
+                }
+                record.put("window_observers_ready_ns", record.getLong("cache_main_finished_ns"))
+                return PreparedLetters(cycle, record, targets)
+            } catch (error: Throwable) { preparationFailure(cycle, record, error); throw error }
+        }
+        private fun preparationFailure(cycle: ShowCycle, record: JSONObject, error: Throwable) {
+            val status = if (error is PreparationIncomplete) "incomplete" else "failed"
+            record.put("status", status).put("error", error.toString()).put("finished_ns", now())
+            cycle.record.put("key_preparation_status", status).put("key_preparation_finished_ns", record.getLong("finished_ns"))
+            if (error is PreparationIncomplete) {
+                report.put("input_preparation_coverage", "incomplete")
+                missing.put("First-key preparation incomplete for show cycle " + cycle.id + ": " + error)
+            }
+        }
+        fun finishInputPreparation(prepared: PreparedLetters, prepareOnMain: (() -> Unit)? = null) {
+            val cycle = prepared.cycle; val record = prepared.record
+            try {
+                if (prepareOnMain != null) preparationMain(record, "content_observer_main", prepareOnMain)
+                record.put("all_observers_ready_ns", now())
+                check(Thread.currentThread() === preparationThread && android.os.Looper.myLooper() !== android.os.Looper.getMainLooper())
+                if (!cycle.syncAttempted) {
+                    cycle.syncAttempted = true
+                    record.put("method_lookup_started_ns", now())
+                        .put("requested_method", "public void android.app.UiAutomation.syncInputTransactions()")
+                        .put("internal_wait_status", "unknown")
+                    try {
+                        val method = android.app.UiAutomation::class.java.getMethod("syncInputTransactions")
+                        check(method.parameterCount == 0 && method.returnType == java.lang.Void.TYPE)
+                        record.put("resolved_method", method.toGenericString()).put("method_lookup_finished_ns", now())
+                            .put("sync_started_ns", now())
+                            .put("barrier_status", "running")
+                        cycle.record.put("sync_call_count", 1).put("sync_started_ns", record.getLong("sync_started_ns"))
+                        try { method.invoke(ins.uiAutomation); record.put("barrier_status", "returned") }
+                        finally {
+                            val end = now()
+                            record.put("sync_finished_ns", end).put("sync_duration_ns", end - record.getLong("sync_started_ns"))
+                            cycle.record.put("sync_finished_ns", end)
+                        }
+                    } catch (error: Throwable) {
+                        val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error
+                        record.put("barrier_status", "incomplete").put("method_error", error.toString()).put("method_failure_ns", now())
+                        throw PreparationIncomplete("Noarg input-transaction synchronization unavailable or failed: " + cause).apply { initCause(cause) }
+                    }
+                } else record.put("barrier_status", "already_attempted_this_show_cycle")
+                    .put("show_cycle_sync_finished_ns", cycle.record.opt("sync_finished_ns") ?: JSONObject.NULL)
+                // Validate the same cached objects once; do not find keys again or replace targets.
+                val checks = preparationMain(record, "validation_main") {
+                    JSONArray(prepared.targets.map { (label, target) ->
+                        val view = target.view; val decor = target.decor
+                        val screen = IntArray(2).also(view::getLocationOnScreen)
+                        val local = IntArray(2).also(view::getLocationInWindow)
+                        val decorScreen = IntArray(2).also(decor::getLocationOnScreen)
+                        val decorWindow = IntArray(2).also(decor::getLocationInWindow)
+                        val current = target.input.service.currentInputEditorInfo
+                        val present = target.expectedToken != null && target.targetToken != null && target.editor != null
+                        val sameWindow = target.input.service.window.window === target.expectedWindow &&
+                            target.expectedWindow.decorView === decor && view.rootView === decor
+                        val sameToken = present && decor.windowToken == target.expectedToken &&
+                            view.windowToken == target.targetToken && target.targetToken == target.expectedToken
+                        val currentInput = target.input.service.inputView === target.input && current === target.editor &&
+                            current?.packageName == cycle.expectedPackage
+                        val sameParents = target.ancestors.indices.all { target.ancestors[it].parent === target.parents[it] }
+                        val sameGeometry = screen[0] == target.bounds.left && screen[1] == target.bounds.top &&
+                            view.width == target.bounds.width() && view.height == target.bounds.height() &&
+                            local.contentEquals(target.windowLocation) && decorScreen.contentEquals(target.decorScreen) &&
+                            decorWindow.contentEquals(target.decorWindow) && decor.width == target.decorWidth && decor.height == target.decorHeight
+                        val sameLabel = target.labels.any { it.isAttachedToWindow && it.isShown && it.text.toString().trim().equals(label, true) }
+                        val valid = present && view.isAttachedToWindow && view.isShown && currentInput &&
+                            sameWindow && sameToken && sameParents && sameGeometry && sameLabel
+                        JSONObject().put("key", label).put("snapshot_complete", present).put("valid", valid)
+                            .put("target_identity", identity(view)).put("window_identity", identity(target.expectedWindow))
+                            .put("cached_input_identity", identity(target.input)).put("current_input_identity", identity(target.input.service.inputView))
+                            .put("cached_token_identity", identity(target.expectedToken)).put("current_token_identity", identity(decor.windowToken))
+                            .put("cached_parent_identities", JSONArray(target.parents.map { identity(it) }))
+                            .put("current_parent_identities", JSONArray(target.ancestors.map { identity(it.parent) }))
+                            .put("current_input", currentInput).put("same_window", sameWindow).put("same_token", sameToken)
+                            .put("same_parent_chain", sameParents).put("same_geometry", sameGeometry).put("same_label", sameLabel)
+                            .put("attached", view.isAttachedToWindow).put("shown", view.isShown)
+                            .put("cached_screen_bounds", JSONArray(listOf(target.bounds.left, target.bounds.top, target.bounds.right, target.bounds.bottom)))
+                            .put("screen_xy", JSONArray(screen.toList())).put("window_xy", JSONArray(local.toList()))
+                    })
+                }
+                record.put("validation", checks)
+                if ((0 until checks.length()).any { !checks.getJSONObject(it).getBoolean("snapshot_complete") })
+                    throw PreparationIncomplete("Cached target/token/editor snapshot missing")
+                check((0 until checks.length()).all { checks.getJSONObject(it).getBoolean("valid") }) { "Cached letter targets changed during preparation: " + checks }
+                record.put("status", "ready").put("finished_ns", now())
+                cycle.record.put("key_preparation_status", "ready").put("key_preparation_finished_ns", record.getLong("finished_ns"))
+            } catch (error: Throwable) { preparationFailure(cycle, record, error); throw error }
+        }
         suspend fun start() {
             check(!reportFile.exists()) { "Preserve the previous report; choose a fresh runId" }
             require(Build.VERSION.SDK_INT >= 29 && BuildConfig.DEBUG && ctx.packageName.endsWith(".debug"))
             require(args.getString("expectedCommit") == BuildConfig.BUILD_GIT_HASH) { "Wrong expectedCommit" }
             require(args.getString("traceMode") in listOf("trace", "no-trace")) { "Specify traceMode" }
-            report.put("reflection_policy", "read-only structural fields; missing optional counters are unsupported")
+            report.put("reflection_policy", "read-only structural fields plus at most one noarg UiAutomation preparation sync per show cycle; missing optional counters are unsupported")
                 .put("visible_metric_semantics", "correct-content frame callback observation; not first-presentation time")
                 .put("touch_protocol", "100ms planned n/i cadence, async injection, >=20ms actual DOWN hold")
                 .put("frame_metric_semantics", "FrameMetrics timings; dropped_reports counts missing reports, not dropped frames")
@@ -476,8 +636,9 @@ class ControlPlaneWorkloadTest {
             }.onFailure { item.put("watchers", JSONObject().put("status", "unsupported").put("reason", it.toString())) }
             item
         }
-        fun watch(window: Window, label: String) = main {
-            if (windows.containsKey(window)) return@main
+        fun watch(window: Window, label: String) = main { watchOnMain(window, label) }
+        private fun watchOnMain(window: Window, label: String) {
+            if (windows.containsKey(window)) return
             val previous = window.callback
             val callback = object : Window.Callback by previous {
                 override fun dispatchTouchEvent(event: MotionEvent): Boolean {
@@ -546,10 +707,8 @@ class ControlPlaneWorkloadTest {
             val keyguard = ctx.getSystemService(KeyguardManager::class.java)
             fun displayState() = JSONObject().put("interactive", power.isInteractive)
                 .put("keyguard_locked", keyguard.isKeyguardLocked).put("device_locked", keyguard.isDeviceLocked)
-            val preparation = report.optJSONArray("preparation") ?: JSONArray().also { report.put("preparation", it) }
-            val record = JSONObject().put("name", "BenchHost launch and IME binding").put("started_ns", now())
-                .put("status", "running").put("before_display", displayState()).put("reorder", reorder)
-            preparation.put(record)
+            val cycle = beginShowCycle("BenchHost launch and IME binding", host)
+            val record = cycle.record.put("before_display", displayState()).put("reorder", reorder)
             try {
                 // A longer screen-off timeout does not wake an already sleeping device.
                 // Wake only during preparation; the host keeps its visible window awake.
@@ -624,7 +783,7 @@ class ControlPlaneWorkloadTest {
             check(view.isAttachedToWindow && view.rootView === window.decorView) { "Key belongs to a different window" }
             val xy = IntArray(2); view.getLocationOnScreen(xy)
             return Target(view, Rect(xy[0], xy[1], xy[0] + view.width, xy[1] + view.height), window,
-                descendants(view).filterIsInstance<AutoScaleTextView>().toList())
+                descendants(view).filterIsInstance<AutoScaleTextView>().toList(), input)
         }
         fun tap(label: String, planned: Long): Touch = tapCached(Touch(label, target(label), planned))
         fun tapCached(touch: Touch): Touch {
@@ -663,10 +822,13 @@ class ControlPlaneWorkloadTest {
             val before = if (appEditor == null) hostDump().getString("text") else main { appEditor.text.toString() }
             val stage = JSONObject().put("name", name).put("before_structure", structure()).put("before_state", state())
             stages.put(stage)
-            val letters = main { targetOnMain("n") to targetOnMain("i") }
+            val preparation = cacheLetters(name, stage)
+            finishInputPreparation(preparation)
             val planned = now() + 30_000_000L
-            val n = tapCached(Touch("n", letters.first, planned))
-            val i = tapCached(Touch("i", letters.second, planned + 100_000_000L))
+            val firstTouch = Touch("n", preparation.targets.getValue("n"), planned)
+            if (preparation.cycle.firstTouch == null) preparation.cycle.firstTouch = firstTouch
+            val n = tapCached(firstTouch)
+            val i = tapCached(Touch("i", preparation.targets.getValue("i"), planned + 100_000_000L))
             val dispatchDeadline = now() + 30_000_000_000L
             for (touch in listOf(n, i)) check(touch.done.await((dispatchDeadline - now()).coerceAtLeast(0L), TimeUnit.NANOSECONDS)) {
                 "Touch dispatch missing: " + touch.json()
@@ -681,6 +843,7 @@ class ControlPlaneWorkloadTest {
             val commits = eventSnapshot().filter { it.optString("type") == "CommitStringEvent" && it.getLong("at_ns") >= select.injected }
             check(commits.size == 1 && commits.single().optString("text") == "你") { "Unexpected commit sequence" }
             val commit = commits.single().getLong("at_ns")
+            if (preparation.cycle.firstTouch === firstTouch) preparation.cycle.firstCommit = commit
             if (appEditor != null) {
                 await("App editor text") { main { appEditor.text.toString() == before + "你" } }
                 stage.put("editor_text", main { appEditor.text.toString() })
@@ -713,6 +876,16 @@ class ControlPlaneWorkloadTest {
             finish("shell identity") { if (shellIdentityAdopted) ins.uiAutomation.dropShellPermissionIdentity() }
             finish("frame thread") { frameThread.quitSafely(); frameThread.join(5000); check(!frameThread.isAlive) }
             finish("daemon connection") { FcitxDaemon.disconnect(javaClass.name + ":" + scenario) }
+            showCycles.forEach { cycle ->
+                val touch = cycle.firstTouch
+                val started = cycle.record.getLong("started_ns")
+                cycle.record.put("first_key_planned_ns", touch?.planned ?: JSONObject.NULL)
+                    .put("first_key_injected_ns", touch?.injected?.takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("first_key_dispatch_ns", touch?.received?.takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("first_commit_ns", cycle.firstCommit.takeIf { it > 0L } ?: JSONObject.NULL)
+                    .put("show_to_first_key_ns", touch?.injected?.takeIf { it > 0L }?.minus(started) ?: JSONObject.NULL)
+                    .put("show_to_first_commit_ns", cycle.firstCommit.takeIf { it > 0L }?.minus(started) ?: JSONObject.NULL)
+            }
             val captured = eventSnapshot()
             val counts = JSONObject()
             captured.groupingBy { it.getString("type") }.eachCount().forEach { (name, count) -> counts.put(name, count) }
@@ -737,7 +910,8 @@ class ControlPlaneWorkloadTest {
         try {
             probe.start(); probe.block()
             probe.report.put("status", if (probe.report.optString("concurrency_coverage") == "incomplete" ||
-                probe.report.optString("public_admission_coverage") == "unknown") "incomplete" else "complete")
+                probe.report.optString("public_admission_coverage") == "unknown" ||
+                probe.report.optString("input_preparation_coverage") == "incomplete") "incomplete" else "complete")
         }
         catch (error: Throwable) { failure = error; probe.report.put("error", error.toString()) }
         finally {
@@ -750,7 +924,9 @@ class ControlPlaneWorkloadTest {
                     }
                 }
                 try { probe.close() } catch (error: Throwable) { if (failure == null) failure = error else failure!!.addSuppressed(error) }
-                if (failure != null) probe.report.put("status", "failed").put("error", failure.toString())
+                if (failure != null) probe.report.put("status",
+                    if (failure is PreparationIncomplete && failure!!.suppressed.isEmpty()) "incomplete" else "failed")
+                    .put("error", failure.toString())
                 probe.report.put("stages", probe.stages).put("missing_coverage", probe.missing).put("recovery", probe.recoveries)
                     .put("recovery_complete", (0 until probe.recoveries.length()).all { probe.recoveries.getJSONObject(it).getString("status") == "restored" })
                     .put("finished_ns", now())
@@ -930,9 +1106,9 @@ class ControlPlaneWorkloadTest {
             val touchFailures = JSONArray()
             stage.put("touch_failures", touchFailures)
             val visibleSamples = JSONArray()
-            val measuredWindow = main { ime()!!.service.window.window!! }
-            watch(measuredWindow, "ime")
-            val targets = listOf("n", "i").associateWith { target(it, measuredWindow) }
+            val preparation = cacheLetters("import-api-with-touch", stage)
+            val targets = preparation.targets
+            val measuredWindow = targets.getValue("n").expectedWindow
             stage.put("cached_window_identity", identity(measuredWindow))
                 .put("target_policy", "cache n/i and original window before import; never reacquire or resend after invalidation")
             val contentListener = ViewTreeObserver.OnPreDrawListener {
@@ -949,7 +1125,9 @@ class ControlPlaneWorkloadTest {
             } }
             stage.put("visible_samples", visibleSamples).put("visible_sample_limit", 240)
                 .put("visible_sampling_semantics", "bounded content snapshots on pre-draw during import/taps; observer overhead is included")
-            main { measuredWindow.decorView.viewTreeObserver.addOnPreDrawListener(contentListener) }
+            finishInputPreparation(preparation) {
+                measuredWindow.decorView.viewTreeObserver.addOnPreDrawListener(contentListener)
+            }
             missing.put("Maintenance admission changes may reject taps; these events alone cannot classify missing commits as lost text")
             var touchFailure: Throwable? = null
             fun recordTouchFailure(error: Throwable) {
@@ -1111,7 +1289,8 @@ class ControlPlaneWorkloadTest {
             check(sameRaw) { "Preview changed the live layout JSON cache" }
             main { editor.finish(); activity.finish() }
             // Register before launch; never replace any listener owned by the application.
-            val display = ImeDisplayPreparation(now())
+            val editorCycle = beginShowCycle("Second-package editor launch and IME binding", ctx.packageName)
+            val display = ImeDisplayPreparation(editorCycle.record.getLong("started_ns"))
             val application = ctx.applicationContext as Application
             val displayEvidence = JSONObject().put("launch_requested_ns", display.launchRequested)
             report.put("second_editor_display", displayEvidence)
