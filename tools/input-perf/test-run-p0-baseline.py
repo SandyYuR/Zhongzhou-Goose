@@ -116,6 +116,11 @@ def write_backend_artifacts(output, sources):
 
 class RunP0BaselineTest(unittest.TestCase):
     def setUp(self):
+        # platform.platform() can invoke uname on Linux. Host discovery must not
+        # enter the mocked device/benchmark subprocess protocol.
+        host_platform = patch.object(MODULE.platform, "platform", return_value="test-platform")
+        host_platform.start()
+        self.addCleanup(host_platform.stop)
         temporary = tempfile.TemporaryDirectory(prefix="run-p0-baseline-test-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
