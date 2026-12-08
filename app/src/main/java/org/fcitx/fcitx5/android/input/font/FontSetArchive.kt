@@ -74,7 +74,6 @@ object FontSetArchive {
     ): Result<ExportResult> = runCatching {
         val validated = FontSet.decode(config.encode())
         val exportName = if (setName == FontSets.DEFAULT_SET_NAME) "默认字体集" else setName.trim().ifEmpty { "字体集" }
-        val fontsDir = FontSets.directory(context)
         val referenced = FontSets.referencedFontFiles(validated).sorted()
         val missing = mutableListOf<String>()
         var packed = 0
@@ -95,7 +94,7 @@ object FontSetArchive {
             zip.closeEntry()
 
             referenced.forEach { fileName ->
-                val file = File(fontsDir, fileName)
+                val file = FontSets.fontFile(context, fileName, setName)
                 if (file.isFile && file.length() > 0) {
                     zip.putNextEntry(ZipEntry("$FONTS_ENTRY_DIR/$fileName"))
                     FileInputStream(file).use { input -> input.copyTo(zip) }

@@ -262,7 +262,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
         val bound = FontSets.boundFontSetNameOrNull()
         val global = FontSets.activeGlobalSetName(this)
         supportActionBar?.subtitle = when {
-            editingSetName == bound -> getString(R.string.fontset_bound_active_profile, FontSets.displaySetName(editingSetName))
+            editingSetName == bound -> getString(R.string.fontset_bound_active_profile)
             editingSetName == global -> getString(R.string.fontset_global_active_profile)
             else -> null
         }
@@ -506,7 +506,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
         if (!::fontFacePreview.isInitialized) return
         val config = buildSelectedConfig()
         lifecycleScope.launch {
-            val snapshot = runCatching { FontSets.preview(this@FontsetEditorActivity, config) }.getOrNull() ?: return@launch
+            val snapshot = runCatching { FontSets.preview(this@FontsetEditorActivity, config, editingSetName) }.getOrNull() ?: return@launch
             fontFacePreview.text = FontFaceSpans.render(getString(R.string.font_face_preview_sample), Typeface.NORMAL, snapshot)
             fontFacePreview.alpha = if (facesEnabled) 1f else 0.62f
         }
@@ -602,15 +602,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
         if (editingSetName !in availableFontSets) editingSetName = FontSets.DEFAULT_SET_NAME
         fontsetFile = FontSets.configFile(this, editingSetName)
         if (!fontsDir.exists()) fontsDir.mkdirs()
-        availableFonts = fontsDir.listFiles()
-            ?.filter { it.isFile }
-            ?.map { it.name }
-            ?.filter {
-                val l = it.lowercase()
-                l.endsWith(".ttf") || l.endsWith(".otf") || l.endsWith(".ttc") || l.endsWith(".otc")
-            }
-            ?.sorted()
-            .orEmpty()
+        refreshAvailableFonts()
 
         fontSetConfig = runCatching { FontSets.readFontSetBlocking(this, editingSetName) }
             .onFailure { toast(it) }
@@ -1066,7 +1058,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
             inputType = android.text.InputType.TYPE_CLASS_TEXT
         }
         val copyCurrent = MaterialCheckBox(this).apply {
-            text = getString(R.string.fontset_copy_current, FontSets.displaySetName(editingSetName))
+            text = getString(R.string.fontset_copy_current)
             isChecked = true
         }
         val content = LinearLayout(this).apply {
@@ -1090,7 +1082,8 @@ class FontsetEditorActivity : SettingsUiActivity() {
                     lifecycleScope.launch {
                         runCatching {
                             FontSets.createFontSet(this@FontsetEditorActivity, name,
-                                if (copyCurrent.isChecked) buildSelectedConfig() else FontSet())
+                                if (copyCurrent.isChecked) buildSelectedConfig() else FontSet(),
+                                sourceName = editingSetName.takeIf { copyCurrent.isChecked })
                         }.onSuccess { created ->
                             dialog.dismiss()
                             switchFontSet(created)
@@ -1196,11 +1189,10 @@ class FontsetEditorActivity : SettingsUiActivity() {
     }
 
     private fun refreshAvailableFonts() {
-        availableFonts = fontsDir.listFiles()
-            ?.filter { it.isFile && FontSet.validFileName(it.name) }
-            ?.map { it.name }
-            ?.sorted()
-            .orEmpty()
+        val profileDir = FontSets.themeProfileFile(this, editingSetName)?.parentFile
+        availableFonts = (fontsDir.listFiles().orEmpty().asList() + profileDir?.listFiles().orEmpty().asList())
+            .filter { it.isFile && FontSet.validFileName(it.name) }
+            .map { it.name }.distinct().sorted()
     }
 
     private fun manageFontFiles() {
@@ -1313,7 +1305,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
 
 
     private fun buildTypeface(fontNames: List<String>): Typeface? {
-        val files = fontNames.map { File(fontsDir, it) }.filter { it.exists() }
+        val files = fontNames.map { FontSets.fontFile(this, it, editingSetName) }.filter { it.exists() }
         if (files.isEmpty()) return null
 
         return runCatching {

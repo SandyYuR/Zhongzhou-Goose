@@ -643,7 +643,7 @@ class ThemeFragment : Fragment() {
         val names = families.flatMap { family -> family.deletableThemes }.mapTo(mutableSetOf()) { it.name }
         MaterialAlertDialogBuilder(ctx)
             .setTitle(R.string.theme_batch_delete)
-            .setMessage(getString(R.string.theme_batch_delete_confirm, families.size))
+            .setMessage(getString(R.string.theme_batch_delete_confirm_message, names.size))
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.delete) { _, _ ->
                 viewLifecycleOwner.lifecycleScope.withLoadingDialog(ctx) {

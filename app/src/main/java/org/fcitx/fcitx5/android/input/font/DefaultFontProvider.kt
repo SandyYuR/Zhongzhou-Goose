@@ -24,7 +24,8 @@ class DefaultFontProvider : FontProviderApi {
 
     private data class FontConfig(
         val paths: Map<String, List<String>>,
-        val fontsDir: File
+        val fontsDir: File,
+        val profileDir: File
     )
 
     @Volatile
@@ -255,7 +256,7 @@ class DefaultFontProvider : FontProviderApi {
         } else {
             sourceDir
         }
-        return FontConfig(snapshot.value, fontsDir)
+        return FontConfig(snapshot.value, fontsDir, sourceDir)
     }
 
     /**
@@ -275,7 +276,7 @@ class DefaultFontProvider : FontProviderApi {
             .map { it.trim() }
             .filter { it.isNotEmpty() }
         val validPaths = configuredPaths
-            .map { File(config.fontsDir, it) }
+            .map { File(config.profileDir, it).takeIf(File::isFile) ?: File(config.fontsDir, it) }
             .filter(File::exists)
             .map(File::getAbsolutePath)
 

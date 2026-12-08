@@ -110,7 +110,10 @@ object ConfigProviders {
         } else null
         if (app?.isDirectBootMode == true) return provider.fontsetFile()
         themeFontsetName
-            ?.let(UserConfigFiles::themeFontsetJson)
+            ?.let { name ->
+                if (app != null) runCatching { FontSets.configFile(app, name) }.getOrNull()
+                else UserConfigFiles.themeFontsetJson(name)
+            }
             ?.takeIf { it.isFile }
             ?.let { return it }
         return if (app != null) FontSets.globalConfigFile(app) else provider.fontsetFile()

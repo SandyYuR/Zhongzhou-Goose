@@ -117,6 +117,13 @@ object FontSets {
         return ThemeStoragePaths.json(dir, setName)
     }
 
+    /** Skin bundles own a private font directory; editor imports use the shared directory. */
+    fun fontFile(context: Context, name: String, setName: String): File {
+        require(FontSet.validFileName(name)) { "字体文件名无效" }
+        val bundled = themeProfileFile(context, setName)?.parentFile?.let { File(it, name) }
+        return bundled?.takeIf(File::isFile) ?: File(directory(context), name)
+    }
+
     /** File used by the existing font provider for the current global selection. */
     fun globalConfigFile(context: Context): File =
         configFile(context, activeGlobalSetName(context))
@@ -213,7 +220,7 @@ object FontSets {
                 if (cachedKey == key) return snap
             }
         }
-        val resolved = resolve(context, config).copy(config = config)
+        val resolved = resolve(context, config, setName).copy(config = config)
         synchronized(resolvedSetCache) {
             if (resolvedSetCache.size >= 16 && setName !in resolvedSetCache) {
                 resolvedSetCache.remove(resolvedSetCache.keys.first())
@@ -315,7 +322,7 @@ object FontSets {
 
     fun refresh(context: Context) {
         worker.execute {
-            runCatching { invalidateCachesAndRefreshCurrent(context) }
+            runCatching { invalidateCachesAndRefreshCurrent(context, notifyConfig = false) }
                 .onFailure { Timber.w(it, "Font source reload failed") }
         }
     }
@@ -354,7 +361,7 @@ object FontSets {
     fun saveFontSetBlocking(context: Context, setName: String, config: FontSet) {
         val targetName = if (setName == DEFAULT_SET_NAME) DEFAULT_SET_NAME else validateCustomSetName(setName)
         val validated = FontSet.decode(config.encode())
-        val resolved = resolve(context, validated).copy(config = validated)
+        val resolved = resolve(context, validated, targetName).copy(config = validated)
         val file = configFile(context, targetName)
         check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs()) { "无法创建字体集目录" }
         val atomic = AtomicFile(file)
@@ -387,11 +394,30 @@ object FontSets {
         saveFontSetBlocking(context, setName, config)
     }
 
-    suspend fun createFontSet(context: Context, rawName: String, initial: FontSet = FontSet()): String =
+    suspend fun createFontSet(context: Context, rawName: String, initial: FontSet = FontSet(), sourceName: String? = null): String =
         withContext(dispatcher) {
             val name = validateCustomSetName(rawName)
             require(!fontSetExists(context, name)) { "已存在同名字体集：$name" }
-            saveFontSetBlocking(context, name, initial)
+            val validated = FontSet.decode(initial.encode())
+            val sourceProfile = sourceName?.let { themeProfileFile(context, it) }
+            if (sourceProfile == null) {
+                saveFontSetBlocking(context, name, validated)
+            } else {
+                val target = UserConfigFiles.themeFontsetJson(name) ?: error("字体集名称无效")
+                val directory = target.parentFile!!
+                check(!directory.exists() && directory.mkdirs()) { "无法创建字体集目录" }
+                try {
+                    referencedFontFiles(validated).forEach { font ->
+                        val local = File(sourceProfile.parentFile, font)
+                        if (local.isFile) local.copyTo(File(directory, font))
+                    }
+                    target.writeText(validated.encode())
+                    saveFontSetBlocking(context, name, validated)
+                } catch (error: Exception) {
+                    directory.deleteRecursively()
+                    throw error
+                }
+            }
             name
         }
 
@@ -400,7 +426,7 @@ object FontSets {
             val targetName = validateCustomSetName(targetRawName)
             require(!fontSetExists(context, targetName)) { "已存在同名字体集：$targetName" }
             val sourceConfig = readFontSetBlocking(context, sourceName)
-            saveFontSetBlocking(context, targetName, sourceConfig)
+            createFontSet(context, targetName, sourceConfig, sourceName)
             targetName
         }
 
@@ -418,9 +444,14 @@ object FontSets {
             } else {
                 configFile(context, newName)
             }
-            check(newFile.parentFile!!.isDirectory || newFile.parentFile!!.mkdirs()) { "无法创建字体集目录" }
-            check(oldFile.renameTo(newFile)) { "重命名字体集失败" }
-            if (oldProfile != null) oldProfile.parentFile?.delete()
+            if (oldProfile != null) {
+                check(!newFile.parentFile!!.exists() && oldProfile.parentFile!!.renameTo(newFile.parentFile)) {
+                    "重命名字体集失败"
+                }
+            } else {
+                check(newFile.parentFile!!.isDirectory || newFile.parentFile!!.mkdirs()) { "无法创建字体集目录" }
+                check(oldFile.renameTo(newFile)) { "重命名字体集失败" }
+            }
             synchronized(resolvedSetCache) {
                 resolvedSetCache.remove(oldName)
                 resolvedSetCache.remove(newName)
@@ -461,7 +492,7 @@ object FontSets {
         FontSetPreferences.setActive(context, target)
         globalSetName = target
         val config = readFontSetBlocking(context, target)
-        val resolved = resolve(context, config).copy(config = config)
+        val resolved = resolve(context, config, target).copy(config = config)
         publish(context, target, config, resolved, forceNotify = true)
         ConfigProviders.notifyFontsetChanged()
     }
@@ -469,7 +500,7 @@ object FontSets {
     private fun computeSignature(context: Context, setName: String, config: FontSet): String {
         val referenced = referencedFontFiles(config).sorted()
         return "$setName|" + config.encode() + referenced.joinToString { name ->
-            File(directory(context), name).let { "$name:${it.length()}:${it.lastModified()}" }
+            fontFile(context, name, setName).let { "${it.absolutePath}:${it.length()}:${it.lastModified()}" }
         }
     }
 
@@ -487,7 +518,7 @@ object FontSets {
     ) {
         val nextSignature = computeSignature(context, setName, config)
         if (!forceNotify && signature == nextSignature) return
-        val nextSnapshot = (resolved ?: resolve(context, config)).copy(config = config)
+        val nextSnapshot = (resolved ?: resolve(context, config, setName)).copy(config = config)
         val unchangedContent = !forceNotify && nextSnapshot == globalSnapshot
         globalSnapshot = nextSnapshot
         signature = nextSignature
@@ -501,16 +532,17 @@ object FontSets {
         directory(context).listFiles().orEmpty().filter { it.isFile && FontSet.validFileName(it.name) }.map { it.name }.sorted()
     }
 
-    suspend fun preview(context: Context, config: FontSet): Snapshot = withContext(dispatcher) { resolve(context, config) }
+    suspend fun preview(context: Context, config: FontSet, setName: String = DEFAULT_SET_NAME): Snapshot =
+        withContext(dispatcher) { resolve(context, config, setName) }
 
-    private fun resolve(context: Context, config: FontSet): Snapshot {
+    private fun resolve(context: Context, config: FontSet, setName: String): Snapshot {
         val roleTypefaces = buildMap {
-            config.fonts.forEach { (key, names) -> buildTypeface(context, names)?.let { put(key, it) } }
+            config.fonts.forEach { (key, names) -> buildTypeface(context, names, setName)?.let { put(key, it) } }
         }
         val resolvedFaces = if (!config.facesEnabled) emptyList() else config.faces.mapNotNull { face ->
             runCatching {
                 val typeface = if (face.fileName != null) {
-                    buildFaceFileTypeface(context, face.fileName)
+                    buildFaceFileTypeface(context, face.fileName, setName)
                 } else {
                     buildSystemTypeface(face.systemFamily!!)
                 }
@@ -520,8 +552,8 @@ object FontSets {
         return Snapshot(config, roleTypefaces, resolvedFaces)
     }
 
-    private fun buildFaceFileTypeface(context: Context, name: String): Typeface {
-        val file = File(directory(context), name)
+    private fun buildFaceFileTypeface(context: Context, name: String, setName: String = DEFAULT_SET_NAME): Typeface {
+        val file = fontFile(context, name, setName)
         require(file.isFile) { "字体文件缺失：$name" }
         val cacheKey = "face:${file.absolutePath}:${file.length()}:${file.lastModified()}"
         synchronized(typefaceCache) {
@@ -550,8 +582,8 @@ object FontSets {
         }
     }
 
-    private fun buildTypeface(context: Context, names: List<String>): Typeface? {
-        val files = names.filter(FontSet::validFileName).map { File(directory(context), it) }.filter(File::isFile)
+    private fun buildTypeface(context: Context, names: List<String>, setName: String): Typeface? {
+        val files = names.filter(FontSet::validFileName).map { fontFile(context, it, setName) }.filter(File::isFile)
         if (files.isEmpty()) return null
         val cacheKey = files.joinToString { "${it.absolutePath}:${it.length()}:${it.lastModified()}" }
         synchronized(typefaceCache) {
@@ -640,7 +672,7 @@ object FontSets {
         }
     }
 
-    internal fun invalidateCachesAndRefreshCurrent(context: Context) {
+    internal fun invalidateCachesAndRefreshCurrent(context: Context, notifyConfig: Boolean = true) {
         clearResolvedCaches()
         val activeName = activeGlobalSetName(context)
         globalSetName = activeName
@@ -652,6 +684,6 @@ object FontSets {
             boundFontSetSnapshot = refreshedBound
         }
         publish(context, activeName, globalConfig, forceNotify = boundChanged)
-        ConfigProviders.notifyFontsetChanged()
+        if (notifyConfig) ConfigProviders.notifyFontsetChanged()
     }
 }
