@@ -17,6 +17,8 @@ def build_parser():
     parser.add_argument('--expected-avd-name', required=True, help='AVD name to verify before changing the device')
     parser.add_argument('--allow-destructive-reset', action='store_true',
                         help='Explicitly authorize uninstalling/resetting benchmark apps and changing settings on this named test AVD; never use on a personal or long-lived AVD')
+    parser.add_argument('--keep-installed', action='store_true',
+                        help='Use install -r without uninstalling; signatures must match; app-data reset still requires explicit authorization')
     parser.add_argument('--apks', type=Path, required=True)
     parser.add_argument('--fixture', type=Path, required=True)
     parser.add_argument('--host', type=Path, required=True)
@@ -193,8 +195,9 @@ def run(args):
             revision = (args.apks / (label + '-commit.txt')).read_text().strip()
             # Reference APKs may have a different CI debug signer. Never upgrade across
             # signers or inherit the previous product's profile on this explicitly authorized test AVD.
-            adb('uninstall', package + '.test', check=False)
-            adb('uninstall', package, check=False)
+            if not args.keep_installed:
+                adb('uninstall', package + '.test', check=False)
+                adb('uninstall', package, check=False)
             adb('install', '-r', args.apks / (label + '.apk'))
             adb('install', '-r', args.apks / (label + '-tests.apk'))
             installed_products.add(package)
@@ -251,11 +254,17 @@ def run(args):
                     (args.output / (label + "-" + str(trial + 1) + ".trace-config.txt")).write_text(config)
                 prefix = args.output / f'{label}-{trial + 1}'
                 if trace_pid: active_trace=(trace_pid,remote_trace,prefix.with_suffix('.perfetto-trace'))
+                adb('shell', 'run-as', package, 'rm', '-f', 'files/candidate-taps.json')
                 run, passed = adb.instrument(package, 'replay', revision)
                 prefix = args.output / f'{label}-{trial + 1}'
                 prefix.with_suffix('.instrumentation.txt').write_text(run.stdout + run.stderr)
                 prefix.with_suffix('.logcat.txt').write_text(adb('logcat', '-d', '-v', 'threadtime').stdout)
                 if not passed:
+                    raw = adb('shell', 'run-as', package, 'cat', 'files/candidate-taps.json', check=False)
+                    if raw.returncode == 0 and raw.stdout.strip():
+                        prefix.with_suffix('.ime-failed.json').write_text(raw.stdout)
+                    else:
+                        prefix.with_suffix('.ime-failed-unavailable.txt').write_text(raw.stdout + raw.stderr)
                     raise RuntimeError(f'{label} trial {trial + 1} failed')
                 ime = json.loads(adb('shell', 'run-as', package, 'cat', 'files/candidate-taps.json').stdout)
                 # Preserve original IME evidence even when the new stimulus policy fails.
