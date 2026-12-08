@@ -522,8 +522,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     @Keep
-    private val recreateCandidatesViewListener = ManagedPreferenceProvider.OnChangeListener {
-        replaceCandidateView(ThemeManager.activeTheme)
+    private val recreateCandidatesViewListener = ManagedPreferenceProvider.OnChangeListener { key ->
+        if (CandidatesViewRecreatePolicy.requiresRecreation(key)) {
+            replaceCandidateView(ThemeManager.activeTheme)
+        }
     }
 
     /**
