@@ -131,6 +131,92 @@ class CandidateTapTest {
         }
     }
 
+    private class CachedTargetValidation(private val target: Target) {
+        private val screen = IntArray(2)
+        private val window = IntArray(2)
+        private val decorScreen = IntArray(2)
+        private val decorWindow = IntArray(2)
+        private val matrix = FloatArray(9)
+        private var width = 0; private var height = 0
+        private var windowIdentity: Int? = null; private var decorIdentity: Int? = null
+        private var windowTokenIdentity: Int? = null; private var targetTokenIdentity: Int? = null
+        private var displayId: Int? = null
+        private var attached = false; private var shown = false; private var activeInput = false
+        private var sameParents = false; private var translationOnly = true; private var identityComplete = false
+        private var sameWindow: Boolean? = null; private var sameTokens: Boolean? = null
+        private var sameTargetGeometry = false; private var sameDecorGeometry: Boolean? = null
+        private var at = 0L
+        var status = "not_observed"
+            private set
+        var observationError: Throwable? = null
+            private set
+        // One read of this immutable target and its cached ancestor list. No discovery or re-caching.
+        fun capture() {
+            try {
+                val view = target.view
+                val actualWindow = target.input?.service?.window?.window
+                val decor = actualWindow?.decorView
+                val actualWindowToken = decor?.windowToken
+                val actualTargetToken = view.windowToken
+                displayId = decor?.display?.displayId
+                windowIdentity = actualWindow?.let { System.identityHashCode(it) }
+                decorIdentity = decor?.let { System.identityHashCode(it) }
+                windowTokenIdentity = actualWindowToken?.let { System.identityHashCode(it) }
+                targetTokenIdentity = actualTargetToken?.let { System.identityHashCode(it) }
+                attached = view.isAttachedToWindow; shown = view.isShown
+                activeInput = target.input != null && target.input.service.inputView === target.input
+                identityComplete = target.snapshotComplete && actualWindow != null && decor != null &&
+                    actualWindowToken != null && actualTargetToken != null && displayId != null
+                sameWindow = if (actualWindow != null && displayId != null) actualWindow === target.expectedWindow &&
+                    decor === target.decor && view.rootView === decor && displayId == target.displayId else null
+                sameTokens = if (actualWindowToken != null && actualTargetToken != null)
+                    actualWindowToken == target.windowToken && actualTargetToken == target.targetToken &&
+                        actualTargetToken == actualWindowToken else null
+                view.getLocationOnScreen(screen); view.getLocationInWindow(window)
+                width = view.width; height = view.height
+                sameTargetGeometry = screen[0] == target.bounds.left && screen[1] == target.bounds.top &&
+                    width == target.bounds.width() && height == target.bounds.height() &&
+                    window[0] == target.windowLocation[0] && window[1] == target.windowLocation[1]
+                if (decor != null) {
+                    decor.getLocationOnScreen(decorScreen); decor.getLocationInWindow(decorWindow)
+                    sameDecorGeometry = decorScreen[0] == target.decorScreen[0] && decorScreen[1] == target.decorScreen[1] &&
+                        decorWindow[0] == target.decorWindow[0] && decorWindow[1] == target.decorWindow[1]
+                }
+                sameParents = true
+                target.ancestors.forEachIndexed { index, ancestor ->
+                    if (ancestor.parent !== target.parents[index]) sameParents = false
+                    ancestor.matrix.getValues(matrix)
+                    if (matrix[0] != 1f || matrix[1] != 0f || matrix[3] != 0f || matrix[4] != 1f ||
+                        matrix[6] != 0f || matrix[7] != 0f || matrix[8] != 1f) translationOnly = false
+                }
+                val changed = !attached || !shown || !activeInput || !sameParents || sameWindow == false ||
+                    sameTokens == false || !sameTargetGeometry || sameDecorGeometry == false
+                status = when {
+                    changed -> "changed"
+                    !identityComplete || !translationOnly -> "incomplete"
+                    else -> "unchanged"
+                }
+            } catch (error: Throwable) {
+                observationError = error
+                status = "incomplete"
+            } finally { at = SystemClock.elapsedRealtimeNanos() }
+        }
+        fun result(): Any = if (at == 0L) JSONObject.NULL else JSONObject()
+            .put("at_ns", at).put("status", status).put("cached_at_ns", target.cachedAt)
+            .put("sample_complete", observationError == null).put("identity_complete", identityComplete)
+            .put("window_identity", windowIdentity ?: JSONObject.NULL).put("decor_identity", decorIdentity ?: JSONObject.NULL)
+            .put("window_token_identity", windowTokenIdentity ?: JSONObject.NULL).put("target_token_identity", targetTokenIdentity ?: JSONObject.NULL)
+            .put("window_display_id", displayId ?: JSONObject.NULL)
+            .put("target_screen_xy", JSONArray(screen.toList())).put("target_window_xy", JSONArray(window.toList()))
+            .put("target_size", JSONArray(listOf(width, height)))
+            .put("decor_screen_xy", if (sameDecorGeometry != null) JSONArray(decorScreen.toList()) else JSONObject.NULL)
+            .put("decor_window_xy", if (sameDecorGeometry != null) JSONArray(decorWindow.toList()) else JSONObject.NULL)
+            .put("attached", attached).put("shown", shown).put("active_input", activeInput).put("same_parent_chain", sameParents)
+            .put("same_cached_window", sameWindow ?: JSONObject.NULL).put("same_cached_tokens", sameTokens ?: JSONObject.NULL)
+            .put("same_cached_target_geometry", sameTargetGeometry).put("same_cached_decor_geometry", sameDecorGeometry ?: JSONObject.NULL)
+            .put("local_geometry_supported", translationOnly).put("error", observationError?.toString() ?: JSONObject.NULL)
+    }
+
     private class WindowObservation {
         val screen = IntArray(2)
         val window = IntArray(2)
@@ -475,19 +561,21 @@ class CandidateTapTest {
         var wrappedWindow: Window? = null
         var oldCallback: Window.Callback? = null
         var gestureObserver: GestureObserver? = null
+        val cachedValidations = LinkedHashMap<String, CachedTargetValidation>(2)
         val preparation = JSONObject().put("barrier_status", "not_attempted").put("call_count", 0)
+            .put("validation_status", "not_attempted").put("validation_call_count", 0)
             .put("requested_method", "public void android.app.UiAutomation.syncInputTransactions()")
             .put("wait_for_animations", true).put("framework_reference_tag", "android-15.0.0_r1")
             .put("framework_matches_device_verified", false).put("internal_wait_status", "unknown")
             .put("input_mapping_guaranteed", false)
-            .put("semantics", "one pre-cache request; normal return does not expose internal timeout or swallowed RemoteException; real first-key window and receiver remain authoritative")
+            .put("semantics", "one post-setup request and one immutable-cache validation; normal return does not expose internal timeout or swallowed RemoteException; validation is not input-mapping proof; real first-key window and receiver remain authoritative")
         val report = JSONObject().put("commit", BuildConfig.BUILD_GIT_HASH)
             .put("expected_commit", args.getString("expectedCommit") ?: JSONObject.NULL)
             .put("pid", android.os.Process.myPid()).put("run_id", args.getString("runId") ?: java.util.UUID.randomUUID().toString())
             .put("injection_protocol", "fixed_cadence_100ms_input_manager_async_cached_targets_v2")
             .put("target_policy", "active_text_keyboard_key_and_horizontal_candidate_holder_v2")
             .put("observer_policy", "window_local_and_passive_gesture_receiver_v1")
-            .put("preparation_policy", "first_cache_sync_input_transactions_noarg_v1")
+            .put("preparation_policy", "post_setup_sync_input_transactions_and_immutable_validation_v1")
             .put("preparation", preparation)
             .put("android_build", JSONObject().put("sdk_int", Build.VERSION.SDK_INT).put("release", Build.VERSION.RELEASE)
                 .put("id", Build.ID).put("display", Build.DISPLAY).put("incremental", Build.VERSION.INCREMENTAL)
@@ -505,6 +593,15 @@ class CandidateTapTest {
         fun recordEvent(kind: String, text: String, at: Long) = synchronized(eventLock) {
             if (events.size == 256) { events.removeFirst(); omittedEvents++ }
             events.addLast(Triple(kind, text.take(512), at))
+        }
+        fun timedPreparationMain(prefix: String, block: () -> Unit) {
+            preparation.put(prefix + "_queued_ns", now())
+            try {
+                main {
+                    preparation.put(prefix + "_entered_ns", now())
+                    try { block() } finally { preparation.put(prefix + "_end_ns", now()) }
+                }
+            } finally { preparation.put(prefix + "_return_ns", now()) }
         }
         fun updatePreparationTimings() {
             val first = touches.values.firstOrNull { it.round == 1 && it.key == "n" }
@@ -524,6 +621,17 @@ class CandidateTapTest {
                 .put("replay_to_first_commit_ns", elapsed(commit?.third, replayStarted))
                 .put("host_launch_to_first_key_injected_ns", elapsed(first?.injectDown, launchStarted))
                 .put("host_launch_to_first_commit_ns", elapsed(commit?.third, launchStarted))
+                .put("first_key_injected_to_commit_ns", elapsed(commit?.third, firstInjection ?: 0L))
+                .put("sync_end_to_first_key_injected_ns", elapsed(first?.injectDown, preparation.optLong("sync_end_ns")))
+                .put("validation_end_to_first_key_injected_ns", elapsed(first?.injectDown, preparation.optLong("validation_main_end_ns")))
+                .put("cached_target_validation", JSONObject().also { samples ->
+                    cachedValidations.forEach { (key, sample) -> samples.put(key, sample.result()) }
+                })
+            for (prefix in listOf("target_setup_main", "validation_main")) {
+                preparation.put(prefix + "_queue_delay_ns", elapsed(preparation.optLong(prefix + "_entered_ns"), preparation.optLong(prefix + "_queued_ns")))
+                    .put(prefix + "_duration_ns", elapsed(preparation.optLong(prefix + "_end_ns"), preparation.optLong(prefix + "_entered_ns")))
+                    .put(prefix + "_return_delay_ns", elapsed(preparation.optLong(prefix + "_return_ns"), preparation.optLong(prefix + "_end_ns")))
+            }
         }
         suspend fun recover(name: String, action: suspend () -> Unit) {
             try {
@@ -586,37 +694,10 @@ class CandidateTapTest {
                 if (currentIme().subMode.icon != "fcitx-rime:wanxiang") activateIme("rime")
                 setCandidatePagingMode(1)
             }
-            // Android 15 UiAutomation: @TestApi, public void syncInputTransactions(); it requests
-            // waitForAnimations=true. WMS ignores the boolean result of its window-info latch wait,
-            // and the UiAutomation/connection layers may swallow RemoteException. Return is not proof.
-            // Reference: android-15.0.0_r1, UiAutomation.java:1043 and WindowManagerService.java:8940.
-            // https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/core/java/android/app/UiAutomation.java
-            // https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/services/core/java/com/android/server/wm/WindowManagerService.java
-            phase("prepare_input_transactions")
-            preparation.put("method_lookup_start_ns", now())
-            try {
-                val method = android.app.UiAutomation::class.java.getMethod("syncInputTransactions")
-                preparation.put("resolved_method", method.toGenericString())
-                    .put("declaring_class", method.declaringClass.name)
-                check(method.parameterCount == 0 && method.returnType == java.lang.Void.TYPE)
-                preparation.put("sync_start_ns", now()).put("call_count", 1).put("barrier_status", "running")
-                try {
-                    method.invoke(ins.uiAutomation)
-                    preparation.put("barrier_status", "returned")
-                } finally {
-                    val ended = now()
-                    preparation.put("sync_end_ns", ended).put("sync_duration_ns", ended - preparation.getLong("sync_start_ns"))
-                }
-            } catch (error: Throwable) {
-                val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error
-                preparation.put("barrier_status", "incomplete").put("error", cause.toString())
-                    .put("reflection_error", error.toString()).put("method_failure_ns", now())
-                throw ObservationIncomplete("First-cache syncInputTransactions unavailable or failed: " + cause).apply { initCause(cause) }
-            }
             phase("cache_letter_targets")
             preparation.put("target_cache_start_ns", now())
             val letters = HashMap<String, Target>()
-            main {
+            timedPreparationMain("target_setup_main") {
                 letters["n"] = target("n")
                 letters["i"] = target("i")
                 preparation.put("target_cache_end_ns", now())
@@ -627,6 +708,7 @@ class CandidateTapTest {
                 val window = input.service.window.window!!
                 val observer = GestureObserver().also { gestureObserver = it }
                 observer.install(input)
+                preparation.put("observer_install_end_ns", observer.installedAt)
                 if (observer.truncated) throw ObservationIncomplete("Gesture observer install exceeded its bounded scope")
                 val previous = window.callback
                 wrappedWindow = window; oldCallback = previous
@@ -667,7 +749,10 @@ class CandidateTapTest {
                         }
                     }
                 }
+                preparation.put("window_callback_ready_ns", now())
+                for (text in listOf("n", "i")) cachedValidations[text] = CachedTargetValidation(letters.getValue(text))
             }
+            preparation.put("target_setup_complete_ns", now())
             fun tap(text: String, target: Target, plannedDown: Long): Touch {
                 waitUntil(plannedDown)
                 val down = SystemClock.uptimeMillis()
@@ -716,6 +801,60 @@ class CandidateTapTest {
                     receiver.expected && receiver.inside && !receiver.cancelled
                 }) { "Actual gesture receiver disagreed with cached " + touch.key + " target" }
             }
+            // Android 15 UiAutomation: @TestApi, public void syncInputTransactions(); it requests
+            // waitForAnimations=true. WMS ignores the boolean result of its window-info latch wait,
+            // and the UiAutomation/connection layers may swallow RemoteException. Return is not proof.
+            // Reference: android-15.0.0_r1, UiAutomation.java:1043 and WindowManagerService.java:8940.
+            // https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/core/java/android/app/UiAutomation.java
+            // https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-15.0.0_r1/services/core/java/com/android/server/wm/WindowManagerService.java
+            // All target, observer and callback preparation has returned from main before this sole request.
+            phase("prepare_input_transactions")
+            preparation.put("method_lookup_start_ns", now())
+            try {
+                val onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+                preparation.put("sync_on_main_thread", onMain).put("sync_thread_name", Thread.currentThread().name)
+                check(!onMain) { "Preparation barrier must run on the instrumentation thread" }
+                val method = android.app.UiAutomation::class.java.getMethod("syncInputTransactions")
+                preparation.put("resolved_method", method.toGenericString())
+                    .put("declaring_class", method.declaringClass.name)
+                check(method.parameterCount == 0 && method.returnType == java.lang.Void.TYPE)
+                preparation.put("sync_start_ns", now()).put("call_count", 1).put("barrier_status", "running")
+                try {
+                    method.invoke(ins.uiAutomation)
+                    preparation.put("barrier_status", "returned")
+                } finally {
+                    val ended = now()
+                    preparation.put("sync_end_ns", ended).put("sync_duration_ns", ended - preparation.getLong("sync_start_ns"))
+                }
+            } catch (error: Throwable) {
+                val cause = (error as? java.lang.reflect.InvocationTargetException)?.targetException ?: error
+                preparation.put("barrier_status", "incomplete").put("error", cause.toString())
+                    .put("reflection_error", error.toString()).put("method_failure_ns", now())
+                throw ObservationIncomplete("Post-setup syncInputTransactions unavailable or failed: " + cause).apply { initCause(cause) }
+            }
+            phase("validate_cached_targets_after_sync")
+            preparation.put("validation_status", "running").put("validation_call_count", 1)
+            try {
+                timedPreparationMain("validation_main") {
+                    // Exactly two cached targets and their cached ancestors; no find, recache or listener refresh.
+                    cachedValidations.values.forEach { it.capture() }
+                }
+            } catch (error: Throwable) {
+                preparation.put("validation_status", "incomplete").put("validation_error", error.toString())
+                throw ObservationIncomplete("Post-barrier cached-target validation unavailable: " + error).apply { initCause(error) }
+            }
+            val changedTarget = cachedValidations.entries.firstOrNull { it.value.status == "changed" }
+            if (changedTarget != null) {
+                preparation.put("validation_status", "failed")
+                error("Cached target changed after syncInputTransactions: " + changedTarget.key)
+            }
+            val incompleteTarget = cachedValidations.entries.firstOrNull { it.value.status != "unchanged" }
+            if (incompleteTarget != null || cachedValidations.size != 2) {
+                preparation.put("validation_status", "incomplete")
+                throw ObservationIncomplete("Post-barrier cached-target observation incomplete: " + (incompleteTarget?.key ?: "missing target"))
+                    .apply { incompleteTarget?.value?.observationError?.let { initCause(it) } }
+            }
+            preparation.put("validation_status", "unchanged")
             repeat(6) { round ->
                 currentRound = round + 1
                 phase("inject_n_i")
