@@ -25,6 +25,7 @@ class WanxiangExtraDictionariesTest {
 
     @Test fun catalogWithTheMissingUpstreamSeparatorKeepsAllSevenEntries() {
         val catalog = checkNotNull(javaClass.getResource("/wanxiang/extra-dicts-2026-12-04.txt")).readText()
+            .replace("\r\n", "\n")
         val expected = listOf("shici", "wuzhong", "huaxue", "yaopin", "yixue", "fangyan", "taifeng")
         for (data in listOf(catalog, catalog.replace("\n", "\r\n"))) {
             val entries = WanxiangExtraDictionaries.parse(data)
