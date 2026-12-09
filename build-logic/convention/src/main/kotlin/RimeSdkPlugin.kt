@@ -75,12 +75,11 @@ internal data class EvoReleaseLock(
     val octagram_repository: String,
     val octagram_commit: String
 ) {
-    fun validateSdk(source: File, requiredAbis: List<String>) {
+    fun validateSdk(source: File, manifest: RimeSdkManifest, requiredAbis: List<String>) {
         require(repository == "amzxyz/librime-evo" &&
             lua_repository == "amzxyz/librime-evo-lua" &&
             octagram_repository == "amzxyz/librime-evo-octagram") { "Unexpected EVO repository" }
         require(listOf(commit, lua_commit, octagram_commit).all { it.matches(Regex("[0-9a-f]{40}")) })
-        val manifest = Json.decodeFromString<RimeSdkManifest>(File(source, "sdk-manifest.json").readText())
         require(manifest.engine_family == "evo" && manifest.librime_commit == commit &&
             manifest.upstream_commit == commit && manifest.abis.containsAll(requiredAbis)) {
             "Release SDK does not match the locked EVO revision or requested ABIs"
@@ -95,10 +94,6 @@ internal data class EvoReleaseLock(
             require(expected.all { (key, value) -> value != null &&
                 provenance[key]?.jsonPrimitive?.content == value }) { "Invalid release EVO provenance for $abi" }
         }
-        // A verified locked source build is a release SDK, even though the
-        // upstream recipe also produces manifests for unlocked development.
-        File(source, "sdk-manifest.json").writeText(Json.encodeToString(manifest.copy(development = false)))
-
     }
 }
 
@@ -166,23 +161,31 @@ internal object RimeSdkArchive {
         }
     }
 
-    fun copyDevelopment(source: File, destination: File, requiredAbis: List<String>) {
+    fun copyDevelopment(source: File, destination: File, requiredAbis: List<String>): RimeSdkManifest =
+        verifyDirectory(source, requiredAbis, development = true, destination = destination)
+
+    fun verifyDirectory(
+        source: File,
+        requiredAbis: List<String>,
+        development: Boolean,
+        destination: File? = null
+    ): RimeSdkManifest {
         val root = source.toPath().toRealPath()
         val manifestFile = File(source, "sdk-manifest.json")
         val manifest = Json.decodeFromString<RimeSdkManifest>(manifestFile.readText())
-        require(manifest.schema_version == 1 && manifest.development &&
+        require(manifest.schema_version == 1 && manifest.development == development &&
             manifest.source_tree?.matches(Regex("[0-9a-f]{40}")) == true &&
             listOf(manifest.librime_commit, manifest.upstream_commit).all { it.matches(Regex("[0-9a-f]{40}")) } &&
-            manifest.sources_lock_sha256.matches(Regex("[0-9a-f]{64}"))) { "Invalid development SDK provenance" }
+            manifest.sources_lock_sha256.matches(Regex("[0-9a-f]{64}"))) { "Invalid SDK provenance" }
         require(manifest.abis.isNotEmpty() && manifest.abis.distinct() == manifest.abis &&
             manifest.abis.all { it in Versions.supportedABIs } && manifest.abis.containsAll(requiredAbis)) {
-            "Development SDK does not contain the requested ABIs: $requiredAbis"
+            "SDK does not contain the requested ABIs: $requiredAbis"
         }
         for (name in manifest.files.keys) {
             require('\\' !in name && ':' !in name && name.split('/').all { it.isNotEmpty() && it != "." && it != ".." }) {
-                "Invalid development SDK path"
+                "Invalid SDK path"
             }
-            require(name.substringBefore('/') in libraries.keys + "licenses") { "Unexpected development SDK component" }
+            require(name.substringBefore('/') in libraries.keys + "licenses") { "Unexpected SDK component" }
         }
         require(manifest.engine_family == null || manifest.engine_family == "evo")
         val requiredLibraries = if (manifest.engine_family == "evo") libraries - setOf("lua", "opencc")
@@ -195,14 +198,16 @@ internal object RimeSdkArchive {
         require("opencc/data/s2t.json" in manifest.files && "licenses/librime-LICENSE" in manifest.files)
         for ((name, digest) in manifest.files) {
             val input = File(source, name)
-            require(input.toPath().toRealPath().startsWith(root)) { "Development SDK link escapes its directory" }
-            val output = File(destination, name)
-            output.parentFile.mkdirs()
-            input.inputStream().use { stream -> output.outputStream().use { stream.copyTo(it) } }
-            require(sha256(output) == digest) { "Development SDK checksum mismatch: $name" }
+            require(input.toPath().toRealPath().startsWith(root)) { "SDK link escapes its directory" }
+            val verified = if (destination == null) input else File(destination, name).also { output ->
+                output.parentFile.mkdirs()
+                input.inputStream().use { stream -> output.outputStream().use { stream.copyTo(it) } }
+            }
+            require(sha256(verified) == digest) { "SDK file checksum mismatch: $name" }
         }
         // Serialize the manifest that was validated, even if the producer updates its directory.
-        File(destination, "sdk-manifest.json").writeText(Json.encodeToString(manifest))
+        destination?.resolve("sdk-manifest.json")?.writeText(Json.encodeToString(manifest))
+        return manifest
     }
 }
 
@@ -243,12 +248,17 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
     @get:Input
     abstract val requiredAbis: ListProperty<String>
 
+    @get:Input
+    val minimumAndroidApi: Int
+        get() = Versions.minSdk
+
     @TaskAction
     fun prepare() {
         val lock = Json.decodeFromString<RimeSdkLock>(lockFile.get().asFile.readText())
         lock.validate()
         val evoLock = Json.decodeFromString<EvoReleaseLock>(evoLockFile.get().asFile.readText())
         val destination = sdkDirectory.get().asFile
+        val abis = requiredAbis.get()
         destination.parentFile.mkdirs()
         // Serialize with other Gradle processes sharing this generated SDK.
         FileChannel.open(File(destination.parentFile, ".rime-sdk.lock").toPath(),
@@ -259,8 +269,8 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
                     require(source.canonicalFile != destination.canonicalFile) { "Local SDK must be separate from generated native/rime-sdk" }
                     val staging = Files.createTempDirectory(destination.parentFile.toPath(), ".rime-sdk-").toFile()
                     try {
-                        RimeSdkArchive.copyDevelopment(source, staging, requiredAbis.get())
-                        if (verifyLocalEvo.get()) evoLock.validateSdk(staging, requiredAbis.get())
+                        val manifest = RimeSdkArchive.copyDevelopment(source, staging, abis)
+                        if (verifyLocalEvo.get()) sealRelease(staging, manifest, evoLock, abis)
                         destination.deleteRecursively()
                         Files.move(staging.toPath(), destination.toPath())
                         logger.lifecycle("Prepared local development Rime SDK from $source")
@@ -269,10 +279,27 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
                     }
                     return
                 }
+                val buildInputs = listOf(lockFile, evoLockFile, evoBuilder, evoRecipe)
+                    .joinToString("\n", prefix = "$minimumAndroidApi\n") { RimeSdkArchive.sha256(it.get().asFile) }
+                val buildRecord = ".locked-evo-build-inputs"
+                if (offline.get()) {
+                    try {
+                        check(File(destination, buildRecord).readText() == buildInputs) {
+                            "The source build inputs have changed"
+                        }
+                        val manifest = RimeSdkArchive.verifyDirectory(destination, abis, development = false)
+                        evoLock.validateSdk(destination, manifest, abis)
+                    } catch (e: Exception) {
+                        throw IllegalStateException(
+                            "No verified EVO SDK for $abis. Run prepareRimeSdk online first. ${e.message}", e
+                        )
+                    }
+                    logger.lifecycle("Reusing the verified EVO SDK for $abis")
+                    return
+                }
                 val cache = cacheDirectory.get().asFile.apply { mkdirs() }
                 val archive = File(cache, "${lock.sha256}.zip")
                 if (!archive.isFile || RimeSdkArchive.sha256(archive) != lock.sha256) {
-                    check(!offline.get()) { "Rime SDK ${lock.tag} is not cached; run prepareRimeSdk once online" }
                     val download = Files.createTempFile(cache.toPath(), "download-", ".zip").toFile()
                     try {
                         logger.lifecycle("Downloading Rime SDK ${lock.tag}")
@@ -294,16 +321,16 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
                     val command = mutableListOf("python3", evoBuilder.get().asFile.absolutePath,
                         "--lock", evoLockFile.get().asFile.absolutePath,
                         "--dependencies", staging.absolutePath, "--output", evo.absolutePath)
-                    requiredAbis.get().forEach { command.addAll(listOf("--abi", it)) }
-                    if (offline.get()) command.add("--offline")
+                    abis.forEach { command.addAll(listOf("--abi", it)) }
                     val build = ProcessBuilder(command).redirectErrorStream(true).start()
                     build.inputStream.bufferedReader().useLines { lines ->
                         lines.forEach { logger.lifecycle(it) }
                     }
                     check(build.waitFor() == 0) { "Failed to build the locked EVO SDK" }
                     val verified = File(staging, "verified")
-                    RimeSdkArchive.copyDevelopment(evo, verified, requiredAbis.get())
-                    evoLock.validateSdk(verified, requiredAbis.get())
+                    val manifest = RimeSdkArchive.copyDevelopment(evo, verified, abis)
+                    sealRelease(verified, manifest, evoLock, abis)
+                    File(verified, buildRecord).writeText(buildInputs)
                     destination.deleteRecursively()
                     Files.move(verified.toPath(), destination.toPath())
                 } finally {
@@ -311,6 +338,16 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
                 }
             }
         }
+    }
+
+    private fun sealRelease(
+        directory: File,
+        manifest: RimeSdkManifest,
+        lock: EvoReleaseLock,
+        abis: List<String>
+    ) {
+        lock.validateSdk(directory, manifest, abis)
+        File(directory, "sdk-manifest.json").writeText(Json.encodeToString(manifest.copy(development = false)))
     }
 }
 

@@ -11,7 +11,7 @@ python3 tools/verify-direct-rime-apk.py app/build/outputs/apk/fx/debug/*.apk
 python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 ```
 
-`prepareRimeSdk` checks the dependency archive digest and file manifest, checks out the locked sources, builds the requested ABIs and runs a real link probe. It validates the SDK files and source provenance before it installs the SDK into the generated `native/rime-sdk/` directory. Gradle reuses its unchanged outputs. On other hosts, pass `-PreleaseEvoSdkDir=/path/to/sdk` for an SDK built from the exact lock on Linux. For Debug engine development, `-PlocalRimeSdkDir=/path/to/development-sdk` remains available.
+`prepareRimeSdk` checks the dependency archive digest and file manifest, checks out the locked sources, builds the requested ABIs and runs a real link probe. It validates the SDK files and source provenance before it installs the SDK into the generated `native/rime-sdk/` directory. After online preparation, Gradle `--offline` can reuse the verified SDK for the prepared ABIs while the locks and build scripts are unchanged. On other hosts, pass `-PreleaseEvoSdkDir=/path/to/sdk` for an SDK built from the exact lock on Linux. For Debug engine development, `-PlocalRimeSdkDir=/path/to/development-sdk` remains available.
 
 To update the SDK, update the lock to the intended Wanxiang IME source snapshot and verify the requested ABIs. The APK stores the built-in SDK manifest with the selected source commit and the application exposes it in the engine manager. The linker audit checks the packaged ELF, build ID, link map and expected static archive inputs. The APK keeps the compressed native library packaging and 16 KiB ELF alignment checks.
 

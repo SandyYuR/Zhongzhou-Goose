@@ -111,11 +111,11 @@ class RimeSdkArchiveTest {
         }
     }
 
-    @Test fun offlineGradleTaskRechecksLockedEvoAndRepairsChangedOutputs() {
-        val (_, dependencies) = fixture()
+    private val evoLock = EvoReleaseLock("amzxyz/librime-evo", commit, "amzxyz/librime-evo-lua", "5".repeat(40),
+        "amzxyz/librime-evo-octagram", "6".repeat(40))
+
+    private fun evoProject(dependencies: RimeSdkLock): File {
         val project = temporary.newFolder()
-        val evoLock = EvoReleaseLock("amzxyz/librime-evo", commit, "amzxyz/librime-evo-lua", "5".repeat(40),
-            "amzxyz/librime-evo-octagram", "6".repeat(40))
         File(project, "settings.gradle").writeText("rootProject.name = 'sdk-fixture'")
         File(project, "build.gradle").writeText("plugins { id 'org.fcitx.fcitx5.android.rime-sdk' }")
         File(project, "native/rime-sdk.lock.json").apply {
@@ -123,10 +123,13 @@ class RimeSdkArchiveTest {
             writeText(Json.encodeToString(dependencies))
         }
         File(project, "native/evo-release.lock.json").writeText(Json.encodeToString(evoLock))
-        // Locally provided locked SDKs never execute the recipe.
         File(project, "tools").mkdirs()
         File(project, "tools/prepare-evo-sdk.py").writeText("raise AssertionError()")
         File(project, "tools/build-evo-sdk.py").writeText("raise AssertionError()")
+        return project
+    }
+
+    private fun lockedEvoFixture(): File {
         val locked = developmentFixture()
         val manifestFile = File(locked, "sdk-manifest.json")
         val manifest = Json.decodeFromString<RimeSdkManifest>(manifestFile.readText())
@@ -141,6 +144,13 @@ class RimeSdkArchiveTest {
         }
         manifestFile.writeText(Json.encodeToString(manifest.copy(
             engine_family = "evo", upstream_commit = commit, files = manifest.files + sources)))
+        return locked
+    }
+
+    @Test fun offlineGradleTaskRechecksLockedEvoAndRepairsChangedOutputs() {
+        val (_, dependencies) = fixture()
+        val project = evoProject(dependencies)
+        val locked = lockedEvoFixture()
         fun runner() = GradleRunner.create().withProjectDir(project).withPluginClasspath()
             .withArguments("prepareRimeSdk", "--offline", "--max-workers=1",
                 "-PreleaseEvoSdkDir=${locked.absolutePath}")
@@ -158,6 +168,40 @@ class RimeSdkArchiveTest {
             evoLock.copy(octagram_commit = "7".repeat(40))))
         assertTrue(runner().buildAndFail().output.contains("Invalid release EVO provenance"))
         assertEquals(original, output.readText())
+    }
+
+    @Test fun offlineGradleTaskReusesVerifiedDefaultSourceBuild() {
+        val (archive, dependencies) = fixture()
+        val project = evoProject(dependencies)
+        val cache = File(project, "dependency-cache").apply { mkdir() }
+        val cached = archive.copyTo(File(cache, "${dependencies.sha256}.zip"))
+        lockedEvoFixture().copyRecursively(File(project, "fixture-sdk"))
+        File(project, "build.gradle").appendText("\ntasks.named('prepareRimeSdk') { cacheDirectory.set(layout.projectDirectory.dir('dependency-cache')) }")
+        File(project, "tools/prepare-evo-sdk.py").writeText("""
+            from pathlib import Path
+            import shutil
+            import sys
+            root = Path(__file__).resolve().parent.parent
+            with (root / "builder-invocations").open("a") as invocations:
+                invocations.write("build\n")
+            shutil.copytree(root / "fixture-sdk", sys.argv[sys.argv.index("--output") + 1])
+        """.trimIndent())
+        fun runner(vararg extra: String) = GradleRunner.create().withProjectDir(project).withPluginClasspath()
+            .withArguments(listOf("prepareRimeSdk", "--max-workers=1") + extra)
+        assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
+        assertTrue(cached.delete())
+        val offline = runner("--offline").build()
+        assertEquals(TaskOutcome.SUCCESS, offline.task(":prepareRimeSdk")!!.outcome)
+        assertTrue(offline.output.contains("Reusing the verified EVO SDK"))
+        val output = File(project, "native/rime-sdk/librime/x86/lib/librime.a")
+        val original = output.readText()
+        output.writeText("damaged")
+        assertTrue(runner("--offline").buildAndFail().output.contains("SDK file checksum mismatch"))
+        output.writeText(original)
+        val recipe = File(project, "tools/build-evo-sdk.py")
+        recipe.appendText("\n# Changed recipe")
+        assertTrue(runner("--offline").buildAndFail().output.contains("The source build inputs have changed"))
+        assertEquals(listOf("build"), File(project, "builder-invocations").readLines())
     }
 
     @Test fun developmentSdkRequiresAnExplicitMarkerAndChecksItsFiles() {

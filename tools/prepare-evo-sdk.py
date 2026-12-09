@@ -34,10 +34,7 @@ def main():
     parser.add_argument("--dependencies", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--abi", action="append", required=True)
-    parser.add_argument("--offline", action="store_true")
     args = parser.parse_args()
-    if args.offline:
-        parser.error("The requested EVO SDK must first be prepared online")
     sdk_root = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
     if not sdk_root:
         parser.error("Set ANDROID_HOME to the Android SDK directory")
