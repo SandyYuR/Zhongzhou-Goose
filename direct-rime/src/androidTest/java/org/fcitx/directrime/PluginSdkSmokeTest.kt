@@ -35,7 +35,9 @@ class PluginSdkSmokeTest {
                 engine:
                   processors: [speller, selector, navigator, express_editor]
                   segmentors: [abc_segmentor, fallback_segmentor]
-                  translators: [table_translator, lua_translator@*sdk_smoke]
+                  # The first Memory for this UserDB owns writes. The table translator
+                  # declares the shared database to EVO's sync discovery.
+                  translators: [lua_translator@*sdk_smoke, table_translator]
                 speller:
                   alphabet: abcdefghijklmnopqrstuvwxyz
                 translator:
@@ -64,7 +66,7 @@ class PluginSdkSmokeTest {
                     entry.text = env.rewrite:lookup("汉语")
                     assert(entry.text ~= "")
                     entry.custom_code = "sdk "
-                    assert(env.memory:update_userdict(entry, 1, ""))
+                    assert(env.memory:update_userdict(entry, 1, ""), "Lua Memory did not write the UserDB")
                     yield(Candidate("sdk_smoke", seg.start, seg._end, entry.text, _VERSION))
                   elseif input == "read" then
                     env.memory:user_lookup("sdk", true)
@@ -96,8 +98,8 @@ class PluginSdkSmokeTest {
             assertTrue("A real learned dictionary must sync with .temp.userdb present", RimeRuntime.synchronize(context))
             assertTrue("Enumeration must not delete leftover scratch content", marker.isFile)
             val snapshots = File(context.filesDir, "rime/user/sync").walkTopDown().filter { it.isFile }.toList()
-            assertTrue("The real user dictionary must be backed up", snapshots.any { it.name == "sdk_smoke.userdb.txt" })
-            assertFalse(snapshots.any { it.name == ".temp.userdb.txt" })
+            assertTrue("The real user dictionary must be backed up", snapshots.any { it.name == "sdk_smoke.userdb.tsv" })
+            assertFalse(snapshots.any { it.name.startsWith(".temp.userdb") })
             generation = RimeRuntime.newGeneration()
             state = RimeRuntime.begin(context, generation, "sdk.smoke")!!
             assertTrue(state.gateMessage, state.ready)
