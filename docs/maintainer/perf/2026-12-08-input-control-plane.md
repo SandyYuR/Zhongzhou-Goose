@@ -1,5 +1,318 @@
 # 2026-12-08 输入与控制面本机性能观察
 
+## v9／v10 结构补证（2026-12-09，UTC+08:00）
+
+> **四类最小路径的结构复核与连续输入最小应用帧补证已完成。** candidate3／pair03、candidate5／v10 与 candidate6／v11 分别固定身份，每侧每场景 n=1，不与旧普通计时混池。证据支持导入期间释放 owner、已准入按键在 extract 内执行和局部 watcher 启停减少；读取／解码与无关回调未减少，积压下降缺可比基线，连续输入及回程的不利结果保留。v11 记录应用帧耗时与实际 deadline 超期；两侧预算不同、温态 P50／P99 略增，不能据此宣称整体提速或 compositor 零丢帧。对应普通产品与数据恢复已核验，全部失败及下方 v8 与更早正文保留。
+
+代码 CI 于 2026-12-09 11:31:12.677（UTC+08:00）重新查询：下方 v8 矩阵的四个最终代码 HEAD 及九个 workflow run 仍全部 completed／success，run_attempt 均为 1。这是既有运行状态的再次观察，没有新增测试执行；本次凭据不包含 docs CI，亦不替代设备证据。
+
+### 当前覆盖与保留结论
+
+| 原最小路径 | 已有结构证据 | 结论边界 |
+| --- | --- | --- |
+| 连续输入六轮 | candidate5／v10 的 owner 等待／busy、可见阶段与 root 回调，以及 candidate6／v11 的应用帧耗时／实际 deadline 超期均已独立复核 | 新准备与帧监听构成独立协议；应用超期不等于 compositor 实际丢帧，两侧预算及 n=1 限制保留 |
+| 键盘出现、第二包绑定与应用回程首组按键 | candidate3／pair03 settings 原件可切出既有最小路径 | 无需新增应用矩阵；首次 show 不等于进程冷启动，回程存在不利可见时延 |
+| 导入期间的输入 | candidate3／pair03 的 extract、查询及 key 服务积压已复核 | after 能在 extract 内执行；before 无同准入量等待基线，不支持积压下降比例 |
+| 配置／主题／布局 | candidate3／pair03 的 read／decode、watcher、prefs、InputView 与根回调已复核 | 局部 watcher 减少；实际 read／parse、无关广播及构造减少未获支持 |
+
+“观测已补齐”与“证明提速”分开。v5／v10 没有相应帧指标的事实不改写；v11 以独立执行补到 IME 应用帧耗时及实际 deadline 超期。root draw、宿主正确内容回调与 dropped_reports 仍不能代替帧耗时或 compositor 丢帧。最小应用卡顿观测补项已完成，未取得的 compositor 全显示帧、每键因果或稳定跨进程尾分位不冒充已验证；也不追改任何历史 ledger 的资格／完成字段。
+
+### candidate3 的身份与观测范围
+
+实际执行仍以历史 before／after 提交为基底，加固定诊断覆盖层；它们不是未经插桩的历史性能产品，也不重标为 v8。总账记录 `measurement_phase=independent-structure-diagnostic`、`trace_mode=no-trace`，同时产品明确 `input_diagnostics_enabled=true`：未启用系统 trace 不等于没有诊断开销。
+
+| 身份 | before | after |
+| --- | --- | --- |
+| Git 基底 | `130d14bc4631acc55663011d888833c73539f5f7` | `66f822ec7b68d481d3974299fb04357636bc432e` |
+| candidate3 覆盖层 patch SHA-256 | `e1d648a0589c7e07b33987ba5deb04f2048716d13393a6fbad348777646c1c0e` | `1897840cf2772a422144ab715cd1006549921e00c90903e95374d3d262a7837e` |
+| 主 APK SHA-256 | `0ec03755111ffd83c03873359686d00b16dbfe642c663f14d94e8629efc1d73f` | `6c2a2584825b546f7d8f5d9abbedf29c6c5bfea4f22bb4b8b974538d31120514` |
+| AndroidTest APK SHA-256 | `2abf062b236f0eb63bc1335a6882a893bfcb0922f66d0edbee2b83bc74250a14` | `4c460c63a1d62cbbde37368aee7777413ac42fa0e5dc190f6fd3b2d541d20ee9` |
+
+双方共用控制探针 SHA-256 `8f2636ed77887663f9d17fc72f1c0b0de8d5d13aa19bf072273d0cc654664198`，诊断 helper SHA-256 `05c02d469764562d628053a7eb982cb0026d413b891ad562046c1fc8db9be2b9`。产品清单与源码冻结各登记两侧 20 个覆盖层文件；四个 APK 及两个 patch 的实际文件摘要已逐一匹配清单。
+
+| pair03 方法 | before PID | after PID | 每侧有效触摸 | 执行结果与范围 |
+| --- | ---: | ---: | ---: | --- |
+| `configThemeLayoutChanges` | 5883 | 7591 | 12 | 配置／主题／布局，各一份 complete |
+| `profileImportWhileTyping` | 6254 | 7910 | 18 | 导入与输入，各一份 complete |
+| `settingsPreviewAndApplicationRoundTrip` | 6547 | 8210 | 9 | 设置预览及应用往返，各一份 complete |
+| `configStructureDiagnostics` | 6877 | 8538 | 0 | 配置结构专用，各一份 complete；不宣称触摸或连续输入覆盖 |
+
+八份样本的 instrumentation 均返回 0，各 `passed=true`、`probe_status=complete`。八个 PID 彼此不同；这是四种方法的双侧配对，每种方法每侧 `n=1`，不是八次同场景重复测量。四轮受保护源核验均通过且摘要相同，五项 runner cleanup 均为 restored。产品的 `diagnostic_only=true`，以及 `formal_eligible=false`、`p0_eligible=false`、`subset_eligible=false`、`ci_baseline_eligible=false` 均保留；总账的 `original_p0_complete=false`、`subset_execution_complete=false` 也不改写。新增结构记录能覆盖哪些原验收项，须按实际观测逐项判断，不能由执行成功直接推出。
+
+### pair03 的独立结构结论（每侧每场景 n=1）
+
+冻结的独立审阅覆盖八份原始结构记录：15,471 个事件、11,298 次 count、604 个逻辑 span、627 次 dispatch。subject／phase 计数守恒、实际执行区间并集、父链和查询回执均通过重算；七项 loss／untracked／bypass 均为 0，627 次已结束 dispatch 的 CPU 均有记录。两侧 78 次触摸的实际 DOWN 保持均至少 20ms，八份 host 校验通过。配置专项没有触摸，是探针设计，不能写成触摸耗时为零。
+
+下表 owner busy 按实际 execute 区间取并集；会挂起的逻辑 span 不参与简单求和。submit→enter 等待只指这里记录的 owner 调度，不等于 service LAZY 队列等待。owner CPU 也只覆盖已记录 dispatch，不包括 IO 线程、全进程或 compositor。
+
+| 场景／侧 | PID | events / counts / spans / dispatches | 全窗口 owner busy ms | submit等待中位 / 最大 ms | 已观测 owner CPU ms |
+| --- | ---: | --- | ---: | ---: | ---: |
+| 配置／布局／主题 before | 5883 | 2194 / 1697 / 58 / 80 | 951.8087 | 0.1789 / 192.2 | 645.3989 |
+| 配置／布局／主题 after | 7591 | 2142 / 1679 / 52 / 76 | 645.6704 | 0.1359 / 41.3337 | 509.0607 |
+| 导入并发输入 before | 6254 | 1589 / 943 / 130 / 87 | 5240.4352 | 0.1826 / 2313.6813 | 3438.2777 |
+| 导入并发输入 after | 7910 | 2113 / 1039 / 188 / 151 | 3257.3621 | 0.1423 / 265.003 | 1412.6552 |
+| 设置预览往返 before | 6547 | 2210 / 1502 / 84 / 114 | 839.3733 | 0.2965 / 131.2857 | 559.1287 |
+| 设置预览往返 after | 8210 | 2237 / 1506 / 92 / 113 | 969.7947 | 0.268 / 131.458 | 530.9438 |
+| 配置专项诊断 before | 6877 | 1508 / 1481 / 0 / 3 | 0.3591 | 0.3961 / 0.5772 | 0.3543 |
+| 配置专项诊断 after | 8538 | 1478 / 1451 / 0 / 3 | 0.6081 | 0.9924 / 17.1512 | 0.6201 |
+
+前三类全窗口包含 setup、首次显示及 cleanup，不能当纯 API 耗时；配置专项在可见准备完成后才开始窗口，显式清空 raw／KeyDef 缓存，不能与其它窗口直接比较。settings busy 839.3733→969.7947ms、配置专项最大等待 0.5772→17.1512ms 等不利方向保留，不据 n=1 作总体或显著性推断。
+
+导入的 extract 从 before owner 线程上的 2304.105ms，转为 after IO 线程上的 2568.8522ms；同期 owner busy 从 2304.105ms 降到 129.3559ms。解压本身更慢，局部结论是解压期间释放 owner。沿 query→owner.request→owner.body→实际 dispatch 核实，before 六个 body 均未在 extract 内执行，after 六个 body 均实际位于 extract 内：
+
+| 定时查询 | before submit等待 ms | after submit等待 ms | 请求总耗时 before / after ms | body与extract交集 before / after ns |
+| --- | ---: | ---: | ---: | ---: |
+| q0 | 2313.6813 | 0.1083 | 2316.2755 / 1.7028 | 0 / 21100 |
+| q1 | 2117.114 | 0.296 | 2118.5384 / 1.135 | 0 / 20000 |
+| q2 | 1918.9023 | 0.1344 | 1919.8808 / 0.8455 | 0 / 22900 |
+| q3 | 1719.4686 | 0.3532 | 1721.0331 / 1.0862 | 0 / 28800 |
+| q4 | 1521.2383 | 5.6025 | 1522.3975 / 9.064 | 0 / 25600 |
+| q5 | 1320.1928 | 2.4773 | 1321.6149 / 3.0702 | 0 / 29000 |
+
+导入自身 mutex_wait 为 0.0268→0.0235ms，后续恢复／维护等待单列。上述证据支持六次查询减少排队，不能外推为所有输入积压、所有 native 阶段或取消恢复性能均已满足。
+
+#### 导入时已准入按键的服务积压
+
+另行冻结的输入积压复核直接重算既有 pair03 raw，没有新增 overlay 或设备执行。服务任务在 LAZY job 创建前记录 queued，实际运行记 started，终止记 completed；事件差使用同一 elapsedRealtime 时钟。它覆盖开始前的服务串行等待与 dispatcher 调度，不等于物理 Channel 长度、触摸总时延或 JNI 耗时，也不是本批未取得的 rime.service.wait_ns 精确 counter。
+
+| 导入 API／extract 窗口（每侧 n=1） | before | after |
+| --- | ---: | ---: |
+| 有效触摸 DOWN | 12 | 12 |
+| key queued / started / completed | 0 / 0 / 0 | 24 / 24 / 24 |
+| 入队到开始：最小 / 中位 / 最大 ms | 无等待样本 | 0.4355 / 2.55355 / 17.5082 |
+| 入队到完成：中位 / 最大 ms | 无等待样本 | 8.26595 / 19.5714 |
+| waiting / running / in-flight 峰值 | 0 / 0 / 0 个已准入任务 | 4 / 1 / 5 |
+| 等待面积 task·ms / 有等待的并集时长 ms | 0 / 0（未准入） | 132.507 / 91.1321 |
+| API / extract 结束时未完成 key | 0 / 0 | 0 / 0 |
+| extract 内直接关联的 key owner body | 0 | 24 |
+
+after 的 key 服务 ID 18–41、generation=4 均关联到 owner TID 7974 的真实 body／dispatch，完整处于 IO TID 7947 的 extract 内，最后完成于 2069096775000ns，早于 extract 结束的 2069779152700ns。全部已准入 key 开始并完成，没有 channel reject 或取消；这说明该负载下可以并行处理按键，不能改写为所有输入路径均无等待。
+
+before 同 PID 6254 的最终 logcat 明确包含 24 条 `key_rejected generation=5 reason=no_editor`。raw 的无准入与拒绝日志相互支持；日志为 wall-clock，不强配为逐触摸纳秒事件。直接原因保留 no_editor，service.rejected 只覆盖 Channel.trySend 失败，不能覆盖 gate 早期返回。before 无等待样本必须记为无样本，不能当零延迟、没有输入丢失或诊断缺失为零。after 暂存期允许输入也不取消实际维护期的拒绝边界。
+
+全 recording（包含 setup／恢复／清理）中 operation／key／candidate 为 13/8/2→13/32/2；key waiting／in-flight 峰值 1/2→4/5，全类别 waiting gauge 峰值 3→6，key 入队至开始中位／最大 1.1771/12.3001→1.8074/17.5082ms，末 waiting／running 均为 0。两侧 70 个服务任务生命周期与 gauge 序列完整匹配，七项 loss／untracked／bypass 为 0；起始 gauge 空对象本身不是零。保留这些不利方向，不能给出积压下降比例。
+
+没有直接 touch-ID→task-ID 字段。按回调时间包含关系只能匹配 after 20/24 个 key；该子集 window-UP→body 中位 12.79385ms、最大 25.1428ms，其余四个不强配、不称丢失。主要结论依据完整 24 个 service_task→owner 关联；12 次触摸与 24 个 key 任务不能当成 24 次文字提交。
+
+#### 配置与视图调用计数
+
+实际 file.readText 与 JSON decodeFromString 分别计数，lookup／provider 查询不替代读取或 parse。以下为 before / after；物理 watcher 列为 start,stop，根视图列为 measure,layout,draw，构造列为 attempt,success。
+
+| 场景 | file-read success | JSON-decode success | 物理 watcher start,stop | 根 measure,layout,draw | InputView construct attempt,success |
+| --- | ---: | ---: | --- | --- | --- |
+| 配置／布局／主题 | 4 / 4 | 4 / 4 | 2,2 / 2,2 | 29,23,23 / 27,22,22 | 4,4 / 4,4 |
+| 导入并发输入 | 1 / 1 | 1 / 1 | 0,0 / 0,0 | 19,17,17 / 23,21,21 | 1,1 / 1,1 |
+| 设置预览往返 | 2 / 2 | 2 / 2 | 2,2 / 2,2 | 26,22,23 / 25,22,23 | 2,2 / 2,2 |
+| 配置专项诊断 | 4 / 4 | 4 / 4 | 2,2 / 1,1 | 15,11,11 / 14,11,11 | 3,3 / 3,3 |
+
+读／解码 attempt 均等于 success，四种场景两侧分别同为 4／1／2／4，未观测到减少。prefs shared／provider／value 回调在配置、导入、settings、专项分别为 13/13/5、4/5/2、19/31/7、12/20/8，两侧相同，不能宣称无关广播减少。InputView 构造次数两侧同为 4／1／2／3；根视图调用次数不能证明 InputView 已不是 CPU 热点。
+
+配置专项 phase11 的 profile-picker 操作，before 旧 self-assignment 产生物理 start／stop 各 1 次，after refreshConfigTargets 为 0／0；全窗口由 2／2 变为 1／1，cleanup 两侧各贡献 1／1。warm 同内容阶段两侧均无 read／decode；atomic-replace 两侧各 1／1；两次无关 preference 变更的回调各为 1/2/1；keydef-only 和主题变更均未读 JSON，仍有相应根视图工作。这些是相关计数器在窗口内的观测，不是所有 IO／CPU 零成本。
+
+phase 是时间桶，异步回调可能跨界；profile-picker 以 API 返回及 natural pre-draw 为边界，不保证全局静止。profile-B 的 config_listener_callbacks_observed 两侧实际均为 0，同时正确 B 内容与 natural pre-draw 通过；不能以缺失补零，也不能继续要求该 ManagedPreference 路径产生文件监听回调。
+
+candidate3 四种方法补到 owner 等待／占用、实际读取／解码、watcher／prefs 和根视图计数；服务积压与出现／回程的追加复算从同批原件补齐相应最小路径的结构判读。独立六轮由下方 v10 补齐；原掉帧／帧时长与 P4 组件耗时／完整 CPU 热点判断仍不能由这些回调代替。diagnostic_execution_complete=true 仅用于相应诊断批次，原 calibration／formal／P0／subset／CI 资格和全局完成字段仍为 false。
+
+### 已有出现／应用回程路径的独立复算
+
+settings 方法仍采用 candidate3／pair03 的 before PID 6547、after PID 8210，每侧 n=1；两侧 2210／2237 events、1502／1506 count events 与 114／113 个 dispatch 的回执及计数重算吻合，七项 loss／bypass 为零，各 9 次触摸均通过窗口／命中／至少 20ms 保持核验。以下子窗口直接来自既有记录，没有新设备执行或额外应用矩阵。
+
+首次绑定取 show_cycle_id=1 的 started→finished；第二包 preparation 没有 finished_ns，故止于实际 public Insets admission；回程取 return_request→show_host_returned。三组 n DOWN→正确 editor draw 均包含 n、i 与选字，不能称单键延迟。全部区间为同钟 [start,end)，busy 为按 TID 裁切后的实际执行并集，wait 为 submit→enter 裁切累计，重叠等待不可与 busy 相加当墙钟时间。
+
+| 既有子窗口（ms；before / after） | 经过时间 | owner busy | 等待累计 |
+| --- | ---: | ---: | ---: |
+| 首现绑定 | 2394.3996 / 2465.2603 | 388.7354 / 435.6352 | 20.1145 / 11.2795 |
+| 第二包请求→公共 admission | 2005.7282 / 2416.7823 | 55.4443 / 32.3426 | 95.6499 / 30.2444 |
+| 回程请求→showHost 返回 | 433.3980 / 987.8680 | 29.1309 / 19.1871 | 10.0914 / 12.7893 |
+| 首现后 n/i/选字→editor draw | 368.5005 / 367.7578 | 46.0081 / 52.7945 | 1.7789 / 1.7779 |
+| 第二包 n/i/选字→editor draw | 222.3713 / 248.8186 | 18.8017 / 22.6959 | 4.8115 / 2.6997 |
+| 回程 n/i/选字→editor draw | 234.7933 / 664.5976 | 17.2286 / 22.3484 | 2.1592 / 2.2041 |
+
+请求→首键的三条准备窗口，两侧 read／decode 成功分别为 1、0、0 次，InputView 构造／替换同为 1、0、0 次，raw cache hit 为 24、2、2 次；成功订阅与新增订阅均为 23、3、3 次，移除为 22、3、3 次。三个窗口均无已观测物理 watcher 启停或 prefs fan-out，但第二包与回程仍各有 2 次 cache hit、3 次订阅／新增／移除，不能称无额外工作。根 measure／layout／draw 两侧各为首现 5/3/3、第二包 2/2/3、回程 2/2/2；全方法计数不能拿来解释某个子窗口。两侧回程输入窗 measure attempt=3、success=2，稍后的 success 在窗外，不是测量失败。
+
+三个 typing round 的 4 directories／5 subscriptions 快照和 raw JSON identity 不变；稳定快照不代表没有重登记。首次 InputView 在设置 Theme 阶段替换一次，之后第二包和回程复用。首现前已有 setup owner busy 268.3482／373.7179ms，因此首次 show 不是进程冷启动；第二包和显式回原宿主均在同一进程内，没有 OS/page cache 冷态保证。受保护 source snapshot 是文件／目录核验，不是 AVD 快照恢复。
+
+回程 request→正确 editor draw 为 961.6764→1832.1675ms，期间 owner busy 46.3595→41.5355ms；可见时延变差没有对应更高的这一整段 owner busy，不能据此归因其余等待或宣称提升。editor draw／candidate pre-draw 只是正确内容回调，不是 compositor 呈现。所选子窗本次没有裁断 owner execution，CPU 可由完整 dispatch 相加；跨界或原读数缺失时仍须 null，不能按墙钟比例摊分。
+
+### v10 连续输入：独立复核与该批恢复
+
+candidate5 沿用上表两侧历史 Git 基底；相较 candidate4，原 21 个覆盖层文件逐项不变，仅新增 `CadenceReadyCandidateTapTest.kt` 与 `StructureCadenceReadyTest.kt`，每侧共 23 个文件。新协议为 `input_structure_cadence_ready_v10`，在缓存目标前增加准备完成条件。原六轮、触摸保持、断言、单次 sync、immutable 校验及 finally 清理共六段关键源码逐字节保留；原探针 SHA-256 `e18d6a87c53f0b3f34252333acf9c4e746cfe21c493ca70e73b4ab23037f4acc` 未改。准备协议已经不同，不能和旧 v5 冷态时延或普通无诊断结果合并。
+
+| candidate5／v10 pair01 身份 | before | after |
+| --- | --- | --- |
+| 覆盖层 patch SHA-256 | `9333eb48c96bb809fe98a80dfecbb1f2370fa7675c6e06ae391a05ae3dd44e6d` | `872fb78d7674d289027513cf11279078dd233a11f79ec0e3982ef19d0418dc68` |
+| 主 APK SHA-256 | `ab1ff5f5c01baa86e74c05488a677898e8ea0ba9ca49fdd9159edd890a73ac48` | `c4c2e3269e04fcdc3cf6674d232cf6dab270b623fadc7cecacf63c3ec419dc4f` |
+| AndroidTest APK SHA-256 | `f3ba3bdb47425842e762edabdd4e996040cccf2ba580cdd225fb4be3f929867b` | `df18e3c00b162af4b91eae721b25ed805ef08c3f92c39e3c3cb4e44bec9464ea` |
+| run_id | `before-1-65a421f4859741e586b3c47dd2284a8b` | `after-1-2502aa20657a479cb86ca7746d05babf` |
+| PID | 13348 | 14126 |
+
+派生探针 SHA-256 `7c880db5a77fbcfffbdcb3c9a882f65bb11b560272bac7925cc6e0dda5b4f931`，wrapper SHA-256 `7dadd975a51ca4ecf046e6fd700d07dec09b5fbc5cab1e8b75495c56d536fccb`。四个 APK 与两份补丁实物摘要匹配清单，双侧 APK 白名单／native-link 共四项审计 exit 0。主机契约为原有 10 项加准备条件 7 项，共 17 项，失败／错误／跳过全零、exit 0；这些主机检查本身无设备、构建或网络调用。
+
+双侧各一个 fresh PID，instrumentation returncode=0、passed=true、probe_status=complete，总账为 complete／diagnostic_execution_complete=true。独立复核确认每侧六轮、18 次触摸、6 次引擎提交及 6 次宿主正确内容绘制；36 次实际触摸保持均≥20ms，两侧最小值 20.7293／21.1168ms，12 次宿主提交与正确绘制均匹配。每侧 n=1，同一进程的六轮不能当六次独立重复。四轮保护核验、五项 runner cleanup 及每侧五项探针恢复均通过。diagnostic_only=true，原 calibration／formal／P0／subset／CI 资格和 original_p0_complete／subset_execution_complete=false 不变。
+
+#### 准备成本与连续输入结构
+
+两侧 n/i 均为 108×171 正尺寸，准备原子提交一次，随后 syncInputTransactions 一次、immutable 校验一次且 unchanged，listener_removed=true。实际 origin 均为 stable_main_after_schema、checks=1、pre_draw_callbacks=0；natural pre-draw fallback 与取消分支本批未触发，不冒充运行时分支覆盖。
+
+| 准备观测（ms） | before | after |
+| --- | ---: | ---: |
+| readiness 整段 | 1515.2858 | 678.9477 |
+| setup 主线程排队 / 执行 / 返回延迟 | 1467.3201 / 6.3957 / 41.8131 | 181.2427 / 5.0924 / 492.7727 |
+| 唯一 sync 调用 | 46.0325 | 30.3031 |
+| replay 起点→首个实际 DOWN | 4162.5447 | 4079.8527 |
+| replay 起点→首个引擎提交被收集 | 4866.0094 | 4762.3522 |
+
+readiness 包含排队、执行与返回／清理等待，不能等同布局耗时；新的正几何前置也改变首次输入前的后台执行机会。两侧 903／860 events、464／415 count calls、50／50 逻辑 span、74／76 dispatch 独立守恒，七项 loss／untracked／bypass 及 carry／rejected／removed／not-entered／running 均为零。owner TID 为 13411／14187，busy 只计实际 Runnable 执行并集，等待为 submit→enter，逻辑挂起跨度与服务 LAZY 等待均不替代它。
+
+| 时间桶（ms） | before busy | after busy | before 等待累计 | after 等待累计 |
+| --- | ---: | ---: | ---: | ---: |
+| 整窗 | 1145.9618 | 1381.7156 | 84.4608 | 19.2667 |
+| setup | 986.5310 | 1246.9041 | 74.8877 | 5.2781 |
+| 第1轮 | 88.7329 | 60.2987 | 2.2367 | 1.0220 |
+| 热态第2–6轮合计 | 70.3353 | 72.3241 | 7.2172 | 11.6842 |
+
+整窗 submit→enter 中位／最大为 0.1422/21.6042→0.1195/3.0384ms，完成 dispatch CPU 为 581.5013→564.0865ms。整窗 busy、热态 busy／等待累计的不利方向保留，不能选首轮推导总体提速。每侧 18 个输入 owner.request（12 key／6 candidate）均有直接 service_task→request→body→dispatch 链；热态 15 个输入 body 所属 dispatch 等待中位／最大为 0.0813/0.1797→0.0954/0.2909ms。
+
+单轮取实际 n DOWN→max(引擎提交被收集, 候选 UP handler 返回)；宿主 draw 可能在轮外，setup、轮间与尾部单列。after 第3轮跨到轮间的等待，使按提交归属的热态完整累计 12.3575ms 与桶内裁切的 11.6842ms 不同，不可互换。before dispatch47/62、after63/78/93/123跨单轮边界，相应桶 CPU=null，包括 before 首轮；不按比例摊分或记零。
+
+| 轮次 | n DOWN→引擎提交被收集，before / after ms | 候选 DOWN→宿主正确内容 draw，before / after ms | root measure/layout/draw，before / after |
+| --- | ---: | ---: | --- |
+| 1 | 703.4647 / 682.4995 | 68.6164 / 63.1888 | 2/2/2 / 2/2/2 |
+| 2 | 196.8757 / 196.3799 | 37.8773 / 35.4008 | 2/2/2 / 2/2/2 |
+| 3 | 1111.8351 / 638.6208 | 31.4385 / 43.3421 | 1/1/1 / 2/2/2 |
+| 4 | 184.0958 / 190.2190 | 40.0016 / 38.6653 | 2/2/2 / 2/2/2 |
+| 5 | 188.2907 / 658.2187 | 40.7929 / 507.2379 | 2/2/2 / 2/2/2 |
+| 6 | 570.1790 / 187.9467 | 37.8176 / 40.6801 | 1/1/1 / 2/2/2 |
+
+热态第2–6轮 n DOWN→引擎提交 p50/p95/p99 为 196.8757/1003.5039/1090.1689→196.3799/654.2991/657.4348ms，候选 DOWN→正确宿主 draw 为 37.8773/40.6346/40.7612→40.6801/414.4587/488.6821ms。五个轮次的分位按 index=(n−1)×p 线性插值，仅为本次执行描述，不代表稳定 p99。before 第3／6轮较慢、after 第5轮 507.2379ms 均保留；后者候选 UP 注入→窗口 UP 约 465.6707ms，在缺少调度帧时间线时不能归因于 owner。
+
+整窗 root measure/layout/draw 为 21/19/19→23/21/21，setup 两侧 5/3/3；InputView 构造／替换各一次，prefs 4/3/1、theme notify request/run 各三次，两侧相同。此连续输入窗口没有 monitored actual read/decode 或物理 watcher 启停，相关请求数量下降不能当成功读取或物理启停减少。root 回调与宿主 draw 时间不等于帧时长／掉帧率，本批该指标仍 unavailable；dropped_reports 也只是漏报回调计数。
+
+2026-12-09 07:39:06.646（UTC+08:00）的最终恢复凭据为 complete，明确绑定本次 v10 总账摘要。普通主／测试产品恢复到实际源码 `b7687543fe95b8e228d51bea4c753a332d37b280`，input_diagnostics_enabled=false；四个私有数据根的 13／46／1／0 文件核验匹配，保护源前后均为 380 文件／25 目录且 matches=true，原 IME 与两项系统设置恢复步骤全部 complete。仅记录数量与结果，不发布私有内容；本次恢复不改写早先失败，也不冒充新普通前端执行。
+
+### v11 连续输入的应用帧补证
+
+candidate6／pair02 使用独立 `input_structure_cadence_frames_v11` 协议，原始帧协议为 `ime_frame_metrics_v11`；运行于 2026-12-09 11:26:37.628–11:28:03.185（UTC+08:00），串行 before→after、no-trace、INPUT_DIAGNOSTICS=true。双侧 2/2 sample passed、instrumentation exit 0、diagnostic_execution_complete=true，每侧一个新进程、六轮、18 次实际触摸和 6 次宿主 commit／edit／正确内容 draw。原 formal／P0／subset／CI eligibility、original_p0_complete 与 subset_execution_complete 继续为 false；十二轮不是十二次独立进程试验。
+
+| candidate6 实际身份 | before | after |
+| --- | --- | --- |
+| 基底（另加诊断 overlay） | `130d14bc4631acc55663011d888833c73539f5f7` | `66f822ec7b68d481d3974299fb04357636bc432e` |
+| PID／run_id | 2660／`before-1-80f04e35554e408bb51191c5560ca988` | 3459／`after-1-2e75c74d6a354857850ea79de15189a0` |
+| patch SHA-256 | `c18605c33a6951829f8d289f73a64df36744a8d42516021304d9fcee82c56bfc` | `0d804d676847a3b6e2531c24089bd001f97ce076d9187da3fe60c3a0de7165c3` |
+| 主 APK SHA-256 | `6e8cde06e9521f275b01054f9f4a884b16c9f1ef6d7df4845b72d09ac6a4bb9f` | `07cd4b63eca467b5fa2a3896cf5da813953cb4c5095e4670dd99086271c8fe83` |
+| 测试 APK SHA-256 | `0d4aa31cf1a821baaf204352bd2730bd00612038f181da45e191793d0b357cb3` | `f119be7e3d9ce963026d50a65c7786385d104cd9d2a2dc1d1fa72f3202a6d842` |
+| raw structure SHA-256 | `e9540ebb798220ba5519db2ade149f5c7fb94234ac771a351c95d319cc7e102c` | `3a698056820d77e7446ac25876593c2ee6db636de3ae2c89343a48c11a5b8e58` |
+| raw cadence SHA-256 | `8b9a6bea90f90302732ae3df89a3fd68aa70af5553c6f1d46eeafacb588569cc` | `dc628c20afd6fdb95e8e84864087db307cff0d5b961708bc1e34f19eac8c7263` |
+
+帧探针 SHA-256 为 `a7617f0ac67c49a877d6eff36db4f26cd73dc7bd69ee7d6a0b95836ef56d0142`，wrapper 为 `4dadbc5c67fe19431971dd59788bf97d32b5c6a224c32ea69808f0ead6f2904d`；源码、产品、provenance、构建、独立复核与恢复的证据键列在本节末表中。独立核对 50 份冻结源码、2 patch、18 份主机产物／只读来源、4 APK，共 74 项摘要与字节数均匹配；六组关键准备、触摸、断言及清理源码共 53,864 字节与 v10 相等。27 项主机检查失败／错误／跳过为 0、exit 0，双侧 Debug／AndroidTest 构建和四项 APK／native 审计 exit 0；不把主机检查当设备结果。新增帧监听、复制与时钟采样有开销，v11 不与 v10 或 v5 混池。
+
+#### 帧耗时、实际预算与不利结果
+
+每帧 TOTAL_DURATION 是一个样本；分位使用 nearest-rank，取排序后第 ceil(n×p) 个值，不采用 v10 轮次分位的线性插值，也不从直方图估算。单轮区间仍为实际 n DOWN→max(引擎提交被收集, 候选 UP handler 返回)，全输入跨度包含五段轮间空档，温态只合并第 2–6 轮而不含空档。按 intended-vsync 的 elapsed/nano 保守映射范围归属半开时间窗；边界有歧义时不猜测。整帧耗时归入其开始窗口，跨窗末端也不截短或摊分；时间归属不代表某个按键造成该帧。
+
+| 窗口 | 帧数 before→after | 超期数／比率 before→after | P50 ms before→after | P95 ms before→after | P99 ms before→after |
+| --- | --- | --- | --- | --- | --- |
+| 全输入（含空档） | 88→83 | 12/88（13.6364%）→1/83（1.2048%） | 23.006200→22.518629 | 40.939954→34.325592 | 584.286409→50.729454 |
+| 首轮 1 | 25→12 | 4/25（16.0000%）→1/12（8.3333%） | 38.679929→23.790292 | 561.267429→50.729454 | 584.286409→50.729454 |
+| 温态 2–6 合计 | 51→59 | 8/51（15.6863%）→0/59（0.0000%） | 21.999661→22.518629 | 34.313558→30.329006 | 34.574053→34.595992 |
+| 第 2 轮 | 11→12 | 0/11→0/12 | 23.665190→22.333286 | 34.313558→34.595992 | 34.313558→34.595992 |
+| 第 3 轮 | 12→12 | 0/12→0/12 | 23.790424→22.636381 | 34.574053→33.194036 | 34.574053→33.194036 |
+| 第 4 轮 | 10→12 | 2/10（20%）→0/12 | 17.884425→22.430638 | 34.322947→30.329006 | 34.322947→30.329006 |
+| 第 5 轮 | 10→11 | 2/10（20%）→0/11 | 17.758029→22.374387 | 18.110285→29.937585 | 18.110285→29.937585 |
+| 第 6 轮 | 8→12 | 4/8（50%）→0/12 | 17.897171→22.602129 | 18.215560→29.697600 | 18.215560→29.697600 |
+
+超期严格按该帧 TOTAL_DURATION > 该帧实际 DEADLINE 判断，等于不算。两侧实际 deadline 预算不同，温态分布如下；因此 8/51→0/59 只能说明各自预算下的应用超期观测，不能单独证明耗时改善，更不能换算成固定 16.7ms 的卡顿率或 compositor 丢帧率。
+
+| 温态实际 DEADLINE | before 帧数／超期 | after 帧数／超期 |
+| --- | --- | --- |
+| 16.666666ms | 7／7 | 0／— |
+| 33.333332ms | 17／1 | 0／— |
+| 49.999998ms | 27／0 | 59／0 |
+
+温态 P50 21.999661→22.518629ms、P99 34.574053→34.595992ms 略增，第 4–6 轮 P50 与第 5–6 轮尾分位的不利方向均保留。可见阶段另有第 2 轮 n DOWN→引擎提交 192.321115→199.477882ms、第 3 轮候选 DOWN→宿主正确内容 draw 36.521434→40.890652ms 的不利结果。单进程内的帧和轮次不是独立进程重复，不将这些分位称为稳定尾延迟或整体提速。
+
+before 首轮 seq7：TOTAL 561.267429ms、GPU 555.199680ms、DEADLINE 33.333332ms；相邻 seq8：TOTAL 584.286409ms、unknown_delay 568.272387ms、GPU 12.230936ms、DEADLINE 566.666644ms。seq8 是最大耗时帧，不能把它主要来自 unknown delay 的字段误写成 GPU 耗时。after 最大帧 seq9 为 TOTAL 50.729454ms、DEADLINE 49.999998ms，layout/measure 22.536672ms、GPU 4.556872ms。首轮慢帧显著影响全输入 P99，这些实际字段不证明产品改动导致 GPU 或调度变化。
+
+#### 回调覆盖、结构守恒与该批恢复
+
+两侧 callback／原始帧为 93/93、99/99，dropped_reports／本地 omitted／callback failure 均为 0，FIRST_DRAW_FRAME 排除、invalid、ambiguous 也均为 0。按注册开始→移除窗口统计的 all_observed 为 92／97，其中 setup／full_input／post_input 为 3/88/1、3/83/11。差额是 before seq1、after seq1/seq2 的 intended-vsync 早于注册开始、注册后才收到回调：93=1+3+88+1，99=2+3+83+11；原帧完整保留，不是漏报或首绘排除。六轮均有帧覆盖，空档帧两侧各 12 个，不计入温态合计。
+
+时钟配对 97／103 组的 elapsed−nano 全包络分别为 [-5725,1494]ns／[-3624,1052]ns，共同 offset 交集均非空。关键 TOTAL_DURATION／DEADLINE 均已知；192 条帧 CPU 全为 null，GPU 和阶段 wall time 不当作 CPU。回调专用 TID 2779／3570，窗口／token／decor／display 与缓存 IME 一致。listener 移除、FIFO marker 排空、quitSafely 与线程 join 的顺序及成功标志均已核对；排空只覆盖 framework 已交付的回调，不保证 compositor 全显示帧或移除前尚未交付的帧都已采集。
+
+两侧分别为 870／874 events、422／426 count calls、各 50 span 与 77 owner dispatch，均 77 submitted=77 completed，carry-in／rejected／removed／not-entered／running 及七类 loss／untracked／bypass 为 0；每侧 13 个结构分区、21 组帧导出字段与独立复算一致。最短实际触摸 hold 为 20.687514／20.607092ms。owner TID 2715／3512 的整窗实际 busy 并集为 1748.578814→1055.991122ms，submit→enter 中位／最大为 0.111999/4.106682→0.094904/2.565167ms；首轮／温态 busy 为 603.971333/88.959452→54.135124/59.910936ms。整窗 owner CPU 为 1241.559202→557.168106ms，跨分区 dispatch 的 CPU 留 null，温态完整 CPU 也因跨界未知为 null；这些 owner 量与帧 wall time 分开，不覆盖 v10 的不利结果。
+
+before 准备实际走 stable_main_after_schema（checks=1、pre-draw=0），after 走 natural_pre_draw（checks=2、pre-draw=1，初检 n 祖先未布局）；两侧 atomic commit=1、监听移除、n/i 正几何、单次 sync 与 immutable 校验 unchanged。自然分支本批取得实际覆盖，取消／超时分支仍未由这两个成功样本验证。replay→首键为 2880.382413→2423.547480ms，replay→首提交为 3883.461906→2630.754061ms；准备与首轮均保留，不称冷启动性能。
+
+v11 pair01 保持 failed、samples=[]：原错误 `error: device 'emulator-5574' not found`，仅 devices、get-serialno 和只读保护摘要尝试，无安装／clear／touch；最后保护检查与 cleanup 仍 failed，不因 pair02 成功改写或纳入性能统计。pair02 四次保护核验和五项 runner cleanup 均通过。
+
+2026-12-09 11:28:45.178（UTC+08:00）的普通最终恢复凭据为 complete，明确绑定 pair02 总账 `58b0212e35f0f10d4c5708ad182fdfd661dd6f9fdf15832b4f152ee41e222a34`。普通源码 `b7687543fe95b8e228d51bea4c753a332d37b280`、INPUT_DIAGNOSTICS=false；四个私有根 13／46／1／0 文件及逐项摘要匹配，保护原件前后 380 文件／25 目录一致，普通产品、设置和默认 IME 恢复已核验。只记录数量与结果，不发布私有备份、fixture 或输入记录；此凭据不改写旧失败，也不当作新普通前端执行或此刻设备状态。
+
+### 失败历史、验证与阶段恢复
+
+| 记录 | 实际结果 | 解释边界 |
+| --- | --- | --- |
+| pair01 | 设备不在线，`samples=[]`；错误 `device 'emulator-5574' not found`，最后保护核验失败，`cleanup_complete=false`。 | 零样本失败保留；后续设备恢复不能改写本次失败。 |
+| pair02 | before 前三个方法通过，配置结构方法失败，after 未执行；原错误为 `Timed out after 30000 ms waiting for diagnostic-profile-B correct content pre-draw`。三轮保护核验及五项 cleanup 通过。 | 该轮使用错误的 file-listener 前置；按 root 的诊断归为探针准备失败，不据此宣称产品回归。pair03 成功也不替换此失败。 |
+| 诊断 helper 契约 | candidate2 上 before／after 实际各 15 项，失败／错误／跳过均为 0；实际执行 `testFxDebugUnitTest`。 | candidate3 的 helper 与测试源码摘要相同，只在这两个文件的字节范围内关联；不改称 candidate3 新执行，更不能代替设备性能证据。 |
+| candidate3 产品构建 | 两侧 `assembleFxDebug` 与 `assembleFxDebugAndroidTest` 均 BUILD SUCCESSFUL。 | 构建身份与上述 APK 配对，不把出包成功当性能验收。 |
+| 原主机契约 | 原凭据记录 `python -B -m unittest test_no_device -v` 实际 11 项通过，exit 0；runner SHA-256 `ae37351c4999429dd8398871d9c07309c4603805aa5d8eeac789415d7c5ed29a`，analysis SHA-256 `ecb1bc7b8a7dcd90d4e1147d8f3a6804bd9fc073dae83e90b0c9cc15f52b24e2`。 | 保留原执行身份，不改称 candidate4 新测试或设备性能证据。 |
+| candidate4 构建准备 | 双侧 Debug／AndroidTest 构建成功；每侧 APK 白名单及 native-link 两项审计，合计四项 exit 0。 | 仅为连续输入结构补证准备产品；candidate4 准备失败与 candidate5 新协议的双侧执行分别记录。 |
+| 首次 cadence 主机契约 | 既有 `test_no_device.py` 凭据记录 10 项，failures／errors 为 0，exit 0，耗时 0.018s；device_calls、builds、network_calls 均为 0。 | 只证明该版主机契约执行；不改称六轮设备通过，也不继承到后续派生探针。 |
+| cadence pair01（candidate4） | 仅 before 启动，原断言 `Cached target changed after syncInputTransactions: n` 失败；rounds 为空，首键注入时间为空，六轮输入未开始，after 未运行。三次保护检查与五项 cleanup 通过。 | 原始回执中缓存 n／i 为零尺寸，sync 后成为 108×171；窗口、token、父链一致而目标几何不同。作为独立准备失败保留，不与 pair03 配对，不记作连续输入完成或最终私有数据恢复。 |
+| pair03 后恢复 v2 | 普通主／测试 APK 与原 `products-final-v7` 摘要匹配；四个私有数据根的 13／46／1／0 个文件逐项摘要及顶层条目与备份一致；原 IME／两项系统设置读回一致，保护源 380 文件／25 目录不变。 | 首轮恢复脚本导入错误及 stdin 300 秒超时保留。此凭据只证明 pair03 后恢复；v10 后的新最终恢复独立列于上节。 |
+
+已按三个冻结清单逐项重算：candidate2 → candidate3 双侧各只改 `ControlPlaneWorkloadTest.kt`；candidate3 → candidate4 双侧各只新增 `StructureCadenceTest.kt`，其余 20 个覆盖层文件不变。helper 和 observer 测试源码均保持上述摘要，15＋15 与原主机 11 项继续按原执行版本记录；源码范围等价不会继承 APK 字节身份或新增设备结果。
+
+诊断器的测试覆盖禁用时原委托语义、FIFO／异常／取消、执行与 IO 区分、窗口边界和溢出等契约，不证明观测开销为零。P4 继续不扩大拆分 InputView／候选／布局；没有可归因的新组件热点证据，不把这一决定写成热点已排除。四类最小路径的结构复核、v11 最小应用帧补项及对应普通恢复已完成；两侧预算差异、减少预期未获支持之处与全部不利结果均保留。不据此宣布全面提速、取得 compositor 实际丢帧数或翻转原 P0 资格／完成 flags；最终文档门禁另由实际执行凭据登记。
+
+以下为本机证据键，均位于 `.verify/p0-20261208/`；不包含或发布私有备份内容、fixture 或输入记录。
+
+| 证据键 | SHA-256 |
+| --- | --- |
+| `structure-v9-source-candidate-3/source-freeze.json` | `1c5614eaba3ac6300b74f223ffe96aa9ea84d58f6cf0b4b57bea2d3ec306127e` |
+| `structure-v9-harness/products-candidate-3/products.json` | `fca8e613c8e38361a49904b1e81d03cf10074076960c4ed555363fdaa26e0f85` |
+| `structure-v9-harness/runs/pair-01/structure-v9-run.json` | `226fd1db4aa99b4487f1858f20472db84fbd4c900c80351588394a96eb9f3064` |
+| `structure-v9-harness/runs/pair-02/structure-v9-run.json` | `79554101d401c0a7786b6284129ef6e18ea0b171bfcc5e25d874eb105c2568ab` |
+| `structure-v9-harness/runs/pair-03/structure-v9-run.json` | `77cbbc60a38089ee8a2e341f6d48c3d6e1d6ce4676aa5d6a880046add145e824` |
+| `structure-v9-contract-verification.json` | `30da6eb58d4648f50d9ba59d5bcd629858bdb3fac1408f7a4a529e0e169baf74` |
+| `structure-v9-before-product-build-20261209-063947.log` | `4dfff2235ce611d98c42639d9b80a71677dda40936415dcd4d0318ec7ebac52c` |
+| `structure-v9-after-product-build-20261209-064524.log` | `1136639f43e2ee87ab1773e8efbefd565bdc2960a3225772899962e242802258` |
+| `structure-v9-overlay-equivalence.json` | `57f9aeabb011d4dcc060aed5827b98a840b1f7dc0c133865f58c420d5f8580d6` |
+| `structure-v9-cadence/products-candidate-4/build-verification.json` | `bfa66eb0831c17de34be55b961f9455784cc5db3ebab6797a5ceb32a288e5846` |
+| `structure-v9-evidence-review.md` | `e1405e823451291a94b1195ca02b464bf5bd88b42be91f0317fa9fa2521d85e4` |
+| `structure-v9-evidence-review.json` | `130b1609f1e216f4ca1a9aed318b526cee849e17f93c05e74e69557d4ba0b8bd` |
+| `structure-v9-cadence/runs/pair-01/structure-cadence-v9-run.json` | `9834be921a2df1471904cff8149169e4b2b829a77517e97f733823747bc4c548` |
+| `structure-v9-cadence/runs/pair-01/before/replay-before-1-a39a288bf7f8462ab88913fc05a1c692/candidate-taps.json` | `d768ab45924448cc6e3958017957fae2df4a4652febc08a4765dc1ad6cc65641` |
+| `structure-v9-cadence/no-device-verification.json` | `a0018ab5a5ef83590f429e8821174cc4af06df265541c0ddf8a8457e5adef9a4` |
+| `ci-code-final-v10-observed.json` | `c6b0e8c116bad5ea0abd01c246be1173f69f480f4c196c3182f4aedba5cfd20c` |
+| `structure-v9-device-restored-v2.json` | `7b278462a0a09ece744dc5e19fc92bab51a7e4fdbb711db392f9e1f07817fe08` |
+| `p2-input-backlog-scope-review.md` | `6fba079561ef70676cb3078613d4399199da53a08284bce4c10510a10c76fdd7` |
+| `p2-input-backlog-scope-review.json` | `a6d43338511ee583dbd52cf4b5326424f94626491f824b74d20a3ad6ac80bc32` |
+| `structure-v9-source-candidate-5/source-freeze.json` | `398eefa8bbfdfe55eb514a290845f29f6f1a2f3b56d817e5b8a6f82a530078c8` |
+| `structure-v10-cadence/products-candidate-5/products.json` | `92ea904d505eec2567db3bc55397e873913cd8eb6b484fcc2ada3c83ceae9fd9` |
+| `structure-v10-cadence/products-candidate-5/build-verification.json` | `1861b7d623635475cba6c9e5b3a080c887faef1a4792046648aeaffc133a78de` |
+| `structure-v10-cadence/source-preservation.json` | `f1385e558585a1ffbb0fc82123dd94da2bf2cda36966496638e786dfce64610b` |
+| `structure-v10-cadence/no-device-verification.json` | `4a645cf827c6623a454f43f46500953dc6fca2f89b8810684846dfea3a4122e7` |
+| `structure-v10-cadence/runs/pair-01/structure-cadence-ready-v10-run.json` | `a24d43a8e97443bca3d2e068bb4e877dbcfa8cd69cb294163f09e4894b71c41f` |
+| `structure-v10-device-restored-final.json` | `31a3a2cf025058aee9707d7601da78e8eda8f0cb98074eeb157e9b2b747b07ab` |
+| `cadence-v10-evidence-review.md` | `b8172398cb2fcf9a3f13b67fb16e72b4cb22b1b1b7680a4203a497b403c3864c` |
+| `cadence-v10-evidence-review.json` | `4be41ebc828fe58ab8d74d002302a9dbf02f2d3965b65603aab21bbc8daa4e71` |
+| `appearance-roundtrip-structure-review.md` | `96fad03f19c55b522ed7cce61e68b8e0e52a586e51d59fb1be41e84b934c6174` |
+| `appearance-roundtrip-structure-review.json` | `dddb64d4be3b1106c67e13cd41a018c7bd8640d281be13146752e950dc9ac1b5` |
+| `structure-v9-source-candidate-6/source-freeze.json` | `ee7ce3577f26a6c3f6dbf02f07ec62486afe79d2abc5ad9e52a6349c38eefc19` |
+| `structure-v11-frames/products-candidate-6/products.json` | `c7bc272b540353494415ce83082cfc09d9393908a687ce0c50f1fbdda24355dd` |
+| `structure-v11-frames/products-candidate-6/source-provenance-v11.json` | `e9f762e4a12b54920203d0183bb20806dadf18aed8ee939e3d5cb1ae19a9f4bc` |
+| `structure-v11-frames/products-candidate-6/build-verification.json` | `1c3914690c2b44e775a90d636ae54dd1a74f9c3ffdb0bd445c62e22a1093d479` |
+| `structure-v11-frames/handoff-manifest.json` | `768980b920a09abf978f6c6845ebe61990e224868f59918ee07d756975802cf7` |
+| `structure-v11-frames/source-preservation.json` | `4d6c9118f37e2968d13c87d64c08fb72a6ec6d1517262f5f57095f7eb0f75073` |
+| `structure-v11-frames/no-device-verification.json` | `bc007d8dabaec74a63da5a3a1ec21cf2ae9245574bf0b75f489ba0d556a6caa1` |
+| `structure-v11-frames/runs/pair-01/structure-cadence-frames-v11-run.json` | `ba50812735b4e4c6a560021b8bfd42343a58f86473c3e3b7cd2fea0a3c4e99fa` |
+| `structure-v11-frames/runs/pair-02/structure-cadence-frames-v11-run.json` | `58b0212e35f0f10d4c5708ad182fdfd661dd6f9fdf15832b4f152ee41e222a34` |
+| `cadence-v11-frame-review.md` | `f48261f8e40b2e9765ab9d2e985abd9b1401ec3f30d124995d08884d16987106` |
+| `cadence-v11-frame-review.json` | `5bbe0ca6574102afc931fb22a8eb7d2e9e5ab093bcb6b3beffce331063e6f4f0` |
+| `structure-v11-device-restored-final.json` | `2d05642b2235348e5e79c977ee0f7268f5be41fe31ef6e1581d46b8aedd13e3a` |
+| `ci-code-final-v11-observed.json` | `a999d2ce32a6c9d0d9dbc910a8787e043459c4485bd451881af175178c2b3e09` |
+
 ## v8 当前收口（2026-12-09，UTC+08:00）
 
 本次正文冻结时点：**2026-12-09 04:43:55（UTC+08:00）**。代码 CI 采用 2026-12-09 04:17:07.308（UTC+08:00）的最终凭据；这是固定时点的证据记录。文档自身门禁、提交、草稿 PR 与 CI 由收口执行者随后完成，其最终状态以对应 docs 草稿 PR 的最终 HEAD 和关联 workflow 记录为准。

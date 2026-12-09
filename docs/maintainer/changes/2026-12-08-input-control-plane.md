@@ -1,5 +1,39 @@
 # 2026-12-08 输入与控制面分支对照
 
+## v9／v10 后续结构复核（2026-12-09，UTC+08:00）
+
+> **四类最小路径的结构复核与连续输入最小应用帧补证已完成。** candidate3／pair03、candidate5／v10、candidate6／v11 分别保持实际身份、协议和每侧 n=1 限制；不利结果完整保留。v11 取得应用帧耗时及实际 deadline 超期，温态 P50／P99 略增且两侧预算不同，不宣称全面提速或 compositor 零丢帧。v11 后普通恢复已核验，原诊断资格／完成 false 字段以及全部失败和下方 v8 与更早状态保持原样。
+
+代码 CI 于 2026-12-09 11:31:12.677（UTC+08:00）重新查询：下方 v8 矩阵的四个最终代码 HEAD 及九个 workflow run 仍全部 completed／success，run_attempt 均为 1。这是既有运行状态的再次观察，没有新增测试执行；本次凭据不包含 docs CI，亦不替代设备证据。
+
+新产品采用历史基底 `130d14bc4631acc55663011d888833c73539f5f7`／`66f822ec7b68d481d3974299fb04357636bc432e`，加 candidate3 诊断覆盖层，未改归到 v8；`diagnostic_only=true`，原产品及总账的 formal／P0／CI 资格和完成标志仍为 false。八份样本不组成八次同场景重复，配置结构专用方法也没有触摸覆盖。完整源码、patch、APK／探针摘要及方法范围见[本机观察的结构补证](../perf/2026-12-08-input-control-plane.md)。
+
+pair01 设备不在线、零样本且最后保护检查失败；pair02 的 before 前三方法通过，第四方法因错误 file-listener 前置而等待正确内容 PreDraw 超时，after 未运行。两次失败各自保留，不因 pair03 的八份通过改写。pair03 四轮保护源核验和五项 runner cleanup 通过。
+
+独立报告及机器摘要已冻结，八份 raw 的 subject／phase 计数、实际 owner busy 并集、回执和查询归因均核对通过。导入 extract 从 owner 上的 2304.105ms 转为 IO 上的 2568.8522ms，同期 owner busy 为 2304.105→129.3559ms，六次查询均在 after 解压期间实际执行；这支持释放 owner，不支持解压更快或全部输入积压已解决。配置专项 profile-picker 的物理 watcher start／stop 从 1／1 降为 0／0，全窗 2／2→1／1；实际 read／decode、无关 preference 回调和 InputView 构造两侧相同。settings busy 839.3733→969.7947ms 等不利方向保留。阶段是时间桶，结果限 n=1 诊断，不替代旧无诊断时延。
+
+服务积压另用既有 pair03 raw 独立重算：after 导入／extract 窗口内 24 个 key 全部 queued／started／completed，均关联到真实 owner body；waiting／running／in-flight 峰值为 4／1／5，入队到开始中位 2.55355ms、最大 17.5082ms，窗口结束时无残留。before 无准入任务，同 PID 有 24 条 `key_rejected generation=5 reason=no_editor`，因此没有同准入量等待基线，不能称零等待或积压下降。全窗 key 等待峰 1→4、全类别 waiting 峰 3→6 等不利方向保留；观测范围不是全部触摸时延或所有 native。
+
+首次 cadence 主机契约 10 项通过（exit 0、失败／错误 0、device_calls=0），仅证明该版主机检查。cadence pair01 仅 before 在 syncInputTransactions 后被原缓存几何断言拦下，六轮输入未开始，after 未运行；零尺寸缓存与后续 108×171 几何变化的原始回执及失败总账独立保留。该失败批次没有六轮覆盖；后续 v10 连续输入与 pair03 出现／回程复算分开登记，均不能代替 P4 组件热点判定或帧时长／掉帧指标。
+
+诊断 helper 契约实际在 candidate2 两侧各执行 15 项，失败／错误／跳过全零；与 candidate3 的 helper／测试源码字节相同只证明该范围一致，未重新标注执行版本。candidate3 两侧 Debug 与 AndroidTest 均构建成功。冻结清单逐项比较确认：candidate2 → candidate3 只改控制探针，candidate3 → candidate4 只新增连续输入结构 wrapper，其他覆盖层字节不变。原主机契约 11 项保持实际 runner／analysis 摘要；candidate4 双侧 Debug／AndroidTest 及四项 APK／链接审计已通过，candidate4 的失败不由后续新准备协议改写。原 v8 的 JVM、67/67 普通前端和九次 CI 仍沿用各自实际身份，不能用它们替代新增诊断证据。
+
+pair03 后恢复 v2 已核实普通 APK、四个私有数据根的 13／46／1／0 文件及顶层条目、原 IME／系统设置和 380 文件／25 目录保护源均匹配；首轮脚本导入错误和 stdin 300 秒超时仍保留。该凭据只描述 pair03 后状态。v10 后 2026-12-09 07:39:06.646（UTC+08:00）的新最终恢复凭据为 complete，绑定此次 v10 总账，普通主／测试产品恢复为实际源码 `b7687543fe95b8e228d51bea4c753a332d37b280`，关闭 input diagnostics；四个私有数据根及 380 文件／25 目录保护源匹配，原 IME／两项系统设置恢复。文档只记录数量与核验结论，不发布私有内容。
+
+candidate5 保留 candidate4 原 21 个覆盖层文件，只新增两个测试类；六段关键探针代码逐字节保留，但缓存前准备条件形成独立 `input_structure_cadence_ready_v10` 协议，不能与旧 v5 冷态时延混合。新主机检查 17 项失败／错误／跳过全零，双侧 APK／链接四项审计 exit 0。v10 pair01 的 before／after PID 为 13348／14126，双侧各一份六轮协议实际 complete，四次保护检查和五项 cleanup 通过；完整 base／patch／APK／probe／run_id 记录在本机观察页。独立复核已完成，36 次实际触摸保持均≥20ms，12 次宿主提交及正确内容 draw 匹配。整窗 owner busy 1145.9618→1381.7156ms、热态第2–6轮 busy 70.3353→72.3241ms及等待累计 7.2172→11.6842ms 均保留不利方向，after 第5轮候选 DOWN→正确内容 draw 为 507.2379ms。准备仅实际覆盖 stable_main_after_schema，未触发 natural pre-draw／取消；首轮准备改变旧冷态执行机会。每侧 n=1，同进程热态五轮的分位只是描述，所有 formal／P0／subset／CI 资格和全局完成 false 字段不改写。
+
+出现／回程独立复算确认既有 candidate3／pair03 settings 已覆盖原第2类最小路径，无需新设备或应用矩阵。首次 show 前已有 setup，第二包与回程在同一进程内，不能冒充冷启动。后两条请求→首键窗没有新 read／decode、InputView 构造／替换、物理 watcher 或 prefs 回调，但各有 2 次 raw cache hit 和 3 次订阅／新增／移除，不能称零额外工作。回程 request→正确 editor draw 为 961.6764→1832.1675ms，期间 owner busy 46.3595→41.5355ms；实际 n/i/选字→draw 为 234.7933→664.5976ms，不能把变差归因于更高整段 owner busy。
+
+candidate6／v11 的最小应用帧补项已由独立原件复算完成，协议 `input_structure_cadence_frames_v11`；保持历史 before／after 基底并叠加新帧诊断，绝不与 v10／v5 混池。pair02 before PID 2660、after PID 3459，各一个新进程、六轮、18 次实际触摸及 6 次宿主 commit／edit／正确内容 draw，2/2 passed、instrumentation exit 0、四次保护与五项 runner cleanup 通过。独立核 74 项来源摘要、六段共 53,864 字节与 v10 一致；27 项主机检查与四项 APK／native 审计均 exit 0。完整源码／patch／产品／run_id、帧表、复核与恢复摘要见[应用帧补证](../perf/2026-12-08-input-control-plane.md#v11-连续输入的应用帧补证)。
+
+全输入 88→83 帧，实际 deadline 超期 12/88→1/83，帧 TOTAL_DURATION 的 P50/P95/P99 为 23.006200/40.939954/584.286409→22.518629/34.325592/50.729454ms；首轮与温态分开。温态 51→59 帧，P50 21.999661→22.518629ms、P99 34.574053→34.595992ms 略增。温态超期 8/51→0/59 对应不同实际预算：before 16.666666ms×7、33.333332ms×17、49.999998ms×27，after 全 49.999998ms×59，不能单凭超期减少称耗时改善。before 首轮 seq7 的 GPU 为 555.199680ms；最大帧 seq8 的 TOTAL 584.286409ms 主要字段为 unknown_delay 568.272387ms，GPU 仅 12.230936ms，不把两帧混写或把全输入 P99 下降当稳定提速。第 2 轮 n DOWN→引擎提交 192.321115→199.477882ms、第 3 轮候选 DOWN→宿主正确内容 draw 36.521434→40.890652ms 的不利结果同样保留。
+
+逐帧分位采用 nearest-rank，按 intended-vsync 归属窗口；全跨度含空档、温态仅 2–6 轮，跨窗末端保留完整帧耗时，时间归属不是按键因果。callback 93／99 与窗口内帧 92／97 的差额是开始于注册前的 1／2 帧，原件完整保留；dropped_reports／本地 omitted／callback failure 为 0，192 条帧 CPU 全为 null。实际 deadline 超期、指标漏报和 compositor 丢帧含义不同，listener 排空仅涵盖 framework 已交付的回调。after 本次实际走 natural_pre_draw 准备分支；取消／超时仍未由成功样本验证，不重标 v10 的分支覆盖。
+
+v11 pair01 仍为离线预检 failed、零样本；三条命令均为发现／只读检查，无安装／clear／touch，最后保护与 cleanup 失败不追改。pair02 后 2026-12-09 11:28:45.178（UTC+08:00）的最终恢复凭据绑定该批总账，普通源 `b7687543fe95b8e228d51bea4c753a332d37b280`、INPUT_DIAGNOSTICS=false，四个私有根 13／46／1／0 文件及保护原件 380 文件／25 目录匹配；原 IME 与系统设置恢复。此恢复另列，保留前述 v10 恢复及旧失败，不发布私有数据。
+
+P4 继续不扩大拆分；该决定不证明热点消失，也不取消已接受的 owner 等待／占用、重复读取／解析、watcher／广播及 measure／layout／draw 等结构项目。四类最小路径的结构、可见阶段与根回调已复核，v11 独立补齐最小应用帧观测；v5／v10 当时没有帧指标的事实不改写。未取得 compositor 实际丢帧、每键因果或稳定跨进程尾分位，不把它们写成已验证；旧无诊断时延、全部不利结果和历史资格字段保留。最终文档门禁、提交与 docs CI 另依实际凭据登记。
+
 ## v8 当前收口（2026-12-09，UTC+08:00）
 
 本次正文冻结时点：**2026-12-09 04:43:55（UTC+08:00）**。代码 CI 采用 2026-12-09 04:17:07.308（UTC+08:00）的最终凭据；这是固定时点的证据记录。文档自身门禁、提交、草稿 PR 与 CI 由收口执行者随后完成，其最终状态以对应 docs 草稿 PR 的最终 HEAD 和关联 workflow 记录为准。

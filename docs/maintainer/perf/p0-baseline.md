@@ -71,6 +71,8 @@ host 启动与 IME 绑定是准备条件。探针在准备时唤醒非 interacti
 
 PreDraw／draw 时间只是 CPU 侧观察，不是实际呈现或触摸到光子延迟；视图 identity 变化不是解析次数，API 调用时间重叠也不能证明文件 stage 与输入 owner 实际并行。`status=incomplete`、`missing_coverage` 或恢复失败必须保留，不能把 instrumentation 结束、schema 检查或探针编译当作场景验收。探针存在本身不证明设备测量已经完成，更不证明输入、导入或配置切换获得性能提升。
 
+独立结构诊断会固定额外的观测源码、APK 与准备协议，并分别记录真实 owner 执行区间、输入服务队列、文件读取／解析、物理监听启停和视图调用次数；它不自动继承本节普通产品的性能资格。被动 FrameMetrics 采集另记实际帧时长、逐帧 deadline 和指标漏报；应用 deadline miss 不等于 compositor 丢帧，预算不同的超期率不能单独作为提速依据。实际批次、失败、恢复和比较边界见[输入控制面对照记录](/maintainer/perf/2026-12-08-input-control-plane)。
+
 ## 指标语义与禁止解释
 
 每个 metric 保留独立 `kind`、`unit` 与 `semantics`；schema 对版本化 catalog 中的单位与语义做精确校验。不得把不同场景相加、平均或拼成“总 latency”。

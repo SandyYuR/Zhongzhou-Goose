@@ -3,9 +3,221 @@
   "head": "4cae0c084b5a128de856cb71a9e3eabd9ad48dfc",
   "source": "本次冻结记录v8四分类分支和草稿PR89–92，以及九个代码workflow全部completed/success的事实。联合验证点不推送；旧引用、失败与真实执行SHA保留。docs最终提交与CI以对应docs草稿PR最终HEAD及关联workflow为准，本映射不自指其自身最终commit/CI，也不预写docs成功。",
   "documentation_baseline": "docs@0699593526af22fa4efd717026d01558be792781",
-  "documentation_branch": "fix/docs-input-performance-v2-20261208",
+  "documentation_branch": "fix/docs-input-performance-final-v8-20261209",
   "generated": "2026-12-09",
   "record_status": "frozen_v8_code_delivery_snapshot_docs_status_resolved_by_pr",
+  "structure_diagnostics_supplement": {
+    "status": "paired_diagnostics_and_final_device_restore_recorded",
+    "code_pr_heads_unchanged": true,
+    "identity_policy": "Historical product bases plus separately frozen diagnostic overlays; not ordinary APK timing samples",
+    "control_plane_v9": {
+      "run": "structure-v9-harness/runs/pair-03/structure-v9-run.json",
+      "sha256": "77cbbc60a38089ee8a2e341f6d48c3d6e1d6ce4676aa5d6a880046add145e824",
+      "samples": 8,
+      "methods_per_product": 4,
+      "trials_per_method_per_product": 1,
+      "source_freeze_sha256": "1c5614eaba3ac6300b74f223ffe96aa9ea84d58f6cf0b4b57bea2d3ec306127e",
+      "products_sha256": "fca8e613c8e38361a49904b1e81d03cf10074076960c4ed555363fdaa26e0f85",
+      "review_sha256": "e1405e823451291a94b1195ca02b464bf5bd88b42be91f0317fa9fa2521d85e4",
+      "review_json_sha256": "130b1609f1e216f4ca1a9aed318b526cee849e17f93c05e74e69557d4ba0b8bd"
+    },
+    "cadence_v9_failed": {
+      "run": "structure-v9-cadence/runs/pair-01/structure-cadence-v9-run.json",
+      "sha256": "9834be921a2df1471904cff8149169e4b2b829a77517e97f733823747bc4c548",
+      "rounds": 0,
+      "touches": 0,
+      "reason": "Zero-size keys cached before completed schema layout; immutable post-sync validation correctly rejected changed geometry"
+    },
+    "cadence_ready_v10": {
+      "run": "structure-v10-cadence/runs/pair-01/structure-cadence-ready-v10-run.json",
+      "sha256": "a24d43a8e97443bca3d2e068bb4e877dbcfa8cd69cb294163f09e4894b71c41f",
+      "source_freeze_sha256": "398eefa8bbfdfe55eb514a290845f29f6f1a2f3b56d817e5b8a6f82a530078c8",
+      "products_sha256": "92ea904d505eec2567db3bc55397e873913cd8eb6b484fcc2ada3c83ceae9fd9",
+      "protocol": "input_structure_cadence_ready_v10",
+      "samples": 2,
+      "pids": {
+        "before": 13348,
+        "after": 14126
+      },
+      "rounds_per_sample": 6,
+      "valid_touches_per_sample": 18,
+      "host_commits_per_sample": 6,
+      "original_cadence_sha256": "e18d6a87c53f0b3f34252333acf9c4e746cfe21c493ca70e73b4ab23037f4acc",
+      "derived_cadence_sha256": "7c880db5a77fbcfffbdcb3c9a882f65bb11b560272bac7925cc6e0dda5b4f931",
+      "wrapper_sha256": "7dadd975a51ca4ecf046e6fd700d07dec09b5fbc5cab1e8b75495c56d536fccb",
+      "source_preservation_sha256": "f1385e558585a1ffbb0fc82123dd94da2bf2cda36966496638e786dfce64610b",
+      "host_tests": {
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "receipt_sha256": "4a645cf827c6623a454f43f46500953dc6fca2f89b8810684846dfea3a4122e7"
+      },
+      "independent_review_status": "complete",
+      "independent_review_sha256": "b8172398cb2fcf9a3f13b67fb16e72b4cb22b1b1b7680a4203a497b403c3864c",
+      "independent_review_json_sha256": "4be41ebc828fe58ab8d74d002302a9dbf02f2d3965b65603aab21bbc8daa4e71",
+      "frame_duration_or_jank_coverage": "unavailable_in_v10",
+      "whole_owner_busy_ms": { "before": 1145.9618, "after": 1381.7156 },
+      "warm_rounds_2_to_6_owner_busy_ms": { "before": 70.3353, "after": 72.3241 }
+    },
+    "input_backlog_review": {
+      "report": "p2-input-backlog-scope-review.md",
+      "sha256": "6fba079561ef70676cb3078613d4399199da53a08284bce4c10510a10c76fdd7",
+      "json_sha256": "a6d43338511ee583dbd52cf4b5326424f94626491f824b74d20a3ad6ac80bc32",
+      "additional_device_runs": 0,
+      "scope": "Admitted key service tasks during import/extract; before no admitted sample and explicit no_editor rejection; no reduced-backlog percentage claimed"
+    },
+    "appearance_roundtrip_review": {
+      "report": "appearance-roundtrip-structure-review.md",
+      "sha256": "96fad03f19c55b522ed7cce61e68b8e0e52a586e51d59fb1be41e84b934c6174",
+      "json_sha256": "dddb64d4be3b1106c67e13cd41a018c7bd8640d281be13146752e950dc9ac1b5",
+      "additional_device_runs": 0,
+      "minimal_appearance_second_package_return_paths": "observed",
+      "scope": "Existing candidate3 pair03 windows; first show includes warm owner setup; explicit boundaries and adverse return latency retained"
+    },
+    "cadence_frames_v11": {
+      "run": "structure-v11-frames/runs/pair-02/structure-cadence-frames-v11-run.json",
+      "sha256": "58b0212e35f0f10d4c5708ad182fdfd661dd6f9fdf15832b4f152ee41e222a34",
+      "protocol": "input_structure_cadence_frames_v11",
+      "source_freeze_sha256": "ee7ce3577f26a6c3f6dbf02f07ec62486afe79d2abc5ad9e52a6349c38eefc19",
+      "products_sha256": "c7bc272b540353494415ce83082cfc09d9393908a687ce0c50f1fbdda24355dd",
+      "source_provenance_sha256": "e9f762e4a12b54920203d0183bb20806dadf18aed8ee939e3d5cb1ae19a9f4bc",
+      "build_verification_sha256": "1c3914690c2b44e775a90d636ae54dd1a74f9c3ffdb0bd445c62e22a1093d479",
+      "samples": 2,
+      "pids": {
+        "before": 2660,
+        "after": 3459
+      },
+      "rounds_per_sample": 6,
+      "valid_touches_per_sample": 18,
+      "host_commits_per_sample": 6,
+      "frame_coverage": "recorded",
+      "frame_issues": [],
+      "full_input_frames": {
+        "before": 88,
+        "after": 83
+      },
+      "full_input_frame_duration_ms": {
+        "before": {
+          "p50": 23.0062,
+          "p95": 40.939954,
+          "p99": 584.286409
+        },
+        "after": {
+          "p50": 22.518629,
+          "p95": 34.325592,
+          "p99": 50.729454
+        }
+      },
+      "full_input_app_deadline_miss": {
+        "before": {
+          "count": 12,
+          "total": 88
+        },
+        "after": {
+          "count": 1,
+          "total": 83
+        }
+      },
+      "warm_rounds_2_to_6_frame_duration_ms": {
+        "before": {
+          "p50": 21.999661,
+          "p95": 34.313558,
+          "p99": 34.574053
+        },
+        "after": {
+          "p50": 22.518629,
+          "p95": 30.329006,
+          "p99": 34.595992
+        }
+      },
+      "metrics_callback_loss": {
+        "before": 0,
+        "after": 0
+      },
+      "cpu_duration_ns": null,
+      "warm_frame_deadlines_ns": { "before": { "16666666": 7, "33333332": 17, "49999998": 27 }, "after": { "49999998": 59 } },
+      "deadline_comparison_limitation": "Different per-frame deadline budgets prevent attributing lower miss rate alone to faster rendering",
+      "frame_semantics": "Per-frame TOTAL_DURATION > actual DEADLINE is app deadline miss; not compositor dropped frames. Intended-vsync assigns time windows, not key causality. Framework-delivered reports only; diagnostic observer overhead and first-round/GPU outlier retained.",
+      "host_tests": {
+        "tests": 27,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "receipt_sha256": "bc007d8dabaec74a63da5a3a1ec21cf2ae9245574bf0b75f489ba0d556a6caa1"
+      },
+      "independent_frame_review_status": "complete",
+      "independent_frame_review": "cadence-v11-frame-review.md",
+      "independent_frame_review_sha256": "f48261f8e40b2e9765ab9d2e985abd9b1401ec3f30d124995d08884d16987106",
+      "independent_frame_review_json_sha256": "5bbe0ca6574102afc931fb22a8eb7d2e9e5ab093bcb6b3beffce331063e6f4f0"
+    },
+    "cadence_v11_preflight_failure": {
+      "run": "structure-v11-frames/runs/pair-01/structure-cadence-frames-v11-run.json",
+      "sha256": "ba50812735b4e4c6a560021b8bfd42343a58f86473c3e3b7cd2fea0a3c4e99fa",
+      "status": "failed",
+      "reason": "Authorized rime emulator offline during preflight",
+      "samples": 0,
+      "device_writes": 0,
+      "protected_check": "unavailable_device_offline",
+      "summary_sha256": "776a88fcaad4d27c3a0baf587237d1eede630eb6edac3269060f1ae1a69e3c64"
+    },
+    "final_restoration": {
+      "report": "structure-v11-device-restored-final.json",
+      "sha256": "2d05642b2235348e5e79c977ee0f7268f5be41fe31ef6e1581d46b8aedd13e3a",
+      "status": "complete",
+      "run_sha256": "58b0212e35f0f10d4c5708ad182fdfd661dd6f9fdf15832b4f152ee41e222a34",
+      "ordinary_product_source": "b7687543fe95b8e228d51bea4c753a332d37b280",
+      "input_diagnostics_enabled": false,
+      "private_roots_file_counts": [
+        13,
+        46,
+        1,
+        0
+      ],
+      "protected_source_files": 380,
+      "protected_source_directories": 25,
+      "private_data_hashes_match": true,
+      "original_source_unchanged": true
+    },
+    "restoration_after_v10": {
+      "report": "structure-v10-device-restored-final.json",
+      "sha256": "31a3a2cf025058aee9707d7601da78e8eda8f0cb98074eeb157e9b2b747b07ab",
+      "status": "complete",
+      "ordinary_product_source": "b7687543fe95b8e228d51bea4c753a332d37b280",
+      "private_roots_file_counts": [
+        13,
+        46,
+        1,
+        0
+      ],
+      "protected_source_files": 380,
+      "protected_source_directories": 25,
+      "private_data_hashes_match": true,
+      "original_source_unchanged": true
+    },
+    "code_ci_reobserved": {
+      "report": "ci-code-final-v11-observed.json",
+      "sha256": "a999d2ce32a6c9d0d9dbc910a8787e043459c4485bd451881af175178c2b3e09",
+      "runs": 9,
+      "all_completed_success": true,
+      "new_test_execution": false,
+      "docs_ci_included": false
+    },
+    "eligibility": {
+      "diagnostic_only": true,
+      "calibration_eligible": false,
+      "formal_eligible": false,
+      "p0_eligible": false,
+      "subset_eligible": false,
+      "ci_baseline_eligible": false,
+      "original_p0_complete": false
+    },
+    "limitations": [
+      "Separate preparation protocol retains setup and first-round costs; do not pool with original cold-timing data",
+      "Observed n=1 per side per workload; local mechanism evidence does not establish broad performance improvement",
+      "Previous failed runs and adverse latency/count observations remain intact"
+    ]
+  },
   "head_semantics": "commits 按 committed_at 排序；同秒先登记前置提交、再登记后继或兄弟。head 是联合验证终点，P3 为独立兄弟分支，不是该终点的祖先。",
   "branch_topology": {
     "common_base": "b8122941017c5a1c653767f34f8dd31e3932cc84",
@@ -3624,7 +3836,7 @@
         "status_at_freeze": "not_recorded_in_this_snapshot",
         "repository": "SandyYuR/Zhongzhou-Goose",
         "base_branch": "docs",
-        "head_branch": "fix/docs-input-performance-v2-20261208",
+        "head_branch": "fix/docs-input-performance-final-v8-20261209",
         "authoritative_record": "对应docs草稿PR的最终HEAD和该HEAD关联的workflow记录",
         "self_referential_commit_or_ci_embedded": false
       }
@@ -3734,7 +3946,7 @@
       "status_at_freeze": "not_recorded_in_this_snapshot",
       "repository": "SandyYuR/Zhongzhou-Goose",
       "base_branch": "docs",
-      "head_branch": "fix/docs-input-performance-v2-20261208",
+      "head_branch": "fix/docs-input-performance-final-v8-20261209",
       "authoritative_record": "对应docs草稿PR的最终HEAD和该HEAD关联的workflow记录",
       "self_referential_commit_or_ci_embedded": false
     },
@@ -3799,7 +4011,7 @@
       "docs_authority": {
         "repository": "SandyYuR/Zhongzhou-Goose",
         "base_branch": "docs",
-        "head_branch": "fix/docs-input-performance-v2-20261208",
+        "head_branch": "fix/docs-input-performance-final-v8-20261209",
         "authoritative_record": "对应docs草稿PR的最终HEAD和该HEAD关联的workflow记录",
         "self_referential_commit_or_ci_embedded": false
       }
@@ -3809,7 +4021,7 @@
       "success_claimed": false,
       "repository": "SandyYuR/Zhongzhou-Goose",
       "base_branch": "docs",
-      "head_branch": "fix/docs-input-performance-v2-20261208",
+      "head_branch": "fix/docs-input-performance-final-v8-20261209",
       "authoritative_record": "对应docs草稿PR的最终HEAD和该HEAD关联的workflow记录",
       "self_referential_commit_or_ci_embedded": false
     },
