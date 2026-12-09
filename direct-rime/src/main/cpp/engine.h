@@ -35,9 +35,12 @@ struct Tab {
     std::string label;
     size_t span = 0, start = 0, end = 0;
     std::string replacement;
+    std::string alias{};
+    std::vector<Tab> refinements{};
     bool operator==(const Tab& other) const {
         return label == other.label && span == other.span && start == other.start &&
-            end == other.end && replacement == other.replacement;
+            end == other.end && replacement == other.replacement &&
+            alias == other.alias && refinements == other.refinements;
     }
 };
 struct RawInput { std::string text; int caret; };
@@ -48,6 +51,9 @@ struct EngineLog {
     void (*write)(RimeLogLevel, const char*) = nullptr;
 #endif
 };
+#ifdef RIME_EVO_CODE_CHOICE_GRAPH
+bool hasCodeChoiceGraph(RimeApi* api);
+#endif
 
 class Engine {
 public:
@@ -74,6 +80,7 @@ public:
     std::vector<std::string> options();
     std::vector<std::string> prewarmAssets(Bool (*cancelled)(void*) = nullptr, void* userdata = nullptr);
     bool candidateEditAvailable();
+    void setCodeChoicePresentation(bool readable, bool secondLayer);
     bool nativeSettingsAvailable();
     bool schemaSwitchSelectionAvailable();
     std::vector<std::vector<std::string>> runtimeSettings(const std::string& schema);
@@ -112,7 +119,9 @@ private:
     };
     void owner() const;
     Gate gate(int64_t generation) const;
-    Snapshot snapshot(int64_t generation, bool handled = true, int64_t inputStatistics = -1);
+    enum class ChoiceRefresh { Context, Display, Replacement };
+    Snapshot snapshot(int64_t generation, bool handled = true, int64_t inputStatistics = -1,
+                      ChoiceRefresh refresh = ChoiceRefresh::Context);
     bool highlightLanded(size_t index, bool pageLocal);
     void clearStroke(bool advanceEpoch = true);
     void rebuildStrokeView();
@@ -132,7 +141,23 @@ private:
     void configureLog(bool enable);
     void prepareCodeChoices();
     void clearCodeChoices();
-    bool readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs);
+    bool readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs, ChoiceRefresh refresh);
+#ifdef RIME_EVO_CODE_CHOICE_GRAPH
+    bool applyCodeChoice(const Tab& choice);
+    std::vector<Tab> positionedTabs(ChoiceRefresh refresh);
+    struct PickedCode {
+        size_t start, end;
+        bool usesFollowingByte;
+        std::vector<Tab> refinements;
+    };
+    struct {
+        std::string input;
+        size_t caret = 0;
+        int64_t optionsRevision = -1;
+        std::vector<PickedCode> selected;
+        std::vector<Tab> primary;
+    } picker_;
+#endif
     bool selectCodeChoice(int index);
     void initialize(bool fullCheck);
     void acceptUsableDeployment();
@@ -182,6 +207,7 @@ private:
     int minLogLevel_ = 2;
     std::vector<Tab> tabs_;
     std::string selectedCodePrefix_;
+    bool codeChoiceReadable_ = true, codeChoiceSecondLayer_ = true;
     static constexpr size_t strokeScanLimit = 2000;
     StrokeDictionary strokeDictionary_;
     std::string strokeSequence_, strokeSelectKeys_;

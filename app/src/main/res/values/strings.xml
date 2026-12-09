@@ -1610,4 +1610,8 @@
     <string name="rank_recent_symbols">最近使用的符号按频次排序</string>
     <string name="shared_key_members">共键字母（按顺序，用空格分隔）</string>
     <string name="shared_key_members_invalid">请输入 1～4 个互不重复的英文字母</string>
+    <string name="code_choice_readable">EVO 拼音筛选使用可读标签</string>
+    <string name="code_choice_second_layer">显示 EVO 拼音二次筛选</string>
+    <string name="code_choice_sidebar">左侧 EVO 拼音选择器</string>
+    <string name="code_choice_full_width">底部键行占用完整宽度</string>
 </resources>

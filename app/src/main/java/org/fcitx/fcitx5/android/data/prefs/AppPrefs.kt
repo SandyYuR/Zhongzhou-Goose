@@ -595,6 +595,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Candidates : ManagedPreferenceCategory(R.string.candidates_window, sharedPreferences) {
+        val codeChoiceReadable = switch(R.string.code_choice_readable, "code_choice_readable", true)
+        val codeChoiceSecondLayer = switch(R.string.code_choice_second_layer, "code_choice_second_layer", true)
+
         val mode = enumList(
             R.string.show_candidates_window,
             "show_candidates_window",

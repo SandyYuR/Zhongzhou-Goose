@@ -1,6 +1,6 @@
 # Android EVO SDK and shared presets
 
-The built-in engine uses the [Wanxiang IME source lock](https://github.com/amzxyz/wanxiang-ime/blob/4a4973f079af9af0f493b6f5df34a2a50cae7cec/native/evo-release.lock.json). [evo-release.lock.json](evo-release.lock.json) pins the EVO core, EVO Lua with LuaJIT, and EVO Octagram. [rime-sdk.lock.json](rime-sdk.lock.json) pins the separate Android dependency archive. The builder reuses the verified LevelDB, Marisa and yaml-cpp archives and OpenCC data. The Android link uses the newly built EVO core and spdlog.
+The built-in engine uses the EVO source revisions resolved by the [Wanxiang IME v0.1.17 release build](https://github.com/amzxyz/wanxiang-ime/actions/runs/47621280330/job/145992692759). [evo-release.lock.json](evo-release.lock.json) pins the EVO core, EVO Lua with LuaJIT, and EVO Octagram. [rime-sdk.lock.json](rime-sdk.lock.json) pins the separate Android dependency archive. The builder reuses the verified LevelDB, Marisa and yaml-cpp archives and OpenCC data. The Android link uses the newly built EVO core and spdlog.
 
 Run on Linux with the Android SDK, Python 3, Git, GCC, Make and Ninja. Install the 32-bit GCC host toolchain (for example, `gcc-multilib` on Ubuntu) when building `armeabi-v7a` or `x86` so LuaJIT can build a host executable with the corresponding pointer width. Use `ANDROID_HOME` to locate the SDK. The recipe uses the NDK and CMake versions defined for this project.
 

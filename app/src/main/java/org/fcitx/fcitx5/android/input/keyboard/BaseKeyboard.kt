@@ -706,7 +706,7 @@ abstract class BaseKeyboard(
             append(currentLayoutSignature())
             append("|split:").append(variant.isSplit)
             auxBarConfig?.let {
-                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey)
+                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey).append(it.codeChoiceFullWidthBottomRow)
             }
             // 分体中间键复制开关影响行结构，纳入签名以免切换后复用到旧的行集合。
             append("|splitDup:").append(
@@ -1043,6 +1043,8 @@ abstract class BaseKeyboard(
             }
 
             val mainGrid = constraintLayout()
+            val fullWidthBottomRow = auxBarConfig.position == AuxBarPosition.Left &&
+                auxBarConfig.codeChoiceFullWidthBottomRow == true && keyRows.size > 1
             keyRows.forEachIndexed { index, row ->
                 mainGrid.add(row, lParams {
                     height = 0
@@ -1051,13 +1053,28 @@ abstract class BaseKeyboard(
                     else below(keyRows[index - 1])
                     if (index == keyRows.size - 1) bottomOfParent()
                     else above(keyRows[index + 1])
-                    centerHorizontally()
+                    if (fullWidthBottomRow && index != keyRows.lastIndex) {
+                        leftToRightOf(auxBarInnerLayout)
+                        rightOfParent()
+                    } else {
+                        centerHorizontally()
+                    }
                 })
             }
 
             val sizeFraction = auxBarConfig.resolveSizeFraction(currentLayoutVariant, splitGapPercent())
             when (auxBarConfig.position) {
-                AuxBarPosition.Left -> {
+                AuxBarPosition.Left -> if (fullWidthBottomRow) {
+                    mainGrid.add(auxBarInnerLayout, lParams {
+                        matchConstraintPercentWidth = sizeFraction
+                        topOfParent()
+                        above(keyRows.last())
+                        leftOfParent()
+                    })
+                    add(mainGrid, lParams {
+                        topOfParent(); bottomOfParent(); leftOfParent(); rightOfParent()
+                    })
+                } else {
                     add(auxBarInnerLayout, lParams {
                         matchConstraintPercentWidth = sizeFraction
                         topOfParent(); bottomOfParent(); leftOfParent()
@@ -1151,6 +1168,7 @@ abstract class BaseKeyboard(
         // Never fall back to stale syllables when the real preedit just became empty.
         val filterActions = when {
             showsStrokeControls -> strokeAuxBarActions()
+            auxBarConfig?.codeChoiceFullWidthBottomRow != null && !strokeHasPreedit -> emptyList()
             candidateFilterMode == CandidateFilterMode.STROKE -> emptyList()
             else -> actions
         }
@@ -1225,6 +1243,7 @@ abstract class BaseKeyboard(
         val tabsRv = auxBarScrollableRv ?: return
         val scrollableAdapter = auxBarScrollableAdapter ?: return
         val hasTabs = scrollable.isNotEmpty() || pinned.isNotEmpty()
+        val selector = auxBarConfig?.codeChoiceFullWidthBottomRow != null
 
         if (hasTabs) {
             clearAuxBarKeyViews(container)
@@ -1247,6 +1266,23 @@ abstract class BaseKeyboard(
         }
 
         showAuxBarLastKey(emptyList())
+        if (selector) {
+            clearAuxBarKeyViews(container)
+            auxBarScrollableItemViews.clear()
+            auxBarScrollableItemRowHeights.clear()
+            container.visibility = View.GONE
+            scrollableAdapter.updateActions(emptyList())
+            auxBarPinnedAdapter?.updateActions(emptyList())
+            val adapter = auxBarKeyAdapter
+            if (tabsRv.adapter !== adapter) {
+                tabsRv.stopScroll()
+                tabsRv.adapter = adapter
+                tabsRv.scrollToPosition(0)
+            }
+            adapter?.updateKeys(if (strokeHasPreedit) emptyList() else customKeys)
+            relayoutVerticalAuxBarTabs()
+            return
+        }
         tabsRv.stopScroll()
         tabsRv.visibility = View.GONE
         container.visibility = View.VISIBLE
@@ -1358,6 +1394,10 @@ abstract class BaseKeyboard(
         // Stroke mode uses exactly five slots, through the same syllable sizing path.
         val visibleCount = if (showsStrokeControls) 5f
             else auxBarConfig?.tabVisibleCount ?: AuxBarConfig.DEFAULT_TAB_VISIBLE_COUNT
+        if (rv.adapter === auxBarKeyAdapter) {
+            auxBarKeyAdapter?.setMinItemHeight((rv.height / visibleCount).roundToInt().coerceAtLeast(1))
+            return
+        }
         val heights = resolveVerticalAuxBarTabItemHeights(rv.height, adapter.itemCount, visibleCount)
         adapter.setVerticalItemHeights(heights)
     }
@@ -4837,6 +4877,9 @@ class AuxBarKeyAdapter(
                 lp.rightMargin = 0
                 holder.itemView.layoutParams = lp
             }
+        }
+        if (vertical) {
+            holder.itemView.minimumHeight = if (minItemHeightPx > 0) minItemHeightPx else holder.itemView.context.dp(52)
         }
         holder.bind(key, signature, position)
     }

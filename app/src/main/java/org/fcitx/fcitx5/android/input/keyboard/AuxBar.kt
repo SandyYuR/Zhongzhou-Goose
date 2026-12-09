@@ -24,7 +24,9 @@ data class AuxBarConfig(
     /** 有编码时，是否在音节下方固定显示自定义辅助按键的最后一个。 */
     val pinLastKey: Boolean = false,
     /** 筛选方式独立保存在所属子布局的 __meta__.candidate_filter_mode。 */
-    val filterMode: CandidateFilterMode = CandidateFilterMode.PINYIN
+    val filterMode: CandidateFilterMode = CandidateFilterMode.PINYIN,
+    /** When present, use scrollable idle symbols and reserve the bottom row if requested. */
+    val codeChoiceFullWidthBottomRow: Boolean? = null
 ) {
     companion object {
         const val DEFAULT_TAB_VISIBLE_COUNT = 6.5f

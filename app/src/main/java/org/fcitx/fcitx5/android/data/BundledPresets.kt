@@ -63,6 +63,7 @@ object BundledPresets {
     private val layoutAssets = listOf(
         "TextKeyboardLayout.大同-9+18+26keys.json",
         "TextKeyboardLayout.九键布局.json",
+        "TextKeyboardLayout.万象EVO九键与14键.json",
         "TextKeyboardLayout.行之-26键.json",
         "TextKeyboardLayout.行之-万象九键v2.json",
         "TextKeyboardLayout.QM-朝花.json",

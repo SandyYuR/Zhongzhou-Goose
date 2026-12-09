@@ -115,11 +115,30 @@ void Engine::prepareCodeChoices() {
 #endif
 }
 
+void Engine::setCodeChoicePresentation(bool readable, bool secondLayer) {
+    owner();
+    if (codeChoiceReadable_ != readable || codeChoiceSecondLayer_ != secondLayer) ++tabsRevision_;
+    codeChoiceReadable_ = readable;
+    codeChoiceSecondLayer_ = secondLayer;
+}
+
 void Engine::clearCodeChoices() {
+#ifdef RIME_EVO_CODE_CHOICE_GRAPH
+    picker_ = {};
+#endif
     selectedCodePrefix_.clear();
 }
 
-bool Engine::readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs) {
+bool Engine::readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs, ChoiceRefresh refresh) {
+#ifdef RIME_EVO_CODE_CHOICE_GRAPH
+    if (hasCodeChoiceGraph(api_)) {
+        if (snapshot.preedit.empty() || !snapshot.commit.empty()) clearCodeChoices();
+        if (!snapshot.preedit.empty()) tabs = positionedTabs(refresh);
+        return true;
+    }
+#else
+    (void)refresh;
+#endif
 #ifdef RIME_EVO_CODE_CHOICE_DETAILS
     if (!evoExtensions(api_)) return false;
     if (snapshot.preedit.empty() || !RIME_API_AVAILABLE(api_, select_code_choice)) {
@@ -137,12 +156,13 @@ bool Engine::readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs) {
         };
         if (!boundary(choice.start) || !boundary(choice.end)) return;
         auto replacement = text(choice.replacement);
-        auto label = text(display);
+        auto label = text(choice.label);
+        auto alias = text(display);
         std::u16string decoded;
-        if (label.empty() || !utf16(label, decoded)) label = text(choice.label);
+        if (alias == label || !utf16(alias, decoded)) alias.clear();
         if (label.empty() || replacement.empty() || !utf16(label, decoded) ||
             !utf16(replacement, decoded)) return;
-        tabs.push_back({std::move(label), 0, choice.start, choice.end, std::move(replacement)});
+        tabs.push_back({std::move(label), 0, choice.start, choice.end, std::move(replacement), std::move(alias)});
     };
     size_t count = 0;
     if (RIME_API_AVAILABLE(api_, get_code_choice_details) &&
@@ -176,6 +196,9 @@ bool Engine::readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs) {
 bool Engine::selectCodeChoice(int index) {
     if (index < 0 || static_cast<size_t>(index) >= tabs_.size()) return false;
     const auto& tab = tabs_[index];
+#ifdef RIME_EVO_CODE_CHOICE_GRAPH
+    if (hasCodeChoiceGraph(api_)) return applyCodeChoice(tab);
+#endif
 #ifdef RIME_EVO_CODE_CHOICES
     if (evoExtensions(api_) && RIME_API_AVAILABLE(api_, select_code_choice)) {
         if (!api_->select_code_choice(session_, tab.start, tab.end, tab.replacement.c_str()))

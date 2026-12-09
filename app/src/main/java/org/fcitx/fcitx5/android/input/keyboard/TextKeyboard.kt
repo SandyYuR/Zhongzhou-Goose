@@ -813,7 +813,10 @@ class TextKeyboard private constructor(
                 AuxBarConfig.normalizeTabVisibleCount(
                     auxBarConfig["tab_visible_count"]?.jsonPrimitive?.floatOrNull
                 ),
-                auxBarConfig["pin_last_key"]?.jsonPrimitive?.booleanOrNull ?: false
+                auxBarConfig["pin_last_key"]?.jsonPrimitive?.booleanOrNull ?: false,
+                codeChoiceFullWidthBottomRow = (auxBarConfig["code_choices"] as? JsonObject)
+                    ?.takeIf { position == AuxBarPosition.Left }
+                    ?.let { (it["full_width_bottom_row"] as? JsonPrimitive)?.booleanOrNull == true }
             )
         }
 

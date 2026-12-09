@@ -1028,7 +1028,9 @@ Snapshot Engine::action(int64_t generation, int64_t revision, int action, int in
     default: throw std::invalid_argument("unknown direct Rime action");
       } }
     flushNotifiedSaveOptions();
-    return snapshot(generation, action != 13 && handled, inputStatistics);
+    const auto refresh = action == 13 ? ChoiceRefresh::Display
+        : action == 4 && handled ? ChoiceRefresh::Replacement : ChoiceRefresh::Context;
+    return snapshot(generation, action != 13 && handled, inputStatistics, refresh);
 }
 int64_t Engine::captureInputStatistics(bool requested) const {
     if (!requested || sessionNoLearning_ || !RIME_API_AVAILABLE(api_, get_input)) return -1;
@@ -1128,7 +1130,7 @@ void Engine::readStatus(Snapshot& result) {
         }
     }
 }
-Snapshot Engine::snapshot(int64_t generation, bool handled, int64_t inputStatistics) {
+Snapshot Engine::snapshot(int64_t generation, bool handled, int64_t inputStatistics, ChoiceRefresh refresh) {
     Trace trace("rime.direct.snapshot");
     Snapshot s; s.generation = generation; s.revision = revision_; s.handled = handled; s.gate = gate(generation);
     if (s.gate == Stale) return s;
@@ -1183,8 +1185,9 @@ Snapshot Engine::snapshot(int64_t generation, bool handled, int64_t inputStatist
       } }
     std::vector<Tab> nextTabs;
     { TimedTrace tabsTrace("rime.direct.read_input_tabs", timing_[4]);
-      if (readCodeChoices(s, nextTabs)) {
-          for (const auto& tab : nextTabs) s.tabs.push_back(tab.label);
+      if (readCodeChoices(s, nextTabs, refresh)) {
+          for (const auto& tab : nextTabs)
+              s.tabs.push_back(codeChoiceReadable_ && !tab.alias.empty() ? tab.alias : tab.label);
       } else if (const auto legacy = legacyTabs(api_); legacy.read && legacy.free) {
           char** labels = nullptr; size_t* spans = nullptr; int* sources = nullptr; size_t count = 0;
           if (legacy.read(session_, 0, &labels, &spans, &sources, &count)) {

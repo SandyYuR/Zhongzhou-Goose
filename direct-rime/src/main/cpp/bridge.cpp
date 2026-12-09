@@ -454,6 +454,10 @@ extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(schemaSelection)(JNIEnv* env, jo
 extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(currentSchema)(JNIEnv* env, jobject) {
     try { return string(env, instance().currentSchema()); } catch (const std::exception& e) { error(env, e); return nullptr; }
 }
+extern "C" JNIEXPORT void JNICALL JNI_METHOD(setCodeChoicePresentation)(JNIEnv* env, jobject, jboolean readable, jboolean secondLayer) {
+    try { instance().setCodeChoicePresentation(readable == JNI_TRUE, secondLayer == JNI_TRUE); }
+    catch (const std::exception& e) { error(env, e); }
+}
 extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(inputTypeState)(JNIEnv* env, jobject, jstring schema, jboolean evo) {
     try { return strings(env, instance().inputTypeState(string(env, schema), evo == JNI_TRUE)); }
     catch (const std::exception& e) { error(env, e); return nullptr; }
