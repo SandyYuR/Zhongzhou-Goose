@@ -139,6 +139,37 @@ class VerticalAuxBarPinnedKeyTest {
         }
     }
 
+    @Test fun codeChoiceSidebarScrollsIdleSymbolsAndLeavesTheBottomRowFullWidth() {
+        val symbols = "，。？！、；：…（）「」".map { SymbolKey(it.toString()) }
+        withKeyboard(
+            keys = { symbols },
+            config = { AuxBarConfig(AuxBarPosition.Left, 15f, codeChoiceFullWidthBottomRow = true) }
+        ) { keyboard ->
+            layout(keyboard, 400)
+            val rows = ReflectionHelpers.getField<List<View>>(keyboard, "keyRows")
+            val rv = recycler(keyboard)
+            assertTrue(rv.adapter is AuxBarKeyAdapter)
+            assertEquals(symbols.size, rv.adapter?.itemCount)
+            assertTrue(rv.canScrollVertically(1))
+            assertEquals(75, rows.first().left)
+            assertEquals(0, rows.last().left)
+            assertEquals(500, rows.last().width)
+            val sidebar = ReflectionHelpers.getField<View>(keyboard, "auxBarInnerContainer")
+            assertEquals(rows.last().top, sidebar.bottom)
+
+            keyboard.updateStrokeFilter(StrokeFilterState(), hasPreedit = true)
+            keyboard.updateAuxBarActions(listOf(AuxBarAction(0, "mang")))
+            layout(keyboard, 400)
+            assertTrue(rv.adapter is AuxBarAdapter)
+            assertEquals(1, rv.adapter?.itemCount)
+
+            keyboard.updateStrokeFilter(StrokeFilterState(), hasPreedit = false)
+            layout(keyboard, 400)
+            assertTrue(rv.adapter is AuxBarKeyAdapter)
+            assertEquals(symbols.size, rv.adapter?.itemCount)
+        }
+    }
+
     @Test fun fourRowStrokeBarKeepsTheConfiguredBottomKeyAndAllFiveCategoriesReachable() {
         for (position in listOf(AuxBarPosition.Left, AuxBarPosition.Right)) {
             val custom = listOf("w", "x", "y", "z").map { AlphabetKey(it, "!") }

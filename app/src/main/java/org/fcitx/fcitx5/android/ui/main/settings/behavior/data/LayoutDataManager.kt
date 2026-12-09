@@ -1332,10 +1332,10 @@ class LayoutDataManager(private val context: Context) {
                 (auxBarConfig["tab_visible_count"] as? JsonPrimitive)?.floatOrNull
             ),
             (auxBarConfig["pin_last_key"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            filterMode = LayoutJsonUtils.readCandidateFilterMode(layoutObject),
             codeChoiceFullWidthBottomRow = (auxBarConfig["code_choices"] as? JsonObject)
                 ?.takeIf { position == AuxBarPosition.Left }
-                ?.let { (it["full_width_bottom_row"] as? JsonPrimitive)?.booleanOrNull == true },
-            LayoutJsonUtils.readCandidateFilterMode(layoutObject)
+                ?.let { (it["full_width_bottom_row"] as? JsonPrimitive)?.booleanOrNull == true }
         )
     }
 

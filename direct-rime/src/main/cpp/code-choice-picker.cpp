@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: LGPL-2.1-or-later */
 #include "engine.h"
 
 #ifdef RIME_EVO_CODE_CHOICE_GRAPH

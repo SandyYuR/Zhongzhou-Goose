@@ -960,6 +960,7 @@ abstract class BaseKeyboard(
             scrollableRv.adapter = scrollableAdapter
             val keyAdapter = AuxBarKeyAdapter(
                 vertical = isVertical,
+                allowScrolling = auxBarConfig.codeChoiceFullWidthBottomRow != null,
                 keyViewFactory = { def, index ->
                     createKeyView(def, registerComposeAware = false).also { keyView ->
                         keyView.themeKeyAddress = "$themeKeyGroup/aux/${index + 1}"
@@ -4805,6 +4806,7 @@ class AuxBarAdapter(
  */
 class AuxBarKeyAdapter(
     private val vertical: Boolean,
+    private val allowScrolling: Boolean = false,
     private val keyViewFactory: (KeyDef, Int) -> KeyView
 ) : RecyclerView.Adapter<AuxBarKeyAdapter.ViewHolder>() {
 
@@ -4914,16 +4916,18 @@ class AuxBarKeyAdapter(
             if (current == null || boundSignature != signature || boundPosition != position) {
                 container.removeAllViews()
                 current = keyViewFactory(key, position).also { created ->
-                    created.setOnTouchListener { v, event ->
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                    if (!allowScrolling) {
+                        created.setOnTouchListener { v, event ->
+                            when (event.actionMasked) {
+                                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                }
+                                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                                }
                             }
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                v.parent?.requestDisallowInterceptTouchEvent(false)
-                            }
+                            false
                         }
-                        false
                     }
                     container.addView(
                         created,
