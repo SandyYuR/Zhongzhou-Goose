@@ -125,10 +125,11 @@ internal object WanxiangPayload {
                 if (entry.isDirectory) continue
                 val path = relative(entry.name.removePrefix(prefix))
                 if (!resource(path, allowOverrides = true) || path.endsWith(".gram") || path.endsWith(".dlm")) continue
-                val dict = path.startsWith("dicts/") && path.endsWith(".dict.yaml")
+                val template = path in setOf("custom_phrase.dict.yaml", "wanxiang_abbrev.dict.yaml")
+                val dict = path.endsWith(".dict.yaml") && !template && ('/' !in path || path.startsWith("dicts/"))
                 val scheme = !path.startsWith("dicts/") &&
-                    (('/' !in path && path.endsWith(".yaml")) ||
-                     ((path.startsWith("lua/") || path.startsWith("data/") || path.startsWith("opencc/")) &&
+                    !dict && (('/' !in path && (path.endsWith(".yaml") || path == "version.txt")) ||
+                     (path.substringBefore('/') in resourceDirectories &&
                       path.substringAfterLast('.').lowercase(Locale.ROOT) in setOf("lua", "yaml", "txt", "json", "bin")))
                 if (if (dictionary) !dict else !scheme) continue
                 val target = child(payload, path)
@@ -165,7 +166,10 @@ internal object WanxiangPayload {
         }
         if (!actual.contentEquals(header)) throw IOException("Invalid EVO DLM model")
         check(payload.isDirectory || payload.mkdirs())
-        download.copyTo(child(payload, "wanxiang-lts-zh-hans.dlm"), overwrite = true)
+        val model = child(payload, "wanxiang-lts-zh-hans.dlm")
+        val stagedBytes = payload.walkTopDown().filter { it.isFile && it != model }.sumOf { it.length() }
+        require(stagedBytes + download.length() <= MAX_BYTES) { "Update payload exceeds extraction limit" }
+        download.copyTo(model, overwrite = true)
     }
 
     fun model(download: File, payload: File) {

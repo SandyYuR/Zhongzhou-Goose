@@ -69,6 +69,8 @@
     <string name="wanxiang_scope_scheme">方案</string>
     <string name="wanxiang_scope_dictionary">词库</string>
     <string name="wanxiang_scope_model">模型</string>
+    <string name="wanxiang_evo_component_scheme">方案与配套资源</string>
+    <string name="wanxiang_evo_component_model">DLM 语法模型</string>
     <string-array name="wanxiang_scopes"><item>全量更新</item><item>仅方案</item><item>仅词库</item><item>仅模型</item><item>仅附加词库</item></string-array>
     <string-array name="wanxiang_schemes"><item>Base 基础版</item><item>Pro 增强版</item><item>Lite 轻量版</item><item>Pure 纯净版</item><item>万象 EVO</item></string-array>
     <string-array name="wanxiang_channels"><item>正式版</item><item>预览版</item></string-array>

@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.ViewCompat
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.textview.MaterialTextView
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.WanxiangProtection
@@ -46,6 +47,16 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
     private val source: MaterialSpinner
     private val sourceRow: View
     private val scope: MaterialSpinner
+    private val scopeRow: View
+    private val evoOptions = column()
+    private val evoComponents = linkedMapOf(
+        WanxiangPackage.Kind.SCHEME to R.string.wanxiang_evo_component_scheme,
+        WanxiangPackage.Kind.DICTIONARY to R.string.wanxiang_scope_dictionary,
+        WanxiangPackage.Kind.MODEL to R.string.wanxiang_evo_component_model,
+    ).mapValues { (kind, label) -> MaterialCheckBox(context).apply {
+        setText(label)
+        isChecked = kind in initial.selectedEvoComponents()
+    } }
     private val channelHint = text(R.string.wanxiang_channel_hint)
     private val scopeHint = text(R.string.wanxiang_scope_all_hint)
     private val extrasCard: View
@@ -101,10 +112,13 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
             controls.addView(row, block())
             return spinner to row
         }
-        scope = field(R.string.wanxiang_scope, R.array.wanxiang_scopes, initial.scope.ordinal).first
-        controls.addView(scopeHint, block())
         val edition = field(R.string.wanxiang_scheme, R.array.wanxiang_schemes, initial.scheme.ordinal)
         scheme = edition.first; schemeRow = edition.second
+        val legacyScope = field(R.string.wanxiang_scope, R.array.wanxiang_scopes, initial.scope.ordinal)
+        scope = legacyScope.first; scopeRow = legacyScope.second
+        controls.addView(scopeHint, block())
+        evoComponents.values.forEach { evoOptions.addView(it, LayoutParams(-1, -2)) }
+        controls.addView(evoOptions, block())
         val aux = field(R.string.wanxiang_auxiliary, R.array.wanxiang_auxiliaries,
             WanxiangSelection.auxiliaryCodes.indexOf(initial.auxiliary).coerceAtLeast(0))
         auxiliary = aux.first; auxiliaryRow = aux.second
@@ -147,6 +161,12 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
                 }
             }
         }
+        evoComponents.values.forEach { option ->
+            option.setOnCheckedChangeListener { _, _ ->
+                refreshControls()
+                onSelectionChanged(selection())
+            }
+        }
         setBusy(false, canUpdate = false)
     }
 
@@ -155,7 +175,9 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
         WanxiangSelection.auxiliaryCodes[auxiliary.selectedItemPosition],
         WanxiangSelection.Channel.entries[channel.selectedItemPosition],
         WanxiangSelection.Source.entries[source.selectedItemPosition],
-        WanxiangSelection.Scope.entries[scope.selectedItemPosition], protection, extras
+        WanxiangSelection.Scope.entries[scope.selectedItemPosition], protection, extras,
+        evoComponents.filterValues { it.isChecked }.keys.toList()
+            .takeIf { scheme.selectedItemPosition == WanxiangSelection.Scheme.EVO.ordinal }
     )
     fun protectionText() = protection
     fun setProtection(value: String) {
@@ -188,6 +210,10 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
         val extraOnly = selectedScope == WanxiangSelection.Scope.EXTRA
         val hasScheme = !evo && selectedScope in setOf(WanxiangSelection.Scope.ALL, WanxiangSelection.Scope.SCHEME)
         scope.isEnabled = !busy
+        scopeRow.visibility = if (evo) View.GONE else View.VISIBLE
+        scopeHint.visibility = scopeRow.visibility
+        evoOptions.visibility = if (evo) View.VISIBLE else View.GONE
+        evoComponents.values.forEach { it.isEnabled = !busy }
         source.isEnabled = !busy && !extraOnly && !evo
         scheme.isEnabled = !busy
         schemeRow.visibility = View.VISIBLE
@@ -197,7 +223,8 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
         sourceRow.visibility = if (extraOnly || evo) View.GONE else View.VISIBLE
         auxiliaryRow.visibility = if (!modelOnly && !extraOnly && scheme.selectedItemPosition == WanxiangSelection.Scheme.PRO.ordinal) View.VISIBLE else View.GONE
         auxiliary.isEnabled = !busy && !modelOnly
-        extrasCard.visibility = if (selectedScope in setOf(WanxiangSelection.Scope.ALL, WanxiangSelection.Scope.DICTIONARY, WanxiangSelection.Scope.EXTRA)) View.VISIBLE else View.GONE
+        extrasCard.visibility = if (evo || selectedScope in setOf(WanxiangSelection.Scope.ALL,
+                WanxiangSelection.Scope.DICTIONARY, WanxiangSelection.Scope.EXTRA)) View.VISIBLE else View.GONE
         scopeHint.setText(when (selectedScope) {
             WanxiangSelection.Scope.ALL -> R.string.wanxiang_scope_all_hint
             WanxiangSelection.Scope.SCHEME -> R.string.wanxiang_scope_scheme_hint
@@ -206,7 +233,9 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
             WanxiangSelection.Scope.EXTRA -> R.string.wanxiang_scope_extra_hint
         })
         listOf(protectionButton, tokenButton, checkButton, extraButton, extraRefresh, advanced).forEach { it.isEnabled = !busy }
-        update.isEnabled = !busy && targetAvailable && (!extraOnly || extras.isNotEmpty())
+        val hasPackages = if (evo) evoComponents.values.any { it.isChecked } || extras.isNotEmpty()
+            else !extraOnly || extras.isNotEmpty()
+        update.isEnabled = !busy && targetAvailable && hasPackages
     }
 
     /** Very short windows retain all actions by scrolling them with the form. */

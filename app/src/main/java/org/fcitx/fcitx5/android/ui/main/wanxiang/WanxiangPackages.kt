@@ -13,12 +13,16 @@ internal data class WanxiangSelection(
     val source: Source = Source.CNB,
     val scope: Scope = Scope.ALL,
     val protection: String = WanxiangProtection.DEFAULT,
-    val extraDictionaries: List<String> = emptyList()
+    val extraDictionaries: List<String> = emptyList(),
+    val evoComponents: List<WanxiangPackage.Kind>? = null,
 ) {
     enum class Scheme { BASE, PRO, LITE, PURE, EVO }
     enum class Channel { STABLE, PREVIEW }
     enum class Source { CNB, GITHUB }
     enum class Scope { ALL, SCHEME, DICTIONARY, MODEL, EXTRA }
+
+    fun selectedEvoComponents(): List<WanxiangPackage.Kind> = evoComponents
+        ?: EVO_COMPONENTS.filter { scope == Scope.ALL || scope.name == it.name }
 
     fun packages(): List<WanxiangPackage> {
         require(auxiliary in auxiliaryCodes)
@@ -26,8 +30,9 @@ internal data class WanxiangSelection(
         require(extraDictionaries.size <= 200 && extraDictionaries.distinct().size == extraDictionaries.size &&
             extraDictionaries.all { it.matches(Regex("[a-z0-9][a-z0-9_-]{0,63}")) }) { "无效附加词库" }
         if (scheme == Scheme.EVO) {
-            val packages = listOf(WanxiangPackage.Kind.SCHEME, WanxiangPackage.Kind.DICTIONARY,
-                WanxiangPackage.Kind.MODEL).filter { scope == Scope.ALL || scope.name == it.name }
+            val selected = selectedEvoComponents()
+            require(selected.distinct().size == selected.size && selected.all { it in EVO_COMPONENTS })
+            val packages = EVO_COMPONENTS.filter { it in selected }
                 .map { kind -> if (kind == WanxiangPackage.Kind.MODEL)
                     WanxiangPackage(kind, EVO_MODEL_NAME, EVO_MODEL_URL)
                 else WanxiangPackage(kind, EVO_ARCHIVE_NAME, EVO_ARCHIVE_URL) }
@@ -68,12 +73,14 @@ internal data class WanxiangSelection(
     }
 
     private fun extraPackages() =
-        if (scope in setOf(Scope.ALL, Scope.DICTIONARY, Scope.EXTRA)) extraDictionaries.map {
+        if ((scheme == Scheme.EVO && evoComponents != null) ||
+            scope in setOf(Scope.ALL, Scope.DICTIONARY, Scope.EXTRA)) extraDictionaries.map {
             WanxiangPackage(WanxiangPackage.Kind.EXTRA, "$it.dict.yaml",
                 "https://raw.githubusercontent.com/amzxyz/rime-wanxiang-data/wanxiang/dicts/$it.dict.yaml")
         } else emptyList()
 
     companion object {
+        val EVO_COMPONENTS = listOf(WanxiangPackage.Kind.SCHEME, WanxiangPackage.Kind.DICTIONARY, WanxiangPackage.Kind.MODEL)
         const val EVO_ARCHIVE_NAME = "rime-wanxiang-for-librime-evo.zip"
         const val EVO_ARCHIVE_URL = "https://github.com/amzxyz/rime-wanxiang/archive/refs/heads/rime-wanxiang-for-librime-evo.zip"
         const val EVO_MODEL_NAME = "wanxiang-lts-zh-hans.dlm"

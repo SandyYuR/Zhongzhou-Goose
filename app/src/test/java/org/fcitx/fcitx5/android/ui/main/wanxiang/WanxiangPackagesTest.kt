@@ -5,6 +5,14 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WanxiangPackagesTest {
+    @Test fun independentEvoComponentsCanCombineModelAndDictionaryWithoutScheme() {
+        val selection = WanxiangSelection(scheme = WanxiangSelection.Scheme.EVO, extraDictionaries = listOf("medical"),
+            evoComponents = listOf(WanxiangPackage.Kind.MODEL, WanxiangPackage.Kind.DICTIONARY))
+        assertEquals(listOf(WanxiangPackage.Kind.DICTIONARY, WanxiangPackage.Kind.MODEL, WanxiangPackage.Kind.EXTRA),
+            selection.packages().map { it.kind })
+        assertEquals(WanxiangPackage.Kind.EXTRA, selection.copy(evoComponents = emptyList()).packages().single().kind)
+    }
+
     @Test fun legacyVariantsHaveIndependentPublishedAssetNames() {
         val names = WanxiangSelection.Scheme.entries.filterNot { it == WanxiangSelection.Scheme.EVO }.map { scheme ->
             WanxiangSelection(scheme = scheme).packages().map { it.name }
