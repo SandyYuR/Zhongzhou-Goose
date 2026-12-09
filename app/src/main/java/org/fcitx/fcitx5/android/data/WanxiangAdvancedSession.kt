@@ -22,8 +22,7 @@ internal class WanxiangAdvancedSession(val target: WanxiangTarget, val direct: B
     private val dictionaries = linkedMapOf<String, String>()
     private val extraExpected = linkedMapOf<String, String?>()
     val dirty get() = edits.isNotEmpty()
-    val mainFiles get() = listOf("wanxiang.schema.yaml", "wanxiang_pro.schema.yaml", "wanxiang_lite.schema.yaml", "wanxiang_t9.schema.yaml", "wanxiang_t9i.schema.yaml")
-        .filter { it in documents }
+    val mainFiles get() = mainSchemaFiles.filter { it in documents }
 
     fun add(snapshot: WanxiangAdvancedFiles.Snapshot) {
         require(WanxiangAdvancedFiles.source(snapshot.file))
@@ -203,6 +202,13 @@ internal class WanxiangAdvancedSession(val target: WanxiangTarget, val direct: B
     }
 
     companion object {
+        val mainSchemaFiles = setOf(
+            "wanxiang.schema.yaml", "wanxiang_pro.schema.yaml", "wanxiang_lite.schema.yaml",
+            "wanxiang_t9.schema.yaml", "wanxiang_t9i.schema.yaml",
+            "wanxiang_9key.schema.yaml", "wanxiang_14key.schema.yaml",
+            "wanxiang_17key.schema.yaml", "wanxiang_18key.schema.yaml"
+        )
+
         fun restore(draft: Draft) = WanxiangAdvancedSession(draft.target, draft.direct).apply {
             draft.snapshots.forEach(::add)
             draft.edits.forEach { edit -> require(edit.file in documents); yaml.path(edit.path); edits[edit.file to edit.path] = edit }

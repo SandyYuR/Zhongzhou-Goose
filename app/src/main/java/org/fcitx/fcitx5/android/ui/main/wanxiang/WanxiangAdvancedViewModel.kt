@@ -246,7 +246,7 @@ internal class WanxiangAdvancedViewModel(application: Application) : AndroidView
     override fun onCleared() { FcitxDaemon.disconnect(connectionName); super.onCleared() }
     companion object {
         const val COMMON = "@common"
-        val MAIN_FILES = setOf("wanxiang.schema.yaml", "wanxiang_pro.schema.yaml", "wanxiang_lite.schema.yaml", "wanxiang_t9.schema.yaml", "wanxiang_t9i.schema.yaml")
+        val MAIN_FILES = WanxiangAdvancedSession.mainSchemaFiles
         val PRODUCERS = setOf("wanxiang_phrase.schema.yaml", "wanxiang_abbrev.schema.yaml")
     }
 }
