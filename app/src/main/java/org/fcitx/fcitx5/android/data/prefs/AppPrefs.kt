@@ -834,6 +834,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             SymbolPanelStyle.Sidebar,
         )
 
+        val rankRecentSymbols = switch(R.string.rank_recent_symbols, "rank_recent_symbols", true)
+
         /**
          * 三份符号 catalog 当前选中的文件；[UserConfigFiles.SYMBOL_CATALOG_BUILTIN]
          * 表示使用 APK 内置数据，否则是用户自备 catalog 的文件名。
