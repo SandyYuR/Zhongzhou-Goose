@@ -341,7 +341,8 @@ class DirectRimeBackend(context: Context) : InputEngine {
         "core_us=${values[0] / 1000} read_commit_us=${values[1] / 1000} read_context_us=${values[2] / 1000} read_status_us=${values[3] / 1000} input_tabs_us=${values[4] / 1000} core_cpu_us=${if (values[5] < 0) -1 else values[5] / 1000} core_minflt=${values[6]} core_majflt=${values[7]} core_nvcsw=${values[8]} core_nivcsw=${values[9]} io_open_us=${values[10] / 1000} io_read_us=${values[11] / 1000} io_write_us=${values[12] / 1000} io_sync_us=${values[13] / 1000} io_stat_us=${values[14] / 1000} io_calls=${values[15]} input_priority=${interactivePriority.lastPriority}"
     private fun refreshSchemas() {
         schemas = Native.schemaEntries().toList().chunked(2).map { it[0] to it[1] }
-        inputTypeOperations.restorePreferences(schemas.map { it.first })
+        if (configuredEvoFamily && !Native.nativeSettingsAvailable())
+            inputTypeOperations.restorePreferences(schemas.map { it.first })
     }
     /**
      * Password fields are a direct-input editor unless the user explicitly allows the input
@@ -526,12 +527,12 @@ class DirectRimeBackend(context: Context) : InputEngine {
 
     private fun requestAssetPrewarm() {
         if (directBootMode) return
-        assetPrewarmer.request {
+        assetPrewarmer.request { active ->
             val value = snapshot
             if (!started || maintenance || value?.ready != true || value.generation != inputSession ||
                 value.ascii || value.preedit.isNotEmpty() || forwardsKeysDirectly() ||
                 flags.flags and CapabilityFlag.PasswordOrSensitive.flag != 0UL) null
-            else DirectRimeAssetPrewarmer.Assets(config.user, shared, Native.prewarmAssets())
+            else DirectRimeAssetPrewarmer.Assets(config.user, shared, Native.prewarmAssets(active))
         }
     }
 
@@ -678,8 +679,11 @@ class DirectRimeBackend(context: Context) : InputEngine {
         }.toTypedArray()
     }
     override suspend fun getCandidateActions(idx: Int): Array<CandidateAction> {
-        val sequence = if (idx < 0) emptyList<CandidateAction>() else onOwner {
-            DirectRimeCandidateSequence.actions(sequenceKeys(), configuredEvoFamily)
+        if (idx < 0) return emptyArray()
+        val sequence = onOwner {
+            if (started && !maintenance && Native.candidateEditAvailable())
+                DirectRimeCandidateSequence.nativeActions()
+            else DirectRimeCandidateSequence.actions(sequenceKeys(), configuredEvoFamily)
         }
         // EVO auto_delete already deletes this selected candidate's automatic learning.
         val forget = if (sequence.any { it.id == DirectRimeCandidateSequence.Operation.AutoDelete.id })
@@ -705,8 +709,9 @@ class DirectRimeBackend(context: Context) : InputEngine {
         if (DirectRimeCandidateSequence.operation(actionIdx) == null) return false
         // The schema's key is read on the owner after admission, so a stale target never reaches JNI.
         return performAction(if (global) 15 else 14, idx, expected, value = {
-            DirectRimeCandidateSequence.keyArgument(sequenceKeys(), actionIdx, configuredEvoFamily)
-        })?.ready == true
+            if (Native.candidateEditAvailable()) DirectRimeCandidateSequence.nativeArgument(actionIdx)
+            else DirectRimeCandidateSequence.keyArgument(sequenceKeys(), actionIdx, configuredEvoFamily)
+        })?.let { it.ready && it.handled } == true
     }
 
     /** Owner only. Native validates Wanxiang Lua or the configured EVO editor's declared bindings. */
@@ -759,7 +764,8 @@ class DirectRimeBackend(context: Context) : InputEngine {
     override suspend fun triggerCandidateListTabAction(id: Int) { performAction(if (id == -1) 7 else 4, id) }
     override suspend fun triggerCandidateListTabActionIfCurrent(target: CandidateTabActionTarget): Boolean =
         target.id >= -1 &&
-            performAction(if (target.id == -1) 7 else 4, target.id, tabContext = target.context)?.ready == true
+            performAction(if (target.id == -1) 7 else 4, target.id, tabContext = target.context)
+                ?.let { it.ready && it.handled } == true
 
     override suspend fun availableIme() = arrayOf(inputMethodEntryCached)
     override suspend fun enabledIme() = availableIme()
@@ -835,7 +841,12 @@ class DirectRimeBackend(context: Context) : InputEngine {
     private suspend fun maintain(refreshAfterOperation: Boolean = true, operation: () -> Unit) =
         maintenanceCoordinator.run(refreshAfterOperation, operation)
     private suspend fun redeploy() = maintain {
-        if (started) check(Native.deploy()) { "部署失败，请检查方案文件后重新部署" }
+        if (started) {
+            check(Native.deploy()) { "部署失败，请检查方案文件后重新部署" }
+            if (Native.deploymentDegraded()) {
+                Logx.w(LogTag.RimeLifecycle, "部分方案部署失败，当前方案仍可用")
+            }
+        }
         else restartNative()
     }
     private suspend fun synchronize() = maintain { check(Native.sync()) { "用户词典同步失败" } }
@@ -905,6 +916,9 @@ class DirectRimeBackend(context: Context) : InputEngine {
     )
     override suspend fun setAddonState(name: Array<String>, state: BooleanArray) { require(state.all { it }) { "Rime 引擎不可关闭" } }
     override suspend fun getAddonSubConfig(addon: String, path: String): RawConfig {
+        if (path.startsWith("runtime-settings/")) return onOwner {
+            inputTypeOperations.readRuntimeSettings(path.removePrefix("runtime-settings/"))
+        }
         if (path.startsWith("input-types/")) return onOwner { inputTypeOperations.read(path.removePrefix("input-types/")) }
         if (path.startsWith("wanxiang-settings/")) {
             val file = path.removePrefix("wanxiang-settings/")
@@ -917,6 +931,9 @@ class DirectRimeBackend(context: Context) : InputEngine {
             }
         }
         return onOwner { when(path) {
+            "schema-switch-selection" -> RawConfig(arrayOf(
+                RawConfig("Supported", started && !maintenance && Native.schemaSwitchSelectionAvailable())
+            ))
             "profile-manager" -> config.directoryState()
             "schema-selector" -> RawConfig(arrayOf(RawConfig("Items", if (started) Native.schemaSelection() else "")))
             // The schema a new session would use; settings pages must read the scheme files
@@ -927,6 +944,10 @@ class DirectRimeBackend(context: Context) : InputEngine {
     }
     override suspend fun setAddonSubConfig(addon: String, path: String, config: RawConfig) {
         when(path) {
+            "runtime-setting" -> {
+                val request = currentCoroutineContext()
+                onOwner { inputTypeOperations.selectRuntimeSetting(config) { request.ensureActive() } }
+            }
             "input-type" -> {
                 val request = currentCoroutineContext()
                 onOwner { inputTypeOperations.select(config) { request.ensureActive() } }

@@ -1606,4 +1606,5 @@
     <string name="icon_theme_category_enable_title">启用%1$s自定义图标</string>
     <string name="icon_theme_category_enabled_description">关闭后，这类按键恢复系统内置图标</string>
     <string name="icon_theme_category_empty">本分类还没有已自定义的图标</string>
+    <string name="rime_runtime_settings">方案选项</string>
 </resources>

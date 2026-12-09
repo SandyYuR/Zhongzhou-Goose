@@ -60,6 +60,9 @@ def audit_map(path, cache, prebuilt):
     header = (prebuilt / "librime" / abi / "include/rime_api.h").read_text(encoding="utf-8")
     if not re.search(r"^RIME_API void RimeSetLogHandler\(", header, re.MULTILINE):
         libraries["spdlog"] = "libspdlog.a"
+    manifest = json.loads((prebuilt / "sdk-manifest.json").read_text())
+    if manifest.get("engine_family") == "evo":
+        del libraries["lua"], libraries["opencc"]
     expected = {(prebuilt / lib / abi / "lib" / name).resolve(): lib for lib, name in libraries.items()}
     ndk = Path(cache["CMAKE_ANDROID_NDK"]).resolve()
     contributions = defaultdict(set)

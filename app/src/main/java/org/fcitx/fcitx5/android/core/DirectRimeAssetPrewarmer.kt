@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.CoroutineContext
 
 /** Warms read-only file pages outside the interpreter and input queues. */
@@ -34,6 +35,7 @@ internal class DirectRimeAssetPrewarmer(private val context: Context, private va
     private var visible = false
     private var typing = false
     private var task: Job? = null
+    private var pending: AtomicBoolean? = null
 
     @Synchronized fun setVisible(value: Boolean): Boolean {
         if (visible == value) return false
@@ -50,22 +52,28 @@ internal class DirectRimeAssetPrewarmer(private val context: Context, private va
     }
 
     @Synchronized fun invalidate() {
+        pending?.set(false)
+        pending = null
         task?.cancel()
         task = null
     }
 
-    @Synchronized fun request(target: () -> Assets?) {
+    @Synchronized fun request(target: (AtomicBoolean) -> Assets?) {
         if (!visible || typing || task != null) return
         // Resolve the active schema on the caller's native owner after the triggering publication.
+        val active = AtomicBoolean(true).also { pending = it }
         task = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 delay(START_DELAY_MS)
-                val assets = target() ?: return@launch
+                if (withContext(io) { budget() } <= 0) return@launch
+                val assets = target(active) ?: return@launch
                 withContext(io) { warm(assets, coroutineContext) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Logx.d(LogTag.RimeAssetPrewarm, "Optional asset prewarm stopped", e)
+            } finally {
+                active.set(false)
             }
         }.also { it.start() }
     }
@@ -95,9 +103,12 @@ internal class DirectRimeAssetPrewarmer(private val context: Context, private va
         try {
             for (path in assets.relativePaths) {
                 jobContext.ensureActive()
-                val local = assets.profile.resolve(path)
-                val file = if (local.exists()) local else assets.shared.resolve(path)
                 try {
+                    val local = assets.profile.resolve(path)
+                    val file = if (local.exists()) local else assets.shared.resolve(path)
+                    val canonical = file.canonicalFile.toPath()
+                    if (!canonical.startsWith(assets.profile.canonicalFile.toPath()) &&
+                        !canonical.startsWith(assets.shared.canonicalFile.toPath())) continue
                     val fd = Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_CLOEXEC or
                         OsConstants.O_NOFOLLOW or OsConstants.O_NONBLOCK, 0)
                     try {

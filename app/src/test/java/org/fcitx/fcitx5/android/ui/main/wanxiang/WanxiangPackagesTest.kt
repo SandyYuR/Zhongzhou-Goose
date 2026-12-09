@@ -5,14 +5,24 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WanxiangPackagesTest {
-    @Test fun allVariantsHaveIndependentPublishedAssetNames() {
-        val names = WanxiangSelection.Scheme.entries.map { scheme ->
+    @Test fun legacyVariantsHaveIndependentPublishedAssetNames() {
+        val names = WanxiangSelection.Scheme.entries.filterNot { it == WanxiangSelection.Scheme.EVO }.map { scheme ->
             WanxiangSelection(scheme = scheme).packages().map { it.name }
         }
         assertEquals(4, names.map { it[0] }.distinct().size)
         assertEquals(4, names.map { it[1] }.distinct().size)
         assertEquals("rime-wanxiang-zrm-fuzhu.zip", names[1][0])
         assertEquals("pro-zrm-fuzhu-dicts.zip", names[1][1])
+    }
+
+    @Test fun evoUsesBranchArchiveAndDlmAcrossScopes() {
+        val evo = WanxiangSelection(scheme = WanxiangSelection.Scheme.EVO)
+        val (scheme, dictionary, model) = evo.packages()
+        assertEquals(WanxiangSelection.EVO_ARCHIVE_URL, scheme.url)
+        assertEquals(scheme.url, dictionary.url)
+        assertEquals(WanxiangSelection.EVO_MODEL_URL, model.url)
+        assertEquals("wanxiang-lts-zh-hans.dlm", model.name)
+        assertEquals(listOf(model), evo.copy(scope = WanxiangSelection.Scope.MODEL).packages())
     }
 
     @Test fun stableAndPreviewOnlyChangeTheSchemeChannel() {

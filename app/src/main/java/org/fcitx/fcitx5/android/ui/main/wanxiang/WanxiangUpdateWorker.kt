@@ -113,10 +113,12 @@ class WanxiangUpdateWorker internal constructor(context: Context, parameters: Wo
             val client = runtime.client()
             val protection = WanxiangProtection(selection.protection)
             var preparedExtras = false
+            var evoArchiveDownloaded = false
             var auxiliary = emptyMap<String, String>()
             for ((index, asset) in packages.withIndex()) {
                 ensureActive()
-                val downloadKey = if (asset.kind == WanxiangPackage.Kind.EXTRA) "${asset.kind}:${asset.name}" else asset.kind.name
+                val downloadKey = if (asset.url == WanxiangSelection.EVO_ARCHIVE_URL) "evo-branch"
+                    else if (asset.kind == WanxiangPackage.Kind.EXTRA) "${asset.kind}:${asset.name}" else asset.kind.name
                 val downloadId = UUID.nameUUIDFromBytes(downloadKey.toByteArray(Charsets.UTF_8))
                 val files = DownloadFiles(File(directory, "downloads"), downloadId)
                 try {
@@ -127,10 +129,13 @@ class WanxiangUpdateWorker internal constructor(context: Context, parameters: Wo
                         phase("download", title, asset.name)
                         var pendingProgress: ListenableFuture<Void>? = null
                         try {
-                            ResumableAssetDownload.run(client, runtime.resolvedUrl(client, asset), ReleaseAsset(asset.name, asset.url, 0, null), files) { progress ->
-                                pendingProgress = setProgressAsync(workDataOf(PHASE to "download", TITLE to title, NAME to asset.name,
-                                    BYTES to progress.bytes, TOTAL to progress.total, SPEED to progress.speed, TARGET to inputData.getString(TARGET)))
-                                runCatching { manager.notify(notificationId, notification(title, progress.bytes, progress.total, false, asset.name)) }
+                            if (asset.url != WanxiangSelection.EVO_ARCHIVE_URL || !evoArchiveDownloaded) {
+                                ResumableAssetDownload.run(client, runtime.resolvedUrl(client, asset), ReleaseAsset(asset.name, asset.url, 0, null), files) { progress ->
+                                    pendingProgress = setProgressAsync(workDataOf(PHASE to "download", TITLE to title, NAME to asset.name,
+                                        BYTES to progress.bytes, TOTAL to progress.total, SPEED to progress.speed, TARGET to inputData.getString(TARGET)))
+                                    runCatching { manager.notify(notificationId, notification(title, progress.bytes, progress.total, false, asset.name)) }
+                                }
+                                if (asset.url == WanxiangSelection.EVO_ARCHIVE_URL) evoArchiveDownloaded = true
                             }
                         } finally {
                             // The HTTP callback has finished; wait on IO for its last queued DB update
@@ -139,7 +144,9 @@ class WanxiangUpdateWorker internal constructor(context: Context, parameters: Wo
                         }
                         phase("extract", applicationContext.getString(R.string.wanxiang_extracting), asset.name)
                         when (asset.kind) {
-                            WanxiangPackage.Kind.MODEL -> WanxiangPayload.model(files.part, payload)
+                            WanxiangPackage.Kind.MODEL -> if (selection.scheme == WanxiangSelection.Scheme.EVO)
+                                WanxiangPayload.evoModel(files.part, payload)
+                            else WanxiangPayload.model(files.part, payload)
                             WanxiangPackage.Kind.EXTRA -> {
                                 if (!preparedExtras) {
                                     protection.filter(payload, File(target.path))
@@ -148,12 +155,15 @@ class WanxiangUpdateWorker internal constructor(context: Context, parameters: Wo
                                 }
                                 WanxiangExtraDictionaries.stage(files.part, payload, asset, selection.scheme, auxiliary) { ensureActive() }
                             }
-                            else -> WanxiangPayload.extract(files.part, payload, asset.kind == WanxiangPackage.Kind.DICTIONARY, allowOverrides = true) { ensureActive() }
+                            else -> if (selection.scheme == WanxiangSelection.Scheme.EVO)
+                                WanxiangPayload.extractEvo(files.part, payload, asset.kind == WanxiangPackage.Kind.DICTIONARY) { ensureActive() }
+                            else WanxiangPayload.extract(files.part, payload, asset.kind == WanxiangPackage.Kind.DICTIONARY, allowOverrides = true) { ensureActive() }
                         }
                     }
                 } catch (missing: MissingAssetDownload) {
                     skipped += WanxiangSkippedAsset(asset.kind, asset.name,
-                        if (asset.kind == WanxiangPackage.Kind.EXTRA) WanxiangSelection.Source.GITHUB else selection.source,
+                        if (asset.kind == WanxiangPackage.Kind.EXTRA || selection.scheme == WanxiangSelection.Scheme.EVO)
+                            WanxiangSelection.Source.GITHUB else selection.source,
                         missing.message.orEmpty())
                     runCatching { files.locked { files.removePrivateContent() } }
                 }

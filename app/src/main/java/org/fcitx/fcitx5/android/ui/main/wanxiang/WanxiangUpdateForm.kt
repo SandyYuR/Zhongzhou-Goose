@@ -184,16 +184,17 @@ internal class WanxiangUpdateForm(context: Context, initial: WanxiangSelection) 
     private fun refreshControls() {
         val selectedScope = WanxiangSelection.Scope.entries[scope.selectedItemPosition]
         val modelOnly = selectedScope == WanxiangSelection.Scope.MODEL
+        val evo = scheme.selectedItemPosition == WanxiangSelection.Scheme.EVO.ordinal
         val extraOnly = selectedScope == WanxiangSelection.Scope.EXTRA
-        val hasScheme = selectedScope in setOf(WanxiangSelection.Scope.ALL, WanxiangSelection.Scope.SCHEME)
+        val hasScheme = !evo && selectedScope in setOf(WanxiangSelection.Scope.ALL, WanxiangSelection.Scope.SCHEME)
         scope.isEnabled = !busy
-        source.isEnabled = !busy && !extraOnly
-        scheme.isEnabled = !busy && !modelOnly
-        schemeRow.visibility = if (modelOnly) View.GONE else View.VISIBLE
+        source.isEnabled = !busy && !extraOnly && !evo
+        scheme.isEnabled = !busy
+        schemeRow.visibility = View.VISIBLE
         channel.isEnabled = !busy && hasScheme
         channelRow.visibility = if (hasScheme) View.VISIBLE else View.GONE
         channelHint.visibility = if (hasScheme) View.VISIBLE else View.GONE
-        sourceRow.visibility = if (extraOnly) View.GONE else View.VISIBLE
+        sourceRow.visibility = if (extraOnly || evo) View.GONE else View.VISIBLE
         auxiliaryRow.visibility = if (!modelOnly && !extraOnly && scheme.selectedItemPosition == WanxiangSelection.Scheme.PRO.ordinal) View.VISIBLE else View.GONE
         auxiliary.isEnabled = !busy && !modelOnly
         extrasCard.visibility = if (selectedScope in setOf(WanxiangSelection.Scope.ALL, WanxiangSelection.Scope.DICTIONARY, WanxiangSelection.Scope.EXTRA)) View.VISIBLE else View.GONE

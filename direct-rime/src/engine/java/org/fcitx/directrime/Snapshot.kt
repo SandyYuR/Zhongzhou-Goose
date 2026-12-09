@@ -138,7 +138,13 @@ internal object Native {
     external fun schemas(): Array<String>
     external fun schemaEntries(): Array<String>
     external fun options(): Array<String>
-    external fun prewarmAssets(): Array<String>
+    external fun prewarmAssets(active: java.util.concurrent.atomic.AtomicBoolean? = null): Array<String>
+    external fun candidateEditAvailable(): Boolean
+    external fun nativeSettingsAvailable(): Boolean
+    external fun schemaSwitchSelectionAvailable(): Boolean
+    external fun runtimeSettings(schema: String): Array<Array<String>>
+    external fun selectRuntimeSetting(schema: String, group: String, values: Array<String>): Boolean
+    external fun deploymentDegraded(): Boolean
     /**
      * Wanxiang super_sequence returns four slots: up, down, reset, pin. Otherwise [evo],
      * the configured engine identity, enables raw editor bindings as

@@ -47,6 +47,11 @@ internal class NativeTestShadow {
     @Implementation fun key(value: Long, sym: Int, mask: Int, release: Boolean, statistics: Boolean) = delegate.key(value, sym, mask, release, statistics)
     @Implementation fun action(value: Long, previous: Long, action: Int, index: Int, name: String, statistics: Boolean) =
         delegate.action(value, previous, action, index, name, statistics)
+    @Implementation fun candidateEditAvailable() = false
+    @Implementation fun nativeSettingsAvailable() = false
+    @Implementation fun schemaSwitchSelectionAvailable() = false
+    @Implementation fun deploymentDegraded() = false
+    @Implementation fun prewarmAssets(active: java.util.concurrent.atomic.AtomicBoolean?) = emptyArray<String>()
     @Implementation fun sequenceKeys(evo: Boolean) = delegate.sequenceKeys(evo)
     @Implementation fun options() = delegate.options()
     @Implementation fun schemaEntries() = delegate.schemaEntries()

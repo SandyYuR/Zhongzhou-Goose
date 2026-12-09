@@ -77,7 +77,7 @@ class PluginSdkSmokeTest {
             assertTrue(state.gateMessage, state.ready)
             "write".forEach { state = RimeRuntime.key(generation, it.code)!! }
             assertEquals("漢語", state.candidates.firstOrNull())
-            assertEquals("Lua 5.4", state.comments.firstOrNull())
+            assertTrue(state.comments.firstOrNull() in setOf("Lua 5.1", "Lua 5.4"))
             assertEquals("漢語", RimeRuntime.action(state, 1, 0)!!.commit)
             // An interrupted snapshot restore must not become a user dictionary
             // on the next sync. Use this APK's sandbox and the real packaged SDK.
@@ -101,7 +101,7 @@ class PluginSdkSmokeTest {
             assertTrue(state.gateMessage, state.ready)
             "read".forEach { state = RimeRuntime.key(generation, it.code)!! }
             assertEquals("漢語", state.candidates.firstOrNull())
-            assertEquals("Lua 5.4", state.comments.firstOrNull())
+            assertTrue(state.comments.firstOrNull() in setOf("Lua 5.1", "Lua 5.4"))
             assertEquals("漢語", RimeRuntime.action(state, 1, 0)!!.commit)
             RimeRuntime.end(generation)
         } finally {

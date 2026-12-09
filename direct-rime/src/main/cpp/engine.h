@@ -32,8 +32,12 @@ struct Snapshot {
 };
 struct Tab {
     std::string label;
-    size_t span;
-    bool operator==(const Tab& other) const { return label == other.label && span == other.span; }
+    size_t span = 0, start = 0, end = 0;
+    std::string replacement;
+    bool operator==(const Tab& other) const {
+        return label == other.label && span == other.span && start == other.start &&
+            end == other.end && replacement == other.replacement;
+    }
 };
 struct RawInput { std::string text; int caret; };
 
@@ -67,7 +71,13 @@ public:
     std::vector<std::string> schemas();
     std::vector<std::string> schemaEntries();
     std::vector<std::string> options();
-    std::vector<std::string> prewarmAssets();
+    std::vector<std::string> prewarmAssets(Bool (*cancelled)(void*) = nullptr, void* userdata = nullptr);
+    bool candidateEditAvailable();
+    bool nativeSettingsAvailable();
+    bool schemaSwitchSelectionAvailable();
+    std::vector<std::vector<std::string>> runtimeSettings(const std::string& schema);
+    bool selectRuntimeSetting(const std::string& schema, const std::string& group,
+                              const std::vector<std::string>& values);
     // Wanxiang super_sequence returns four slots/defaults: up, down, reset, pin.
     // EVO returns ["evo-editor-bindings-v1", rawKey, rawAction, ...] in iterator order,
     // including noop/unknown actions and unreadable actions as empty strings. No bindings
@@ -119,6 +129,10 @@ private:
     void clearSession();
     void bindSession(bool noLearning, bool reuse);
     void configureLog(bool enable);
+    void prepareCodeChoices();
+    void clearCodeChoices();
+    bool readCodeChoices(const Snapshot& snapshot, std::vector<Tab>& tabs);
+    bool selectCodeChoice(int index);
     void initialize(bool fullCheck);
     void acceptUsableDeployment();
     bool deploymentUsable();
@@ -151,6 +165,8 @@ private:
     std::atomic<bool> sessionNoLearning_{false}; // Also read on librime log callback threads.
     enum class SyncResult { Idle, Waiting, Succeeded, Failed };
     std::atomic<SyncResult> syncResult_{SyncResult::Idle};
+    enum class MaintenanceResult { Idle, Requested, Running, Succeeded, Failed };
+    std::atomic<MaintenanceResult> maintenanceResult_{MaintenanceResult::Idle};
     std::atomic<bool> deployFailed_{false};
     // A forced deployment can fail one schema task while still producing the workspace and
     // the remaining schemas; frontends such as Foxy keep using that engine. Track the
@@ -164,6 +180,7 @@ private:
     std::string shared_, user_, version_;
     int minLogLevel_ = 2;
     std::vector<Tab> tabs_;
+    std::string selectedCodePrefix_;
     static constexpr size_t strokeScanLimit = 2000;
     StrokeDictionary strokeDictionary_;
     std::string strokeSequence_, strokeSelectKeys_;

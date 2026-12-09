@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "rime-extensions.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstddef>
@@ -338,7 +339,12 @@ RimeApi api() {
     };
     a.free_status = [](RimeStatus*) -> Bool { ++f.freedStatus; return true; };
     a.clear_composition = [](RimeSessionId) { ++f.cleared; f.preedit.clear(); };
+#ifdef RIME_EVO_CODE_CHOICES
+    direct_rime::LegacyTabs legacy{};
+    legacy.clear = [](RimeSessionId) -> Bool { ++f.clearedTabs; return true; };
+#else
     a.clear_tabs = [](RimeSessionId) -> Bool { ++f.clearedTabs; return true; };
+#endif
     a.select_candidate_on_current_page = [](RimeSessionId, size_t i) -> Bool { f.selected = static_cast<int>(i); return true; };
     a.select_candidate = [](RimeSessionId, size_t i) -> Bool { f.selectedGlobal = i; return true; };
     a.delete_candidate = [](RimeSessionId, size_t i) -> Bool { f.deletedGlobal = i; return true; };
@@ -519,6 +525,27 @@ RimeApi api() {
         list->list = items.data(); list->size = f.hasSchema ? items.size() : 0; return true;
     };
     a.free_schema_list = [](RimeSchemaList*) {};
+#ifdef RIME_EVO_CODE_CHOICES
+    legacy.read = [](RimeSessionId, size_t, char*** labels, size_t** spans, int** sources, size_t* count) -> Bool {
+        notifyOptionIfRequested(f.tabsNotifications);
+        static char* l[3]; static size_t p[3]; static int src[] = {0, 0, 1};
+        l[0] = const_cast<char*>(""); l[1] = const_cast<char*>("\x81"); l[2] = f.tabLabel.data();
+        p[0] = 1; p[1] = 2; p[2] = f.tabSpan;
+        *labels = l; *spans = p; *sources = src; *count = f.preedit.empty() ? 0 : 3; return true;
+    };
+    legacy.free = [](char**, size_t*, int*, size_t) { ++f.freedTabs; };
+    legacy.select = [](RimeSessionId, size_t, const char* label, size_t span) -> Bool {
+        f.selectedLabel = label; f.selectedSpan = span; return true;
+    };
+    legacy.candidateCode = [](RimeSessionId, size_t index, char*** segments, size_t* count, size_t* matching) -> Bool {
+        CHECK(index == 3); // Candidate code uses a global index, selection uses the page index.
+        static char* seg[] = {const_cast<char*>("ni")}; *segments = seg; *count = 1; *matching = 1; return true;
+    };
+    legacy.freeCandidateCode = [](char**, size_t) { ++f.freedCodes; };
+    constexpr auto offset = offsetof(RimeApi, get_code_choices);
+    a.data_size = offset + sizeof(legacy) - sizeof(a.data_size);
+    std::memcpy(reinterpret_cast<char*>(&a) + offset, &legacy, sizeof(legacy));
+#else
     a.get_input_tabs = [](RimeSessionId, size_t, char*** labels, size_t** spans, int** sources, size_t* count) -> Bool {
         notifyOptionIfRequested(f.tabsNotifications);
         static char* l[3]; static size_t p[3]; static int src[] = {0, 0, 1};
@@ -535,6 +562,7 @@ RimeApi api() {
         static char* seg[] = {const_cast<char*>("ni")}; *segments = seg; *count = 1; *matching = 1; return true;
     };
     a.free_candidate_code = [](char**, size_t) { ++f.freedCodes; };
+#endif
     return a;
 }
 void testInputContract() {
@@ -617,7 +645,11 @@ void testEngineLogLevel() {
 void testMaintenanceAndAbi() {
     f = {}; auto a = api();
     // A shorter historical API has none of the custom ABI. Never dereference beyond it.
+#ifdef RIME_EVO_CODE_CHOICES
+    a.data_size = offsetof(RimeApi, get_code_choices) - sizeof(a.data_size);
+#else
     a.data_size = offsetof(RimeApi, get_input_tabs) - sizeof(a.data_size);
+#endif
     Engine engine(&a); engine.start("shared", "user", "1.2.3-test");
     CHECK(f.distribution == "中州鹅" && f.version == "1.2.3-test");
     auto result = engine.begin(1, "editor"); CHECK(result.tabs.empty() && f.freedTabs == 0);
@@ -1853,6 +1885,77 @@ void testCurrentSchemaPreference() {
     a = complete;
     engine.stop();
 }
+#ifdef RIME_EVO_SETTINGS
+void testEvoNativeExtensions() {
+    const TemporaryDirectory temporary;
+    f = {};
+    auto a = api();
+    // Model the current EVO table, whose first extension slots overlap the
+    // old tab table. None may be called with the old function signature.
+    auto edits = 0;
+    static int* editCount;
+    editCount = &edits;
+    RIME_STRUCT_INIT(RimeApi, a);
+    a.get_code_choices = [](RimeSessionId, RimeCodeChoice**, size_t*) -> Bool { return False; };
+    a.free_code_choices = [](RimeCodeChoice*, size_t) {};
+    a.get_code_choice_details = [](RimeSessionId, RimeCodeChoiceDetail** choices, size_t* count) -> Bool {
+        static RimeCodeChoiceDetail choice{};
+        choice.choice = {0, 2, const_cast<char*>("ni"), const_cast<char*>("ni")};
+        choice.display_code = const_cast<char*>("nǐ");
+        *choices = &choice;
+        *count = 1;
+        return True;
+    };
+    a.free_code_choice_details = [](RimeCodeChoiceDetail*, size_t) {};
+    a.select_code_choice = [](RimeSessionId, size_t from, size_t to, const char* value) -> Bool {
+        return from == 0 && to == 2 && std::string(value) == "ni";
+    };
+    a.edit_candidate = [](RimeSessionId, size_t index, Bool local, const char* command) -> Bool {
+        ++*editCount;
+        return index == 3 && !local && std::string(command) == "manual_up";
+    };
+    a.get_settings = [](const char*, RimeStringList* items) -> Bool {
+        static char* groups[] = {const_cast<char*>("input_types")};
+        items->list = groups; items->size = 1; return True;
+    };
+    a.free_string_list = [](RimeStringList*) {};
+    a.get_setting_info = [](const char*, const char*, char* label, size_t, Bool* fixed) -> Bool {
+        std::strcpy(label, "输入方式");
+        *fixed = False;
+        return True;
+    };
+    a.get_setting = [](RimeSessionId, const char*, const char*, RimeSettingMode* mode,
+                       RimeSettingValue** out, size_t* count) -> Bool {
+        static RimeSettingValue type{const_cast<char*>("$flypy"), const_cast<char*>("小鹤"), True};
+        *mode = kRimeSettingSingle; *out = &type; *count = 1; return True;
+    };
+    a.free_setting_values = [](RimeSettingValue*, size_t) {};
+    a.select_setting = [](RimeSessionId session, const char* schema, const char* group,
+                          const char* const* values, size_t count) -> Bool {
+        return !session && std::string(schema) == "test" && std::string(group) == "input_types" &&
+            count == 1 && std::string(values[0]) == "$flypy";
+    };
+    Engine engine(&a);
+    engine.start("shared", temporary.path().string());
+    CHECK(engine.nativeSettingsAvailable());
+    const auto settings = engine.runtimeSettings("test");
+    CHECK(settings.size() == 1 && settings[0].at(4) == "$flypy");
+    CHECK(engine.selectRuntimeSetting("test", "input_types", {"$flypy"}));
+    auto initial = engine.begin(7, "editor");
+    f.rawInput = "64"; f.preedit = "64";
+    const auto composing = engine.action(7, initial.revision, 13, 0, "");
+    CHECK(composing.tabs.size() == 1 && composing.tabs[0] == "nǐ");
+    const auto picked = engine.action(7, composing.revision, 4, 0, "");
+    CHECK(picked.handled && f.freedTabs == 0);
+    CHECK(engine.candidateEditAvailable());
+    const auto edit = engine.action(7, picked.revision, 15, 3, "manual_up");
+    CHECK(edit.handled && edits == 1);
+    CHECK(engine.action(7, picked.revision, 15, 3, "manual_up").gate == Stale && edits == 1);
+    CHECK(!engine.action(7, edit.revision, 15, 2, "manual_up").handled && edits == 2);
+    engine.stop();
+}
+#endif
+
 }
 void testStrokeContract();
 int main(int argc, char** argv) {
@@ -1871,6 +1974,7 @@ int main(int argc, char** argv) {
         if (argc != 1) { std::cerr << "usage: engine-test [--statistics|--stroke]\n"; return 2; }
         testSchemaPrivacySurvivesOrdinaryEditors();
         testStrokeContract();
+        testEvoNativeExtensions();
         testInputContract(); testEngineLogLevel(); testMaintenanceAndAbi(); testFrontendExtensions(); testCandidateSequenceKeys(); testCandidateSequence(); testCandidateDeleteKeys(); testReadOnlyRefresh(); testOptionalInputStatistics(); testInputStatisticsUnicodeAndPresentationReuse(); testSyncCompletion(); testSyncDirectoryIsReadFromRime(); testPresentationReuse(); testUnicode(); testOptionInvalidation(); testStatusCache(); testCandidateIteratorFailureDoesNotReclosePartialApiState(); testFrontendWritesOnlySaveableOptions(); testAsciiToggleSharesSavedOptionRule(); testSavedOptionsFlushUserYamlAtomically(); testSavedOptionsFlushFailsClosedForUnaddressableKeys(); testSavedOptionsFlushRetriesAfterWriteFailure(); testDirtyPrimeStillFlushesPendingSaveOption(); testDirtyPrimeFlushFailureKeepsBaselineUnknown(); testInternalSwitcherSaveOptionFlushesUserYaml(); testSessionReuseAndEditorIsolation(); testCrossApplicationSessionReuse(); testLearningPolicyChangesReplaceNativeSession(); testGeneratedConfigInvalidation(); testUsableDeploymentWarning(); testEvoPrismResolution(); testInputTypeSelection(); testCurrentSchemaPreference(); std::cout << "engine contract: passed\n";
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }

@@ -55,7 +55,8 @@ python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 - JVM 测试：`:app:testFxDebugUnitTest`。非空的 `BUILD_ABI` 环境变量优先于 `-PbuildABI`，可用逗号分隔多个 ABI。
 - Windows：用 `gradlew.bat`；没有 Bash 时先执行 `git submodule update --init --depth 1 native/rime-prelude` 和 `gradlew.bat prepareRimeSdk`。
 - 在线开发：GitHub **Code → Codespaces**（建议 4 核 8 GB），首次启动会装好工具链并下载锁定的 Rime SDK；构建和测试分别对应 `bash .devcontainer/verify-build.sh` 与 `bash .devcontainer/test.sh`。
-- 内置引擎来自 [SandyYuR/librime 的 zhongzhou 分支](https://github.com/SandyYuR/librime/tree/zhongzhou)，版本由 [native/rime-sdk.lock.json](native/rime-sdk.lock.json) 固定，详见[原生依赖说明](native/README.md)。
+- 内置引擎为 [librime-evo](https://github.com/amzxyz/librime-evo)，复用万象 IME 的 [EVO 来源锁](native/evo-release.lock.json)。构建与依赖校验见[原生依赖说明](native/README.md)。
+- 使用万象 EVO 时，在「方案更新 → 万象更新」选择「万象 EVO」。已部署方案的输入方式、辅助码和模糊音等选项位于「启用的输入方案」的对应方案行。候选长按可前移、后移或分别重置手动排序和自动调频。
 - 维护者选项：`-PinputDiagnostics=true` 生成逐键性能诊断包，`-PdirectRimePrototype=true` 额外构建 `.lab` 引擎诊断包（`io.github.sandyyur.zhongzhougoose.lab`）；日常构建不需要。
 
 ## 致谢与许可

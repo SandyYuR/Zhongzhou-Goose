@@ -15,7 +15,7 @@ internal data class WanxiangSelection(
     val protection: String = WanxiangProtection.DEFAULT,
     val extraDictionaries: List<String> = emptyList()
 ) {
-    enum class Scheme { BASE, PRO, LITE, PURE }
+    enum class Scheme { BASE, PRO, LITE, PURE, EVO }
     enum class Channel { STABLE, PREVIEW }
     enum class Source { CNB, GITHUB }
     enum class Scope { ALL, SCHEME, DICTIONARY, MODEL, EXTRA }
@@ -25,6 +25,14 @@ internal data class WanxiangSelection(
         WanxiangProtection(protection)
         require(extraDictionaries.size <= 200 && extraDictionaries.distinct().size == extraDictionaries.size &&
             extraDictionaries.all { it.matches(Regex("[a-z0-9][a-z0-9_-]{0,63}")) }) { "无效附加词库" }
+        if (scheme == Scheme.EVO) {
+            val packages = listOf(WanxiangPackage.Kind.SCHEME, WanxiangPackage.Kind.DICTIONARY,
+                WanxiangPackage.Kind.MODEL).filter { scope == Scope.ALL || scope.name == it.name }
+                .map { kind -> if (kind == WanxiangPackage.Kind.MODEL)
+                    WanxiangPackage(kind, EVO_MODEL_NAME, EVO_MODEL_URL)
+                else WanxiangPackage(kind, EVO_ARCHIVE_NAME, EVO_ARCHIVE_URL) }
+            return packages + extraPackages()
+        }
         val variant = when (scheme) {
             Scheme.PRO -> "$auxiliary-fuzhu"
             else -> scheme.name.lowercase(java.util.Locale.ROOT)
@@ -56,14 +64,20 @@ internal data class WanxiangSelection(
             WanxiangPackage.Kind.MODEL to MODEL_NAME
         ).filter { (kind, _) -> scope == Scope.ALL || scope.name == kind.name }
             .map { (kind, name) -> WanxiangPackage(kind, name, url(kind, name)) }
-        val extras = if (scope in setOf(Scope.ALL, Scope.DICTIONARY, Scope.EXTRA)) extraDictionaries.map {
+        return main + extraPackages()
+    }
+
+    private fun extraPackages() =
+        if (scope in setOf(Scope.ALL, Scope.DICTIONARY, Scope.EXTRA)) extraDictionaries.map {
             WanxiangPackage(WanxiangPackage.Kind.EXTRA, "$it.dict.yaml",
                 "https://raw.githubusercontent.com/amzxyz/rime-wanxiang-data/wanxiang/dicts/$it.dict.yaml")
         } else emptyList()
-        return main + extras
-    }
 
     companion object {
+        const val EVO_ARCHIVE_NAME = "rime-wanxiang-for-librime-evo.zip"
+        const val EVO_ARCHIVE_URL = "https://github.com/amzxyz/rime-wanxiang/archive/refs/heads/rime-wanxiang-for-librime-evo.zip"
+        const val EVO_MODEL_NAME = "wanxiang-lts-zh-hans.dlm"
+        const val EVO_MODEL_URL = "https://github.com/amzxyz/rime-wanxiang-data/releases/download/LTS/$EVO_MODEL_NAME"
         const val MODEL_NAME = "wanxiang-lts-zh-hans.gram"
         val auxiliaryCodes = listOf("zrm", "wx", "flypy", "moqi", "hanxin", "shouyou", "shyplus", "tiger", "wubi")
     }

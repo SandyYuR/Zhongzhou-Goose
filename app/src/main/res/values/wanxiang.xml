@@ -70,7 +70,7 @@
     <string name="wanxiang_scope_dictionary">词库</string>
     <string name="wanxiang_scope_model">模型</string>
     <string-array name="wanxiang_scopes"><item>全量更新</item><item>仅方案</item><item>仅词库</item><item>仅模型</item><item>仅附加词库</item></string-array>
-    <string-array name="wanxiang_schemes"><item>Base 基础版</item><item>Pro 增强版</item><item>Lite 轻量版</item><item>Pure 纯净版</item></string-array>
+    <string-array name="wanxiang_schemes"><item>Base 基础版</item><item>Pro 增强版</item><item>Lite 轻量版</item><item>Pure 纯净版</item><item>万象 EVO</item></string-array>
     <string-array name="wanxiang_channels"><item>正式版</item><item>预览版</item></string-array>
     <string-array name="wanxiang_sources"><item>CNB</item><item>GitHub</item></string-array>
     <string-array name="wanxiang_auxiliaries"><item>自然码</item><item>万象</item><item>小鹤</item><item>墨奇</item><item>汉心</item><item>首右</item><item>首右+</item><item>虎码</item><item>五笔</item></string-array>

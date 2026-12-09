@@ -1,8 +1,8 @@
-# Android Rime SDK and shared presets
+# Android EVO SDK and shared presets
 
-`rime-sdk.lock.json` pins a release of [SandyYuR/librime](https://github.com/SandyYuR/librime/tree/zhongzhou): an exact tag, source commit and SDK SHA-256. The root Gradle task `prepareRimeSdk` downloads, verifies and extracts that version to the ignored `native/rime-sdk/` directory. Native configuration and OpenCC asset preparation depend on this task automatically, including JVM builds that prepare app assets.
+The built-in engine uses the [Wanxiang IME source lock](https://github.com/amzxyz/wanxiang-ime/blob/4a4973f079af9af0f493b6f5df34a2a50cae7cec/native/evo-release.lock.json). [evo-release.lock.json](evo-release.lock.json) pins the EVO core, EVO Lua with LuaJIT, and EVO Octagram. [rime-sdk.lock.json](rime-sdk.lock.json) pins the separate Android dependency archive. The builder reuses the verified LevelDB, Marisa and yaml-cpp archives and OpenCC data. The Android link uses the newly built EVO core and spdlog.
 
-The only remaining submodule, `rime-prelude`, supplies punctuation and key-binding presets. `rime-data/default.yaml` supplies shared defaults without bundling a Chinese scheme.
+Run on Linux with the Android SDK, Python 3, Git, GCC, Make and Ninja. Install the 32-bit GCC host toolchain (for example, `gcc-multilib` on Ubuntu) when building `armeabi-v7a` or `x86` so LuaJIT can build a host executable with the corresponding pointer width. Use `ANDROID_HOME` to locate the SDK. The recipe uses the NDK and CMake versions defined for this project.
 
 ```sh
 git submodule update --init --depth 1 native/rime-prelude
@@ -11,21 +11,11 @@ python3 tools/verify-direct-rime-apk.py app/build/outputs/apk/fx/debug/*.apk
 python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 ```
 
-On Windows use `gradlew.bat`; downloading the SDK uses Java and does not require Python. The archive is cached under `GRADLE_USER_HOME/caches/rime-sdk/<sha256>.zip`. After one successful online preparation, `--offline` uses this verified cache. A missing cache, checksum mismatch or wrong source version fails the build. Gradle detects changed extracted files and restores them from the verified archive.
+`prepareRimeSdk` checks the dependency archive digest and file manifest, checks out the locked sources, builds the requested ABIs and runs a real link probe. It validates the SDK files and source provenance before it installs the SDK into the generated `native/rime-sdk/` directory. Gradle reuses its unchanged outputs. On other hosts, pass `-PreleaseEvoSdkDir=/path/to/sdk` for an SDK built from the exact lock on Linux. For Debug engine development, `-PlocalRimeSdkDir=/path/to/development-sdk` remains available.
 
-The SDK contains four ABIs of librime with Lua, octagram and predict, its dependency archives, public headers, OpenCC data, licenses and provenance. SDKs with the built-in logging facade still ship a compatibility copy of `libspdlog.a`. Boost is used only while building the engine. The [SDK build instructions](https://github.com/SandyYuR/librime/blob/zhongzhou/downstream/android/README.zh-CN.md) describe pinned sources, native regression tests and release creation. No prebuilder/prebuilt checkout is used in the current build. Historical performance comparisons fetch each historical revision's recorded submodules.
+To update the SDK, update the lock to the intended Wanxiang IME source snapshot and verify the requested ABIs. The APK stores the built-in SDK manifest with the selected source commit and the application exposes it in the engine manager. The linker audit checks the packaged ELF, build ID, link map and expected static archive inputs. The APK keeps the compressed native library packaging and 16 KiB ELF alignment checks.
 
-To upgrade, first publish and verify a new immutable `android-sdk-*` release in librime, then change this project's lock. Never replace a published archive or follow a moving branch. To roll back, restore the prior lock; user data is unaffected.
-
-For local engine development, librime's `downstream/android/build.py --development` snapshots local edits without changing the real Git index or HEAD. Its packaging tool exports a development directory with an explicit marker, source tree, ABIs and file hashes. Windows can build it using the pinned NDK and MSVC host tools; the workspace `build-engine-local.ps1 -BuildApp` runs the complete SDK-to-Debug flow.
-
-Pass `-PlocalRimeSdkDir=/absolute/path/to/development-sdk` with the requested `-PbuildABI` to use that verified SDK in Debug. Missing ABIs, invalid provenance and changed files fail validation. Release tasks reject this option. Omitting it restores the SDK selected by `rime-sdk.lock.json`; the release lock and verified download cache remain separate from local builds.
-
-APK packaging keeps `jniLibs.useLegacyPackaging = true`: `.so` entries are ZIP-compressed and Android extracts them when installing the APK. This reduces the APK download size while keeping extracted libraries on disk; it does not reduce their loaded memory size. `verify-direct-rime-apk.py` checks compression together with the native library whitelist and ELF load alignment. It also rejects unused Commons Codec phonetic rule resources and retired frontend assets/classes. Compare APK sizes only after a clean build with the same ABI and Release shrinking settings.
-
-`librime.a` is linked directly into `libdirect-rime.so`. The linker writes `direct-rime.linkmap`. The audit checks the packaged ELF build ID, map/library hashes and static contributions from librime, LevelDB, Lua, Marisa, OpenCC and yaml-cpp plus NDK runtime archives. SDKs with `RimeSetLogHandler` use Android `liblog` for logging. Older SDKs also require spdlog in the link map. Unexpected archives or Fcitx C++ symbols fail the check. Direct Rime is the only backend; Fcitx comparisons use separate historical checkouts.
-
-This lock and static link describe the always-present built-in engine. User-authorized runtime variants are complete self-contained Android DSOs loaded through the same Rime C API after ELF validation and an isolated-UID probe; they neither replace `rime-sdk.lock.json` nor restore another backend. Provider APK payloads are copied to hash-addressed read-only snapshots before the main process loads them.
+`rime-prelude` and `rime-data/default.yaml` supply punctuation, key bindings and shared defaults. Users install schemes into their selected work directory. The Wanxiang update page offers the EVO branch archive and its DLM model. Authorized runtime variants still use the app's isolated probe, immutable payload snapshot and profile binding.
 
 Password and PIN fields use the existing password keyboard preference. When Rime handles a sensitive editor, including one with `IME_FLAG_NO_PERSONALIZED_LEARNING`, the native session sets `private_mode` for librime's commit learner and `_no_learning` for compatible schemes. A change of the editor's privacy policy creates a fresh native session in either direction, including within the same editor generation. Ordinary editors preserve a scheme's own `private_mode` setting. Built-in commit learning honors `private_mode` starting at upstream `d5fbb877`. Third-party engines and Lua components implement their own learning policy.
 

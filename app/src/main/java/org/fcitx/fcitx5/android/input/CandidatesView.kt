@@ -178,7 +178,9 @@ class CandidatesView(
         },
         onPrevPage = { fcitx.launchOnReady { it.offsetCandidatePage(-1) } },
         onNextPage = { fcitx.launchOnReady { it.offsetCandidatePage(1) } },
-        highlightRadius = dp(highlightRadius).toFloat()
+        highlightRadius = dp(highlightRadius).toFloat(),
+        onBindActionAnchor = ::registerCandidateActionAnchor,
+        onRecycleActionAnchor = ::unregisterCandidateActionAnchor,
     )
 
     override fun onStartHandleFcitxEvent() {

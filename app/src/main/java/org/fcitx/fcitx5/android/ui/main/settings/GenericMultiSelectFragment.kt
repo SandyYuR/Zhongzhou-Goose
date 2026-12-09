@@ -39,6 +39,8 @@ class GenericMultiSelectFragment : Fragment() {
         val inputTypes: RimeInputTypes? = null,
         val inputTypesEditable: Boolean = false,
         val inputTypeTarget: RawConfig? = null,
+        val runtimeSettings: List<DirectRimeInputTypeOperations.RuntimeSetting> = emptyList(),
+        val runtimeTarget: RawConfig? = null,
         val current: Boolean = false,
     )
 
@@ -102,7 +104,14 @@ class GenericMultiSelectFragment : Fragment() {
                 },
                 initActionButton = { item ->
                     val types = item.inputTypes
-                    if (types == null) {
+                    if (item.runtimeSettings.isNotEmpty()) {
+                        visibility = View.VISIBLE
+                        isEnabled = true
+                        text = item.runtimeSettings.firstOrNull { it.id == "input_types" }
+                            ?.values?.firstOrNull { it.selected }?.label ?: getString(R.string.rime_runtime_settings)
+                        contentDescription = getString(R.string.rime_runtime_settings)
+                        setOnClickListener { showRuntimeSettings(item) }
+                    } else if (types == null) {
                         visibility = View.GONE
                     } else {
                         visibility = View.VISIBLE
@@ -140,8 +149,13 @@ class GenericMultiSelectFragment : Fragment() {
         current: String?,
     ): List<MultiItem> = items.map { item ->
         try {
-            val raw = getAddonSubConfig(ADDON_RIME, "input-types/" + item.id)
+            val runtime = getAddonSubConfig(ADDON_RIME, "runtime-settings/" + item.id)
+            val groups = DirectRimeInputTypeOperations.decodeRuntimeSettings(runtime)
+            val raw = if (groups.isEmpty()) getAddonSubConfig(ADDON_RIME, "input-types/" + item.id)
+                else RawConfig()
             item.copy(
+                runtimeSettings = groups,
+                runtimeTarget = runtime.findByName("Target"),
                 inputTypes = DirectRimeInputTypeOperations.decode(raw),
                 inputTypesEditable = raw.findByName("Editable")?.value == "True",
                 inputTypeTarget = raw.findByName("Target"),
@@ -163,6 +177,81 @@ class GenericMultiSelectFragment : Fragment() {
     } catch (e: Exception) {
         Timber.w(e, "Failed to read the active scheme")
         null
+    }
+
+    private fun showRuntimeSettings(item: MultiItem) {
+        val groups = item.runtimeSettings
+        if (groups.size == 1 && !groups[0].fixed) {
+            showRuntimeSetting(item, groups[0])
+            return
+        }
+        val labels = groups.map { group ->
+            val selected = group.values.filter { it.selected }.joinToString("、") { it.label }
+            if (selected.isEmpty()) group.label else "${group.label}　$selected"
+        }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(item.label)
+            .setItems(labels) { _, which -> showRuntimeSetting(item, groups[which]) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showRuntimeSetting(item: MultiItem, group: DirectRimeInputTypeOperations.RuntimeSetting) {
+        val labels = group.values.map { it.label }.toTypedArray()
+        val checked = group.values.map { it.selected }.toBooleanArray()
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(group.label)
+            .setNegativeButton(android.R.string.cancel, null)
+        if (group.fixed) {
+            dialog.setMessage(group.values.filter { it.selected }.joinToString("、") { it.label })
+        } else if (group.multiple) {
+            dialog.setMultiChoiceItems(labels, checked) { _, index, value -> checked[index] = value }
+            dialog.setPositiveButton(android.R.string.ok) { _, _ ->
+                saveRuntimeSetting(item, group.id, group.values.filterIndexed { index, _ -> checked[index] }.map { it.id })
+            }
+        } else {
+            dialog.setSingleChoiceItems(labels, checked.indexOfFirst { it }) { current, index ->
+                current.dismiss()
+                if (!checked[index]) saveRuntimeSetting(item, group.id, listOf(group.values[index].id))
+            }
+        }
+        dialog.show()
+    }
+
+    private fun saveRuntimeSetting(item: MultiItem, group: String, values: List<String>) {
+        val ctx = requireContext()
+        val target = item.runtimeTarget ?: return
+        lifecycleScope.withLoadingDialog(ctx, R.string.rime_input_types_switching) {
+            try {
+                val raw = withContext(Dispatchers.IO) {
+                    val name = "scheme-runtime-setting-${System.nanoTime()}"
+                    try {
+                        FcitxDaemon.connect(name).runOnReady {
+                            setAddonSubConfig(ADDON_RIME, "runtime-setting", RawConfig(arrayOf(
+                                RawConfig("Schema", item.id), RawConfig("Group", group), target,
+                                RawConfig("Values", values.map { RawConfig(it, "") }.toTypedArray()),
+                            )))
+                            getAddonSubConfig(ADDON_RIME, "runtime-settings/" + item.id)
+                        }
+                    } finally {
+                        FcitxDaemon.disconnect(name)
+                    }
+                }
+                val index = ui?.entries?.indexOfFirst { it.id == item.id } ?: -1
+                val current = ui?.entries?.getOrNull(index)
+                if (isAdded && current != null) {
+                    ui?.updateItemSilently(index, current.copy(
+                        runtimeSettings = DirectRimeInputTypeOperations.decodeRuntimeSettings(raw),
+                        runtimeTarget = raw.findByName("Target"),
+                    ))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.w(error, "Failed to update runtime setting %s", group)
+                if (isAdded) ctx.toast(R.string.rime_input_types_failed)
+            }
+        }
     }
 
     private fun showInputTypeDialog(item: MultiItem) {
