@@ -38,7 +38,7 @@ class OrderedSpellingTabSdkTest {
         expectedTabs: List<String>?
     ) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val rules = algebra.joinToString("\n") { "            - $it" }
+        val rules = algebra.joinToString("\n") { "        - $it" }
         val files = mapOf(
             "default.yaml" to "config_version: '1.0'\nschema_list:\n  - schema: sdk_ordered_tabs\n",
             "sdk_ordered_tabs.schema.yaml" to """
@@ -54,15 +54,15 @@ class OrderedSpellingTabSdkTest {
                   alphabet: 'abcdefghijklmnopqrstuvwxyz23456789'
                   delimiter: " '"
                 translator:
-                  dictionary: sdk_ordered_tabs
-                  prism: choices
-                  enable_user_dict: false
+                  dictionary: ${'$'}sdk_ordered_tabs
+                  prism: ${'$'}choices
+                  user_dict_mode: off
                   enable_completion: false
                 build:
-                  dictionaries:
-                    sdk_ordered_tabs:
-                      algebra:
-                        choices:
+                  ${'$'}sdk_ordered_tabs:
+                    type: dictionary
+                    prism:
+                      ${'$'}choices:
             """.trimIndent() + "\n" + rules + "\nmenu:\n  page_size: 20\n",
             "sdk_ordered_tabs.dict.yaml" to
                 "---\nname: sdk_ordered_tabs\nversion: '1.0'\nsort: by_weight\n...\n" +

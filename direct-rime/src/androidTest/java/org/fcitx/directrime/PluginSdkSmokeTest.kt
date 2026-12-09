@@ -41,7 +41,11 @@ class PluginSdkSmokeTest {
                 translator:
                   dictionary: sdk_smoke
                   enable_user_dict: true
+                  user_dict_mode: auto
                   enable_sentence: false
+                build:
+                  ${'$'}sdk_smoke:
+                    type: dictionary
             """.trimIndent(),
             "sdk_smoke.dict.yaml" to "---\nname: sdk_smoke\nversion: '1.0'\nsort: by_weight\n...\n你\tni\t1000\n",
             "lua/sdk_smoke.lua" to """

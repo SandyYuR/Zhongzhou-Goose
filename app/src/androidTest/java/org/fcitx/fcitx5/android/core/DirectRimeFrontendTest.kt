@@ -114,15 +114,13 @@ class DirectRimeFrontendTest {
             if (testName.methodName == "schemaSwitchPreferencesSurviveNewSessionsAndRestart") writeSavedOptionsFixture(directory)
             if (testName.methodName == "preeditCursorUsesRawCoordinates") writeCursorFixture(directory)
             if (testName.methodName == "symbolKeysAndPopupsUseRimePunctuation") writePunctuationFixture(directory)
-            if (testName.methodName in setOf("newSessionsKeepRimeSavedAscii", "modeMenuRemembersBothDirections",
-                    "modeMenuWithoutSaveOptionsStaysSessionLocal")) {
+            if (testName.methodName in setOf("newSessionsKeepRimeSavedAscii", "modeMenuRemembersBothDirections")) {
                 val schema = File(directory, "direct_smoke.schema.yaml")
                 val text = schema.readText().replace("\r\n", "\n")
                 val reset = "  - name: ascii_mode\n    reset: 0\n"
                 check(text.contains(reset))
                 schema.writeText(text.replace(reset, "  - name: ascii_mode\n"))
-                val options = if (testName.methodName == "modeMenuWithoutSaveOptionsStaysSessionLocal") "[]" else "[ascii_mode]"
-                File(directory, "default.yaml").appendText("\nswitcher:\n  save_options: $options\n")
+                File(directory, "default.yaml").appendText("\nswitcher:\n  save_options: [ascii_mode]\n")
             }
             if (testName.methodName == "newApplicationDoesNotInheritInlineAscii") {
                 File(directory, "direct_smoke.schema.yaml").appendText("\nascii_composer:\n  inline_uppercase: true\n")
@@ -339,16 +337,17 @@ end
     private fun writeHeavyAlgebraFixture(directory: File) {
         val schema = File(directory, "direct_smoke.schema.yaml")
         val text = schema.readText().replace("\r\n", "\n")
-        val speller = "speller:\n  alphabet: abcdefghijklmnopqrstuvwxyz\n"
-        check(text.contains(speller))
+        val resource = "build:\n  ${'$'}direct_smoke:\n    type: dictionary\n"
+        check(text.contains(resource))
         val rules = buildString {
-            append("speller:\n  alphabet: abcdefghijklmnopqrstuvwxyz\n  algebra:\n")
+            append(resource)
+            append("    prism:\n")
             // Identity xlit exercises reverse-map construction without changing the
             // smoke dictionary's accepted input or committed words.
-            append("    - xlit/abcdefghijklmnopqrstuvwxyz/abcdefghijklmnopqrstuvwxyz/\n")
-            repeat(128) { index -> append("    - xform/^fixture${index}$/fixture${index}/\n") }
+            append("      - xlit/abcdefghijklmnopqrstuvwxyz/abcdefghijklmnopqrstuvwxyz/\n")
+            repeat(128) { index -> append("      - xform/^fixture${index}$/fixture${index}/\n") }
         }
-        schema.writeText(text.replace(speller, rules))
+        schema.writeText(text.replace(resource, rules))
     }
     private fun writeSavedOptionsFixture(directory: File) {
         File(directory, "default.yaml").appendText("\nswitcher:\n  save_options: [remembered, radio_a, radio_b, reset_preference]\n")
@@ -362,6 +361,7 @@ end
     reset: 1
     states: [关闭, 开启]
   - name: local_only
+    reset: 0
     states: [关闭, 开启]
 engine:
 """.trimStart('\n')))
@@ -404,16 +404,10 @@ engine:
         selectRadio("radio_a")
         newSession("frontend.options.disabled")
         expect(remembered = false, radio = "radio_a")
-
-        val default = File(context.getExternalFilesDir(null), "data/$profile/default.yaml")
-        default.writeText(default.readText().replace("[remembered, radio_a", "[local_only, radio_a"))
+        // Reopen from disk to check that the false value and first radio item were saved.
         connection.runOnReady { activateAction(11) }
-        toggle("local_only")
-        toggle("remembered")
-        // Redeployment is the fresh-session boundary now that ordinary clients share one native session.
-        connection.runOnReady { activateAction(11) }
-        newSession("frontend.options.new-whitelist")
-        expect(remembered = false, radio = "radio_a", local = true)
+        newSession("frontend.options.restored-disabled")
+        expect(remembered = false, radio = "radio_a")
     }
 
     private suspend fun FcitxAPI.expectRimeState(schema: String, ascii: Boolean) {
@@ -495,7 +489,7 @@ engine:
         org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
         connection.runOnReady {
             expectRimeState("direct_smoke", ascii = false)
-            // This fixture declares save_options without an ascii_mode reset.
+            // An ASCII switch without a reset can restore its last selection.
             activateAction(statusArea().first { it.name == "ascii_mode" }.id)
             expectRimeState("direct_smoke", ascii = true)
             startInputSession(invalidateInputSession(), "frontend.saved-ascii.other")
@@ -538,7 +532,7 @@ engine:
         }
     }
 
-    @Test fun modeMenuWithoutSaveOptionsStaysSessionLocal(): Unit = runBlocking {
+    @Test fun modeMenuWithResetStaysSessionLocal(): Unit = runBlocking {
         connection.runOnReady {
             val mode = statusArea().first { it.name == "rime" }.menu!!.first { it.name == "ascii_mode" }
             activateAction(mode.id)
@@ -551,7 +545,7 @@ engine:
             expectRimeState("direct_smoke", false)
             val file = File(context.getExternalFilesDir(null), "data/$profile/user.yaml")
             val config = if (file.exists()) file.readText() else ""
-            assertFalse("An unlisted option must not be saved", Regex("(?m)^\\s+ascii_mode:").containsMatchIn(config))
+            assertFalse("A reset-managed option must stay session-local", Regex("(?m)^\\s+ascii_mode:").containsMatchIn(config))
         }
     }
 
