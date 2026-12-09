@@ -231,6 +231,7 @@ def main():
         "luajit_host_compiler": "gcc -m32" if host_pointer_bits == 32 else "gcc",
         "abi": abi, "platform": android_api, "ndk": NDK, "cmake": CMAKE, "boost_sha256": BOOST_SHA,
         "dependency_sdk": dependency_manifest["librime_commit"],
+        "sources": {name: old_source["sources"][name] for name in dependency_names},
         "link_smoke_test": "passed",
     }, indent=2) + "\n")
     files = {p.relative_to(output).as_posix(): digest(p) for p in sorted(output.rglob("*")) if p.is_file()}
