@@ -111,25 +111,39 @@ class RimeSdkArchiveTest {
         }
     }
 
-    @Test fun offlineGradleTaskUsesVerifiedCacheAndRepairsChangedOutputs() {
-        val (zip, lock) = fixture()
+    @Test fun offlineGradleTaskRechecksLockedEvoAndRepairsChangedOutputs() {
+        val (_, dependencies) = fixture()
         val project = temporary.newFolder()
+        val evoLock = EvoReleaseLock("amzxyz/librime-evo", commit, "amzxyz/librime-evo-lua", "5".repeat(40),
+            "amzxyz/librime-evo-octagram", "6".repeat(40))
         File(project, "settings.gradle").writeText("rootProject.name = 'sdk-fixture'")
-        File(project, "build.gradle").writeText("""
-            plugins { id 'org.fcitx.fcitx5.android.rime-sdk' }
-            prepareRimeSdk {
-                cacheDirectory.set(layout.projectDirectory.dir('cache'))
-                offline.set(true)
-            }
-        """.trimIndent())
+        File(project, "build.gradle").writeText("plugins { id 'org.fcitx.fcitx5.android.rime-sdk' }")
         File(project, "native/rime-sdk.lock.json").apply {
             parentFile.mkdirs()
-            writeText(Json.encodeToString(lock))
+            writeText(Json.encodeToString(dependencies))
         }
-        val cached = File(project, "cache/${lock.sha256}.zip").apply { parentFile.mkdirs() }
-        zip.copyTo(cached)
+        File(project, "native/evo-release.lock.json").writeText(Json.encodeToString(evoLock))
+        // Locally provided locked SDKs never execute the recipe.
+        File(project, "tools").mkdirs()
+        File(project, "tools/prepare-evo-sdk.py").writeText("raise AssertionError()")
+        File(project, "tools/build-evo-sdk.py").writeText("raise AssertionError()")
+        val locked = developmentFixture()
+        val manifestFile = File(locked, "sdk-manifest.json")
+        val manifest = Json.decodeFromString<RimeSdkManifest>(manifestFile.readText())
+        val sources = abis.associate { abi ->
+            val relative = "librime/$abi/share/rime/source-manifest.json"
+            File(locked, relative).writeText(Json.encodeToString(mapOf(
+                "librime_repository" to evoLock.repository, "librime_commit" to evoLock.commit,
+                "source_tree" to manifest.source_tree, "lua_commit" to evoLock.lua_commit,
+                "octagram_commit" to evoLock.octagram_commit, "abi" to abi, "link_smoke_test" to "passed"
+            )))
+            relative to RimeSdkArchive.sha256(File(locked, relative))
+        }
+        manifestFile.writeText(Json.encodeToString(manifest.copy(
+            engine_family = "evo", upstream_commit = commit, files = manifest.files + sources)))
         fun runner() = GradleRunner.create().withProjectDir(project).withPluginClasspath()
-            .withArguments("prepareRimeSdk", "--offline", "--max-workers=1")
+            .withArguments("prepareRimeSdk", "--offline", "--max-workers=1",
+                "-PreleaseEvoSdkDir=${locked.absolutePath}")
         assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
         assertEquals(TaskOutcome.UP_TO_DATE, runner().build().task(":prepareRimeSdk")!!.outcome)
         val output = File(project, "native/rime-sdk/librime/x86/lib/librime.a")
@@ -137,22 +151,13 @@ class RimeSdkArchiveTest {
         output.writeText("damaged")
         assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
         assertEquals(original, output.readText())
-        val local = developmentFixture()
-        val localArchive = File(local, "librime/x86/lib/librime.a")
-        localArchive.writeText("development library")
-        val localManifestFile = File(local, "sdk-manifest.json")
-        val localManifest = Json.decodeFromString<RimeSdkManifest>(localManifestFile.readText())
-        localManifestFile.writeText(Json.encodeToString(localManifest.copy(files = localManifest.files +
-            ("librime/x86/lib/librime.a" to RimeSdkArchive.sha256(localArchive)))))
-        val localRun = GradleRunner.create().withProjectDir(project).withPluginClasspath()
-            .withArguments("prepareRimeSdk", "--offline", "--max-workers=1", "-PlocalRimeSdkDir=${local.absolutePath}")
-        assertEquals(TaskOutcome.SUCCESS, localRun.build().task(":prepareRimeSdk")!!.outcome)
-        assertEquals("development library", output.readText())
-        assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
+        val packaged = Json.decodeFromString<RimeSdkManifest>(File(project, "native/rime-sdk/sdk-manifest.json").readText())
+        assertFalse(packaged.development)
+        assertEquals("evo", packaged.engine_family)
+        File(project, "native/evo-release.lock.json").writeText(Json.encodeToString(
+            evoLock.copy(octagram_commit = "7".repeat(40))))
+        assertTrue(runner().buildAndFail().output.contains("Invalid release EVO provenance"))
         assertEquals(original, output.readText())
-        cached.delete()
-        output.writeText("changed again")
-        assertTrue(runner().buildAndFail().output.contains("is not cached"))
     }
 
     @Test fun developmentSdkRequiresAnExplicitMarkerAndChecksItsFiles() {
