@@ -13,6 +13,7 @@ import org.fcitx.fcitx5.android.input.keyboard.CommonKeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
+import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
 import org.fcitx.fcitx5.android.input.wm.EssentialWindow
@@ -102,11 +103,11 @@ class PickerWindow(
     private val keyActionListener = KeyActionListener { it, source ->
         when (it) {
             is KeyAction.LayoutSwitchAction -> {
-                // Switch to NumberKeyboard before attaching KeyboardWindow
-                (windowManager.getEssentialWindow(KeyboardWindow) as KeyboardWindow)
-                    .switchLayout(it.act, fromUserKey = true)
-                // The real switchLayout (detachCurrentLayout and attachLayout) in KeyboardWindow is postponed,
-                // so we have to postpone attachWindow as well
+                if (it.act == TextKeyboard.Name) {
+                    windowManager.attachWindow(KeyboardWindow)
+                    return@KeyActionListener
+                }
+                (windowManager.getEssentialWindow(KeyboardWindow) as KeyboardWindow).switchLayout(it.act, fromUserKey = true)
                 ContextCompat.getMainExecutor(context).execute {
                     windowManager.attachWindow(KeyboardWindow)
                 }

@@ -3804,7 +3804,7 @@ class InputView(
         keyboardWindow.checkAndApplyFontRefresh()
         broadcaster.onStartInput(info, capFlags, restarting)
         returnKeyDrawable.updateDrawableOnEditorInfo(info)
-        if (focusChangeResetKeyboard || !restarting) {
+        if (!keyboardWindow.keepPickerOnRestart && (focusChangeResetKeyboard || !restarting)) {
             windowManager.attachWindow(KeyboardWindow)
         }
     }
