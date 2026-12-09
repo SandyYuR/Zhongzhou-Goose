@@ -296,8 +296,11 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
                         "--dependencies", staging.absolutePath, "--output", evo.absolutePath)
                     requiredAbis.get().forEach { command.addAll(listOf("--abi", it)) }
                     if (offline.get()) command.add("--offline")
-                    val result = ProcessBuilder(command).inheritIO().start().waitFor()
-                    check(result == 0) { "Failed to build the locked EVO SDK" }
+                    val build = ProcessBuilder(command).redirectErrorStream(true).start()
+                    build.inputStream.bufferedReader().useLines { lines ->
+                        lines.forEach { logger.lifecycle(it) }
+                    }
+                    check(build.waitFor() == 0) { "Failed to build the locked EVO SDK" }
                     val verified = File(staging, "verified")
                     RimeSdkArchive.copyDevelopment(evo, verified, requiredAbis.get())
                     evoLock.validateSdk(verified, requiredAbis.get())
