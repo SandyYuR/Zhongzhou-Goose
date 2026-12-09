@@ -3104,6 +3104,23 @@ abstract class BaseKeyboard(
                 }
             }
         }
+        val letters = def.sharedLetters
+        if (letters.size == 2) {
+            val threshold = dp(16f)
+            view.swipeEnabled = true
+            view.swipeThresholdX = threshold
+            val previous = view.onGestureListener ?: OnGestureListener.Empty
+            view.onGestureListener = OnGestureListener { current, event ->
+                val dx = event.displacementX
+                if (event.type == GestureType.Up && !event.consumed && !event.cancelled && !event.longPressFired &&
+                    dx.absoluteValue >= threshold && dx.absoluteValue > event.displacementY.absoluteValue) {
+                    onStickyConsumableAction(KeyAction.FcitxKeyAction(if (dx < 0) letters[0] else letters[1]))
+                    true
+                } else {
+                    previous.onGesture(current, event)
+                }
+            }
+        }
         val hasLongPressKeyboard = popup?.any { it is KeyDef.Popup.LongPressKeyboard } == true
         popup?.forEach {
             when (it) {
@@ -3124,7 +3141,7 @@ abstract class BaseKeyboard(
                                     onPopupChangeFocus(currentView.id, event.x, event.y)
                                 }
                                 GestureType.Up -> {
-                                    onPopupTrigger(currentView.id)
+                                    onPopupTrigger(currentView.id, event.cancelled)
                                 }
                                 else -> false
                             } || oldOnGestureListener.onGesture(currentView, event)
@@ -3147,7 +3164,7 @@ abstract class BaseKeyboard(
                                 onPopupChangeFocus(currentView.id, event.x, event.y)
                             }
                             GestureType.Up -> {
-                                onPopupTrigger(currentView.id)
+                                onPopupTrigger(currentView.id, event.cancelled)
                             }
                             else -> false
                         } || oldOnGestureListener.onGesture(currentView, event)
@@ -3170,7 +3187,7 @@ abstract class BaseKeyboard(
                                     onPopupChangeFocus(currentView.id, event.x, event.y)
                                 }
                                 GestureType.Up -> {
-                                    onPopupTrigger(currentView.id)
+                                    onPopupTrigger(currentView.id, event.cancelled)
                                 }
                                 else -> false
                             } || oldOnGestureListener.onGesture(currentView, event)
@@ -4416,7 +4433,11 @@ abstract class BaseKeyboard(
         return changeFocusAction.outResult
     }
 
-    private fun onPopupTrigger(viewId: Int): Boolean {
+    private fun onPopupTrigger(viewId: Int, cancelled: Boolean): Boolean {
+        if (cancelled) {
+            onPopupAction(PopupAction.DismissAction(viewId))
+            return false
+        }
         val triggerAction = PopupAction.TriggerAction(viewId)
         // ask popup keyboard whether there's a pending KeyAction
         onPopupAction(triggerAction)

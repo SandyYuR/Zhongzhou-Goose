@@ -2086,7 +2086,12 @@ class TextKeyboard private constructor(
                             )
                         else action
                     }
-                    is KeyDef.Popup.Keyboard.Explicit -> action
+                    is KeyDef.Popup.Keyboard.Explicit -> {
+                        if (!action.keyboard.sharedLetters) action
+                        else action.copy(keyboard = KeyDef.Popup.Keyboard.Explicit(
+                            action.keyboard.items.map(::transformAlphabet).toTypedArray(), sharedLetters = true,
+                        ))
+                    }
                 }
             }
             else -> action

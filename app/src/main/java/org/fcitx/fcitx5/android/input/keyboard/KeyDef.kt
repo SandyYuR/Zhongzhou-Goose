@@ -18,7 +18,8 @@ open class KeyDef(
      * it replaces the built-in drawable resource.
      */
     val iconSlot: String? = null,
-    private val letterIconSlots: List<String>? = null
+    private val letterIconSlots: List<String>? = null,
+    val sharedLetters: List<String> = emptyList(),
 ) {
     /**
      * Optional per-row height percentage hint contributed by this key.
@@ -414,7 +415,7 @@ open class KeyDef(
             data class Preset(val label: String, val transformPunctuation: Boolean = true) :
                 Keyboard()
 
-            class Explicit(val items: Array<String>) : Keyboard()
+            class Explicit(val items: Array<String>, val sharedLetters: Boolean = false) : Keyboard()
         }
 
         class Menu(val items: Array<Item>) : Popup() {

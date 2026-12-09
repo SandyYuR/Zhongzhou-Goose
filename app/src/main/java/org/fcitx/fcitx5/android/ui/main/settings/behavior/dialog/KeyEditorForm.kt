@@ -29,6 +29,7 @@ import org.fcitx.fcitx5.android.data.theme.SystemColorResourceId
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemeMonet
 import org.fcitx.fcitx5.android.input.keyboard.StickyModifier
+import org.fcitx.fcitx5.android.input.keyboard.normalizeSharedKeyLetters
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
 import org.fcitx.fcitx5.android.ui.main.settings.theme.SystemColorResourcePickerDialog
 import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeColorEditorActivity
@@ -179,6 +180,7 @@ class KeyEditorForm(
     private var symbolWeightEdit: EditText? = null
 
     private var macroLabelEdit: EditText? = null
+    private var sharedLettersEdit: EditText? = null
     private var macroDisplayTextSimpleEdit: EditText? = null
     private var macroDisplayTextModeSpecific = false
     private var macroDisplayTextSimpleValue = ""
@@ -457,6 +459,7 @@ class KeyEditorForm(
         symbolLabelEdit = null
         symbolWeightEdit = null
         macroLabelEdit = null
+        sharedLettersEdit = null
         macroDisplayTextSimpleEdit = null
         macroDisplayTextModeSpecific = false
         macroDisplayTextSimpleValue = ""
@@ -689,6 +692,12 @@ class KeyEditorForm(
                 (longPressLabelEdit.first.getChildAt(0) as com.google.android.material.textfield.TextInputLayout).placeholderText =
                     getString(R.string.text_keyboard_layout_longpress_label_fallback_hint)
                 fieldsContainer.addView(labelEdit.first)
+                val members = uiBuilder.createEditField(
+                    getString(R.string.shared_key_members),
+                    (keyData["sharedLetters"] as? List<*>)?.joinToString(" ").orEmpty()
+                )
+                sharedLettersEdit = members.second
+                fieldsContainer.addView(members.first)
                 val upLabelEdit = createSwipeDirectionLabelEditor(directionalSwipeLabelsOf(keyData).first, swipeUpDirection)
                 val downLabelEdit = createSwipeDirectionLabelEditor(directionalSwipeLabelsOf(keyData).second, swipeDownDirection)
                 nonMacroSwipeUpLabelEdit = upLabelEdit.second
@@ -1797,6 +1806,12 @@ class KeyEditorForm(
         return snapshotOf(buildDraftKeyData()) != baselineKeySnapshot
     }
 
+    private fun sharedKeyMembers(): List<String>? {
+        val text = sharedLettersEdit?.text?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) return emptyList()
+        return normalizeSharedKeyLetters(text.split(Regex("[\\s,，]+")))
+    }
+
     private fun buildDraftKeyData(): MutableMap<String, Any?> {
         val draft = mutableMapOf<String, Any?>()
         draft["type"] = selectedType
@@ -1861,6 +1876,7 @@ class KeyEditorForm(
             "MacroKey" -> {
                 val baseLabel = macroLabelEdit?.text?.toString().orEmpty()
                 if (baseLabel.isNotEmpty()) draft["label"] = baseLabel
+                sharedKeyMembers()?.takeIf { it.isNotEmpty() }?.let { draft["sharedLetters"] = it }
                 appendDirectionalSwipeLabels(draft)
                 val longPressLabel = macroLongPressLabelEdit?.text?.toString().orEmpty()
                 if (longPressLabel.isNotEmpty()) draft["longPressLabel"] = longPressLabel
@@ -2413,7 +2429,15 @@ class KeyEditorForm(
 
         if (selectedType == "MacroKey") {
             val label = macroLabelEdit?.text?.toString()?.trim().orEmpty()
-            if (label.isEmpty()) {
+            val members = sharedKeyMembers()
+            if (members == null) {
+                if (showValidationErrors) {
+                    sharedLettersEdit?.error = getString(R.string.shared_key_members_invalid)
+                    sharedLettersEdit?.requestFocus()
+                }
+                return null
+            }
+            if (label.isEmpty() && members.isEmpty()) {
                 if (showValidationErrors) Toast.makeText(this, R.string.text_keyboard_layout_macro_key_label_required, Toast.LENGTH_SHORT).show()
                 return null
             }
@@ -2496,6 +2520,7 @@ class KeyEditorForm(
             "MacroKey" -> {
                 val baseLabel = macroLabelEdit?.text?.toString().orEmpty()
                 newKey["label"] = baseLabel
+                sharedKeyMembers()?.takeIf { it.isNotEmpty() }?.let { newKey["sharedLetters"] = it }
                 appendDirectionalSwipeLabels(newKey)
                 val longPressLabel = macroLongPressLabelEdit?.text?.toString().orEmpty()
                 if (longPressLabel.isNotEmpty()) newKey["longPressLabel"] = longPressLabel

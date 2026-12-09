@@ -43,6 +43,18 @@ class LayoutJsonUtilsTest {
     private fun row(json: String): JsonArray =
         Json.parseToJsonElement(json) as JsonArray
 
+    @Test fun sharedMacroKeyPreservesOrderAndUsesTheFirstLetterWhenTapIsMissing() {
+        val parsed = LayoutJsonUtils.parseKeyJsonArray(
+            row("""[{"type":"MacroKey","sharedLetters":["N","l"]}]""")
+        ).single()
+        val key = LayoutJsonUtils.createKeyDef(parsed) as MacroKey
+        assertEquals(listOf("n", "l"), key.sharedLetters)
+        assertEquals(MacroAction(listOf(MacroStep.Tap(listOf(KeyRef.Fcitx("n"))))), key.tap)
+        val popup = key.popup!!.filterIsInstance<KeyDef.Popup.Keyboard.Explicit>().single()
+        assertEquals(listOf("n", "l"), popup.items.toList())
+        assertEquals(listOf("n", "l"), LayoutJsonUtils.keyDefToJson(key)["sharedLetters"])
+    }
+
     /** A1: a row containing non-object elements must not throw. */
     @Test
     fun malformedRowElementsAreSkipped() {
