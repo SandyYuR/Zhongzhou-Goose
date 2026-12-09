@@ -9,6 +9,7 @@ import org.yaml.snakeyaml.comments.CommentLine
 import org.yaml.snakeyaml.comments.CommentType
 import org.yaml.snakeyaml.nodes.*
 import org.yaml.snakeyaml.representer.Representer
+import org.yaml.snakeyaml.resolver.Resolver
 import java.io.StringReader
 import java.io.StringWriter
 import java.io.Writer
@@ -207,6 +208,24 @@ internal class WanxiangYaml {
         }
         val pair = NodeTuple(previous?.keyNode ?: string(name), value)
         if (index < 0) map.value.add(pair) else map.value[index] = pair
+    }
+
+    private val resolver = Resolver()
+
+    /** Only normalize keys written by the advanced settings patch editor. */
+    fun preferPlainPatchKey(map: MappingNode, name: String) {
+        val index = map.value.indexOfFirst { key(it.keyNode) == name }
+        if (index < 0) return
+        val entry = map.value[index]
+        val old = entry.keyNode as ScalarNode
+        if (old.tag != Tag.STR || old.anchor != null ||
+            old.scalarStyle !in setOf(DumperOptions.ScalarStyle.SINGLE_QUOTED, DumperOptions.ScalarStyle.DOUBLE_QUOTED) ||
+            resolver.resolve(NodeId.scalar, name, true) != Tag.STR) return
+        val next = ScalarNode(Tag.STR, name, null, null, DumperOptions.ScalarStyle.PLAIN)
+        next.blockComments = old.blockComments
+        next.inLineComments = old.inLineComments
+        next.endComments = old.endComments
+        map.value[index] = NodeTuple(next, entry.valueNode)
     }
 
     fun path(value: String): List<String> {
