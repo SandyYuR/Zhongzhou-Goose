@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Exercise the packaged Lua runtime, bindings, OpenCC data and persisted LevelDB together. */
+/** Exercise the packaged EVO Lua runtime, compiled rewrite data and persisted LevelDB together. */
 class PluginSdkSmokeTest {
     private fun profile(files: Map<String, String>): ByteArray = ByteArrayOutputStream().apply {
         ZipOutputStream(this).use { zip ->
@@ -23,7 +23,7 @@ class PluginSdkSmokeTest {
         }
     }.toByteArray()
 
-    @Test fun luaMemoryAndOpenccSurviveEngineRestart(): Unit = runBlocking {
+    @Test fun luaMemoryAndRewriteSurviveEngineRestart(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val files = mapOf(
             "default.yaml" to "config_version: '1.0'\nschema_list:\n  - schema: sdk_smoke\n",
@@ -46,18 +46,23 @@ class PluginSdkSmokeTest {
                 build:
                   ${'$'}sdk_smoke:
                     type: dictionary
+                  ${'$'}sdk_conversion:
+                    type: rewrite
+                    files: [sdk_conversion.txt]
             """.trimIndent(),
             "sdk_smoke.dict.yaml" to "---\nname: sdk_smoke\nversion: '1.0'\nsort: by_weight\n...\n你\tni\t1000\n",
+            "sdk_conversion.txt" to "汉语\t漢語\n",
             "lua/sdk_smoke.lua" to """
                 local M = {}
                 function M.init(env)
                   env.memory = Memory(env.engine, env.engine.schema)
-                  env.opencc = Opencc("s2t.json")
+                  env.rewrite = assert(RewriteLookup("sdk_conversion"))
                 end
                 function M.func(input, seg, env)
                   if input == "write" then
                     local entry = DictEntry()
-                    entry.text = env.opencc:convert("汉语")
+                    entry.text = env.rewrite:lookup("汉语")
+                    assert(entry.text ~= "")
                     entry.custom_code = "sdk "
                     assert(env.memory:update_userdict(entry, 1, ""))
                     yield(Candidate("sdk_smoke", seg.start, seg._end, entry.text, _VERSION))

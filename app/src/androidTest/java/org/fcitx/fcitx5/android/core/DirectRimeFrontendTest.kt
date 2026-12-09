@@ -14,6 +14,7 @@ import android.view.inspector.WindowInspector
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.RadioButton
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -24,9 +25,12 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.engine.RimeEngineSelection
 import org.fcitx.fcitx5.android.core.engine.RimeEngineStore
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
+import org.fcitx.fcitx5.android.data.WanxiangYaml
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.InputView
+import org.fcitx.fcitx5.android.input.candidates.CandidateViewHolder
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
+import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateViewAdapter
 import org.fcitx.fcitx5.android.input.keyboard.MacroKey
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
@@ -39,6 +43,7 @@ import org.junit.After
 import org.junit.Test
 import org.junit.Rule
 import org.junit.rules.TestName
+import org.yaml.snakeyaml.nodes.ScalarNode
 import java.io.File
 import java.io.FileInputStream
 
@@ -313,7 +318,7 @@ return function(input, env)
     local comment = ""
     if context:get_option("tone_hint") then comment = "nǐ"
     elseif context:get_option("toneless_hint") then comment = "ni" end
-    yield(ShadowCandidate(candidate, candidate.type, candidate.text, comment))
+    yield(ShadowCandidate(candidate, candidate.type, candidate.text, comment, false))
   end
 end
 """.trimIndent())
@@ -418,6 +423,16 @@ engine:
         assertEquals("Actual Rime ASCII option", ascii, menu.first { it.name == "ascii_mode" }.isChecked)
     }
 
+    private fun savedAsciiMode(): String? {
+        val file = File(context.getExternalFilesDir(null), "data/$profile/user.yaml")
+        if (!file.isFile) return null
+        val yaml = WanxiangYaml()
+        val root = yaml.parse(file.readText())
+        val selected = yaml.get(root, "var/schema_options/direct_smoke/ascii_mode")
+            ?: yaml.get(root, "var/option/ascii_mode")
+        return (selected as? ScalarNode)?.value
+    }
+
     private suspend fun FcitxAPI.selectTestSchema(schema: String) {
         val selected = statusArea().first { it.name == "rime" }.menu!!.first { it.name == schema }
         assertTrue(activateSchemaActionIfCurrent(selected.id, inputSession))
@@ -510,6 +525,7 @@ engine:
             assertEquals(english, mode().shortText)
             activateAction(mode().id)
             expectRimeState("direct_smoke", true)
+            assertEquals("Menu must persist the enabled value", "true", savedAsciiMode())
             assertEquals(english, inputPanelCached.auxUp.toString())
             assertEquals(chinese, mode().shortText)
             assertEquals(english, statusArea().first { it.name == "rime" }.shortText)
@@ -524,8 +540,7 @@ engine:
 
             startInputSession(invalidateInputSession(), "frontend.mode-menu.chinese")
             expectRimeState("direct_smoke", false)
-            val config = File(context.getExternalFilesDir(null), "data/$profile/user.yaml").readText()
-            assertTrue("Menu must persist the disabled value", Regex("(?m)^\\s+ascii_mode: false\\s*$").containsMatchIn(config))
+            assertEquals("Menu must persist the disabled value", "false", savedAsciiMode())
             activateAction(11) // Rebuild the engine and restore the saved disabled value.
             expectRimeState("direct_smoke", false)
             assertEquals(english, mode().shortText)
@@ -543,9 +558,7 @@ engine:
             expectRimeState("direct_smoke", true)
             activateAction(11)
             expectRimeState("direct_smoke", false)
-            val file = File(context.getExternalFilesDir(null), "data/$profile/user.yaml")
-            val config = if (file.exists()) file.readText() else ""
-            assertFalse("A reset-managed option must stay session-local", Regex("(?m)^\\s+ascii_mode:").containsMatchIn(config))
+            assertNull("A reset-managed option must stay session-local", savedAsciiMode())
         }
     }
 
@@ -892,11 +905,13 @@ end
                 candidates.send(it.data.candidates) }
         }
         suspend fun expectComment(comment: String) {
-            withTimeout(10_000) {
+            val actual = connection.runOnReady { getCandidates(0, 10) }.first { it.text == "你" }.comment
+            assertEquals("Expanded candidates must show the schema comment", comment, actual)
+            val delivered = withTimeoutOrNull(10_000) {
                 while (candidates.receive().firstOrNull { it.text == "你" }?.comment != comment) { }
+                true
             }
-            assertEquals("Expanded candidates must show the same schema comment", comment,
-                connection.runOnReady { getCandidates(0, 10) }.first { it.text == "你" }.comment)
+            assertEquals("The visible page must receive the schema comment '$comment'", true, delivered)
         }
         try {
             connection.runOnReady {
@@ -1285,6 +1300,11 @@ end
         }
     }
 
+    private fun visibleCandidateHolder(list: RecyclerView, text: String): CandidateViewHolder? =
+        (0 until list.childCount).asSequence()
+            .mapNotNull { list.getChildViewHolder(list.getChildAt(it)) as? CandidateViewHolder }
+            .firstOrNull { it.itemView.isShown && it.candidate.text == text }
+
     @Test fun candidateActionMenuCannotOutliveItsEditor(): Unit = runBlocking {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
         val previous = shell("settings get secure default_input_method")
@@ -1311,7 +1331,7 @@ end
             var visible = false
             instrumentation.runOnMainSync {
                 visible = WindowInspector.getGlobalWindowViews().asSequence().flatMap(::descendants)
-                    .filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "忘记此词" }
+                    .filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "前移一位" }
             }
             return visible
         }
@@ -1345,9 +1365,9 @@ end
             await("Candidate view must bind the Chinese fixture") {
                 instrumentation.runOnMainSync {
                     anchor = inputView()?.let { view -> descendants(view)
-                        .filterIsInstance<org.fcitx.fcitx5.android.input.keyboard.CustomGestureView>()
-                        .firstOrNull { root -> descendants(root).filterIsInstance<android.widget.TextView>()
-                            .any { it.text.toString() == "你" } } }
+                        .filterIsInstance<RecyclerView>()
+                        .filter { it.adapter is HorizontalCandidateViewAdapter }
+                        .firstNotNullOfOrNull { visibleCandidateHolder(it, "你")?.ui?.root } }
                 }
                 anchor != null
             }
@@ -1369,7 +1389,7 @@ end
                 assertTrue("Candidate actions must keep the editor window focused", activity!!.hasWindowFocus())
                 assertTrue(editor.hasFocus())
                 val menu = WindowInspector.getGlobalWindowViews().asSequence().flatMap(::descendants)
-                    .filterIsInstance<android.widget.TextView>().first { it.isShown && it.text.toString() == "忘记此词" }
+                    .filterIsInstance<android.widget.TextView>().first { it.isShown && it.text.toString() == "前移一位" }
                 val flags = (menu.rootView.layoutParams as WindowManager.LayoutParams).flags
                 assertTrue(flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
                 assertEquals(0, flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
@@ -1701,18 +1721,21 @@ end
             fun key(text: String, root: View? = null): Rect? {
                 var result: Rect? = null
                 instrumentation.runOnMainSync {
+                    fun bounds(view: View): Rect? {
+                        val rect = Rect()
+                        if (!view.getGlobalVisibleRect(rect) || rect.isEmpty) return null
+                        val origin = IntArray(2)
+                        view.getLocationOnScreen(origin)
+                        return Rect(origin[0], origin[1], origin[0] + view.width, origin[1] + view.height)
+                    }
                     fun find(view: android.view.View): Rect? {
                         if (!view.isShown) return null
+                        if (view is RecyclerView && view.adapter is HorizontalCandidateViewAdapter) {
+                            return visibleCandidateHolder(view, text)?.itemView?.let(::bounds)
+                        }
                         if (view is org.fcitx.fcitx5.android.input.AutoScaleTextView) {
                             val label = view.text.toString().trim()
-                            if (label.equals(text, ignoreCase = true) || (text == "你" && label.startsWith(text))) {
-                                val rect = Rect()
-                                if (view.getGlobalVisibleRect(rect) && !rect.isEmpty) {
-                                    val origin = IntArray(2)
-                                    view.getLocationOnScreen(origin)
-                                    return Rect(origin[0], origin[1], origin[0] + view.width, origin[1] + view.height)
-                                }
-                            }
+                            if (label.equals(text, ignoreCase = true)) return bounds(view)
                         }
                         if (view is android.view.ViewGroup) for (i in 0 until view.childCount)
                             find(view.getChildAt(i))?.let { return it }

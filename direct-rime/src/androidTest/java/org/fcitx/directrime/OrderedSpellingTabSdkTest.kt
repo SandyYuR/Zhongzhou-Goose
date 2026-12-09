@@ -22,8 +22,8 @@ class OrderedSpellingTabSdkTest {
 
     @Test fun differentLengthNonNumericChoice(): Unit = runBlocking {
         exercise(
-            listOf("derive/^xun$/mix/", "derive/^yun$/mix/", "derive/^xun$/q/"),
-            "mix", "q", setOf("巡", "云"), setOf("巡"), setOf("云"), null
+            listOf("derive/^xun$/mixed/", "derive/^yun$/mixed/"),
+            "mixed", "xun", setOf("巡", "云"), setOf("巡"), setOf("云"), listOf("xun", "yun")
         )
     }
 
