@@ -736,14 +736,32 @@ class DirectRimeBackend(context: Context) : InputEngine {
         }
     }
 
-    override suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean = onOwner {
-        val index = DirectRimeStatusMenu.schemaIndex(id, schemas.size)
-        if (inputSession != expectedInputSession || index == null) false
-        else {
-            demandSessionForAction()
-            act(3, value = schemas[index].first)?.ready == true
-        }
+    override suspend fun rimeSchemaMenu(): RimeSchemaMenu = onOwner {
+        val generation = inputSession
+        val selected = snapshot?.takeIf { it.generation == generation && it.ready }?.schema
+            ?: if (started && !maintenance) Native.currentSchema() else ""
+        RimeSchemaMenu(generation, selected, schemas.map { (id, label) -> RimeSchemaMenu.Entry(id, label) })
     }
+
+    override suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean = onOwner {
+        val index = DirectRimeStatusMenu.schemaIndex(id, schemas.size) ?: return@onOwner false
+        selectSchemaOnOwner(schemas[index].first, expectedInputSession)
+    }
+
+    override suspend fun selectRimeSchema(schemaId: String, expectedInputSession: Long): Boolean = onOwner {
+        selectSchemaOnOwner(schemaId, expectedInputSession)
+    }
+
+    private fun selectSchemaOnOwner(schemaId: String, expectedInputSession: Long): Boolean {
+        if (expectedInputSession != inputSession || !started || maintenance || schemas.none { it.first == schemaId })
+            return false
+        demandSessionForAction()
+        if (expectedInputSession != inputSession) return false
+        return act(3, value = schemaId)?.let {
+            it.ready && it.handled && it.schema == schemaId && expectedInputSession == inputSession
+        } == true
+    }
+
     override suspend fun setCandidatePagingMode(mode: Int) { onOwner { pagingMode = mode; refreshPresentation(forceCandidates = true) } }
     private fun refreshPresentation(forceCandidates: Boolean = false) {
         // Read fresh output; never move raw input or replay a commit-bearing cached snapshot.
@@ -832,7 +850,7 @@ class DirectRimeBackend(context: Context) : InputEngine {
                 demandSessionForAction()
                 when (val command = DirectRimeStatusMenu.resolveOwnerCommand(id, schemas, optionRows)) {
                     DirectRimeStatusMenu.OwnerCommand.ToggleMode -> act(6)
-                    is DirectRimeStatusMenu.OwnerCommand.SelectSchema -> act(3, value = command.schema)
+                    is DirectRimeStatusMenu.OwnerCommand.SelectSchema -> selectSchemaOnOwner(command.schema, inputSession)
                     is DirectRimeStatusMenu.OwnerCommand.SetOptions -> command.changes.forEach { change ->
                         act(8, if (change.enabled) 1 else 0, change.name)
                     }

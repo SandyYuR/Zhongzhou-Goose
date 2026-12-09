@@ -649,6 +649,21 @@ void testPositionedCodeChoices() {
 #endif
 }
 
+void testRejectedSchemaPreservesAsciiMode() {
+    f = {};
+    auto a = api();
+    a.select_schema = [](RimeSessionId, const char*) -> Bool { return false; };
+    Engine engine(&a);
+    engine.start("shared", "user");
+    const auto initial = engine.begin(1, "editor");
+    const auto ascii = engine.action(1, initial.revision, 6, 0, "");
+    CHECK(ascii.gate == Ready);
+    CHECK(ascii.ascii);
+    const auto rejected = engine.action(1, ascii.revision, 3, 0, "missing");
+    CHECK(rejected.gate == Ready && !rejected.handled && rejected.ascii && rejected.schema == "test");
+    engine.stop();
+}
+
 void testInputContract() {
     f = {}; auto a = api(); Engine engine(&a); engine.start("shared", "user");
     auto initial = engine.begin(1, "editor.one"); CHECK(initial.gate == Ready);
@@ -2063,6 +2078,7 @@ int main(int argc, char** argv) {
         testSchemaPrivacySurvivesOrdinaryEditors();
         testStrokeContract();
         testEvoNativeExtensions();
+        testRejectedSchemaPreservesAsciiMode();
         testPositionedCodeChoices();
         testInputContract(); testEngineLogLevel(); testMaintenanceAndAbi(); testFrontendExtensions(); testCandidateSequenceKeys(); testCandidateSequence(); testCandidateDeleteKeys(); testReadOnlyRefresh(); testOptionalInputStatistics(); testInputStatisticsUnicodeAndPresentationReuse(); testSyncCompletion(); testSyncDirectoryIsReadFromRime(); testPresentationReuse(); testUnicode(); testOptionInvalidation(); testStatusCache(); testCandidateIteratorFailureDoesNotReclosePartialApiState(); testFrontendWritesOnlySaveableOptions(); testAsciiToggleSharesSavedOptionRule(); testSavedOptionsFlushUserYamlAtomically(); testSavedOptionsFlushFailsClosedForUnaddressableKeys(); testSavedOptionsFlushRetriesAfterWriteFailure(); testDirtyPrimeStillFlushesPendingSaveOption(); testDirtyPrimeFlushFailureKeepsBaselineUnknown(); testInternalSwitcherSaveOptionFlushesUserYaml(); testSessionReuseAndEditorIsolation(); testCrossApplicationSessionReuse(); testLearningPolicyChangesReplaceNativeSession(); testGeneratedConfigInvalidation(); testUsableDeploymentWarning(); testEvoPrismResolution(); testInputTypeSelection(); testCurrentSchemaPreference(); std::cout << "engine contract: passed\n";
     }

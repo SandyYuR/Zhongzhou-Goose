@@ -937,8 +937,9 @@ Snapshot Engine::action(int64_t generation, int64_t revision, int action, int in
         else if (RIME_API_AVAILABLE(api_, change_page)) api_->change_page(session_, index < 0);
         break;
     case 3:
-        api_->set_option(session_, "ascii_mode", false);
-        if (api_->select_schema(session_, value.c_str())) {
+        handled = api_->select_schema(session_, value.c_str());
+        if (handled) {
+            api_->set_option(session_, "ascii_mode", false);
             clearCodeChoices();
             prepareCodeChoices();
             applyInputTypePreference();
