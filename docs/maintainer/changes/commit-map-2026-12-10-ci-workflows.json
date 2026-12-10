@@ -1,0 +1,29 @@
+{
+  "base": "ab47f1854bfcebd47697cdb58a14c56e2f9d37d6",
+  "head": "55b1df711138fc28ded132fe0eb1441635161acd",
+  "source": "PR #98 ci/streamline-checks",
+  "documentation_baseline": "0699593526af22fa4efd717026d01558be792781",
+  "generated": "2026-12-10",
+  "commits": [
+    {
+      "sha": "55b1df711138fc28ded132fe0eb1441635161acd",
+      "subject": "优化(CI): 按 PR 改动选择验证并复用 JVM 门禁",
+      "files": [
+        ".github/actions/jvm-checks/action.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/codespaces.yml",
+        ".github/workflows/direct-rime.yml",
+        ".github/workflows/material-settings.yml",
+        ".github/workflows/pr.yml",
+        "README.md",
+        "tools/ci_pr_checks.py",
+        "tools/test_ci_pr_checks.py"
+      ],
+      "documentation": [
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/documentation.md",
+        "maintainer/changes/2026-12-10-ci-workflows.md"
+      ]
+    }
+  ]
+}

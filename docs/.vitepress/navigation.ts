@@ -98,6 +98,7 @@ const maintenance = [
     { text: '维护文档首页', link: '/maintainer/' },
     { text: '维护资料完整目录', link: '/maintainer/catalog' },
     { text: '构建、引擎与验证手册', link: '/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN' },
+    { text: 'CI 验证范围与运行记录', link: '/maintainer/changes/2026-12-10-ci-workflows' },
     { text: '引擎、插件与依赖更新', link: '/maintainer/engine-update' },
     { text: 'Windows 本地引擎开发', link: '/maintainer/local-engine-development' },
     { text: 'Windows 本机构建', link: '/maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN' },
