@@ -1,6 +1,10 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.settings.behavior.data
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.fcitx.fcitx5.android.utils.appContext
@@ -41,6 +45,70 @@ class LayoutSaveSnapshotTest {
         val captured = snapshot.entries.getValue("default")[0][0]["tap"] as Map<*, *>
         assertEquals(listOf("a"), captured["macro"])
     }
+
+    @Test fun alphabetKeysAllowAnAbsentOrEmptyAltButRejectInvalidValues() {
+        val manager = manager()
+        val key = manager.entries.getValue("default").single().single()
+        key.remove("alt")
+        assertTrue(manager.validateEntries().isEmpty())
+        for (alt in listOf(null, "", "!")) {
+            key["alt"] = alt
+            assertTrue("alt=$alt", manager.validateEntries().isEmpty())
+        }
+        for (alt in listOf("ab", 123)) {
+            key["alt"] = alt
+            assertTrue("alt=$alt", manager.validateEntries().single().contains("alt"))
+        }
+        key.remove("alt")
+        key.remove("main")
+        assertTrue(manager.validateEntries().single().contains("main"))
+    }
+
+    @Test fun everyBundledLayoutCanBeCopiedAndSavedWithoutEditingItsKeys() {
+        val layouts = File("src/main/assets/bundled/keyboard_layouts").listFiles().orEmpty()
+            .filter { it.name.startsWith("TextKeyboardLayout.") && it.name.endsWith(".json") }.sortedBy { it.name }
+        assertTrue(layouts.isNotEmpty())
+        for (layout in layouts) {
+            val manager = LayoutDataManager(appContext)
+            val copy = temp.newFile()
+            layout.copyTo(copy, overwrite = true)
+            assertTrue(layout.name, manager.loadFromFile(copy))
+            assertNull(layout.name, manager.lastLoadWarning)
+            val errors = manager.validateEntries()
+            assertTrue("${layout.name}: $errors", errors.isEmpty())
+            val expected = manager.captureSaveSnapshot().exportCurrentJsonString()
+            assertTrue(layout.name, manager.captureSaveSnapshot().saveToFile(copy))
+            assertTrue(layout.name, manager.loadFromFile(copy))
+            assertEquals(layout.name, expected, manager.captureSaveSnapshot().exportCurrentJsonString())
+        }
+    }
+
+    @Test fun eighteenKeyEditingShortcutsSurviveCopyAndReload() {
+        val manager = LayoutDataManager(appContext)
+        val file = temp.newFile()
+        val letters = listOf("z", "x", "v", "b", "m")
+        val steps = listOf("selectAll", "copy", "paste", "cut").map { action ->
+            """{"type":"edit","action":"$action"}"""
+        } + """{"type":"tap","keys":[{"fcitx":"Home"}]}"""
+        val keys = letters.zip(steps).joinToString(",") { (letter, step) ->
+            """{"type":"AlphabetKey","main":"$letter","swipeDown":{"macro":[$step]}}"""
+        }
+        file.writeText("""{"rime":{"wanxiang_18key":{"default":[[$keys]]}}}""")
+        assertTrue(manager.loadFromFile(file))
+        assertTrue(manager.validateEntries().isEmpty())
+        assertTrue(manager.captureSaveSnapshot().saveToFile(file))
+        assertTrue(manager.loadFromFile(file))
+        val row = manager.entries.getValue("rime:wanxiang_18key").single()
+        assertEquals(letters, row.map { it["main"] })
+        assertTrue(row.all { it["alt"] == null })
+        val saved = Json.parseToJsonElement(file.readText()).jsonObject.getValue("rime").jsonObject
+            .getValue("wanxiang_18key").let { if (it is JsonObject) it.getValue("default") else it }
+        val actions = saved.jsonArray.single().jsonArray.map {
+            it.jsonObject.getValue("swipeDown").jsonObject.getValue("macro").jsonArray.single()
+        }
+        assertEquals(steps.map(Json::parseToJsonElement), actions)
+    }
+
     @Test fun anExistingEmptyFileIsMarkedAsCorrupt() {
         val manager = manager()
         manager.loadFromFile(temp.newFile())
