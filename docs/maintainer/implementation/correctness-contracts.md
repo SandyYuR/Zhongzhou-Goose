@@ -247,7 +247,7 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 布局选择变化后，`ConfigProviders.refreshConfigTargets()` 按当前实际目标重用或重定向订阅，保留路径未变化的字体、图标 watcher；不通过给 provider 自身重新赋值来重启全部监听。显式字体通知也只复核当前目标并通知字体监听器。`DirectBootLayoutSyncTest` 检查部分写入不触发读取、完成写入、原子移入、目标重定向及与 DE 快照同步共享监听。
 
-候选偏好监听通过 `CandidatesViewRecreatePolicy` 判断是否重建：`show_candidates_window` 和 `physical_keyboard_horizontal_candidate_bar` 由既有运行时更新路径处理，不额外重建整窗；方向、位置、宽度、字体、圆角及边距等构造敏感项仍重建。未来未知候选键默认重建。`CandidatesViewRecreatePolicyTest` 检查这两类、未知键及所有已登记候选偏好的分类覆盖。
+候选偏好监听通过 `CandidatesViewRecreatePolicy` 判断是否重建：`show_candidates_window` 和 `physical_keyboard_horizontal_candidate_bar` 由既有运行时更新路径处理，不额外重建整窗；方向、位置、宽度、字体、圆角、边距，以及果冻动效的启用、移动、强度和时长均在构造时读取，修改后重建。未来未知候选键默认重建。`CandidatesViewRecreatePolicyTest` 检查这两类、未知键及所有已登记候选偏好的分类覆盖。
 
 锁定状态检查与解锁接收器注册之间需要复查解锁状态，避免错过广播后一直停留在 DE 模式。已经进入 DE 模式的进程收到解锁广播时仍退出，由正常 CE 初始化恢复用户设置；同步只保持原有 CE → DE 偏好白名单，不反向覆盖。`DirectBootStartupTest` 对普通 Context 的锁定存储访问抛异常，调用真实 Application 初始化，并检查正常解锁启动和注册竞态；不能用替换整个 `onCreate` 的 shadow 代替此回归。
 

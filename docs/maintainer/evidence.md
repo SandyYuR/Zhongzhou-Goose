@@ -529,6 +529,7 @@
 - <a href="./changes/commit-map-2026-12-11-foxy-lookup-compat.json" download>commit-map-2026-12-11-foxy-lookup-compat.json</a>
 - <a href="./changes/commit-map-2026-12-12-foxy-services-input-modes.json" download>commit-map-2026-12-12-foxy-services-input-modes.json</a>
 - <a href="./changes/commit-map-2026-12-11.json" download>commit-map-2026-12-11.json</a>
+- <a href="./changes/commit-map-2026-12-11-input-stack.json" download>commit-map-2026-12-11-input-stack.json</a>
 - <a href="./changes/commit-map-2026-12-11-keyboard-effects.json" download>commit-map-2026-12-11-keyboard-effects.json</a>
 - <a href="./changes/commit-map-2026-12-11-stroke-sensitivity.json" download>commit-map-2026-12-11-stroke-sensitivity.json</a>
 - <a href="./changes/commit-map-2026-12-11-theme-library-bundles.json" download>commit-map-2026-12-11-theme-library-bundles.json</a>
