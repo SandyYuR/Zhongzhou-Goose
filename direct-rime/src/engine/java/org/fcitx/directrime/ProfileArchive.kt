@@ -34,6 +34,7 @@ internal object ProfileArchive {
             var bytes = 0L
             var entries = 0
             val seen = HashSet<String>()
+            val buffer = ByteArray(32 * 1024)
             ZipInputStream(input).use { zip ->
                 while (true) {
                     throwIfInterrupted()
@@ -45,19 +46,22 @@ internal object ProfileArchive {
                     val target = File(scratch, path)
                     require(target.canonicalPath.startsWith(stagingRoot)) { "压缩包路径越界" }
                     require(seen.add(target.canonicalPath)) { "压缩包含有重复路径" }
-                    if (entry.isDirectory) check(target.mkdirs() || target.isDirectory)
-                    else {
+                    val output = if (entry.isDirectory) {
+                        check(target.mkdirs() || target.isDirectory)
+                        null
+                    } else {
                         check(target.parentFile!!.mkdirs() || target.parentFile!!.isDirectory)
-                        target.outputStream().use { output ->
-                            val buffer = ByteArray(32 * 1024)
-                            while (true) {
-                                throwIfInterrupted()
-                                val count = zip.read(buffer)
-                                if (count < 0) break
-                                bytes += count
-                                require(bytes <= maxBytes) { "解压数据超过上限" }
-                                output.write(buffer, 0, count)
-                            }
+                        target.outputStream()
+                    }
+                    // Consume every entry here so closeEntry() cannot silently drain directory data.
+                    output.use { sink ->
+                        while (true) {
+                            throwIfInterrupted()
+                            val count = zip.read(buffer)
+                            if (count < 0) break
+                            bytes += count
+                            require(bytes <= maxBytes) { "解压数据超过上限" }
+                            sink?.write(buffer, 0, count)
                         }
                     }
                     zip.closeEntry()
