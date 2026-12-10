@@ -525,6 +525,7 @@
 - <a href="./changes/commit-map-2026-12-08-inline-png-icons.json" download>commit-map-2026-12-08-inline-png-icons.json</a>
 - <a href="./changes/commit-map-2026-12-08.json" download>commit-map-2026-12-08.json</a>
 - <a href="./changes/commit-map-2026-12-10-keyboard-style-follow-up.json" download>commit-map-2026-12-10-keyboard-style-follow-up.json</a>
+- <a href="./changes/commit-map-2026-12-11.json" download>commit-map-2026-12-11.json</a>
 - <a href="./changes/commit-map-2026-12-10-rime-private-logging.json" download>commit-map-2026-12-10-rime-private-logging.json</a>
 - <a href="./changes/commit-map-2026-12-10-ci-workflows.json" download>commit-map-2026-12-10-ci-workflows.json</a>
 - <a href="./changes/commit-map-2026-12-10.json" download>commit-map-2026-12-10.json</a>

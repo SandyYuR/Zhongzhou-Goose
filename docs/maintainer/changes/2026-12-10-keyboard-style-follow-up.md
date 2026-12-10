@@ -1,5 +1,7 @@
 # 2026-12-10 键盘样式分组与光效调色盘
 
+> **2026-12-11 后续更正** 现行提交为 `04ba6d6c566863389532d698338d5d07dc647710`。失败断言、修订范围与复验见[键盘样式测试隔离与 CI 复验](./2026-12-11-theme-settings-ci)。
+
 代码基线为 `bfcdc416c4bfc6ed023a4ef04bb481a60ee6d8a8`，文档基线为 `4f59e2ba389449b09331774c843f0cfee1039594`。本轮代码提交为 [`c007a2d11`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/c007a2d115184bd38a1f670e328dcef921a82461)。
 
 ## 设置改动
