@@ -16,6 +16,10 @@ internal object CandidatesViewRecreatePolicy {
         "candidates_window_font_size",
         "candidates_window_radius",
         "candidate_highlight_radius",
+        "candidate_jelly_enabled",
+        "candidate_jelly_move_enabled",
+        "candidate_jelly_strength",
+        "candidate_jelly_duration",
         "candidates_item_padding_vertical",
         "candidates_item_padding_horizontal"
     )
