@@ -8,7 +8,7 @@
 |------|------|:----:|------|
 | `type` | string | ✓ | 固定为 `"AlphabetKey"` |
 | `main` | string | ✓ | 主字符（通常一个字符），如 `"Q"` / `"中"` |
-| `alt` | string | ✓ | 滑动备用字符，如 `"1"` |
+| `alt` | string |  | 滑动备用字符，如 `"1"` |
 | `displayText` | string \| map |  | 自定义键面显示文本，详见 [overview](/features/keys/overview#显示文本-displaytext-的多模式格式)；**显式设置时按原样渲染、不随 Shift/Caps 改写** |
 | `composeOverride` | object |  | 输入过程中样式覆盖；见 [Compose Override](/features/keyboard/compose-override) |
 | `weight` / `rowHeightPercent` / 颜色字段 | — |  | 与[共通字段](/features/keys/overview#几乎所有按键都通用的字段)相同 |
@@ -17,7 +17,7 @@
 
 - `main` 一般是一个字符；当前 Rime 输入引擎会将其作为按键事件处理（拼音方案下会进入候选流程）
 - `alt` 在用户滑动该键时发送
-- 编辑器会要求 `main` / `alt` 都是单个字符；如果不需要滑动备用行为，可以使用 [MacroKey](/features/keys/macro-key) 明确配置文本或按键动作；SymbolKey 默认发送句号，不适合代替任意字符键
+- 普通字母键只填单个 `main` 就能保存。需要滑动备用字符时再填写单个 `alt`。多成员共键使用 MacroKey 的 `sharedLetters`。[共键字母](./macro-key#共键字母)
 - 如果需要发送一段字符串、或更复杂行为，使用 [MacroKey](/features/keys/macro-key)
 
 ## 显示文本优先（本版）

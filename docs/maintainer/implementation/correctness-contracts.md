@@ -103,7 +103,9 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 音节标签另用 `CandidateTabActionTarget` 保存 generation、`tabsRevision` 与发布列表中的索引。native 比较整组有效 label／span，任一变化都会推进 `tabsRevision`，因此文字相同但跨度变化也必须刷新点击目标。`CandidateAction`、`AuxBarAction`、键盘辅助条、回退辅助条与展开／固定 tabs 都保留该目标，经 `postCandidateTabAction` 进入原有服务队列，并在进入 owner 前后复查；不从最新快照给旧标签重新生成目标。JNI 展示复用与 `Snapshot.isUnchangedRelease` 同样核对 `tabsRevision`。
 
-九键完整音节栏的展示与选中后的候选筛选分别处理。自 SDK `android-sdk-20261120-1`（librime `7c61add0…`）起，音节栏只对九键数字输入显示：当前音节（跳过方案分隔符后）为字母时不生成音节栏，确认前缀后剩余的数字音节仍显示。`UseLiteralTabLabels` 仅在方案存在 `derive/fuzz`、跳过真实前导分隔符后的当前位置为数字且存在反向字母映射时启用字面过滤；没有 `derive/fuzz` 的方案保持原有音节栏和选中行为，包括既有补全与简拼标签。启用时，完整音节栏只显示本音节拼写能匹配当前输入边的 label；模糊派生、简拼、补全或纠错可让候选进入图中，不能据此把其他音节名放进完整音节栏。例如用户九键规则下 `9826` 显示 `zuan:4`，不显示经模糊规则得到的 `zhuan`／`zhuang`；`94826` 显示 `zhuan:5`，`948264` 的 `zhuang:6` 边不再提供派生的 `zuan` 标签。展示投影按原 algebra 顺序保留普通变换和删除语义，也保留 `NormalizeT9TabLabel` 前后相同的 normal、非 correction 派生编码分支，例如万象的“小写派生大写，再将大写映射为数字”。不能把全部 `derive` 都视为音变而跳过，否则会丢掉这条九键编码路径。匹配沿真实 delimiter、canonicalizer 和 prism 边界处理，不用 `isalnum` 猜测分隔符；非数字输入、单键简拼和原始按键标签沿原路径处理。自 SDK `android-sdk-20261125-3`（librime `8c92891f…`）起，音节栏按占用按键数降序排列、同跨度按标签字母序；只重排音节标签，简拼与原始按键标签仍在末尾，标签子集不变。
+内置 EVO 的拼音选择绑定原码、光标和显示修订。选择后可继续筛选当前音节之后的编码。预编辑着色由引擎 UTF-8 选区映射到 Android 文本区间。
+
+以下为中州韵定制 SDK 的兼容行为。九键完整音节栏的展示与选中后的候选筛选分别处理。自 SDK `android-sdk-20261120-1`（librime `7c61add0…`）起，音节栏只对九键数字输入显示：当前音节（跳过方案分隔符后）为字母时不生成音节栏，确认前缀后剩余的数字音节仍显示。`UseLiteralTabLabels` 仅在方案存在 `derive/fuzz`、跳过真实前导分隔符后的当前位置为数字且存在反向字母映射时启用字面过滤；没有 `derive/fuzz` 的方案保持原有音节栏和选中行为，包括既有补全与简拼标签。启用时，完整音节栏只显示本音节拼写能匹配当前输入边的 label；模糊派生、简拼、补全或纠错可让候选进入图中，不能据此把其他音节名放进完整音节栏。例如用户九键规则下 `9826` 显示 `zuan:4`，不显示经模糊规则得到的 `zhuan`／`zhuang`；`94826` 显示 `zhuan:5`，`948264` 的 `zhuang:6` 边不再提供派生的 `zuan` 标签。展示投影按原 algebra 顺序保留普通变换和删除语义，也保留 `NormalizeT9TabLabel` 前后相同的 normal、非 correction 派生编码分支，例如万象的“小写派生大写，再将大写映射为数字”。不能把全部 `derive` 都视为音变而跳过，否则会丢掉这条九键编码路径。匹配沿真实 delimiter、canonicalizer 和 prism 边界处理，不用 `isalnum` 猜测分隔符；非数字输入、单键简拼和原始按键标签沿原路径处理。自 SDK `android-sdk-20261125-3`（librime `8c92891f…`）起，音节栏按占用按键数降序排列、同跨度按标签字母序；只重排音节标签，简拼与原始按键标签仍在末尾，标签子集不变。
 
 引擎侧选中完整音节后的候选筛选仍由 librime 的 `ScriptSyllabifier::ApplyTabConstraints` 处理。模糊关联从原始带调音节按部署顺序重放完整 `speller/algebra`，由实际命中的 `derive`／`fuzz` 建立来源；普通变换只沿已有模糊分支传播，删除规则移除该分支。最终分支须对应实际 prism 中所选输入边的拼写 key，并保留分隔符、canonicalize 与补全边的匹配规则，不能仅凭数字重码或无视前后规则建立关联。选中实际展示的 `zuan:4` 后，方案可达的“转／专／装”和“转速／专属”模糊候选仍应保留；收窄音节栏不等于删除这些候选。字面过滤域内，标签生成、直接比较和派生标签比较共用 `NormalizeT9TabLabel`，在原有去调和大小写处理外统一 `ü/Ü → v`，避免 `lü` 与 `lv` 重复成栏并在选中后拆分同组声调候选；非适用输入继续使用原比较规则，不全局修改 `StripTones`。`xform/^n$/en/` 本身不建立 `n → en` 模糊关系，单键简拼的首字母约束保持。`android-sdk-20261125-3` 起，所选标签本身是模糊拼写时（如九键 `7436` 上的 `shen`），按方案模糊投影从该标签派生的音节保留，例如 `sheng` 及其“生”不再被完整音节约束删除；不按边类型 `kFuzzySpelling` 粗放保留所有同跨度边。测试的模糊集合按实际规则方向和当前输入图定义，不凭无向“等价类”补出方案未写的反向规则。
 
@@ -208,6 +210,8 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 `gate()` 仍以 `deployFailed_` 为准；降级只解除输入门禁，不等于部署成功、方案完整、词典全部编译或模型能力可用。日志、缺失文件和失败通知保持原样，不自动补文件。回归 `engine_test.cpp` 的可用性用例（主词典、主 prism 解析、`input_types/reset`、`enabled/@0`、`fix_schema_list_order` 与缺文件拒绝）和 `RimeEngineVariantDeviceTest` 的原样方案部署；`ReviewNativeConfigDeviceTest` 在真实 librime 上另核对无会话选择的引号、注释、错误键路径及列表回退，主机 fake API 测试不代替真实 YAML 解析。
 
 ### EVO 输入类型
+
+内置槽的 EVO 能力取自 `Native.selectBuiltin()` 对实际链接引擎的识别。支持 `get_settings` 的引擎在展开方案行时读取运行时设置。写入前校验工作目录、引擎标识和部署修订，应用后读回实际值。方案切换按稳定的方案 ID 发给引擎，确认切换结果后更新前端。空格键进度只属于本次请求与编辑器代次。
 
 输入类型从当前方案 `input_types/options` 读取；`*.custom.yaml` 的 patch 按 Rime 的键排序与整组替换语义应用：平铺 `input_types/enabled` 只改该子键，整组 `input_types` 会替换整个组，因此需重述 `options`。`enabled` 缺失视为全部声明选项；可选菜单取有效声明、合并后的 `enabled` 与 native 已部署且棱镜文件可用的选项交集。当前类型优先取这个交集中的运行时选项，其次为有效 `reset`，最后为首个可用项；选项按 `label` 显示。只有 EVO 引擎且已部署配置确实由 `translator/prisms: input_types` 消费这些选项时可编辑，非 EVO 保持能力说明。普通 `set_option`／`get_option` 的布尔值不构成编码已切换的证明。
 
@@ -407,6 +411,8 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 - **Rime 撤销：** 只有成功保存并部署后才签发 `RimeAssistantFiles.UndoRecord`，记录被替换文件的原始字节、本次新建集合与应用后完整清单／哈希，仅以页面内存凭据交给 owner。`rime-assistant-undo` 沿停写、恢复旧 journal、再次校验 profile／规范目录／完整内容与配额、反向事务、重启部署执行；失败恢复应用后状态，不签发撤销成功。删除能力只适用于该成功保存记录产生、且删除前仍符合应用后哈希的新建文件，不开放模型 delete 或通用文件删除接口。原文件按字节恢复，保留 BOM／CRLF；撤销记录只成功消费一次，刷新或关闭页面使旧记录失效。
 
 ## 万象方案更新与配置编辑
+
+EVO 方案和主词库可分别勾选，复用同一次分支归档下载并按所选内容提取。校验条目的展开长度和 CRC，DLM 校验文件头，再将可安装资源交给同一工作目录的安装与部署事务。高级设置保存前重新解析即将写入的 YAML，核对选中键和值。
 
 本节记录万象更新与配置编辑的实现边界，应用源码入口见[现行功能覆盖表](/maintainer/changes/feature-coverage)。2026-11-07 的上游对照固定到 [Android 更新器源码树 `533962986f5fbbcb03f61be314f3d7268fa983b8`](https://github.com/amzxyz/rime-wanxiang-data/tree/533962986f5fbbcb03f61be314f3d7268fa983b8/apps/android/wanxiang-updater)。
 

@@ -12,7 +12,7 @@
 | 上游 / fxliang | 通常为 `org.fcitx.fcitx5.android` / `org.fcitx.fcitx5.android.fx`，与主包不同 |
 
 安装包以实际 manifest 中的包名和签名为准，不用 Debug/Release 文件名推断是否可并存。
-主应用已内置 Rime，日常使用不需要独立引擎插件 APK。「设置首页 → 中州韵引擎 → 中州韵引擎变体」可选加载实现 `org.rime.plugin.MANIFEST` 协议的引擎提供 APK 或导入的 `.so`，内置引擎始终保留为默认与故障回退，见[用户手册](/manual/DIRECT_RIME_USER_GUIDE_zh-CN#中州韵引擎变体)。
+主应用默认使用「内置 EVO」（librime-evo），同时提供首次解锁前输入及故障回退。在「设置首页 → 中州韵引擎 → 中州韵引擎设置 → 引擎变体」也可选用引擎提供 APK 或导入 `.so`。[引擎变体](/features/rime-engine-variants)
 
 ## 用户数据边界
 

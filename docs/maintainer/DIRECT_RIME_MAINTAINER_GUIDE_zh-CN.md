@@ -143,22 +143,15 @@ Direct Boot 启动时，应用设置使用 `directBootAwareContext`，引擎只�
 ## librime 从哪里来
 
 来源链为 **官方 rime/librime → SandyYuR/librime 的 zhongzhou 定制源码与 Android SDK Release → 输入法版本锁**。
-定制源码包含音节接口、rewriter 和学习事务等功能，不能用未经验证的官方预编译库直接覆盖。
-
-`native/rime-sdk.lock.json` 固定仓库、发布标签、源码提交、官方基线、四 ABI 和 SDK 包 SHA-256。根 Gradle 任务 `prepareRimeSdk` 自动下载到 `native/rime-sdk/`；原生配置和 OpenCC 资产任务都显式依赖它。Windows 下载也使用 Java，不新增 Python 要求。SDK 只含实际需要的七个静态库、头文件、OpenCC 数据、许可证及来源清单。
+默认内置的 librime-evo、EVO Lua（LuaJIT）和 EVO Octagram 源码固定在 `native/evo-release.lock.json`。`native/rime-sdk.lock.json` 固定单独校验的 Android 依赖归档。Linux 上 `prepareRimeSdk` 准备选定 ABI 并执行链接验证。生成的 SDK 位于 `native/rime-sdk/`，其 `sdk-manifest.json` 随 APK 打包，可与链接审计一起核对。
 
 ```sh
-cat native/rime-sdk.lock.json
-./gradlew prepareRimeSdk
+git submodule update --init --depth 1 native/rime-prelude
+./gradlew -PbuildABI=arm64-v8a prepareRimeSdk
 cat native/rime-sdk/sdk-manifest.json
 ```
 
-SDK 缓存在 `GRADLE_USER_HOME/caches/rime-sdk/<sha256>.zip`。首次在线准备后可以 `--offline` 构建；没有缓存时明确失败，不回退到其他版本。下载包、文件清单、逐文件摘要、源码版本及 ABI 完整性均会校验。Gradle 检测提取目录的内容变化后会从已验证缓存恢复。
-
-版本锁当前固定的标签、librime 源码提交与 SDK ZIP 摘要以 `native/rime-sdk.lock.json` 为准；现行版本说明与历次交付见[引擎、插件与依赖更新](/maintainer/engine-update#两条链路)，本页不再重复版本号。消费正式标签 ZIP，分支 CI ZIP 与正式 Release ZIP 各有摘要，不能混用。
-Android SDK CI 位于 librime 仓库：从固定来源编译 Boost 头文件、六个原生依赖、三个插件与引擎，并在主机生成 OpenCC 数据。它不读取旧 prebuilt，四 ABI 均执行最终链接验证，打包前核验全部归档对象的 ELF 架构、API 和来源。prebuilder/prebuilt 保留历史重建用途，不再参与当前更新。
-
-`librime.a` 静态链接进 `libdirect-rime.so`。LevelDB 的 `reuse_logs` 与恢复验证仍由 `tools/input-perf/test-leveldb-open.py` 等工具守护；调整依赖时同步核对实际导出和存储行为。
+32 位目标需要能生成 32 位宿主程序的 GCC。Windows 使用 `-PreleaseEvoSdkDir=<目录>` 接入按相同锁构建的发行 SDK，Debug 开发 SDK 可用 `-PlocalRimeSdkDir=<目录>`。离线复用前需完成所选 ABI 的在线准备与校验。[构建与来源验证](engine-update.md#两条链路)
 
 ### 更新 librime
 
@@ -166,16 +159,15 @@ Android SDK CI 位于 librime 仓库：从固定来源编译 Boost 头文件、�
 
 本地修改引擎后可走[Windows 本地开发](local-engine-development.md)：工作树快照、单 ABI 构建、SDK 校验和 Debug 接入各有明确入口。开发输入带标记；正式 SDK 与 Release 继续使用已提交源码及固定版本锁。
 
-1. 在 `SandyYuR/librime` 的 `zhongzhou` 更新固定官方基线，依次重放独有补丁，更新 `downstream/manifest.json`；核心补丁只维护在源码提交中。
-2. 需要升级依赖/插件时修改 `downstream/android/sources.lock.json` 和固定补丁，保持来源、摘要、工具链明确。
-3. 源码 CI 与 Android SDK CI 通过后，核对原生回归、四 ABI 编译/最终链接、SDK 文件清单和来源。
-4. 在已验证提交上创建新的 `android-sdk-*` 标签，由 CI 发布版本化 SDK；已发布标签和包不覆盖。
-5. 输入法更新 `native/rime-sdk.lock.json`，运行下载校验、APK 原生白名单/链接审计与必要的设备回归。只需维护 librime 和输入法两个代码仓库。
-6. 回退时恢复上一版锁文件，不改用户词库。不能追踪移动分支或只按“最新”前移版本。
+1. 核对目标万象 IME 发布构建实际使用的三个源码提交，更新 `native/evo-release.lock.json`。
+2. 需要更新 LevelDB 等复用的依赖时，另行构建、验证 Android 依赖归档，并更新 `native/rime-sdk.lock.json` 的来源和摘要。
+3. 核对四 ABI 构建、产物清单、APK 白名单与链接，同时运行引擎及前端设备回归。回退时恢复与目标版本匹配的源码锁、依赖锁和构建配方。
 
 完整构建、依赖锁和发布说明见 [librime Android SDK 维护文档](https://github.com/SandyYuR/librime/blob/zhongzhou/downstream/android/README.zh-CN.md)。10 月的四仓库迁移报告属于历史记录，保留当时的 SHA、测试与流程，不能作为当前升级步骤。
 
 ### 依赖与插件版本
+
+内置 EVO 的 Lua 运行时为 LuaJIT，模型插件为 EVO Octagram。下面的 Lua 5.4、插件提交和交付过程是中州韵定制依赖归档的历史记录。
 
 `downstream/android/sources.lock.json` 固定每个组件的源码 URL、版本或提交、源码包 SHA-256 和本地补丁摘要。重新运行 CI 或同步 librime 上游都不会自动更新这些组件。升级时同时修改来源、版本、下载 URL 和摘要，重放兼容补丁，必要时更新构建配方；发布新 SDK 后再更新输入法版本锁。
 

@@ -86,15 +86,15 @@ cmd.exe /c "gradlew.bat -Pkotlin.compiler.execution.strategy=in-process -PbuildA
 
 ## 引擎 SDK 与共享预设
 
-当前只有 `native/rime-prelude` 一个数据子模块；`native/prebuilt` 已移除。引擎由 `native/rime-sdk.lock.json` 固定，Gradle 的 `prepareRimeSdk` 自动下载、校验并提取到 `native/rime-sdk/`，无需为引擎处理浅克隆或稀疏检出。
+`native/rime-prelude` 提供共享预设。内置引擎的三份源码由 `native/evo-release.lock.json` 固定，Android 依赖归档由 `native/rime-sdk.lock.json` 固定。Windows 构建发行版本前，先在 Linux 按同一套锁和构建脚本准备目标 ABI，再把 SDK 路径传给 Gradle。以下命令中的 `$evoSdk` 指向该目录。
 
 ```powershell
 git submodule update --init --depth 1 native/rime-prelude
-& .\gradlew.bat prepareRimeSdk
-Get-Content native/rime-sdk.lock.json
+& .\gradlew.bat "-PreleaseEvoSdkDir=$evoSdk" -PbuildABI=arm64-v8a prepareRimeSdk
+Get-Content native/rime-sdk/sdk-manifest.json
 ```
 
-下载器使用 Java，不受 WindowsApps 的 Python 占位程序影响。缓存位于 `GRADLE_USER_HOME/caches/rime-sdk/`；先在线准备成功，再使用 `--offline`。下载失败时排查 GitHub Release 访问和 Java 的代理/证书，不修改固定摘要或换成其他引擎版本。提取文件损坏时重新运行 Gradle 会校验并从缓存恢复。
+Debug 引擎开发仍可显式使用 `-PlocalRimeSdkDir`。离线复用前先完成所选 ABI 的准备，Gradle 复核 SDK 来源、构建标识和文件摘要。[引擎更新](engine-update.md#两条链路)
 
 从旧版本切换前，先保存旧 prebuilt 子模块内的本地修改；历史提交仍可从归档仓库检出重建。不要无条件删除 `.git/modules/...`，其中可能仍有历史 worktree。只有在已授权清理、检查修改和所有 worktree，并确认具体目标及内部链接后，才按工具权限处理对应的废弃目录，不能清空整个 `.git/modules`。若共享预设取不到 pin，先检查真实 SHA 与网络，再按固定 SHA 恢复该子模块。
 

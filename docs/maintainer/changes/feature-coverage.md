@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-10 的 PR #95 涉及内置引擎来源、EVO 键盘和万象组合更新。[版本对照](./2026-12-10-builtin-evo) · [引擎来源与构建](https://github.com/SandyYuR/Zhongzhou-Goose/blob/f693e4966d6699c559ae65b2e50bf5d3d44a8032/native/README.md) · [组合更新](https://github.com/SandyYuR/Zhongzhou-Goose/blob/f693e4966d6699c559ae65b2e50bf5d3d44a8032/app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt)
+
 2026-12-08 皮肤 PR 增量：[PR #71](https://github.com/SandyYuR/Zhongzhou-Goose/pull/71) 在 `95d38c05b969143dc78498f2d164b008533f50ed` 提供双模包、按套管理、图标分类与绑定字体编辑，尚未合入默认分支。新增源码入口为 [ThemeBundleArchive](https://github.com/viui798/fcitx5-android/blob/95d38c05b969143dc78498f2d164b008533f50ed/app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchive.kt)、[ThemeFamily](https://github.com/viui798/fcitx5-android/blob/95d38c05b969143dc78498f2d164b008533f50ed/app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt)；用户页面、完整映射与验证边界见[本轮记录](./2026-12-08-theme-bundles)。
 
 按日期倒序；每段固定当时的默认分支提交与核对范围，不随现行代码改写。

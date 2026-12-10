@@ -43,6 +43,7 @@
 - [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up)记录主题设置分组、取色与预览，以及工具栏切换动画的默认值修订。[提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json)
 
 - [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects)核对 #93、#101–#104 和 #106 的主线提交、行为及验证结果。[提交映射](./commit-map-2026-12-10.json)
+- PR #95 将默认内置引擎切换为 librime-evo，配套更新九键与 14 键输入、候选编辑和万象组合安装。[版本与验证记录](./2026-12-10-builtin-evo) · [提交映射](./commit-map-2026-12-10-builtin-evo.json)
 
 - [2026-12-08 虎鹅内联 PNG 图标兼容](./2026-12-08-inline-png-icons)记录 PR #83 的解析、着色、预览与专项验证。 [提交映射](./commit-map-2026-12-08-inline-png-icons.json)
 

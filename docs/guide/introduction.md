@@ -13,8 +13,8 @@ Fcitx 原生 Core、fcitx5-rime 和 AndroidFrontend 已移除；前端历史类�
 应用名为“中州鹅”，主应用包名为 `io.github.sandyyur.zhongzhougoose`。
 更名前的中州鹅、旧 Fcitx 版及旧直连测试包都不能覆盖升级；需要保留数据时，请在旧包导出再到新包[手动恢复](/guide/migrate-from-upstream)。
 
-日常使用不需要安装引擎插件 APK（见[版本共存与数据隔离](/guide/builds-and-plugins)）；「中州韵引擎变体」可选接入外部引擎，内置引擎始终保留为默认与回退。APK 不预装中文输入方案、完整词典或万象语言模型；
-先按[快速上手](/guide/quick-start)导入方案并部署。
+主 APK 默认内置 librime-evo。首次使用中文输入时，需在工作目录安装方案、词库及方案所需的模型，也可在「引擎变体」选用已授权的外部引擎。[引擎变体](/features/rime-engine-variants)
+使用万象 EVO 可直接从「万象更新」下载。使用其他方案时，按快速上手导入并部署。[万象更新](/features/rime-scheme-updates#万象-evo-组合更新) · [快速上手](/guide/quick-start)
 
 ## 能做什么
 
