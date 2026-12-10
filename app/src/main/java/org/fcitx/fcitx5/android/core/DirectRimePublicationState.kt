@@ -30,14 +30,6 @@ internal class DirectRimePublicationState(
         fun now(): Long
     }
 
-    private class FrameWrite(
-        val imeChanged: Boolean,
-        val statusChanged: Boolean,
-        val clientChanged: Boolean,
-        val panelChanged: Boolean,
-        val actions: Array<Action>,
-    )
-
     private var publishedGeneration = Long.MIN_VALUE
     private var candidateEventCached: FcitxEvent<*>? = null
     private val frameLock = Any()
@@ -68,21 +60,20 @@ internal class DirectRimePublicationState(
         statisticsKey: Int? = null,
     ): List<FcitxEvent<*>> {
         val newSession = isNewSession(value.generation)
-        val write = synchronized(frameLock) {
+        val imeChanged: Boolean
+        val statusChanged: Boolean
+        val clientChanged: Boolean
+        val panelChanged: Boolean
+        val actions: Array<Action>
+        synchronized(frameLock) {
             val currentFrame = frontendFrame
-            val imeChanged = ime != currentFrame.inputMethodEntry
-            val statusChanged = newSession || optionsChanged || imeChanged || currentFrame.statusAreaActions.isEmpty()
-            val actions = if (statusChanged) buildStatusActions(value) else currentFrame.statusAreaActions
-            val clientChanged = newSession || client != currentFrame.clientPreedit
-            val panelChanged = newSession || panel != currentFrame.inputPanel
+            imeChanged = ime != currentFrame.inputMethodEntry
+            statusChanged = newSession || optionsChanged || imeChanged || currentFrame.statusAreaActions.isEmpty()
+            actions = if (statusChanged) buildStatusActions(value) else currentFrame.statusAreaActions
+            clientChanged = newSession || client != currentFrame.clientPreedit
+            panelChanged = newSession || panel != currentFrame.inputPanel
             frontendFrame = FrontendPublicationFrame(ime, actions, client, panel)
-            FrameWrite(imeChanged, statusChanged, clientChanged, panelChanged, actions)
         }
-        val imeChanged = write.imeChanged
-        val statusChanged = write.statusChanged
-        val clientChanged = write.clientChanged
-        val panelChanged = write.panelChanged
-        val actions = write.actions
 
         val batch = mutableListOf<FcitxEvent<*>>()
         if (statistics != null && statisticsKey != null && value.ready)
