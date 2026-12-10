@@ -63,7 +63,8 @@ internal data class RimeSdkManifest(
     val files: Map<String, String>,
     val development: Boolean = false,
     val source_tree: String? = null,
-    val engine_family: String? = null
+    val engine_family: String? = null,
+    val logging_backend: String? = null
 )
 
 @Serializable
@@ -188,8 +189,19 @@ internal object RimeSdkArchive {
             require(name.substringBefore('/') in libraries.keys + "licenses") { "Unexpected SDK component" }
         }
         require(manifest.engine_family == null || manifest.engine_family == "evo")
-        val requiredLibraries = if (manifest.engine_family == "evo") libraries - setOf("lua", "opencc")
-            else libraries
+        val builtinLogging = manifest.logging_backend == "builtin"
+        require(manifest.logging_backend == null || manifest.logging_backend == "spdlog" ||
+            (builtinLogging && manifest.engine_family == "evo")) {
+            "Unsupported SDK logging backend"
+        }
+        if (builtinLogging) {
+            require(manifest.files.keys.none { it.startsWith("spdlog/") }) {
+                "SDK with built-in logging contains spdlog"
+            }
+        }
+        val engineLibraries = if (manifest.engine_family == "evo")
+            libraries - setOf("lua", "opencc") else libraries
+        val requiredLibraries = if (builtinLogging) engineLibraries - "spdlog" else engineLibraries
         for (abi in manifest.abis) {
             for ((library, filename) in requiredLibraries) require("$library/$abi/lib/$filename" in manifest.files)
             require("librime/$abi/include/rime_api.h" in manifest.files)
@@ -264,13 +276,23 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
         FileChannel.open(File(destination.parentFile, ".rime-sdk.lock").toPath(),
             StandardOpenOption.CREATE, StandardOpenOption.WRITE).use { channel ->
             channel.lock().use {
+                val buildInputs = listOf(lockFile, evoLockFile, evoBuilder, evoRecipe)
+                    .joinToString("\n", prefix = "$minimumAndroidApi\n") { RimeSdkArchive.sha256(it.get().asFile) }
+                val buildRecord = ".locked-evo-build-inputs"
                 if (localSdkDirectory.isPresent) {
                     val source = localSdkDirectory.get().asFile
                     require(source.canonicalFile != destination.canonicalFile) { "Local SDK must be separate from generated native/rime-sdk" }
                     val staging = Files.createTempDirectory(destination.parentFile.toPath(), ".rime-sdk-").toFile()
                     try {
-                        val manifest = RimeSdkArchive.copyDevelopment(source, staging, abis)
-                        if (verifyLocalEvo.get()) sealRelease(staging, manifest, evoLock, abis)
+                        if (verifyLocalEvo.get() && File(source, buildRecord).isFile) {
+                            require(File(source, buildRecord).readText() == buildInputs) { "The source build inputs have changed" }
+                            val manifest = RimeSdkArchive.verifyDirectory(source, abis, development = false, destination = staging)
+                            evoLock.validateSdk(staging, manifest, abis)
+                            File(staging, buildRecord).writeText(buildInputs)
+                        } else {
+                            val manifest = RimeSdkArchive.copyDevelopment(source, staging, abis)
+                            if (verifyLocalEvo.get()) sealRelease(staging, manifest, evoLock, abis)
+                        }
                         destination.deleteRecursively()
                         Files.move(staging.toPath(), destination.toPath())
                         logger.lifecycle("Prepared local development Rime SDK from $source")
@@ -279,9 +301,6 @@ abstract class PrepareRimeSdkTask : DefaultTask() {
                     }
                     return
                 }
-                val buildInputs = listOf(lockFile, evoLockFile, evoBuilder, evoRecipe)
-                    .joinToString("\n", prefix = "$minimumAndroidApi\n") { RimeSdkArchive.sha256(it.get().asFile) }
-                val buildRecord = ".locked-evo-build-inputs"
                 if (offline.get()) {
                     try {
                         check(File(destination, buildRecord).readText() == buildInputs) {

@@ -193,6 +193,16 @@ class RimeSdkArchiveTest {
         val offline = runner("--offline").build()
         assertEquals(TaskOutcome.SUCCESS, offline.task(":prepareRimeSdk")!!.outcome)
         assertTrue(offline.output.contains("Reusing the verified EVO SDK"))
+        val shared = File(project, "same-run-sdk")
+        File(project, "native/rime-sdk").copyRecursively(shared)
+        val reuse = "-PreleaseEvoSdkDir=${shared.absolutePath}"
+        assertEquals(TaskOutcome.SUCCESS, runner(reuse).build().task(":prepareRimeSdk")!!.outcome)
+        val inputs = File(shared, ".locked-evo-build-inputs")
+        val originalInputs = inputs.readText()
+        inputs.writeText("another recipe")
+        assertTrue(runner(reuse).buildAndFail().output.contains("The source build inputs have changed"))
+        inputs.writeText(originalInputs)
+        assertEquals(TaskOutcome.SUCCESS, runner(reuse).build().task(":prepareRimeSdk")!!.outcome)
         val output = File(project, "native/rime-sdk/librime/x86/lib/librime.a")
         val original = output.readText()
         output.writeText("damaged")
@@ -244,6 +254,30 @@ class RimeSdkArchiveTest {
         assertThrows(IllegalArgumentException::class.java) {
             RimeSdkArchive.copyDevelopment(source, temporary.newFolder(), listOf("x86_64"))
         }
+    }
+
+    @Test fun evoSdkUsesTheLoggingBackendDeclaredInItsManifest() {
+        val source = developmentFixture()
+        val file = File(source, "sdk-manifest.json")
+        val legacy = Json.decodeFromString<RimeSdkManifest>(file.readText()).copy(engine_family = "evo")
+        val abi = "arm64-v8a"
+        val archive = "spdlog/$abi/lib/libspdlog.a"
+        val legacyOutput = temporary.newFolder()
+        file.writeText(Json.encodeToString(legacy))
+        RimeSdkArchive.copyDevelopment(source, legacyOutput, listOf(abi))
+        assertTrue(File(legacyOutput, archive).isFile)
+
+        val withoutSpdlog = legacy.copy(files = legacy.files.filterKeys { !it.startsWith("spdlog/") })
+        file.writeText(Json.encodeToString(withoutSpdlog))
+        assertThrows(IllegalArgumentException::class.java) {
+            RimeSdkArchive.copyDevelopment(source, temporary.newFolder(), listOf(abi))
+        }
+
+        val builtinOutput = temporary.newFolder()
+        file.writeText(Json.encodeToString(withoutSpdlog.copy(logging_backend = "builtin")))
+        RimeSdkArchive.copyDevelopment(source, builtinOutput, listOf(abi))
+        assertTrue(File(builtinOutput, "librime/$abi/lib/librime.a").isFile)
+        assertFalse(File(builtinOutput, archive).exists())
     }
 
     @Test fun aLocalSdkCannotRunAReleaseTask() {

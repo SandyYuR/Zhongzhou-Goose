@@ -61,7 +61,8 @@ def main():
         work = Path(tmp)
         core = work / "core"
         checkout(lock["repository"], lock["commit"], core, submodules=False)
-        run("git", "-C", core, "submodule", "update", "--init", "--depth=1", "deps/spdlog")
+        if recipe.git(core, "ls-tree", "HEAD", "deps/spdlog"):
+            run("git", "-C", core, "submodule", "update", "--init", "--depth=1", "deps/spdlog")
         for plugin in ("lua", "octagram"):
             checkout(lock[f"{plugin}_repository"], lock[f"{plugin}_commit"], core / "plugins" / plugin)
 

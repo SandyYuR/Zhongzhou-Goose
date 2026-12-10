@@ -1,8 +1,8 @@
 {
   "repository": "amzxyz/librime-evo",
-  "commit": "967b62dc14db3ca77d70d222c36efcda839cb504",
+  "commit": "bce79f0b7ed124c3079364bcb13ac318efcbab49",
   "lua_repository": "amzxyz/librime-evo-lua",
   "lua_commit": "a7d42f48b23ba86ae741e7bfec2bdbc834f95d48",
   "octagram_repository": "amzxyz/librime-evo-octagram",
-  "octagram_commit": "a7113fe0a5302e06ff04da3623b8191468d193d3"
+  "octagram_commit": "35753590753a2ba686422ba7a3a37883f6a70bc2"
 }
