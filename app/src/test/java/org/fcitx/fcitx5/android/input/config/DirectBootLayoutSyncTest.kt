@@ -19,6 +19,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.util.ReflectionHelpers
 import java.io.File
+import java.nio.file.FileSystemException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.CountDownLatch
@@ -104,7 +105,12 @@ class DirectBootLayoutSyncTest {
     }
 
     private fun awaitContent(expected: String) = awaitCondition {
-        destination.isFile && destination.readText() == expected
+        try {
+            Files.newBufferedReader(destination.toPath()).use { it.readText() } == expected
+        } catch (_: FileSystemException) {
+            // The sync worker may be replacing this path while the test opens it.
+            false
+        }
     }
 
     @Test fun startupAndProfileChangesSyncWithoutShowingAKeyboard() {
