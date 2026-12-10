@@ -336,6 +336,10 @@ object SettingsSearchIndex {
             route = rimeRoute(context)
         ),
         SettingsSearchEntry(
+            R.string.rime_resource_imports, P_ENGINE, listOf("词库管理", "滤镜数据", "辅助码数据", "resource imports"),
+            activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity::class.java
+        ),
+        SettingsSearchEntry(
             R.string.rime_engine_variants_title, P_ENGINE,
             listOf("rime engine", "引擎变体", "引擎切换", "librime", "evo", "so", "插件引擎"),
             activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.RimeEngineManagerActivity::class.java

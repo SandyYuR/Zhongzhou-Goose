@@ -116,6 +116,29 @@ internal class WanxiangYaml {
         return node
     }
 
+    /** Deployed/source resource catalogs follow Rime's last-key-wins mapping semantics.
+     * User patches still go through the strict editor parser. */
+    fun rimeDocument(text: String): MappingNode {
+        require(text.length <= MAX_TEXT) { "YAML exceeds the editing limit" }
+        val root = yaml.compose(StringReader(text)) ?: mapping()
+        validateGraph(root)
+        require(root is MappingNode) { "Configuration root must be a mapping" }
+        val visited = IdentityHashMap<Node, Boolean>()
+        fun normalize(at: Node) {
+            if (visited.put(at, true) != null) return
+            when (at) {
+                is MappingNode -> {
+                    val entries = at.value.asReversed().distinctBy { key(it.keyNode) }.asReversed()
+                    if (entries.size != at.value.size) { at.value.clear(); at.value.addAll(entries) }
+                    at.value.forEach { normalize(it.valueNode) }
+                }
+                is SequenceNode -> at.value.forEach(::normalize)
+            }
+        }
+        normalize(root)
+        return root
+    }
+
     fun document(text: String) = parse(text).also { require(it is MappingNode) { "Configuration root must be a mapping" } } as MappingNode
     private fun wrapped(node: Node): String {
         validateGraph(node) // Editor-created nodes must obey the same limits as parsed input.

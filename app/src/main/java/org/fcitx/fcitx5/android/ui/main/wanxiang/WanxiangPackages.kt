@@ -15,6 +15,8 @@ internal data class WanxiangSelection(
     val protection: String = WanxiangProtection.DEFAULT,
     val extraDictionaries: List<String> = emptyList(),
     val evoComponents: List<WanxiangPackage.Kind>? = null,
+    // Already queued selections must retain their original install behavior.
+    val autoMountExtras: Boolean? = null,
 ) {
     enum class Scheme { BASE, PRO, LITE, PURE, EVO }
     enum class Channel { STABLE, PREVIEW }

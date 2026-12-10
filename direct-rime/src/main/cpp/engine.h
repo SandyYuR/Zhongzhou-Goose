@@ -162,6 +162,7 @@ private:
     void initialize(bool fullCheck);
     void acceptUsableDeployment();
     bool deploymentUsable();
+    bool hasDeployedSchema(const std::string& schema);
     bool fixSchemaListOrder();
     // librime writes var/option/<name> only when its own switcher menu toggles
     // an option listed in switcher/save_options. This frontend sets options
@@ -222,6 +223,9 @@ private:
     // A key intercepted on press must not invoke a schema binding on its release either.
     std::set<int> strokeSuppressedReleases_;
     std::optional<StatusCache> statusCache_;
+    // Value-only list of the deployed workspace, invalidated before native finalize
+    // and initialize. Never retain a RimeConfig or a core-owned pointer here.
+    std::optional<std::vector<std::string>> deployedSchemaEntries_;
     bool saveOptionsLoaded_ = false;
     std::set<std::string> saveOptions_;
     std::mutex optionNotificationMutex_;

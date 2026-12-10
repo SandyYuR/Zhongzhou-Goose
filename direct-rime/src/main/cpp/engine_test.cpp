@@ -71,6 +71,8 @@ struct Fake {
     std::vector<std::string> saveOptions{"ascii_punct", "s2t"};
     std::map<std::string, bool> savedOptions;
     int userConfigOpens = 0, userConfigWrites = 0, schemaPreferenceReads = 0;
+    int schemaListReads = 0;
+    std::vector<std::string> configChecks;
     std::string preferredSchema;
     int keys = 0, mask = 0, created = 0, destroyed = 0, freedCommit = 0;
     int setups = 0, initialized = 0, finalized = 0, selected = -1, freedTabs = 0, freedCodes = 0;
@@ -271,6 +273,10 @@ RimeApi api() {
     };
     a.is_maintenance_mode = []() -> Bool { return f.maintenance; };
     a.join_maintenance_thread = [] {};
+    a.deploy_config_file = [](const char* path, const char*) -> Bool {
+        f.configChecks.emplace_back(path);
+        return true;
+    };
     a.create_session = []() -> RimeSessionId {
         ++f.created; f.preedit.clear(); f.inputTypeValues.clear();
         f.noLearning = false; f.privateMode = f.schemaPrivateByDefault;
@@ -518,6 +524,7 @@ RimeApi api() {
         f.savedOptions[key] = value; return true;
     };
     a.get_schema_list = [](RimeSchemaList* list) -> Bool {
+        ++f.schemaListReads;
         static std::vector<std::string> ids, names;
         static std::vector<RimeSchemaListItem> items;
         ids.clear(); names.clear(); items.clear();
@@ -1645,7 +1652,7 @@ void testLearningPolicyChangesReplaceNativeSession() {
     CHECK(engine.sessionStats() == std::vector<int64_t>({3, 2, 0}));
     engine.stop();
 }
-void testGeneratedConfigInvalidation() {
+void testDeploymentPreservesGeneratedConfig() {
     namespace fs = std::filesystem;
     const TemporaryDirectory temporary;
     const auto root = temporary.path();
@@ -1661,11 +1668,51 @@ void testGeneratedConfigInvalidation() {
     f = {}; auto a = api(); Engine engine(&a); engine.start(shared.string(), user.string());
     CHECK(fs::exists(build / "default.yaml")); // Ordinary startup keeps warm caches.
     CHECK(engine.deploy());
-    CHECK(!fs::exists(build / "default.yaml") && !fs::exists(build / "test.schema.yaml"));
-    CHECK(!fs::exists(build / "linked.yaml") && fs::exists(root / "target.yaml"));
+    CHECK(fs::exists(build / "default.yaml") && fs::exists(build / "test.schema.yaml"));
+    CHECK(fs::is_symlink(build / "linked.yaml") && fs::exists(root / "target.yaml"));
     CHECK(fs::exists(build / "compiled-only.schema.yaml") && fs::exists(build / "test.table.bin"));
     CHECK(fs::exists(user / "user.yaml") && fs::exists(user / "test.userdb/CURRENT"));
     engine.stop(); CHECK(engine.deploy()); engine.stop();
+}
+void testSupplementaryConfigsSkipSuccessfulDeployment() {
+    namespace fs = std::filesystem;
+    const TemporaryDirectory temporary;
+    const auto user = temporary.path() / "user", shared = temporary.path() / "shared";
+    fs::create_directories(user); fs::create_directories(shared);
+    for (const auto& name : {"enabled.schema.yaml", "inactive.schema.yaml"})
+        std::ofstream(user / name) << "schema: {}";
+    std::ofstream(shared / "enabled.schema.yaml") << "schema: {}";
+    f = {}; auto a = api();
+#ifdef RIME_SCHEMA_PREWARM
+    RIME_STRUCT_INIT(RimeApi, a);
+    a.get_code_choices = [](RimeSessionId, RimeCodeChoice**, size_t*) -> Bool { return False; };
+    a.free_code_choices = [](RimeCodeChoice*, size_t) {};
+    a.edit_candidate = [](RimeSessionId, size_t, Bool, const char*) -> Bool { return False; };
+    a.get_deployment_result = [](RimeDeploymentResult* result) -> Bool {
+        static char* entries[] = {const_cast<char*>("enabled")};
+        result->success = True;
+        result->successful_schemas.list = entries;
+        result->successful_schemas.size = 1;
+        return True;
+    };
+    a.free_deployment_result = [](RimeDeploymentResult*) {};
+#endif
+    Engine engine(&a);
+    engine.start(shared.string(), user.string());
+    CHECK(f.configChecks.empty());
+    CHECK(engine.deploy());
+#ifdef RIME_SCHEMA_PREWARM
+    CHECK((f.configChecks == std::vector<std::string>{"inactive.schema.yaml"}));
+#else
+    CHECK((f.configChecks == std::vector<std::string>{"enabled.schema.yaml", "inactive.schema.yaml"}));
+#endif
+    f.configChecks.clear();
+#ifdef RIME_SCHEMA_PREWARM
+    a.get_deployment_result = nullptr;
+#endif
+    CHECK(engine.deploy());
+    CHECK((f.configChecks == std::vector<std::string>{"enabled.schema.yaml", "inactive.schema.yaml"}));
+    engine.stop();
 }
 void testUsableDeploymentWarning() {
     namespace fs = std::filesystem;
@@ -1993,6 +2040,8 @@ void testEvoNativeExtensions() {
     const TemporaryDirectory temporary;
     f = {};
     auto a = api();
+    f.schemas.emplace_back("no_settings", "Empty");
+    f.schemas.emplace_back("failed_schema", "Failed");
     // Model the current EVO table, whose first extension slots overlap the
     // old tab table. None may be called with the old function signature.
     auto edits = 0;
@@ -2043,7 +2092,10 @@ void testEvoNativeExtensions() {
     Engine engine(&a);
     engine.start("shared", temporary.path().string());
     CHECK(engine.nativeSettingsAvailable());
+    engine.schemaEntries();
+    const int reads = f.schemaListReads;
     CHECK(engine.runtimeSettings("no_settings").empty());
+    CHECK(f.schemaListReads == reads);
     bool readFailed = false;
     try { engine.runtimeSettings("failed_schema"); }
     catch (const std::runtime_error&) { readFailed = true; }
@@ -2084,10 +2136,13 @@ int main(int argc, char** argv) {
         if (argc != 1) { std::cerr << "usage: engine-test [--statistics|--stroke]\n"; return 2; }
         testSchemaPrivacySurvivesOrdinaryEditors();
         testStrokeContract();
+#ifdef RIME_EVO_SETTINGS
         testEvoNativeExtensions();
+#endif
+        testSupplementaryConfigsSkipSuccessfulDeployment();
         testRejectedSchemaPreservesAsciiMode();
         testPositionedCodeChoices();
-        testInputContract(); testEngineLogLevel(); testMaintenanceAndAbi(); testFrontendExtensions(); testCandidateSequenceKeys(); testCandidateSequence(); testCandidateDeleteKeys(); testReadOnlyRefresh(); testOptionalInputStatistics(); testInputStatisticsUnicodeAndPresentationReuse(); testSyncCompletion(); testSyncDirectoryIsReadFromRime(); testPresentationReuse(); testUnicode(); testOptionInvalidation(); testStatusCache(); testCandidateIteratorFailureDoesNotReclosePartialApiState(); testFrontendWritesOnlySaveableOptions(); testAsciiToggleSharesSavedOptionRule(); testSavedOptionsFlushUserYamlAtomically(); testSavedOptionsFlushFailsClosedForUnaddressableKeys(); testSavedOptionsFlushRetriesAfterWriteFailure(); testDirtyPrimeStillFlushesPendingSaveOption(); testDirtyPrimeFlushFailureKeepsBaselineUnknown(); testInternalSwitcherSaveOptionFlushesUserYaml(); testSessionReuseAndEditorIsolation(); testCrossApplicationSessionReuse(); testLearningPolicyChangesReplaceNativeSession(); testGeneratedConfigInvalidation(); testUsableDeploymentWarning(); testEvoPrismResolution(); testInputTypeSelection(); testCurrentSchemaPreference(); std::cout << "engine contract: passed\n";
+        testInputContract(); testEngineLogLevel(); testMaintenanceAndAbi(); testFrontendExtensions(); testCandidateSequenceKeys(); testCandidateSequence(); testCandidateDeleteKeys(); testReadOnlyRefresh(); testOptionalInputStatistics(); testInputStatisticsUnicodeAndPresentationReuse(); testSyncCompletion(); testSyncDirectoryIsReadFromRime(); testPresentationReuse(); testUnicode(); testOptionInvalidation(); testStatusCache(); testCandidateIteratorFailureDoesNotReclosePartialApiState(); testFrontendWritesOnlySaveableOptions(); testAsciiToggleSharesSavedOptionRule(); testSavedOptionsFlushUserYamlAtomically(); testSavedOptionsFlushFailsClosedForUnaddressableKeys(); testSavedOptionsFlushRetriesAfterWriteFailure(); testDirtyPrimeStillFlushesPendingSaveOption(); testDirtyPrimeFlushFailureKeepsBaselineUnknown(); testInternalSwitcherSaveOptionFlushesUserYaml(); testSessionReuseAndEditorIsolation(); testCrossApplicationSessionReuse(); testLearningPolicyChangesReplaceNativeSession(); testDeploymentPreservesGeneratedConfig(); testUsableDeploymentWarning(); testEvoPrismResolution(); testInputTypeSelection(); testCurrentSchemaPreference(); std::cout << "engine contract: passed\n";
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

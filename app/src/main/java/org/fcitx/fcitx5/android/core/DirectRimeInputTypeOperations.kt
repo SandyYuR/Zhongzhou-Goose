@@ -28,10 +28,12 @@ internal class DirectRimeInputTypeOperations(
         fun refresh()
     }
 
-    fun readRuntimeSettings(schema: String): RawConfig {
+    fun loadRuntimeSettings(schema: String) = Native.runtimeSettings(schema).mapNotNull(::decodeNativeRow)
+
+    fun readRuntimeSettings(schema: String, cache: MutableMap<String, List<RuntimeSetting>>? = null): RawConfig {
         owner.requireAvailable()
         val target = workspaceTarget()
-        val groups = Native.runtimeSettings(schema).mapNotNull(::decodeNativeRow)
+        val groups = cache?.getOrPut(schema) { loadRuntimeSettings(schema) } ?: loadRuntimeSettings(schema)
         requireTarget(target)
         return RawConfig(arrayOf(
             target,

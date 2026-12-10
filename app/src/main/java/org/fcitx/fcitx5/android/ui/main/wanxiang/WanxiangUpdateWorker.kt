@@ -147,7 +147,9 @@ class WanxiangUpdateWorker internal constructor(context: Context, parameters: Wo
                             WanxiangPackage.Kind.MODEL -> if (selection.scheme == WanxiangSelection.Scheme.EVO)
                                 WanxiangPayload.evoModel(files.part, payload)
                             else WanxiangPayload.model(files.part, payload)
-                            WanxiangPackage.Kind.EXTRA -> {
+                            WanxiangPackage.Kind.EXTRA -> if (selection.scheme == WanxiangSelection.Scheme.EVO) {
+                                WanxiangExtraDictionaries.stageEvo(files.part, payload, asset) { ensureActive() }
+                            } else {
                                 if (!preparedExtras) {
                                     protection.filter(payload, File(target.path))
                                     if (selection.scheme == WanxiangSelection.Scheme.PRO) auxiliary = WanxiangExtraDictionaries.prepareAuxiliary(directory, payload, File(target.path)) { ensureActive() }

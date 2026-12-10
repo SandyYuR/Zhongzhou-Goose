@@ -62,7 +62,9 @@ internal class DirectRimeMaintenanceCoordinator<B>(private val owner: Owner<B>) 
             }
             throw error
         } finally {
-            owner.leaveMaintenance()
+            // Install the new generation and its deferred cache tasks on the owner.
+            // The input gate reopens without awaiting settings metadata or UI rendering.
+            withContext(NonCancellable) { owner.onOwner { owner.leaveMaintenance() } }
         }
     }
 

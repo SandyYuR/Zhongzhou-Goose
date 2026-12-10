@@ -54,6 +54,7 @@ class GenericMultiSelectFragment : Fragment() {
 
     private var containerView: FrameLayout? = null
     private var ui: BaseDynamicListUi<MultiItem>? = null
+    private var listJob: kotlinx.coroutines.Job? = null
     private var schemaListTarget: RawConfig? = null
     private var loadOptions: Job? = null
     private var dirty = false
@@ -76,6 +77,12 @@ class GenericMultiSelectFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         loadList()
+        if (isSchemaSelector) viewLifecycleOwner.lifecycleScope.launch {
+            viewModel.fcitx.runOnReady { schemeConfigurationRevision }?.collect { revision ->
+                val shown = schemaListTarget?.findByName("ConfigurationRevision")?.value?.toLongOrNull()
+                if (!dirty && shown != null && shown != revision) loadList()
+            }
+        }
     }
 
     private fun showListStatus(error: String? = null) {
@@ -94,8 +101,10 @@ class GenericMultiSelectFragment : Fragment() {
     }
 
     private fun loadList() {
+        listJob?.cancel()
+        loadOptions?.cancel()
         if (isSchemaSelector) showListStatus()
-        viewLifecycleOwner.lifecycleScope.launch {
+        listJob = viewLifecycleOwner.lifecycleScope.launch {
             val (loaded, target) = try {
                 viewModel.fcitx.runOnReady {
                     val raw = getAddonSubConfig(args.addon, args.path)

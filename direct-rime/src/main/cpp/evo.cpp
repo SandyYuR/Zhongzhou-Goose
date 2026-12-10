@@ -58,11 +58,27 @@ std::vector<std::vector<std::string>> Engine::runtimeSettings(const std::string&
     if (!started_ || api_->is_maintenance_mode() || deployFailed_.load())
         throw std::runtime_error("输入引擎正在准备或不可用");
     if (!nativeSettingsAvailable()) return rows;
+    if (!hasDeployedSchema(schema)) throw std::runtime_error("输入方案配置已改变");
+    // EVO's ConfigComponent caches weak references. Hold a schema Config for the
+    // entire enumeration so get_settings/get_setting_info/get_setting reuse its
+    // ConfigData instead of repeatedly parsing the compiled YAML. The public API
+    // still resolves every descriptor and value; do not duplicate its semantics.
+    const bool canClose = RIME_API_AVAILABLE(api_, config_close);
+    RimeConfig schemaConfig{};
+    const bool schemaPinned = canClose && RIME_API_AVAILABLE(api_, schema_open) &&
+        api_->schema_open(schema.c_str(), &schemaConfig);
+    Cleanup closeSchema{[&] { if (schemaPinned) api_->config_close(&schemaConfig); }};
+
     RimeStringList groups{};
     if (!api_->get_settings(schema.c_str(), &groups)) throw std::runtime_error("无法读取输入方案设置");
     Cleanup freeGroups{[&] { api_->free_string_list(&groups); }};
     if (groups.size && !groups.list) throw std::runtime_error("输入方案设置列表无效");
     const auto session = gate(generation_) == Ready && !sessionNoLearning_ ? session_ : 0;
+    RimeConfig userConfig{};
+    const bool userPinned = canClose && RIME_API_AVAILABLE(api_, user_config_open) &&
+        api_->user_config_open("user", &userConfig);
+    Cleanup closeUser{[&] { if (userPinned) api_->config_close(&userConfig); }};
+    rows.reserve(groups.size);
     for (size_t i = 0; i < groups.size; ++i) {
         const auto group = text(groups.list[i]);
         char label[4096]{};

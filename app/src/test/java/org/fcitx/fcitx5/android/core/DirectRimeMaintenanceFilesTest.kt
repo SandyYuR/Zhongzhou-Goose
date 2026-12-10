@@ -131,4 +131,66 @@ class DirectRimeMaintenanceFilesTest {
             RawConfig("RequestId", wanxiangId.toString()),
         ))))
     }
+    @Test fun automaticMountIsOptInForQueuedJobsAndProtectionIsAppliedBeforeMounting() {
+        val context = context()
+        val config = DirectRimeConfig(context).apply { load() }
+        File(config.user, "wanxiang.schema.yaml").writeText(
+            "schema: {schema_id: wanxiang}\nbuild: {\$wanxiang: {type: dictionary}}\n")
+        for (enabled in listOf(null, false, true)) {
+            val id = UUID.randomUUID()
+            val job = WanxiangUpdates.directory(context, id).apply { mkdirs() }
+            File(job, "selection.json").writeText(Json.encodeToString(WanxiangSelection(
+                scheme = WanxiangSelection.Scheme.EVO, evoComponents = emptyList(), extraDictionaries = listOf("yixue"), autoMountExtras = enabled)))
+            File(job, "payload/dicts/yixue.dict.yaml").apply {
+                parentFile!!.mkdirs()
+                writeText("---\nname: yixue\n...\n女儿\tnǚ ér\t100\n")
+            }
+            val plan = requireNotNull(DirectRimeMaintenanceFiles.prepareWanxiangUpdate(context, config,
+                RawConfig(arrayOf(RawConfig("Profile", config.current), RawConfig("Path", config.user.canonicalPath),
+                    RawConfig("RequestId", id.toString())))))
+            assertEquals(enabled == true, plan.extraMount != null)
+            assertEquals(enabled == true, File(plan.payload, "wanxiang.custom.yaml").isFile)
+            assertEquals(enabled == true, File(plan.payload, "resource_imports/manifest.json").isFile)
+            assertEquals(true, File(plan.payload, "dicts/yixue.dict.yaml").isFile)
+        }
+    }
+
+
+    @Test fun cleanDeploymentRemovesOnlyBuildWithoutFollowingLinks() {
+        val user = temporary.newFolder("workspace")
+        val shared = temporary.newFolder("shared")
+        val source = File(user, "wanxiang.schema.yaml").apply { writeText("schema: {}") }
+        val database = File(user, "wanxiang.userdb/CURRENT").apply {
+            parentFile!!.mkdirs(); writeText("user data")
+        }
+        val sync = File(user, "sync/user.yaml").apply {
+            parentFile!!.mkdirs(); writeText("sync data")
+        }
+        val prebuilt = File(shared, "prebuilt.bin").apply { writeText("shared data") }
+        val build = File(user, "build").apply { mkdirs() }
+        File(build, "wanxiang.schema.yaml").writeText("compiled config")
+        File(build, "wanxiang.table.bin").writeText("compiled dictionary")
+        java.nio.file.Files.createSymbolicLink(File(build, "linked").toPath(), shared.toPath())
+        java.nio.file.Files.createSymbolicLink(File(build, "missing").toPath(), File(shared, "missing").toPath())
+        DirectRimeMaintenanceFiles.clearCompiledResources(user, shared)
+        assertEquals(false, build.exists())
+        assertEquals("schema: {}", source.readText())
+        assertEquals("user data", database.readText())
+        assertEquals("sync data", sync.readText())
+        assertEquals("shared data", prebuilt.readText())
+        // Clearing an absent build directory is harmless.
+        DirectRimeMaintenanceFiles.clearCompiledResources(user, shared)
+    }
+
+    @Test fun cleanDeploymentRejectsRedirectedBuildDirectory() {
+        val user = temporary.newFolder("workspace")
+        val shared = temporary.newFolder("shared")
+        val protected = File(shared, "protected.bin").apply { writeText("keep") }
+        java.nio.file.Files.createSymbolicLink(File(user, "build").toPath(), shared.toPath())
+        assertEquals(true, runCatching {
+            DirectRimeMaintenanceFiles.clearCompiledResources(user, shared)
+        }.isFailure)
+        assertEquals("keep", protected.readText())
+    }
+
 }

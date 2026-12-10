@@ -497,4 +497,14 @@ class WanxiangUpdateWorkerTest {
         assertEquals(0, installs)
         assertFalse(File(user, "dicts/medical.dict.yaml").exists())
     }
+    @Test fun extraDownloadDoesNotRequireALegacyCharacterTable() = runBlocking {
+        server.enqueue(MockResponse().setBody("---\nname: medical\nversion: '1'\n...\n中\tzhong\t100\n"))
+        val result = worker(WanxiangSelection(scheme = WanxiangSelection.Scheme.EVO, scope = WanxiangSelection.Scope.EXTRA,
+            extraDictionaries = listOf("medical"))).doWork()
+        assertTrue(result.toString(), result is ListenableWorker.Result.Success)
+        assertEquals(1, installs)
+        assertTrue(File(user, "dicts/medical.dict.yaml").readText().contains("中\tzhong\t100"))
+        assertEquals("old", File(user, "wanxiang.schema.yaml").readText())
+    }
+
 }

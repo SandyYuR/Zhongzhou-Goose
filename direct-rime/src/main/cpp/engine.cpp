@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <fstream>
 #include <limits>
+#include <set>
 #include <sstream>
 #include <rime_levers_api.h>
 #include <stdexcept>
@@ -664,6 +665,7 @@ void Engine::start(const std::string& shared, const std::string& user,
     }
 }
 void Engine::initialize(bool fullCheck) {
+    deployedSchemaEntries_.reset();
     clearStroke();
     strokeSuppressedReleases_.clear();
     strokeDictionary_.load((std::filesystem::path(shared_) / "stroke-filter.tsv").string());
@@ -673,20 +675,6 @@ void Engine::initialize(bool fullCheck) {
     invalidateStatusCache();
     deployFailed_.store(false);
     deployDegraded_.store(false);
-    if (fullCheck) {
-        // Rime's compiler compares source mtimes with one-second resolution.
-        // Explicit redeploy must also rebuild edits copied with unchanged times.
-        // Invalidate only generated YAML with a corresponding source; retain
-        // compiled-only schemes, dictionary/model binaries and all user DBs.
-        namespace fs = std::filesystem;
-        const auto build = fs::path(user_) / "build";
-        if (fs::is_directory(build)) for (const auto& entry : fs::directory_iterator(build)) {
-            if (entry.path().extension() != ".yaml" || !entry.is_regular_file()) continue;
-            const auto name = entry.path().filename();
-            if (fs::is_regular_file(fs::path(user_) / name) || fs::is_regular_file(fs::path(shared_) / name))
-                fs::remove(entry.path()); // Unlink a symlink, never follow it to delete its target.
-        }
-    }
     RimeTraits traits{}; RIME_STRUCT_INIT(RimeTraits, traits);
     traits.shared_data_dir = shared_.c_str(); traits.user_data_dir = user_.c_str();
     traits.app_name = "rime.direct-android"; traits.distribution_name = "中州鹅";
@@ -716,10 +704,55 @@ void Engine::initialize(bool fullCheck) {
 #ifdef RIME_EVO_CODE_CHOICES
       if (evoExtensions(api_) && launched) failed = result != MaintenanceResult::Succeeded;
 #endif
-      deployFailed_.store(failed); }
+      deployFailed_.store(failed);
+    // A workspace deployment compiles the enabled schemas. The resource manager also
+    // needs the real, reconciled declarations of inactive schemas sharing a build
+    // resource name. Compile their configurations with Rime's own compiler, without
+    // selecting those schemas or building their dictionaries. Never do this on a
+    // no-work startup, a settings page visit or a user dictionary sync.
+    if (result == MaintenanceResult::Succeeded && RIME_API_AVAILABLE(api_, deploy_config_file)) {
+        Trace supplementary("rime.direct.inactive_schema_configs");
+        namespace fs = std::filesystem;
+        std::set<std::string> files;
+        for (const auto& directory : {shared_, user_}) {
+            std::error_code ec;
+            for (fs::directory_iterator it(fs::path(directory), ec), end;
+                 !ec && it != end; it.increment(ec)) {
+                std::error_code typeError;
+                if (!it->is_regular_file(typeError)) continue;
+                const auto name = it->path().filename().string();
+                constexpr std::string_view suffix = ".schema.yaml";
+                if (name.size() > suffix.size() &&
+                    name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0)
+                    files.insert(name);
+            }
+        }
+        // The joined workspace deployment has already checked these configs.
+        // Only its actual successful schema IDs are authoritative; never guess
+        // from enabled IDs, output mtimes or existing compiled files.
+#ifdef RIME_SCHEMA_PREWARM
+        if (evoExtensions(api_) && RIME_API_AVAILABLE(api_, get_deployment_result) &&
+            RIME_API_AVAILABLE(api_, free_deployment_result)) {
+            RimeDeploymentResult deployment{};
+            if (api_->get_deployment_result(&deployment)) {
+                ScopeExit cleanup([&] { api_->free_deployment_result(&deployment); });
+                if (deployment.success) {
+                    for (size_t i = 0; i < deployment.successful_schemas.size; ++i)
+                        files.erase(safe(deployment.successful_schemas.list[i]) + ".schema.yaml");
+                }
+            }
+        }
+#endif
+        // Older engines without a deployment result retain the previous
+        // incremental configuration-check path for all candidates.
+        for (const auto& name : files)
+            api_->deploy_config_file(name.c_str(), "schema/version");
+    }
+    }
 }
 void Engine::stop() {
     owner();
+    deployedSchemaEntries_.reset();
     clearStroke();
     strokeSuppressedReleases_.clear();
     inputTypePreferences_.clear();
@@ -1387,30 +1420,39 @@ void Engine::acceptUsableDeployment() {
     deployDegraded_.store(true);
 }
 std::vector<std::string> Engine::schemas() {
-    owner();
+    const auto entries = schemaEntries();
     std::vector<std::string> result;
-    if (!started_ || api_->is_maintenance_mode()) return result;
-    RimeSchemaList list{};
-    if (api_->get_schema_list(&list)) {
-        ScopeExit cleanup([&] { api_->free_schema_list(&list); });
-        for (size_t i = 0; i < list.size; ++i) result.push_back(safe(list.list[i].schema_id));
-    }
+    result.reserve(entries.size() / 2);
+    for (size_t i = 0; i < entries.size(); i += 2) result.push_back(entries[i]);
     return result;
 }
 
 std::vector<std::string> Engine::schemaEntries() {
     owner();
-    std::vector<std::string> result;
-    if (!started_ || api_->is_maintenance_mode()) return result;
+    if (!started_ || api_->is_maintenance_mode()) return {};
+    if (deployedSchemaEntries_) return *deployedSchemaEntries_;
     RimeSchemaList list{};
-    if (api_->get_schema_list(&list)) {
-        ScopeExit cleanup([&] { api_->free_schema_list(&list); });
-        for (size_t i = 0; i < list.size; ++i) {
-            result.push_back(safe(list.list[i].schema_id));
-            result.push_back(safe(list.list[i].name));
-        }
+    if (!api_->get_schema_list(&list)) return {};  // failed reads are retryable
+    ScopeExit cleanup([&] { api_->free_schema_list(&list); });
+    std::vector<std::string> result;
+    result.reserve(list.size * 2);
+    for (size_t i = 0; i < list.size; ++i) {
+        result.push_back(safe(list.list[i].schema_id));
+        result.push_back(safe(list.list[i].name));
     }
+    deployedSchemaEntries_ = result;
     return result;
+}
+
+bool Engine::hasDeployedSchema(const std::string& schema) {
+    // The Kotlin backend already called schemaEntries() at the end of deployment.
+    // Also support standalone callers that haven't enumerated the list yet.
+    if (!deployedSchemaEntries_) schemaEntries();
+    if (!deployedSchemaEntries_) return false;
+    const auto& entries = *deployedSchemaEntries_;
+    for (size_t i = 0; i < entries.size(); i += 2)
+        if (entries[i] == schema) return true;
+    return false;
 }
 std::vector<std::string> Engine::prewarmAssets(Bool (*cancelled)(void*), void* userdata) {
     owner();
@@ -1929,7 +1971,10 @@ bool Engine::selectSchemas(const std::vector<std::string>& ids) {
     std::vector<const char*> values;
     for (const auto& id : ids) values.push_back(id.c_str());
     const bool ok = api->select_schemas(settings, values.data(), values.size()) && api->save_settings(custom);
-    if (ok) clearStroke();
+    if (ok) {
+        clearStroke();
+        deployedSchemaEntries_.reset();
+    }
     return ok;
 }
 bool Engine::sync() {

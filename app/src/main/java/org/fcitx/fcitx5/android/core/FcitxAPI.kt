@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.SharedFlow
  * as the underlying operation is always dispatched in fcitx thread.
  */
 interface FcitxAPI {
+    /** Published on the owner after a deployment or profile/engine change. */
+    val schemeConfigurationRevision: kotlinx.coroutines.flow.StateFlow<Long>? get() = null
+
 
     enum class AddonDep {
         Required,

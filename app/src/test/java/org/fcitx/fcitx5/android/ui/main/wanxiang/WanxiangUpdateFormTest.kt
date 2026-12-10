@@ -87,6 +87,23 @@ class WanxiangUpdateFormTest {
         } finally { RuntimeEnvironment.setFontScale(1f); controller.get().finish(); controller.pause().stop().destroy() }
     }
 
+    @Test fun evoMountingIsOptionalAndLegacyEditionsDoNotRequestIt() {
+        val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
+        try {
+            val activity = controller.get()
+            val context = SettingsUiPreferences.themedContext(activity, SettingsUiPreferences.read(activity))
+            val evo = WanxiangUpdateForm(context, WanxiangSelection(scheme = WanxiangSelection.Scheme.EVO))
+            val toggle = views(evo).filterIsInstance<com.google.android.material.materialswitch.MaterialSwitch>().single()
+            assertTrue(toggle.isChecked)
+            toggle.isChecked = false
+            assertEquals(false, evo.selection().autoMountExtras)
+            val reopened = WanxiangUpdateForm(context, evo.selection())
+            assertEquals(false, reopened.selection().autoMountExtras)
+            val pro = WanxiangUpdateForm(context, WanxiangSelection(scheme = WanxiangSelection.Scheme.PRO))
+            assertNull(pro.selection().autoMountExtras)
+        } finally { controller.pause().stop().destroy() }
+    }
+
     @Test fun shortWindowsScrollTheActionsAndRestoreTheFixedFooterWhenExpanded() {
         val controller = Robolectric.buildActivity(Activity::class.java).setup().visible()
         try {
@@ -188,7 +205,7 @@ class WanxiangUpdateFormTest {
     private fun assertAllChangesDisabled(form: WanxiangUpdateForm) {
         views(form).filterIsInstance<MaterialSpinner>().forEach { assertFalse(it.contentDescription.toString(), it.isEnabled) }
         for (label in listOf(R.string.wanxiang_protection_edit, R.string.wanxiang_token, R.string.wanxiang_github_check,
-                R.string.wanxiang_extra_choose, R.string.wanxiang_extra_refresh)) {
+                R.string.wanxiang_extra_choose)) {
             assertFalse(form.context.getString(label), button(form, label).isEnabled)
         }
         assertFalse(form.advanced.isEnabled)
