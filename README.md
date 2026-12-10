@@ -25,6 +25,12 @@
 | [剪贴板](https://sandyyur.github.io/Zhongzhou-Goose/features/clipboard-sync) | 分组历史、搜索与编辑，可选远端同步 |
 | [数据](https://sandyyur.github.io/Zhongzhou-Goose/features/backup-restore) | 完整备份与恢复（默认加密）；[Rime 方案更新](https://sandyyur.github.io/Zhongzhou-Goose/features/rime-enhancements#万象方案更新与高级设置)；可选的[输入统计](https://sandyyur.github.io/Zhongzhou-Goose/features/input-statistics)（默认关闭） |
 
+### 万象 EVO 输入与更新
+
+在「万象更新」选择 EVO 后，可组合勾选方案与资源、主词库和 DLM 模型，也可单独添加扩展词库。方案包包含 Lua 和 `data/` 下的转换数据。一次任务暂存所有选中资源，再按当前工作目录的保护规则安装和部署。
+
+使用万象九键或 14 键方案时，在布局管理中启用「万象EVO九键与14键」。左侧空闲时显示布局中的符号，组字时点拼音可继续筛选剩余编码。候选窗口设置可以切换可读标签和二次筛选。编辑共键时按顺序填入字母，两个成员可分别左划、右划，长按可滑选成员。
+
 ## 安装须知
 
 - 正式版包名为 `io.github.sandyyur.zhongzhougoose`；Debug 版带 `.debug` 后缀，可与正式版共存，数据互相独立。
@@ -53,7 +59,7 @@ python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 ```
 
 - JVM 测试：`:app:testFxDebugUnitTest`。非空的 `BUILD_ABI` 环境变量优先于 `-PbuildABI`，可用逗号分隔多个 ABI。
-- Windows：用 `gradlew.bat`；没有 Bash 时先执行 `git submodule update --init --depth 1 native/rime-prelude` 和 `gradlew.bat prepareRimeSdk`。
+- Windows 使用 `gradlew.bat`。先执行 `git submodule update --init --depth 1 native/rime-prelude`，再用 `-PreleaseEvoSdkDir=<目录>` 指向在 Linux 上按当前锁构建的 EVO SDK。构建步骤和来源校验见 [native/README.md](native/README.md)。
 - 在线开发：GitHub **Code → Codespaces**（建议 4 核 8 GB），首次启动会装好工具链并下载锁定的 Rime SDK；构建和测试分别对应 `bash .devcontainer/verify-build.sh` 与 `bash .devcontainer/test.sh`。
 - 内置引擎为 [librime-evo](https://github.com/amzxyz/librime-evo)，复用万象 IME 的 [EVO 来源锁](native/evo-release.lock.json)。构建与依赖校验见[原生依赖说明](native/README.md)。
 - 使用万象 EVO 时，在「方案更新 → 万象更新」选择「万象 EVO」。已部署方案的输入方式、辅助码和模糊音等选项位于「启用的输入方案」的对应方案行。候选长按可前移、后移或分别重置手动排序和自动调频。
