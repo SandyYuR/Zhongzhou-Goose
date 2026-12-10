@@ -208,6 +208,8 @@ APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 
 
 ## 按改动选择验证门禁
 
+PR CI 为本轮多次使用的 ABI 各构建一次 EVO SDK。ARM64 可供 JVM、Debug APK 和原生契约使用，x86_64 可供两组模拟器测试使用。消费方检查同一轮的构建输入、文件摘要和版本锁。需要完整门禁的改动由主 PR 工作流调用 32 位 ABI 构建与链接审计。单一消费者按原入口构建，签名 Release 使用本次提交的版本锁。[v0.1.18 移植记录](changes/2026-12-11-evo-resource-deployment)
+
 | 改动 | 最低检查 |
 | --- | --- |
 | 文档和站点 | 人工核对、`git diff --check`、站点构建、链接与历史完整性检查；布局调整检查桌面及窄屏 |

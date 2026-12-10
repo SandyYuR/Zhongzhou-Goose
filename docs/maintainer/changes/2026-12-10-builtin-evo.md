@@ -1,5 +1,7 @@
 # 2026-12-10 默认内置 librime-evo 与万象输入
 
+> 后续复核（2026-12-11）：PR #95 已变基并切换到万象 IME v0.1.18 的正式引擎组合。新版词库管理、部署、日志及 CI 结果见[后续记录](./2026-12-11-evo-resource-deployment)。
+
 代码 PR #95 的核对提交为 `f693e4966d6699c559ae65b2e50bf5d3d44a8032`，分支基线为 `ab47f1854bfcebd47697cdb58a14c56e2f9d37d6`，文档基线为 `f9058a5fb4a8805d5af50ca1b793a05e62477ac5`。本页记录该 PR 对应版本。[代码 PR](https://github.com/SandyYuR/Zhongzhou-Goose/pull/95) · [31 项提交映射](./commit-map-2026-12-10-builtin-evo.json)
 
 ## 引擎来源与使用入口

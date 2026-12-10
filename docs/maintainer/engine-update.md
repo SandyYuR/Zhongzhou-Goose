@@ -2,13 +2,17 @@
 
 本页说明中州鹅当前的构建与更新流程。这里的**引擎 SDK** 是提供给输入法链接的 librime 静态库开发包，包含四 ABI 的库、头文件、OpenCC 数据和来源清单；Android SDK、NDK、CMake 则是构建工具。
 
+## 内置 EVO 与发布来源
+
+采用 PR #95 的中州鹅以万象 IME v0.1.18 的发布组合作为默认内置引擎。`native/evo-release.lock.json` 分别固定 `librime-evo`、EVO Lua（LuaJIT）和 EVO Octagram 的源码。`native/rime-sdk.lock.json` 固定通用 Android 依赖归档。APK 的清单记录实际链接的来源。在引擎变体页可以核对内置引擎版本。[万象发布构建](https://github.com/amzxyz/wanxiang-ime/actions/runs/48580019785/job/149270899318)
+
+Linux 使用 `prepareRimeSdk` 校验依赖归档并编译目标 ABI。32 位 LuaJIT 构建需要 32 位宿主 GCC。Windows 可通过 `-PreleaseEvoSdkDir=<目录>` 使用按同一版本锁准备的 SDK。已封装的同轮 CI 产物还会核对构建配方、文件摘要和所选 ABI。
+
+新版 EVO 的日志直接接入 Android `liblog` 和中州鹅的日志回调，敏感会话屏蔽文本。旧版 EVO 按清单保留 spdlog 链接和审计。下节所列 `android-sdk-*` 标签记录 Android 依赖归档及以往的中州韵定制引擎。
+
 ## 两条链路
 
-采用 PR #95 的 APK 以 **librime-evo** 为默认内置引擎。EVO 核心、EVO Lua（LuaJIT）和 EVO Octagram 的源码提交取自万象 IME v0.1.17 的发布构建。`native/evo-release.lock.json` 固定这三个提交，`native/rime-sdk.lock.json` 独立固定 Android 依赖归档 `android-sdk-20261201-1` 的来源及摘要。升级其中一条链路时分别核对对应锁。[EVO 来源锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/f693e4966d6699c559ae65b2e50bf5d3d44a8032/native/evo-release.lock.json) · [构建与验证记录](changes/2026-12-10-builtin-evo)
-
-Linux 上的 `prepareRimeSdk` 校验依赖 ZIP 和文件清单，复用 LevelDB、Marisa、yaml-cpp 及 OpenCC 数据，再编译 EVO 和 spdlog，并对所选 ABI 实际链接。32 位 ABI 的 LuaJIT 构建需要 32 位宿主 GCC。在 Windows 等其他主机通过 `-PreleaseEvoSdkDir=<目录>` 使用 Linux 按相同源码锁及构建脚本生成的 SDK。`-PlocalRimeSdkDir=<目录>` 用于 Debug 开发构建。离线构建要求所选 ABI 已完成准备且产物仍通过校验。[Android 构建说明](https://github.com/SandyYuR/Zhongzhou-Goose/blob/f693e4966d6699c559ae65b2e50bf5d3d44a8032/native/README.md)
-
-### 中州韵定制 SDK 的交付记录
+现行固定版本为 2026-12-01 的 [`android-sdk-20261201-1`](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261201-1)：官方基线 `492eec0fb6201fa0cf07fe0efd817398392525aa`，定制源码 `3d94e2eee0c880eaea34f30b109262051b132de8`，正式 SDK ZIP SHA-256 `1f60fe270fe28401698b15d2088a1ade328f9cdd58b15e47d631d491d1b37e57`，由输入法默认分支提交 `ab38ae67cca1032ac566ec4ed107840bac19d884` 写入版本锁。本版以一个提交合入 librime PR #4，恢复字母及字母合并输入的音节栏，新增默认关闭、组字结束复位的 `_single_first` 单字优先选项；九键的标签排序、简拼／原始按键标签和模糊拼写隔离继续保留。行为、扫描开销和本轮验证边界见[交付记录](changes/2026-12-01-letter-tabs-single-first-sdk.md)。历次版本见下表。
 
 历次 SDK 交付的源码、发布核验、默认分支消费与设备回归按日期记录，现行页只保留下表索引：
 

@@ -7,6 +7,7 @@
 | 想确认 | 打开 |
 | --- | --- |
 | 某个现行功能的源码入口 | [现行功能文档与源码入口](./feature-coverage) |
+| v0.1.18 资源如何挂载，部署与构建门禁有何变化 | [EVO 资源与部署](./2026-12-11-evo-resource-deployment) · [提交映射](./commit-map-2026-12-11-evo-resource-deployment.json) |
 | 默认内置 EVO 后，万象输入和资源安装有哪些变化 | [2026-12-10 默认内置 librime-evo 与万象输入](./2026-12-10-builtin-evo) · [提交映射](./commit-map-2026-12-10-builtin-evo.json) |
 | 代码或文档 PR 会触发哪些检查 | [2026-12-10 CI 验证范围与运行记录](./2026-12-10-ci-workflows) · [提交映射](./commit-map-2026-12-10-ci-workflows.json) |
 | 键盘样式分组、光效调色盘与工具栏动画默认值 | [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up) · [提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json) |
