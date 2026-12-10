@@ -1,0 +1,49 @@
+{
+  "base": "177b3322263efb9ece2a81e7666b9fa1559a8de7",
+  "head": "f56d81e4db157d9327550b0c34ce0fc5abd1d2f3",
+  "source": "PR #105 feat/rime-private-mode-logging",
+  "documentation_baseline": "f9058a5fb4a8805d5af50ca1b793a05e62477ac5",
+  "generated": "2026-12-10",
+  "commits": [
+    {
+      "sha": "28d36c9d42babc5d008e27bb72066929ff2c2a94",
+      "subject": "构建(引擎): 按 SDK 日志接口校验实际链接的静态库",
+      "files": [
+        "direct-rime/src/main/cpp/CMakeLists.txt",
+        "native/README.md",
+        "tools/audit-direct-rime-link.py"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/engine-update.md",
+        "maintainer/changes/2026-12-10-rime-private-logging.md"
+      ]
+    },
+    {
+      "sha": "f56d81e4db157d9327550b0c34ce0fc5abd1d2f3",
+      "subject": "功能(引擎): 将敏感编辑器接入隐私学习并转发原生日志",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeEngineLog.kt",
+        "app/src/main/res/values/strings.xml",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/CMakeLists.txt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine-library.cpp",
+        "direct-rime/src/main/cpp/engine-library.h",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/stroke-filter-test.cpp",
+        "native/README.md"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/engine-update.md",
+        "maintainer/changes/2026-12-10-rime-private-logging.md"
+      ]
+    }
+  ]
+}

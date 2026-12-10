@@ -18,6 +18,8 @@
 
 ### 2026-12
 
+- [2026-12-10 敏感输入学习与原生日志](./2026-12-10-rime-private-logging)记录 PR #105 的 SDK 来源、词库落盘和四 ABI 验证。[提交映射](./commit-map-2026-12-10-rime-private-logging.json)
+
 - [2026-12-08 虎鹅内联 PNG 图标兼容](./2026-12-08-inline-png-icons)记录 PR #83 的解析、着色、预览与专项验证。 [提交映射](./commit-map-2026-12-08-inline-png-icons.json)
 
 - 万象附加词库目录兼容、文件下拉触摸回归与 GitHub 模型地址迁移见[2026-12-08 万象更新修复记录](./2026-12-08-wanxiang-update-fixes)及[提交映射](./commit-map-2026-12-08.json)。
