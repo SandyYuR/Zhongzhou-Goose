@@ -41,6 +41,7 @@ def fixture(pid=101, method="firstAppearance", mode="no-trace"):
             "viewTiming":{"protocol":"p4_view_timing_v1","coverage":"recorded","pid":pid,"runId":"run-"+str(pid),"lostRecords":0,
                           "lostPhases":0,"unfinishedRecords":0,"records":[view]},
             "frames":{"schemaVersion":1,"pid":pid,"runId":"run-"+str(pid),"windows":[window],"coverageErrors":[],
+                      "discoveryStartedNs":100,"firstRegisteredNs":1000,
                       "unobservedStartNs":100,"unobservedEndNs":1000,
                       "firstAppearanceCoverage":"partial_until_listener_registration"}}
 
@@ -104,6 +105,18 @@ class AnalysisTests(unittest.TestCase):
         r=analysis.analyze_sample(raw)["frames"]
         self.assertEqual(r["records"][0]["reason"],"first_draw")
         self.assertIn("first_appearance_before_listener_unobserved",r["issues"])
+
+    def test_registration_gap_must_match_the_observed_first_window(self):
+        for update in ({"unobservedEndNs": 100}, {"unobservedEndNs": 999},
+                       {"unobservedEndNs": 999, "firstRegisteredNs": 999},
+                       {"discoveryStartedNs": 200}, {"firstAppearanceCoverage": "complete"}):
+            with self.subTest(update=update):
+                raw = fixture()
+                raw["frames"].update(update)
+                report = analysis.analyze_sample(raw)
+                self.assertEqual(report["coverage"], "recorded")
+                self.assertEqual(report["frames"]["coverage"], "incomplete")
+                self.assertIn("registration_gap_missing_or_invalid", report["frames"]["issues"])
 
     def test_loss_and_listener_shutdown_are_required(self):
         raw=fixture(); window=raw["frames"]["windows"][0]

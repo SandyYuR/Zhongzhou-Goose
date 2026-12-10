@@ -207,9 +207,14 @@ def analyze_sample(raw):
     if offset is None: frame_issues.append("clock_mapping_unavailable_or_inconsistent")
     if not windows: frame_issues.append("no_windows")
     gap_start,gap_end=frames.get("unobservedStartNs"),frames.get("unobservedEndNs")
-    if not (nonnegative(gap_start) and positive(gap_end) and gap_end >= gap_start):
+    registrations = [w["registered_ns"] for w in windows if positive(w.get("registered_ns"))]
+    if not (nonnegative(gap_start) and positive(gap_end) and gap_end > gap_start
+            and frames.get("firstAppearanceCoverage") == "partial_until_listener_registration"
+            and frames.get("discoveryStartedNs") == gap_start
+            and frames.get("firstRegisteredNs") == gap_end
+            and registrations and min(registrations) == gap_end):
         frame_issues.append("registration_gap_missing_or_invalid")
-    elif gap_end > gap_start:
+    else:
         frame_issues.append("first_appearance_before_listener_unobserved")
     buckets, mapped = defaultdict(list), []
     for f in all_frames:
