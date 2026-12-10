@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -228,7 +229,7 @@ def warning_issue(code: str, path: str, message: str) -> dict[str, str]:
 
 
 def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return type(value) is int or (isinstance(value, float) and math.isfinite(value))
 
 
 def _require_object(value: Any, path: str, errors: list[dict[str, str]]) -> bool:
@@ -444,6 +445,8 @@ def _validate_metric(metric: Any, path: str, metric_name: str, errors: list[dict
     if not isinstance(semantics, str) or not semantics:
         errors.append(issue("invalid_metric_semantics", path + ".semantics", "Metric semantics are missing"))
     catalog = METRIC_CATALOG.get(metric_name)
+    # Offsets from a planned timestamp can be early. Elapsed durations and counts start at zero.
+    nonnegative = catalog is not None and metric_name not in ("i_planned_up_to_dispatch", "i_up_submission_lateness")
     if catalog is None:
         warnings.append(warning_issue(
             "unknown_extension_metric",
@@ -483,6 +486,8 @@ def _validate_metric(metric: Any, path: str, metric_name: str, errors: list[dict
                     errors.append(issue("invalid_sample", f"{path}.samples[{index}]", "Null sample is not allowed for this metric"))
             elif _is_number(sample):
                 actual_count += 1
+                if nonnegative and sample < 0:
+                    errors.append(issue("invalid_sample", f"{path}.samples[{index}]", "Expected a nonnegative measurement"))
             else:
                 errors.append(issue("invalid_sample", f"{path}.samples[{index}]", "Samples must be numbers, or null only when explicitly nullable"))
         declared_count = metric.get("sample_count")
@@ -502,6 +507,8 @@ def _validate_metric(metric: Any, path: str, metric_name: str, errors: list[dict
     elif kind == "aggregate":
         if not _is_number(metric.get("value")):
             errors.append(issue("metric_value_missing", path + ".value", "Aggregate metric value is missing; it is invalid rather than zero"))
+        elif nonnegative and metric["value"] < 0:
+            errors.append(issue("invalid_metric_value", path + ".value", "Expected a nonnegative measurement"))
         if "samples" in metric or "sample_count" in metric or "missing_sample_count" in metric:
             errors.append(issue("invalid_metric_shape", path, "Aggregate metrics must not carry sample arrays or sample counts"))
 
@@ -614,6 +621,11 @@ def assess_summary_document(document: Any) -> dict[str, Any]:
             "warnings": [],
         }
     _unknown_fields(document, TOP_FIELDS, "$", warnings)
+    extensions = document.get("extensions")
+    sampling = extensions.get("sampling_order") if isinstance(extensions, dict) else None
+    if isinstance(sampling, dict) and sampling.get("order_confounded") is True:
+        warnings.append(warning_issue("product_order_confounded", "$.extensions.sampling_order",
+                                      "Products ran in fixed order. Changes in temperature or load can contribute to their differences."))
     schema = document.get("schema")
     if not isinstance(schema, dict):
         errors.append(issue("missing_required_field", "$.schema", "Versioned schema object is missing"))

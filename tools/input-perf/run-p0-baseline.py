@@ -29,6 +29,7 @@ p0_report = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(p0_report)
 
 LABELS = ("before", "after")
+SAMPLING_ORDER = {"labels": list(LABELS), "grouping": "all_trials_per_product", "order_confounded": True}
 SCENARIOS = ("cadence_fresh_process", "rebind_immediate_input", "backend_completion_replay")
 LOCAL_LONG_LIVED_SERIAL = "emulator-5574"
 LOCAL_LONG_LIVED_AVD = "rime"
@@ -358,6 +359,7 @@ def build_plan(args: argparse.Namespace, steps: list[dict[str, Any]], preflight_
         "local_long_lived_avd_forbidden": {"serial": LOCAL_LONG_LIVED_SERIAL, "avd_name": LOCAL_LONG_LIVED_AVD},
         "preflight_errors": preflight_errors,
         "steps": steps,
+        "sampling_order": SAMPLING_ORDER,
         "refusal": None if args.execute_destructive_device_run else {
             "code": "execution_not_authorized",
             "message": "Dry-run plan only; child benchmarks would install/uninstall apps, clear app data and change settings. Re-run with --execute-destructive-device-run only on a verified disposable CI emulator.",
@@ -475,6 +477,7 @@ def make_summary(
         "provenance": provenance,
         "scenarios": scenarios,
         "collection_errors": collection_errors,
+        "extensions": {"sampling_order": SAMPLING_ORDER},
     }
 
 
