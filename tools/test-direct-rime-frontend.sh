@@ -33,6 +33,7 @@ fi
 if [ "$test_result" -eq 0 ]; then
   for apk in app/build/outputs/apk/fx/debug/*.apk; do
     python3 tools/verify-direct-rime-apk.py "$apk" || test_result=$?
+    python3 tools/audit-direct-rime-link.py "$apk" --build-root "$PWD/app/.cxx" --prebuilt "$PWD/native/rime-sdk" || test_result=$?
   done
 fi
 
