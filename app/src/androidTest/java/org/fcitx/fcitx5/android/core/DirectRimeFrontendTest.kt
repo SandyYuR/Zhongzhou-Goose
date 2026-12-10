@@ -44,6 +44,11 @@ import org.junit.Test
 import org.junit.Rule
 import org.junit.rules.TestName
 import org.yaml.snakeyaml.nodes.ScalarNode
+import kotlinx.serialization.json.Json
+import org.fcitx.fcitx5.android.data.RimeResourceImports
+import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangSelection
+import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangUpdates
+import java.util.UUID
 import java.io.File
 import java.io.FileInputStream
 
@@ -143,6 +148,13 @@ class DirectRimeFrontendTest {
                     .replace("schema_id: direct_smoke", "schema_id: wanxiang"))
                 default.writeText(default.readText().replace("schema: direct_smoke", "schema: wanxiang"))
             }
+            if (testName.methodName == "evoExtraMountAndDisableUseTheDeployedDictionary") {
+                val schema = File(directory, "direct_smoke.schema.yaml")
+                schema.writeText(schema.readText().replace("dictionary: direct_smoke", "dictionary: wanxiang")
+                    .replace("\$direct_smoke:", "\$wanxiang:"))
+                val source = File(directory, "direct_smoke.dict.yaml").readText()
+                File(directory, "wanxiang.dict.yaml").writeText(source.replace("name: direct_smoke", "name: wanxiang"))
+            }
             if (testName.methodName == "redeployReloadsLuaAndSchema") writeReloadFixture(directory, "部署前", "before")
         }
         connection.runOnReady {
@@ -229,6 +241,51 @@ class DirectRimeFrontendTest {
         check(text.contains("translator:\n"))
         schema.writeText(text.replace("translator:\n", "translator:\n  preedit_format:\n    - 'xform/^(.)(.*)$/${'$'}1 ${'$'}2/'\n"))
         File(directory, "direct_smoke.dict.yaml").appendText("\n奶\tnai\t200\n")
+    }
+
+    @Test fun evoExtraMountAndDisableUseTheDeployedDictionary(): Unit = runBlocking {
+        val id = UUID.randomUUID()
+        val update = WanxiangUpdates.directory(context, id)
+        val resourceId = UUID.randomUUID()
+        val resource = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), resourceId)
+        val directory = File(context.getExternalFilesDir(null), "data/$profile").canonicalFile
+        val file = "probe_extra.dict.yaml"
+        val bytes = "---\nname: probe_extra\nversion: '1'\nsort: by_weight\n...\n挂载回归\tzz\t10000\n".toByteArray()
+        try {
+            check(update.mkdirs() && resource.mkdirs())
+            File(update, "selection.json").writeText(Json.encodeToString(WanxiangSelection(
+                scheme = WanxiangSelection.Scheme.EVO, evoComponents = emptyList(),
+                extraDictionaries = listOf("probe_extra"), autoMountExtras = true)))
+            File(update, "payload/dicts/$file").apply { check(parentFile!!.mkdirs()); writeBytes(bytes) }
+            connection.runOnReady {
+                suspend fun catalog() = Json.decodeFromString<RimeResourceImports.Catalog>(
+                    getAddonSubConfig("rime", "resource-imports")["Catalog"].value)
+                suspend fun candidatesForProbe(): List<String> {
+                    reset(); setRimeOption("ascii_mode", false); sendKey('z'); sendKey('z')
+                    return getCandidates(0, 20).map { it.text }.also { reset() }
+                }
+                setAddonSubConfig("rime", "wanxiang-update", RawConfig(arrayOf(RawConfig("Profile", profile),
+                    RawConfig("Path", directory.path), RawConfig("RequestId", id.toString()))))
+                val mounted = catalog()
+                assertTrue(mounted.schemes.single { it.id == "direct_smoke" }.resources.any { it.symbol == "\$wanxiang" })
+                assertTrue(mounted.manifest.bindings.single { it.file == file }.enabled)
+                assertArrayEquals(bytes, File(directory, "dicts/$file").readBytes())
+                assertTrue("The downloaded word must be usable after deployment", "挂载回归" in candidatesForProbe())
+                val target = RimeResourceImports.Target(profile, directory.path, "direct_smoke", "\$wanxiang",
+                    RimeResourceImports.Kind.DICTIONARY, mounted.revision)
+                val request = RimeResourceImports.Request(target, RimeResourceImports.Action.DISABLE, file)
+                File(resource, "request.json").writeText(Json.encodeToString(request))
+                val command = RawConfig(arrayOf(RawConfig("RequestId", resourceId.toString())))
+                setAddonSubConfig("rime", "resource-imports-apply", command)
+                val disabled = catalog()
+                assertNotEquals(mounted.revision, disabled.revision)
+                assertFalse(disabled.manifest.bindings.single { it.file == file }.enabled)
+                assertFalse("An unmounted dictionary must disappear from live candidates", "挂载回归" in candidatesForProbe())
+                assertTrue(runCatching { setAddonSubConfig("rime", "resource-imports-apply", command) }.isFailure)
+            }
+        } finally {
+            update.deleteRecursively(); resource.deleteRecursively()
+        }
     }
 
     @Test fun nativeSnapshotsShareOnlyEqualDisplayArrays(): Unit = runBlocking {

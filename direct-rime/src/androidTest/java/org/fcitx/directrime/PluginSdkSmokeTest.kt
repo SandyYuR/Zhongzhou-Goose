@@ -135,7 +135,7 @@ class PluginSdkSmokeTest {
                 build:
                   ${'$'}privacy_probe: {type: dictionary}
             """.trimIndent(),
-            "privacy_probe.dict.yaml" to "---\nname: privacy_probe\nversion: '1'\nsort: by_weight\n...\nordinary\tjia\t100\nprivate\tyi\t100\nresumed\tbing\t100\n",
+            "privacy_probe.dict.yaml" to "---\nname: privacy_probe\nversion: '1'\nsort: by_weight\n...\nordinary\tjia\t100\nprivate\tyi\t100\nresumed\tbing\t100\nlookup\tcha\t100\n",
             "lua/privacy_log.lua" to """
                 local markers = {jia='fixture:ordinary', yi='fixture:private', bing='fixture:resumed'}
                 return {func = function(input)
@@ -156,6 +156,13 @@ class PluginSdkSmokeTest {
                 state = RimeRuntime.action(state, 1, 0)!!
                 if (state.commit.isEmpty()) state = RimeRuntime.action(state, 10)!!
                 assertEquals(expected, state.commit)
+                // EVO keeps the last frequency edit undoable until the next lookup.
+                // Cross that boundary in all three policies before inspecting durable learning.
+                for (key in "cha") state = RimeRuntime.key(generation, key.code)!!
+                assertTrue(state.preedit.isNotEmpty())
+                assertTrue(state.candidates.contains("lookup"))
+                state = RimeRuntime.key(generation, 0xff1b)!! // Escape discards only the unfinished lookup.
+                assertTrue(state.preedit.isEmpty() && state.commit.isEmpty())
             }
             choose("jia", "ordinary")
             state = RimeRuntime.action(state, 18, 1)!!
