@@ -163,6 +163,8 @@ def analyze_sample(raw):
     if ledger.get("coverage") not in ("recorded", "complete"): issues.append("view_coverage_incomplete")
     if ledger.get("pid") != raw.get("pid") or ledger.get("runId") != raw.get("runId"):
         issues.append("view_identity_mismatch")
+    if ledger.get("traceSections") is not (raw.get("traceMode") == "trace"):
+        issues.append("view_trace_mode_mismatch")
     if any(ledger.get(k) != 0 for k in ("lostRecords", "lostPhases", "unfinishedRecords")):
         issues.append("view_loss_or_unfinished")
     views, view_groups = [], defaultdict(list)
@@ -225,7 +227,11 @@ def analyze_sample(raw):
         if f.get("same_window") is not True:
             mapped.append({"coverage":"unknown","reason":"window_identity_mismatch","raw":f})
             continue
-        if f.get("first_draw_frame") in (True, 1):
+        first_draw = f.get("first_draw_frame")
+        if type(first_draw) not in (int, bool) or first_draw not in (0, 1):
+            mapped.append({"coverage": "unknown", "reason": "first_draw_flag_unknown", "raw": f})
+            continue
+        if first_draw:
             mapped.append({"coverage": "excluded", "reason": "first_draw", "raw": f})
             continue
         earliest, latest = vsync+offset[0], vsync+offset[1]

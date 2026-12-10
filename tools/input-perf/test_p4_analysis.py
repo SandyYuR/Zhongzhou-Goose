@@ -39,7 +39,7 @@ def fixture(pid=101, method="firstAppearance", mode="no-trace"):
             "status":"complete","restored":True,"errors":[],"phases":phases,"clockEnvelopes":[clock,clock.copy()],
             "rounds":rounds,"touches":touches,
             "viewTiming":{"protocol":"p4_view_timing_v1","coverage":"recorded","pid":pid,"runId":"run-"+str(pid),"lostRecords":0,
-                          "lostPhases":0,"unfinishedRecords":0,"records":[view]},
+                          "lostPhases":0,"unfinishedRecords":0,"traceSections":mode == "trace","records":[view]},
             "frames":{"schemaVersion":1,"pid":pid,"runId":"run-"+str(pid),"windows":[window],"coverageErrors":[],
                       "discoveryStartedNs":100,"firstRegisteredNs":1000,
                       "unobservedStartNs":100,"unobservedEndNs":1000,
@@ -81,6 +81,22 @@ class AnalysisTests(unittest.TestCase):
     def test_thrown_view_is_not_reported_as_success(self):
         raw=fixture(); raw["viewTiming"]["records"][0]["status"]="threw"
         self.assertIn("view_cpu_or_status_invalid",analysis.analyze_sample(raw)["issues"])
+
+    def test_view_ledger_must_match_declared_trace_mode(self):
+        for mode, sections in (("trace", False), ("no-trace", True), ("no-trace", None)):
+            with self.subTest(mode=mode, sections=sections):
+                raw = fixture(mode=mode)
+                raw["viewTiming"]["traceSections"] = sections
+                self.assertIn("view_trace_mode_mismatch", analysis.analyze_sample(raw)["issues"])
+
+    def test_missing_first_draw_flag_is_excluded_from_steady_frame_buckets(self):
+        for flag in (None, -1):
+            raw = fixture()
+            raw["frames"]["windows"][0]["frames"][0]["first_draw_frame"] = flag
+            frames = analysis.analyze_sample(raw)["frames"]
+            self.assertEqual("first_draw_flag_unknown", frames["records"][0]["reason"])
+            self.assertEqual([], frames["buckets"])
+            self.assertEqual("incomplete", frames["coverage"])
 
     def test_missing_process_cpu_is_null(self):
         raw=fixture(); del raw["phases"][0]["processCpuMs"]
@@ -344,7 +360,10 @@ class PortableContractTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp); receipt = self.receipt(path)
             receipt["samples"][0]["traceMode"] = "trace"
-            self.rewrite(path, receipt, 0, lambda raw: raw.update(traceMode="trace"))
+            def enable_trace(raw):
+                raw["traceMode"] = "trace"
+                raw["viewTiming"]["traceSections"] = True
+            self.rewrite(path, receipt, 0, enable_trace)
             result = analysis.analyze_run(receipt, path)
             self.assertEqual([group["count"] for group in result["groups"][:2]], [2, 2])
             self.assertIn("insufficient_independent_samples:firstAppearance:no-trace", result["issues"])
