@@ -19,6 +19,7 @@ internal class DirectRimeInputTypeOperations(
         val maintenance: Boolean
         val evo: Boolean
         val generation: Long
+        val configurationRevision: Long
         val profile: String
         val user: File
         val engineIdentity: String
@@ -30,11 +31,11 @@ internal class DirectRimeInputTypeOperations(
     fun readRuntimeSettings(schema: String): RawConfig {
         owner.requireAvailable()
         if (!owner.started || owner.maintenance || !Native.nativeSettingsAvailable()) return RawConfig()
-        val target = target()
+        val target = workspaceTarget()
         val groups = Native.runtimeSettings(schema).mapNotNull(::decodeNativeRow)
         requireTarget(target)
         return RawConfig(arrayOf(
-            RawConfig("Target", target.subItems.orEmpty().map { it }.toTypedArray()),
+            target,
             RawConfig("Groups", groups.map { setting ->
                 RawConfig(setting.id, arrayOf(
                     RawConfig("Label", setting.label),
@@ -71,7 +72,7 @@ internal class DirectRimeInputTypeOperations(
 
     fun read(schema: String): RawConfig {
         owner.requireAvailable()
-        val target = target()
+        val target = workspaceTarget()
         val state = state(schema) ?: return RawConfig()
         requireTarget(target)
         return RawConfig(arrayOf(
@@ -83,7 +84,7 @@ internal class DirectRimeInputTypeOperations(
             RawConfig("Selected", state.selected.orEmpty()),
             RawConfig("Reset", state.reset.orEmpty()),
             RawConfig("Editable", owner.evo && state.selectableTypes.isNotEmpty()),
-            RawConfig("Target", target.subItems.orEmpty().map { it }.toTypedArray()),
+            target,
         ))
     }
 
@@ -147,14 +148,20 @@ internal class DirectRimeInputTypeOperations(
         return state.copy(deployed = deployed.drop(1), selected = deployed.firstOrNull())
     }
 
-    private fun target() = RawConfig(arrayOf(
+    fun workspaceTarget() = RawConfig("Target", arrayOf(
         RawConfig("Profile", owner.profile), RawConfig("Path", owner.user.canonicalPath),
         RawConfig("Engine", owner.engineIdentity),
+        RawConfig("ConfigurationRevision", owner.configurationRevision.toString()),
     ))
 
     private fun requireTarget(target: RawConfig) {
         owner.requireAvailable()
         require(owner.started && !owner.maintenance) { "引擎正在维护或不可用" }
+        requireWorkspace(target)
+    }
+
+    fun requireWorkspace(target: RawConfig) {
+        require(target.findByName("ConfigurationRevision")?.value == owner.configurationRevision.toString()) { "方案配置已重新部署，请重新打开方案列表" }
         require(target.findByName("Engine")?.value == owner.engineIdentity) { "输入引擎已改变" }
         owner.requireProfile(target.findByName("Profile")?.value ?: error("缺少工作目录"),
             target.findByName("Path")?.value ?: error("缺少工作目录路径"))

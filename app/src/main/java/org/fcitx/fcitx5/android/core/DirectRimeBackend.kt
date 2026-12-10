@@ -107,6 +107,7 @@ class DirectRimeBackend(context: Context) : InputEngine {
             override val maintenance get() = this@DirectRimeBackend.maintenance
             override val evo get() = configuredEvoFamily
             override val generation get() = inputSession
+            override val configurationRevision get() = schemaConfigurationRevision
             override val profile get() = config.current
             override val user get() = config.user
             override val engineIdentity get() = engineOperations.activeSelection.toString()
@@ -147,6 +148,7 @@ class DirectRimeBackend(context: Context) : InputEngine {
     private var pagingMode = 1
     private var codeChoicePresentation = true to true
     private var schemas = emptyList<Pair<String, String>>()
+    private var schemaConfigurationRevision = SystemClock.elapsedRealtimeNanos()
     private var optionRows = emptyList<List<String>>()
     private var optionsRevision = Long.MIN_VALUE
     override val candidateActionContext get() = CandidateActionContext(inputSession, publicationState.candidateVersion)
@@ -341,6 +343,7 @@ class DirectRimeBackend(context: Context) : InputEngine {
     private fun nativeTiming(values: LongArray = Native.operationTiming()): String =
         "core_us=${values[0] / 1000} read_commit_us=${values[1] / 1000} read_context_us=${values[2] / 1000} read_status_us=${values[3] / 1000} input_tabs_us=${values[4] / 1000} core_cpu_us=${if (values[5] < 0) -1 else values[5] / 1000} core_minflt=${values[6]} core_majflt=${values[7]} core_nvcsw=${values[8]} core_nivcsw=${values[9]} io_open_us=${values[10] / 1000} io_read_us=${values[11] / 1000} io_write_us=${values[12] / 1000} io_sync_us=${values[13] / 1000} io_stat_us=${values[14] / 1000} io_calls=${values[15]} input_priority=${interactivePriority.lastPriority}"
     private fun refreshSchemas() {
+        schemaConfigurationRevision++
         schemas = Native.schemaEntries().toList().chunked(2).map { it[0] to it[1] }
         if (configuredEvoFamily && !Native.nativeSettingsAvailable())
             inputTypeOperations.restorePreferences(schemas.map { it.first })
@@ -963,7 +966,10 @@ class DirectRimeBackend(context: Context) : InputEngine {
                 RawConfig("Supported", started && !maintenance && Native.schemaSwitchSelectionAvailable())
             ))
             "profile-manager" -> config.directoryState()
-            "schema-selector" -> RawConfig(arrayOf(RawConfig("Items", if (started) Native.schemaSelection() else "")))
+            "schema-selector" -> if (started && !maintenance && !directBootMode) RawConfig(arrayOf(
+                RawConfig("Items", Native.schemaSelection()), RawConfig("Schema", Native.currentSchema()),
+                inputTypeOperations.workspaceTarget(),
+            )) else RawConfig(arrayOf(RawConfig("Items", "")))
             // The schema a new session would use; settings pages must read the scheme files
             // belonging to it instead of assuming the fixed Wanxiang file names.
             "current-schema" -> RawConfig(arrayOf(RawConfig("Schema", if (started) Native.currentSchema() else "")))
@@ -1032,6 +1038,7 @@ class DirectRimeBackend(context: Context) : InputEngine {
             "deploy" -> redeploy()
             "sync" -> synchronize()
             "schema-selector" -> maintain {
+                config.findByName("Target")?.let(inputTypeOperations::requireWorkspace)
                 val command = DirectRimeManagementCommands.schemaSelection(config)
                 check(Native.selectSchemas(command.ids.toTypedArray())) { "无法保存输入方案选择" }
                 check(Native.deploy()) { "部署失败，请检查方案文件" }
