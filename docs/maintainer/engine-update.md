@@ -4,12 +4,13 @@
 
 ## 两条链路
 
-默认分支 2026-12-07 的 [SDK 版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/ae7202c8f5237341fb5d01bbfb3edc2533cdebcf/native/rime-sdk.lock.json) 固定 `android-sdk-20261207-1`。官方基线为 `492eec0fb6201fa0cf07fe0efd817398392525aa`，定制源码为 `5067bc122dd2b24cfdfea27ff6f4f6c35b64ace8`，正式 SDK ZIP 的 SHA-256 为 `b2f7a3857f8ff2d563e995fc1a843a952724673138abb29fde1c48a99aa5e1b2`。含 `private_mode` 学习保护和新日志回调的源码与前端验证另见[12 月 10 日适配记录](changes/2026-12-10-rime-private-logging)。
+默认分支固定 `android-sdk-20261210-1`，定制源码为 `a0808155eac85ec6d573cc6b7691dc061d5fa091`，官方基线为 `f28b62310698ae07044892b21e35b19c227315a3`。正式 SDK ZIP 的 SHA-256 为 `2ff8ab368100864ccef72d93e5629f9523362e5f0e3cc0d6a7483a93af4cf7e0`。本版使用内置日志，并支持由前端启用的 `private_mode` 上屏学习保护。[正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261210-1) · [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b28240c0d9b76987c76d4b0839867cff6e75c6e1/native/rime-sdk.lock.json) · [隐私、日志与设备回归](changes/2026-12-10-rime-private-logging)
 
 历次 SDK 交付的源码、发布核验、默认分支消费与设备回归按日期记录，现行页只保留下表索引：
 
 | SDK 标签 | 定制源码 | 主要变化 | 交付与验证记录 |
 | --- | --- | --- | --- |
+| `android-sdk-20261210-1`（现行） | `a0808155…` | 隐私上屏学习保护、内置日志、词典查找与编码的内存分配优化 | [发布与适配记录](changes/2026-12-10-rime-private-logging) |
 | `android-sdk-20261207-1` | `5067bc12…` | 回退定制仓库 PR #4 | [正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261207-1) |
 | `android-sdk-20261201-1` | `3d94e2ee…` | 同步上游基线 `492eec0f`；字母输入音节栏、默认关闭的 `_single_first` 单字优先；PR #4 单提交合入并保留贡献署名 | 输入法提交 `ab38ae67c`；[2026-12-01 字母音节栏与 SDK 交付](changes/2026-12-01-letter-tabs-single-first-sdk.md) |
 | `android-sdk-20261125-4` | `83fbd081…` | 同步上游 1.18.0（基线 `1c0a468e`）；音节栏跨度降序、同跨度字母序；选中音节后保留方案模糊派生的音节 | 输入法提交 `1b8cbf2c0`（默认分支头 `f48ab5742`）；[2026-11-25 九键音节栏记录](changes/2026-11-25-t9-tab-fuzzy-order.md) |
@@ -18,7 +19,7 @@
 | `android-sdk-20261116-2` | `9a317501…` | 九键字面音节标签、声母韵母组合模糊候选保护、无模糊规则方案兼容；输入法默认分支重写为 `f340e09a` 后消费 | [新版 SDK 消费与默认分支重写](changes/2026-11-16-syllable-fuzzy-filter-fix.md#新版-sdk-消费与默认分支重写) · [双模糊与字面标签最终修复](changes/2026-11-16-syllable-fuzzy-filter-fix.md#双模糊与字面标签最终修复) |
 | `android-sdk-20261116-1` | `8bbdf773…` | 有序模糊候选筛选 | [正式 SDK 发布与核验](changes/2026-11-16-syllable-fuzzy-filter-fix.md#正式-sdk-发布与核验) |
 
-SDK 继续使用 spdlog 1.17.0、Android `libspdlog.a` 与 logcat sink，保留官方 #1272 紧凑词条编译、#1260 用户库恢复，以及已在官方基线中的 #1274 紧凑词条与两段式反向词典构建和下游映射保护。临时库回收、清理守卫、失败传播和同次上屏的用户词学习事务继续保留；插件与依赖按 Android 来源锁固定。此前 glog → spdlog 换版和原生日志开关的固定产物事实见[2026-11-15 引擎与日志记录](changes/2026-11-15-engine-sdk-spdlog.md)。
+当前 SDK 的日志通过系统 `liblog` 输出。SDK 仍提供兼容旧文件清单的 `libspdlog.a`。引擎保留官方 #1272 紧凑词条编译、#1260 用户库恢复，以及已在官方基线中的 #1274 紧凑词条与两段式反向词典构建和下游映射保护。临时库回收、清理守卫、失败传播和同次上屏的用户词学习事务继续保留；插件与依赖按 Android 来源锁固定。此前 glog → spdlog 换版和原生日志开关的固定产物事实见[2026-11-15 引擎与日志记录](changes/2026-11-15-engine-sdk-spdlog.md)。
 上一版 `.temp` 枚举修复的交付证据见[设备反馈修复](changes/2026-11-06-device-fixes.md)，更早的官方源码同步见[2026-11-06 引擎记录](changes/2026-11-06-engine-input-fixes.md)。历史研究的源码引用、SDK 和产物元数据保持原身份，不因现行 SDK 换版而修改。
 
 构建与发布：
