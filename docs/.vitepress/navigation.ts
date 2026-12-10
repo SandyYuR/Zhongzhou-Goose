@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-10 笔画筛选、主题与输入动效', link: '/maintainer/changes/2026-12-10-stroke-themes-and-effects' },
+    { text: '最新 · 12-10 键盘样式分组与光效调色盘', link: '/maintainer/changes/2026-12-10-keyboard-style-follow-up' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '键盘样式分组与光效调色盘 · 2026-12-10', link: '/maintainer/changes/2026-12-10-keyboard-style-follow-up' },
       { text: '笔画筛选、主题与输入动效 · 2026-12-10', link: '/maintainer/changes/2026-12-10-stroke-themes-and-effects' },
       { text: '虎鹅内联 PNG 图标兼容 · 2026-12-08', link: '/maintainer/changes/2026-12-08-inline-png-icons' },
       { text: '万象附加词库与文件下拉 · 2026-12-08', link: '/maintainer/changes/2026-12-08-wanxiang-update-fixes' },

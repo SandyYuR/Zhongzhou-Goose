@@ -1,0 +1,29 @@
+{
+  "base": "bfcdc416c4bfc6ed023a4ef04bb481a60ee6d8a8",
+  "head": "c007a2d115184bd38a1f670e328dcef921a82461",
+  "source": "Zhongzhou-Goose 键盘样式与动画设置",
+  "documentation_baseline": "4f59e2ba389449b09331774c843f0cfee1039594",
+  "generated": "2026-12-10",
+  "commits": [
+    {
+      "sha": "c007a2d115184bd38a1f670e328dcef921a82461",
+      "subject": "优化(键盘设置): 分组键盘样式并加入光效调色盘",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/ManagedPreferenceFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/EffectColorPickerView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "features/theme/theme-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-keyboard-style-follow-up.md"
+      ]
+    }
+  ]
+}
