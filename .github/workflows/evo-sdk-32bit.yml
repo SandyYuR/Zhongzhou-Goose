@@ -1,15 +1,8 @@
 name: EVO SDK 32-bit
 
 on:
-  pull_request:
-    paths:
-      - 'native/evo-release.lock.json'
-      - 'native/rime-sdk.lock.json'
-      - 'tools/build-evo-sdk.py'
-      - 'tools/prepare-evo-sdk.py'
-      - 'build-logic/convention/src/main/kotlin/RimeSdkPlugin.kt'
-      - 'direct-rime/src/main/cpp/CMakeLists.txt'
-      - '.github/workflows/evo-sdk-32bit.yml'
+  workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
