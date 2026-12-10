@@ -135,7 +135,7 @@ class PreeditLayoutTest {
                 intArrayOf(TextFormatFlag.PreeditConfirmed.flag, TextFormatFlag.Underline.flag, TextFormatFlag.PreeditRemainder.flag),
                 text.length,
             )
-            ui.update(FcitxEvent.InputPanelEvent.Data(preedit = preedit))
+            ui.update(FcitxEvent.InputPanelEvent.Data().copy(preedit = preedit))
             layout(ui, 600)
             val view = textViews(ui).first()
             val styled = view.text as Spanned

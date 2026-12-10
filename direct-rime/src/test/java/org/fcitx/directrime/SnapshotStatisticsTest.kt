@@ -8,7 +8,7 @@ class SnapshotStatisticsTest {
                          selStartBytes: Int = 0, selEndBytes: Int = 0) = Snapshot(
         1, 10, 0, false, 0, commit, "ni", "test", false, 0, true, 2,
         arrayOf("你"), arrayOf(""), emptyArray(), "Test", 0, "你", arrayOf("1"), packed, tabsRevision,
-        selStartBytes, selEndBytes
+        selStartBytes = selStartBytes, selEndBytes = selEndBytes
     )
 
     @Test fun selectionChangesInvalidatePresentationReuse() {

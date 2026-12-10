@@ -213,6 +213,8 @@ object SettingsSearchIndex {
         R.string.one_hand_keyboard_on_right to "one_hand_on_right_portrait",
 
         /* 候选窗口 */
+        R.string.code_choice_readable to "code_choice_readable",
+        R.string.code_choice_second_layer to "code_choice_second_layer",
         R.string.show_candidates_window to "show_candidates_window",
         R.string.candidates_font_size to "candidates_window_font_size",
         R.string.candidates_window_radius to "candidates_window_radius",
@@ -1024,6 +1026,16 @@ object SettingsSearchIndex {
         SettingsSearchEntry(
             R.string.candidates_preset_title, P_CANDIDATES,
             listOf("preset", "预设", "yishe", "紧凑", "标准", "宽松", "快捷"),
+            route = SettingsRoute.CandidatesWindow
+        ),
+        SettingsSearchEntry(
+            R.string.code_choice_readable, P_ANDROID,
+            listOf("EVO", "pinyin", "九键", "14键", "拼音筛选", "可读标签", "输入编码"),
+            route = SettingsRoute.CandidatesWindow
+        ),
+        SettingsSearchEntry(
+            R.string.code_choice_second_layer, P_ANDROID,
+            listOf("EVO", "pinyin", "九键", "14键", "拼音筛选", "二级", "二次筛选"),
             route = SettingsRoute.CandidatesWindow
         ),
         SettingsSearchEntry(
