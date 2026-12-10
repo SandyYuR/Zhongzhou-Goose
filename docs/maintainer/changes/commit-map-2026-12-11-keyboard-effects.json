@@ -1,0 +1,113 @@
+{
+  "base": "bfcdc416c4bfc6ed023a4ef04bb481a60ee6d8a8",
+  "head": "284ced4b239722fc63ced5bca922f679722a5a04",
+  "documentation_baseline": "3feb11e2889959d5220281401b2bb7bd205785d4",
+  "source": "Zhongzhou-Goose 键盘特效绘制与设置联动",
+  "generated": "2026-12-11",
+  "supersedes": "04ba6d6c566863389532d698338d5d07dc647710",
+  "commits": [
+    {
+      "sha": "7585f2b193e891e55da40a664b7d2403f4c136d7",
+      "subject": "修复(工具栏): 默认关闭切换动画并只清理按过的按钮",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/IdleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/ButtonsBarUi.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButtonPressTrackerTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    },
+    {
+      "sha": "62e5151d859365e7de351896c7e8a7c222971708",
+      "subject": "修复(打字特效): 按需排帧、消除坐标装箱并保留光效透明度",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectView.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectViewTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    },
+    {
+      "sha": "c2ceb4dc36f3bfbb6dc97bdfa0dad3bc52f0e4f8",
+      "subject": "优化(候选窗口): 复用回弹动画并平滑衔接连续位移",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/CandidateJellyEffect.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/floating/CandidateJellyEffectTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    },
+    {
+      "sha": "ad25d11429e5c843f614fa9fb4e74b6ce141d80e",
+      "subject": "优化(主题设置): 分组键盘样式并将搜索定位到可见设置行",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/ManagedPreferenceFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    },
+    {
+      "sha": "8c395bd4fe44524f72f5d4dff7a1a83a5c1c9e59",
+      "subject": "功能(光效颜色): 增加调色盘预览并联动打字特效开关",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/EffectColorPickerView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    },
+    {
+      "sha": "e1f1ed9e26e5e50d637560c90c76679542e5bf23",
+      "subject": "优化(特效设置): 将运行参数更新限定到特效图层",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "features/theme/theme-editor.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    },
+    {
+      "sha": "284ced4b239722fc63ced5bca922f679722a5a04",
+      "subject": "优化(皮肤库): 复用分组结果并合并配对后的列表刷新",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-11-keyboard-effects.md"
+      ]
+    }
+  ]
+}

@@ -268,6 +268,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 打字与落字共用 `InputView` 中覆盖当前键盘窗口内容的透明图层。按键和文字提交分别在入口检查开关。落字仅从 `FcitxInputMethodService.dispatchCommitText()` 的已受理分支派发，校验编辑器代次和实际输入连接并使用现有敏感能力判定。输入会话切换、IME 隐藏和窗口分离清空粒子及帧回调。
 
+特效参数通过 `ThemePrefs.typingEffectPrefNames` 路由到现有图层，保存时清理旧效果，下一次触发读取新值。键盘布局和主题外观仍走各自的刷新路径。粒子坐标使用原生浮点数，所选颜色的 alpha 与每一帧的淡入淡出系数相乘。星轨与龙游的首个落点只作坐标记录，共用的帧回调按所有批次中最早的下一次变化唤醒，停在末端的轨迹等到淡出或新输入时继续。
+
 落字按 Unicode 码点处理，单次扫描最多 512 个码点、绘制最多 16 个文字粒子，同时保留最多四批。流星和龙游保留最多 32 个轨迹段，丢弃旧段时同步裁剪行进计划并平移弧长基准。相关回归为 `TypingEffectEditorTest` 与 `KeyEffectViewTest`。
 
 ## 布局字段与手势兼容
