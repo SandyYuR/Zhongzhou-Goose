@@ -121,7 +121,8 @@ internal object Native {
 
     init { System.loadLibrary("direct-rime") }
     /** Select the built-in engine after the current engine has stopped. */
-    external fun selectBuiltin()
+    /** Select the linked SDK and report whether it exposes the EVO API. */
+    external fun selectBuiltin(): Boolean
     /** Configure/select an authorized external engine after the current engine has stopped. */
     external fun configureExternal(fd: Int, entry: String, identity: String): Array<String>
     /**

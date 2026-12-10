@@ -137,7 +137,7 @@ internal class DirectRimeEngineOperations(
         }
         if (targetProfile != null && targetProfile != config.current) config.switch(targetProfile)
         when (resolved) {
-            ResolvedRimeEngine.Builtin -> Native.selectBuiltin()
+            ResolvedRimeEngine.Builtin -> owner.configuredEvoFamily = Native.selectBuiltin()
             is ResolvedRimeEngine.External -> {
                 val file = File(resolved.filePath)
                 require(file.isFile) { "外部引擎文件不存在" }

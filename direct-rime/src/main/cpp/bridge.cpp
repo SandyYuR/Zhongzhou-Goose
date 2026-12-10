@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "engine-library.h"
+#include "rime-extensions.h"
 #include "jni-strings.h"
 #include <jni.h>
 #include <android/log.h>
@@ -264,12 +265,16 @@ extern "C" JNIEXPORT void JNICALL JNI_METHOD(start)(JNIEnv* env, jobject, jstrin
         clearSnapshotCache(env);
     } catch (const std::exception& e) { error(env, e); }
 }
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jboolean JNICALL
 Java_org_fcitx_directrime_Native_selectBuiltin(JNIEnv* env, jobject) {
     try {
         if (engineStarted) throw std::logic_error("请先停止当前 Rime 引擎再切换");
         direct_rime::selectBuiltinEngine();
+#ifdef RIME_EVO_CODE_CHOICES
+        return direct_rime::evoExtensions(direct_rime::selectedRimeApi());
+#endif
     } catch (const std::exception& e) { error(env, e); }
+    return JNI_FALSE;
 }
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_org_fcitx_directrime_Native_configureExternal(JNIEnv* env, jobject, jint fd,

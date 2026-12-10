@@ -25,7 +25,7 @@ internal interface NativeTestDelegate {
     fun candidates(value: Long, offset: Int, limit: Int): Array<String> = error("Unexpected native candidates")
     fun rawInput(value: Long, previous: Long): RawInputState? = error("Unexpected native rawInput")
     fun end(value: Long): Snapshot = error("Unexpected native end")
-    fun selectBuiltin(): Unit = error("Unexpected native selectBuiltin")
+    fun selectBuiltin(): Boolean = error("Unexpected native selectBuiltin")
     fun configureExternal(fd: Int, entrySymbol: String, identity: String): Unit = error("Unexpected native configureExternal")
     fun start(shared: String, user: String, version: String, fullCheck: Boolean, minLogLevel: Int): Unit = error("Unexpected native start")
     fun stop(): Unit = error("Unexpected native stop")
@@ -49,6 +49,7 @@ internal class NativeTestShadow {
         delegate.action(value, previous, action, index, name, statistics)
     @Implementation fun candidateEditAvailable() = false
     @Implementation fun nativeSettingsAvailable() = false
+    @Implementation fun setCodeChoicePresentation(readable: Boolean, secondLayer: Boolean) = Unit
     @Implementation fun schemaSwitchSelectionAvailable() = false
     @Implementation fun deploymentDegraded() = false
     @Implementation fun prewarmAssets(active: java.util.concurrent.atomic.AtomicBoolean?) = emptyArray<String>()
