@@ -18,6 +18,9 @@ class RimeSdkArchiveTest {
     private val commit = "1".repeat(40)
     private val upstream = "2".repeat(40)
 
+    private fun fixtureRunner(project: File) = GradleRunner.create().withProjectDir(project).withPluginClasspath()
+        .withEnvironment(System.getenv() - setOf("ORG_GRADLE_PROJECT_releaseEvoSdkDir", "ORG_GRADLE_PROJECT_localRimeSdkDir"))
+
     private fun developmentFixture(): File {
         val (archive, lock) = fixture()
         val directory = temporary.newFolder()
@@ -151,7 +154,7 @@ class RimeSdkArchiveTest {
         val (_, dependencies) = fixture()
         val project = evoProject(dependencies)
         val locked = lockedEvoFixture()
-        fun runner() = GradleRunner.create().withProjectDir(project).withPluginClasspath()
+        fun runner() = fixtureRunner(project)
             .withArguments("prepareRimeSdk", "--offline", "--max-workers=1",
                 "-PreleaseEvoSdkDir=${locked.absolutePath}")
         assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
@@ -186,7 +189,7 @@ class RimeSdkArchiveTest {
                 invocations.write("build\n")
             shutil.copytree(root / "fixture-sdk", sys.argv[sys.argv.index("--output") + 1])
         """.trimIndent())
-        fun runner(vararg extra: String) = GradleRunner.create().withProjectDir(project).withPluginClasspath()
+        fun runner(vararg extra: String) = fixtureRunner(project)
             .withArguments(listOf("prepareRimeSdk", "--max-workers=1") + extra)
         assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
         assertTrue(cached.delete())
@@ -202,7 +205,7 @@ class RimeSdkArchiveTest {
         inputs.writeText("another recipe")
         assertTrue(runner(reuse).buildAndFail().output.contains("The source build inputs have changed"))
         inputs.writeText(originalInputs)
-        assertEquals(TaskOutcome.SUCCESS, runner(reuse).build().task(":prepareRimeSdk")!!.outcome)
+        assertEquals(TaskOutcome.SUCCESS, runner(reuse, "--rerun-tasks").build().task(":prepareRimeSdk")!!.outcome)
         val output = File(project, "native/rime-sdk/librime/x86/lib/librime.a")
         val original = output.readText()
         output.writeText("damaged")
@@ -289,7 +292,7 @@ class RimeSdkArchiveTest {
             tasks.register('assembleRelease') { dependsOn 'prepareRimeSdk' }
         """.trimIndent())
         File(project, "native/rime-sdk.lock.json").apply { parentFile.mkdirs(); writeText(Json.encodeToString(lock)) }
-        val result = GradleRunner.create().withProjectDir(project).withPluginClasspath()
+        val result = fixtureRunner(project)
             .withArguments("assembleRelease", "--offline", "--max-workers=1", "-PlocalRimeSdkDir=${developmentFixture().absolutePath}")
             .buildAndFail()
         assertTrue(result.output.contains("restricted to Debug"))

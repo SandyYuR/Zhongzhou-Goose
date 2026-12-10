@@ -2,6 +2,7 @@
 package org.fcitx.fcitx5.android.core
 
 import android.content.Context
+import org.fcitx.fcitx5.android.utils.FilePathGuard
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.data.PreparedRimeInstall
 import org.fcitx.fcitx5.android.data.RimeInstallPolicy
@@ -17,12 +18,6 @@ import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangExtraDictionaries
 import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangUpdates
 import java.util.UUID
 import java.io.File
-import java.nio.file.FileVisitResult
-import java.nio.file.Files
-import java.nio.file.LinkOption
-import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
-import java.nio.file.attribute.BasicFileAttributes
 import java.io.IOException
 import org.fcitx.fcitx5.android.data.RimeProfileRestorePlan
 
@@ -33,32 +28,30 @@ internal object DirectRimeMaintenanceFiles {
     fun clearCompiledResources(user: File, shared: File) {
         val root = user.canonicalFile
         require(root.isDirectory) { "Rime 工作目录不存在" }
-        val build = File(root, "build").toPath()
-        if (Files.notExists(build, LinkOption.NOFOLLOW_LINKS)) return
-        require(Files.isDirectory(build, LinkOption.NOFOLLOW_LINKS)) {
-            "build 不是普通目录，已取消清理"
+        val build = File(root, "build")
+        require(!FilePathGuard.isLeafRedirected(build)) { "编译目录已重定向，已取消清理" }
+        if (!build.exists()) {
+            require(root.list()?.contains(build.name) == false) { "无法确认编译目录，已取消清理" }
+            return
         }
-        require(!RimeProfileRestorePlan.overlap(build.toFile(), shared.canonicalFile)) {
-            "编译目录与共享数据目录重叠，已取消清理"
+        require(build.isDirectory && !RimeProfileRestorePlan.overlap(build, shared.canonicalFile)) {
+            "编译目录不是独立目录，已取消清理"
         }
-        val compiledOnly = requireNotNull(build.toFile().listFiles()) { "无法读取编译目录" }.firstOrNull {
-            it.name.endsWith(".schema.yaml") && Files.isRegularFile(it.toPath(), LinkOption.NOFOLLOW_LINKS) &&
+        val compiledOnly = requireNotNull(build.listFiles()) { "无法读取编译目录" }.firstOrNull {
+            it.name.endsWith(".schema.yaml") && !FilePathGuard.isLeafRedirected(it) && it.isFile &&
                 !File(root, it.name).isFile && !File(shared, it.name).isFile
         }
         require(compiledOnly == null) { "${compiledOnly?.name} 只有编译产物，请先补齐方案源文件或使用普通部署" }
-        // walkFileTree does not follow symbolic links by default, including dangling links.
-        Files.walkFileTree(build, object : SimpleFileVisitor<Path>() {
-            override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-                Files.delete(file)
-                return FileVisitResult.CONTINUE
+        // FilePathGuard also recognizes directory links on Windows. On pre-O Android a
+        // dangling entry has no traversable target, and delete() unlinks the leaf itself.
+        fun remove(entry: File) {
+            if (!FilePathGuard.isLeafRedirected(entry) && entry.isDirectory) {
+                val children = requireNotNull(entry.listFiles()) { "无法读取编译目录：${entry.name}" }
+                children.forEach(::remove)
             }
-
-            override fun postVisitDirectory(dir: Path, error: IOException?): FileVisitResult {
-                if (error != null) throw error
-                Files.delete(dir)
-                return FileVisitResult.CONTINUE
-            }
-        })
+            if (!entry.delete()) throw IOException("无法清理编译产物：${entry.name}")
+        }
+        remove(build)
     }
 
     fun prepareSettings(

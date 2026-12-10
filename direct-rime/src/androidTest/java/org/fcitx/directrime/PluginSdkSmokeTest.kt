@@ -127,11 +127,13 @@ class PluginSdkSmokeTest {
             "privacy_probe.schema.yaml" to """
                 schema: {schema_id: privacy_probe, name: Privacy fixture, version: '1'}
                 engine:
-                  processors: [speller, selector, fluency_editor]
+                  processors: [speller, selector, express_editor]
                   segmentors: [abc_segmentor]
                   translators: [lua_translator@*privacy_log, script_translator]
                 speller: {alphabet: abcdefghijklmnopqrstuvwxyz}
-                translator: {dictionary: privacy_probe, enable_user_dict: true, enable_completion: false}
+                translator: {dictionary: privacy_probe, enable_user_dict: true, user_dict_mode: auto, enable_completion: false}
+                build:
+                  ${'$'}privacy_probe: {type: dictionary}
             """.trimIndent(),
             "privacy_probe.dict.yaml" to "---\nname: privacy_probe\nversion: '1'\nsort: by_weight\n...\nordinary\tjia\t100\nprivate\tyi\t100\nresumed\tbing\t100\n",
             "lua/privacy_log.lua" to """
@@ -163,7 +165,7 @@ class PluginSdkSmokeTest {
             assertEquals(setOf("fixture:ordinary", "fixture:resumed"), logs.toSet())
             assertTrue(RimeRuntime.synchronize(context))
             val backup = File(context.filesDir, "rime/user/sync").walkTopDown()
-                .single { it.isFile && it.name == "privacy_probe.userdb.txt" }
+                .single { it.isFile && it.name == "privacy_probe.userdb.tsv" }
             val words = backup.readLines().filter { it.isNotBlank() && !it.startsWith('#') }
                 .map { it.split('\t')[1] }
             assertEquals(listOf("ordinary", "resumed"), words.sorted())
