@@ -126,6 +126,17 @@ class TextKeyboard private constructor(
         private var listenerRegistered = false
         private var resolvedLayoutHeightPercentOverride: Int? = null
         private val attachedKeyboards = mutableListOf<WeakReference<TextKeyboard>>()
+        private val schemaSwitchState = RimeSchemaSwitchState()
+
+        internal fun beginSchemaSwitch(session: Long) = schemaSwitchState.begin(session).also {
+            forEachAttachedKeyboard(includePreview = false) { it.refreshSpaceLabelFromState() }
+        }
+
+        internal fun finishSchemaSwitch(request: RimeSchemaSwitchState.Request) {
+            if (schemaSwitchState.finish(request)) {
+                forEachAttachedKeyboard(includePreview = false) { it.refreshSpaceLabelFromState() }
+            }
+        }
 
         @Synchronized
         private fun ensureListenerRegistered() {
@@ -1966,10 +1977,17 @@ class TextKeyboard private constructor(
         }
         ensureSpecialKeyViewsInitialized()
         val spaces = specialKeyViews.space
+        if (!isPreview && schemaSwitchState.isPending { org.fcitx.fcitx5.android.daemon.FcitxDaemon.currentInputSession }) {
+            val hint = context.getString(R.string.rime_schema_switching)
+            spaces.forEach { it.mainText.text = hint }
+            return
+        }
         if (ime == null) {
             // 没有活动输入法时仍要显示布局里配好的自定义标签（未设置的键保持原样）。
             spaces.forEach { spaceKey ->
-                spaceKey.spaceLabelOverride?.let { spaceKey.mainText.text = it }
+                if (spaceKey.spaceLabelOverride != null || spaceKey.mainText.text == context.getString(R.string.rime_schema_switching)) {
+                    spaceKey.mainText.text = spaceKey.spaceLabelOverride.orEmpty()
+                }
             }
             return
         }

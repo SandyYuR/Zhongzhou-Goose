@@ -30,7 +30,6 @@ internal class DirectRimeInputTypeOperations(
 
     fun readRuntimeSettings(schema: String): RawConfig {
         owner.requireAvailable()
-        if (!owner.started || owner.maintenance || !Native.nativeSettingsAvailable()) return RawConfig()
         val target = workspaceTarget()
         val groups = Native.runtimeSettings(schema).mapNotNull(::decodeNativeRow)
         requireTarget(target)
@@ -161,7 +160,10 @@ internal class DirectRimeInputTypeOperations(
     }
 
     fun requireWorkspace(target: RawConfig) {
-        require(target.findByName("ConfigurationRevision")?.value == owner.configurationRevision.toString()) { "方案配置已重新部署，请重新打开方案列表" }
+        require(target.findByName("ConfigurationRevision")?.value == owner.configurationRevision.toString() &&
+            target.findByName("Profile")?.value == owner.profile && target.findByName("Path")?.value == owner.user.canonicalPath) {
+            "输入方案配置已改变，请重新打开方案列表"
+        }
         require(target.findByName("Engine")?.value == owner.engineIdentity) { "输入引擎已改变" }
         owner.requireProfile(target.findByName("Profile")?.value ?: error("缺少工作目录"),
             target.findByName("Path")?.value ?: error("缺少工作目录路径"))

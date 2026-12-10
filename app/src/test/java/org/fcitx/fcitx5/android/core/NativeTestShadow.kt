@@ -49,6 +49,7 @@ internal class NativeTestShadow {
         delegate.action(value, previous, action, index, name, statistics)
     @Implementation fun candidateEditAvailable() = false
     @Implementation fun nativeSettingsAvailable() = false
+    @Implementation fun runtimeSettings(schema: String): Array<Array<String>> = emptyArray()
     @Implementation fun setCodeChoicePresentation(readable: Boolean, secondLayer: Boolean) = Unit
     @Implementation fun schemaSwitchSelectionAvailable() = false
     @Implementation fun deploymentDegraded() = false

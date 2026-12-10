@@ -113,7 +113,7 @@ class DirectRimeBackend(context: Context) : InputEngine {
             override val engineIdentity get() = engineOperations.activeSelection.toString()
             override fun requireAvailable() {
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
-                require(!directBootMode && started && !maintenance) { "引擎正在维护或不可用" }
+                require(!directBootMode && started && !maintenance) { context.getString(R.string.rime_engine_preparing_or_unavailable) }
                 require(engineRepository.state().active == engineOperations.activeSelection) { "输入引擎选择已改变" }
             }
             override fun requireProfile(profile: String, path: String) = config.requireUpdateTarget(profile, path)
@@ -969,7 +969,8 @@ class DirectRimeBackend(context: Context) : InputEngine {
             "schema-selector" -> if (started && !maintenance && !directBootMode) RawConfig(arrayOf(
                 RawConfig("Items", Native.schemaSelection()), RawConfig("Schema", Native.currentSchema()),
                 inputTypeOperations.workspaceTarget(),
-            )) else RawConfig(arrayOf(RawConfig("Items", "")))
+            )) else RawConfig(arrayOf(RawConfig("Items", ""),
+                RawConfig("Error", startupError.ifBlank { context.getString(R.string.rime_engine_preparing_or_unavailable) })))
             // The schema a new session would use; settings pages must read the scheme files
             // belonging to it instead of assuming the fixed Wanxiang file names.
             "current-schema" -> RawConfig(arrayOf(RawConfig("Schema", if (started) Native.currentSchema() else "")))

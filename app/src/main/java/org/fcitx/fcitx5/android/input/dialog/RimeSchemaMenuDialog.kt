@@ -36,9 +36,9 @@ object RimeSchemaMenuDialog {
         lateinit var dialog: AlertDialog
         val root = buildSchemaMenuChoices(dialogContext, entries, enabledIndex) { index ->
             val schemaId = menu.entries[index].id
-            if (menu.inputSession == inputSession && canSelect()) service.postFcitxJob {
+            if (menu.inputSession == inputSession && canSelect()) service.postRimeSchemaSwitch(menu.inputSession) { session ->
                 if (withContext(Dispatchers.Main.immediate) { canSelect() }) {
-                    selectRimeSchema(schemaId, menu.inputSession)
+                    selectRimeSchema(schemaId, session)
                 }
             }
             dialog.dismiss()

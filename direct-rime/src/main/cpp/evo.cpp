@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 #include "engine.h"
+#include <stdexcept>
 #include "rime-extensions.h"
 #include <algorithm>
 #include <stdexcept>
@@ -54,25 +55,28 @@ std::vector<std::vector<std::string>> Engine::runtimeSettings(const std::string&
     owner();
     std::vector<std::vector<std::string>> rows;
 #ifdef RIME_EVO_SETTINGS
+    if (!started_ || api_->is_maintenance_mode() || deployFailed_.load())
+        throw std::runtime_error("输入引擎正在准备或不可用");
     if (!nativeSettingsAvailable()) return rows;
     RimeStringList groups{};
-    if (!api_->get_settings(schema.c_str(), &groups)) return rows;
+    if (!api_->get_settings(schema.c_str(), &groups)) throw std::runtime_error("无法读取输入方案设置");
     Cleanup freeGroups{[&] { api_->free_string_list(&groups); }};
+    if (groups.size && !groups.list) throw std::runtime_error("输入方案设置列表无效");
     const auto session = gate(generation_) == Ready && !sessionNoLearning_ ? session_ : 0;
     for (size_t i = 0; i < groups.size; ++i) {
         const auto group = text(groups.list[i]);
         char label[4096]{};
         Bool fixed = False;
         if (!api_->get_setting_info(schema.c_str(), group.c_str(), label, sizeof(label), &fixed))
-            continue;
+            throw std::runtime_error("无法读取输入方案设置说明");
         RimeSettingMode mode{};
         RimeSettingValue* values = nullptr;
         size_t count = 0;
         if (!api_->get_setting(session, schema.c_str(), group.c_str(), &mode, &values, &count))
-            continue;
+            throw std::runtime_error("无法读取输入方案设置值");
         Cleanup freeValues{[&] { api_->free_setting_values(values, count); }};
         if (!values || !count || mode < kRimeSettingBoolean || mode > kRimeSettingMultiple)
-            continue;
+            throw std::runtime_error("输入方案设置值无效");
         std::vector<std::string> row{group, label, std::to_string(mode), fixed ? "1" : "0"};
         for (size_t j = 0; j < count; ++j) {
             const auto& item = values[j];

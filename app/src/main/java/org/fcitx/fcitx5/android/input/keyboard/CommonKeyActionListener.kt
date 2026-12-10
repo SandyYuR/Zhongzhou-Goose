@@ -134,17 +134,17 @@ class CommonKeyActionListener :
         }
     }
 
-    private suspend fun FcitxAPI.cycleRimeSchema() {
+    private suspend fun FcitxAPI.cycleRimeSchema(session: Long) {
         val menu = rimeSchemaMenu()
-        if (menu.entries.isEmpty()) return
+        if (menu.inputSession != session || menu.entries.isEmpty()) return
         val currentIndex = menu.entries.indexOfFirst { it.id == menu.activeId }
         val nextIndex = (currentIndex + 1) % menu.entries.size
         if (nextIndex != currentIndex) selectRimeSchema(menu.entries[nextIndex].id, menu.inputSession)
     }
 
-    private suspend fun FcitxAPI.toggleRimeSchema() {
+    private suspend fun FcitxAPI.toggleRimeSchema(session: Long) {
         val menu = rimeSchemaMenu()
-        if (menu.entries.size < 2) return
+        if (menu.inputSession != session || menu.entries.size < 2) return
         val currentIndex = menu.entries.indexOfFirst { it.id == menu.activeId }
         val targetIndex = if (currentIndex == 0) menu.entries.indexOfFirst {
             it.id == rimeSchemaToRestoreAfterFirst
@@ -274,11 +274,11 @@ class CommonKeyActionListener :
                         // （见 BaseKeyboard.applySpaceRepeatBinding），这样重复节奏与抬手
                         // 停止都复用退格键连删那套已验证的机制。此处仅作占位，保持 when 穷尽。
                         SpaceLongPressBehavior.Repeat -> {}
-                        SpaceLongPressBehavior.Enumerate -> service.postFcitxJob {
-                            cycleRimeSchema()
+                        SpaceLongPressBehavior.Enumerate -> service.postRimeSchemaSwitch { session ->
+                            cycleRimeSchema(session)
                         }
-                        SpaceLongPressBehavior.ToggleActivate -> service.postFcitxJob {
-                            toggleRimeSchema()
+                        SpaceLongPressBehavior.ToggleActivate -> service.postRimeSchemaSwitch { session ->
+                            toggleRimeSchema(session)
                         }
                         // 与「键盘编辑器 → 动作 → 应用动作 → 语言切换」走同一条路径：直接派发
                         // 那个动作（宏的 MacroStep.AppAction 也经 executeButtonAction 到达这里），

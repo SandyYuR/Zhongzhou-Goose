@@ -2017,7 +2017,9 @@ void testEvoNativeExtensions() {
         ++*editCount;
         return index == 3 && !local && std::string(command) == "manual_up";
     };
-    a.get_settings = [](const char*, RimeStringList* items) -> Bool {
+    a.get_settings = [](const char* schema, RimeStringList* items) -> Bool {
+        if (std::strcmp(schema, "no_settings") == 0) { *items = {}; return True; }
+        if (std::strcmp(schema, "failed_schema") == 0) return False;
         static char* groups[] = {const_cast<char*>("input_types")};
         items->list = groups; items->size = 1; return True;
     };
@@ -2041,6 +2043,11 @@ void testEvoNativeExtensions() {
     Engine engine(&a);
     engine.start("shared", temporary.path().string());
     CHECK(engine.nativeSettingsAvailable());
+    CHECK(engine.runtimeSettings("no_settings").empty());
+    bool readFailed = false;
+    try { engine.runtimeSettings("failed_schema"); }
+    catch (const std::runtime_error&) { readFailed = true; }
+    CHECK(readFailed);
     const auto settings = engine.runtimeSettings("test");
     CHECK(settings.size() == 1 && settings[0].at(4) == "$flypy");
     CHECK(engine.selectRuntimeSetting("test", "input_types", {"$flypy"}));
