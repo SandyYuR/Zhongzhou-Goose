@@ -49,6 +49,8 @@
 
 复用要求前后两个输入框的 native `noLearning` 都为 false、原 session 仍有效；同一非空应用名的普通编辑器始终可以复用，开启「使用单一 Rime 会话」（默认开启）时，跨应用以及无法取得应用名的普通编辑器也复用同一会话。密码、PIN、禁止个性化学习和 Direct Boot 均隔离会话，回到普通输入框时也不能复用先前的敏感 session；仅清空 composition 不足以清除 librime commit history、Lua 等组件的内部状态；公开 API 无法只清除这部分状态。普通 live 复用会保留这些上下文，这是单会话语义的固有部分，因此敏感边界仍必须销毁重建。经过密码框后恢复 `ascii_mode` 的方案 reset 值符合这一契约，不能为保留 Shift 临时模式而重放前端快照。
 
+使用新版内置引擎时，编辑器的学习策略在 native owner 上同时写入 `private_mode` 和 `_no_learning`。敏感策略不写入 `user.yaml`。敏感策略在同一编辑器代次内改变时，也销毁旧会话，重建提交历史与插件状态。普通绑定保留方案自身的 `private_mode` 选择及保存规则，主机强制设置只用于敏感会话或清理旧组字。切换方案后重新确认敏感标志，普通菜单开关不能覆盖编辑器强制的保护。接管的引擎日志在敏感期间不记录正文。普通输入、私密输入和恢复学习的实测见[2026-12-10 引擎适配](../changes/2026-12-10-rime-private-logging)。
+
 状态区方案开关的 native action 8 和菜单中英文切换的 action 6 共用 `Engine::setOption`，仅将已部署 `default.yaml` 的 `switcher/save_options` 成员写入 `user.yaml` 的 `var/option/<name>`；内部下划线选项不保存。librime Switcher 使用 `.default`，不能合并当前输入方案下的同名列表。重部署、同步或重启后清除白名单缓存；互斥组和 `ascii_mode` 的关闭值与开启值都按列表保存，按键产生的临时西文变化不经过这一前端保存入口。会话恢复仍由 librime 执行，方案 `reset` 保持优先。菜单切换项用编码区相同的资源文案显示目标模式，英文状态的菜单入口也复用英文模式文案；内部 action ID、`ascii_mode` 名称与子模式身份不随显示名称更改。`engine_test.cpp` 检查写入范围，`DirectRimeFrontendTest.schemaSwitchPreferencesSurviveNewSessionsAndRestart` 使用真实 librime 检查跨会话、重启、互斥组、reset 和白名单更新；`modeMenuRemembersBothDirections` 与 `modeMenuWithoutSaveOptionsStaysSessionLocal` 检查菜单切换的保存与不保存边界。仅运行 fake API 测试不能证明真实恢复行为。
 
 librime 内部 Switcher 也可能在自身应用开关时直接写 user config，而不经过 `Engine::setOption`。direct-rime 不在 option 通知回调里访问 librime；它在 owner 的 key/action 返回后比较 `var/option/<name>` 的内存值与上次已成功落盘的缓存，只对发生变化的 `save_options` 原子重写 `user.yaml`。写入失败保留待写标记并在后续 key/action 或绑定时重试，避免长会话或进程死亡使菜单偏好只留在内存。序列化只使用公开配置树；遇到无法用公开路径表达的键时失败关闭并保持原文件，成功重写则与 librime 自身保存一样会规范化 YAML，不承诺保留注释或原键序。
