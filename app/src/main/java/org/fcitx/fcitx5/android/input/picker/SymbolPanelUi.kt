@@ -59,7 +59,6 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyDef.Appearance.Variant
 import org.fcitx.fcitx5.android.input.keyboard.ImageKeyView
 import org.fcitx.fcitx5.android.input.keyboard.KeyView
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyView
-import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.borderedKeyBackgroundDrawable
 import org.fcitx.fcitx5.android.input.keyboard.insetRadiusDrawable
 import org.fcitx.fcitx5.android.input.keyboard.shadowedKeyBackgroundDrawable
@@ -699,7 +698,7 @@ class SymbolPanelUi(
         iconSlot = "toolbar.virtual_keyboard",
         fallbackIcon = R.drawable.ic_baseline_keyboard_24,
         descriptionRes = R.string.back_to_keyboard,
-        action = KeyAction.LayoutSwitchAction(TextKeyboard.Name)
+        action = KeyAction.ClosePickerAction
     )
 
     // ⌫ 删除，长按连续删除 —— 与 Foxy 的 ly.k 对应

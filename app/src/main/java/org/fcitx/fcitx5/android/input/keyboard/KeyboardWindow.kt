@@ -144,8 +144,6 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
         (keyboards[TextKeyboard.Name] as? TextKeyboard)?.resolvedAuxBarConfig != null
 
     private var currentKeyboardName = ""
-    private data class PickerEditor(val packageName: String?, val fieldId: Int, val fieldName: String?, val inputType: Int)
-    private var lastPickerEditor: PickerEditor? = null
     var keepPickerOnRestart: Boolean = false
         private set
     private var lastSymbolType: String by AppPrefs.getInstance().internal.lastSymbolLayout
@@ -736,12 +734,10 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
     }
 
     override fun onStartInput(info: EditorInfo, capFlags: CapabilityFlags, restarting: Boolean) {
-        val editor = PickerEditor(info.packageName, info.fieldId, info.fieldName, info.inputType)
         val passwordLockdown = capFlags.has(CapabilityFlag.Password) &&
             !AppPrefs.getInstance().keyboard.allowImeInPasswordFields.getValue()
-        keepPickerOnRestart = restarting && editor == lastPickerEditor && !passwordLockdown &&
-            currentKeyboardName.isNotEmpty() && windowManager.currentWindowOrNull() is PickerWindow
-        lastPickerEditor = editor
+        keepPickerOnRestart = restarting && !passwordLockdown && currentKeyboardName.isNotEmpty() &&
+            (windowManager.currentWindowOrNull() as? PickerWindow)?.belongsToEditor(info.fieldName) == true
         if (!keepPickerOnRestart) {
             // Clear latched/one-shot layer state and the BACK layer history. The forced layout slot
             // is updated in one pass further down, by setNumericLayoutKey when EditorInfo is applied

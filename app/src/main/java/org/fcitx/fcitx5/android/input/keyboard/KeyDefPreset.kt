@@ -167,12 +167,12 @@ class AlphabetKey(
         shadowColorMonet = shadowColorMonet,
         keepDisplayTextCase = !displayText.isNullOrEmpty()
     ),
-    setOf(
-        Behavior.Press(KeyAction.FcitxKeyAction(character)),
-        Behavior.Swipe(KeyAction.FcitxKeyAction(punctuation))
-    ),
+    buildSet {
+        add(Behavior.Press(KeyAction.FcitxKeyAction(character)))
+        if (punctuation.isNotEmpty()) add(Behavior.Swipe(KeyAction.FcitxKeyAction(punctuation)))
+    },
     popup ?: arrayOf(
-        Popup.AltPreview(character, punctuation),
+        if (punctuation.isEmpty()) Popup.Preview(character) else Popup.AltPreview(character, punctuation),
         Popup.Keyboard.Preset(character)
     ),
     iconSlot = matchingLetterIconSlot(displayText.orKeyLabel(character), character),

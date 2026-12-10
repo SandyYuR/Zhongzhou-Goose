@@ -67,6 +67,13 @@ class KeyEditorFormTest {
         }
     }
 
+    @Test fun mainLetterAloneCanBeSavedFromTheKeyEditor() = page { activity ->
+        val form = KeyEditorForm(activity, options(mapOf("type" to "AlphabetKey", "main" to "q")))
+        val saved = requireNotNull(form.validatedDraft(false))
+        assertEquals("q", saved["main"])
+        assertFalse(saved.containsKey("alt"))
+    }
+
     @Test fun fullFormShowsAllSectionsAndEveryEventHasItsOwnInlineEditButton() = page { activity ->
         val key = mapOf("type" to "MacroKey", "label" to "Macro", "weight" to 0.2f)
         var launched: Intent? = null

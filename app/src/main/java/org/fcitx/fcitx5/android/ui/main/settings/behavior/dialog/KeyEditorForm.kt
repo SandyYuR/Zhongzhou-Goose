@@ -2407,21 +2407,17 @@ class KeyEditorForm(
     ): MutableMap<String, Any?>? {
         if (selectedType == "AlphabetKey") {
             val main = alphabetMainEdit?.text?.toString()?.trim().orEmpty()
-            val alt = alphabetAltEdit?.text?.toString()?.trim().orEmpty()
+            val alt = alphabetAltEdit?.text?.toString().orEmpty()
 
             if (main.isEmpty()) {
                 if (showValidationErrors) Toast.makeText(this, R.string.text_keyboard_layout_alphabet_key_main_required, Toast.LENGTH_SHORT).show()
-                return null
-            }
-            if (alt.isEmpty()) {
-                if (showValidationErrors) Toast.makeText(this, R.string.text_keyboard_layout_alphabet_key_alt_required, Toast.LENGTH_SHORT).show()
                 return null
             }
             if (main.length != 1) {
                 if (showValidationErrors) Toast.makeText(this, getString(R.string.text_keyboard_layout_alphabet_key_main_length_invalid), Toast.LENGTH_SHORT).show()
                 return null
             }
-            if (alt.length != 1) {
+            if (alt.length > 1) {
                 if (showValidationErrors) Toast.makeText(this, getString(R.string.text_keyboard_layout_alphabet_key_alt_length_invalid), Toast.LENGTH_SHORT).show()
                 return null
             }
@@ -2467,7 +2463,7 @@ class KeyEditorForm(
             "AlphabetKey" -> {
                 val main = alphabetMainEdit?.text?.toString().orEmpty()
                 newKey["main"] = main
-                newKey["alt"] = alphabetAltEdit?.text?.toString().orEmpty()
+                alphabetAltEdit?.text?.toString()?.takeIf { it.isNotEmpty() }?.let { newKey["alt"] = it }
                 if (!disableWeightEditing) {
                     parseWeight(alphabetWeightEdit?.text?.toString())?.let { newKey["weight"] = it }
                 }

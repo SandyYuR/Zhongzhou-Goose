@@ -24,7 +24,6 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
 import org.fcitx.fcitx5.android.input.keyboard.KeyView
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyView
-import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.assertEquals
@@ -370,7 +369,7 @@ class SymbolPanelStyleTest {
                 }, actions)
 
                 keys.first().performClick()
-                assertEquals(KeyAction.LayoutSwitchAction(TextKeyboard.Name), actions.last())
+                assertEquals(KeyAction.ClosePickerAction, actions.last())
                 keys.last().performClick()
                 assertTrue(actions.last() is KeyAction.SymAction)
 

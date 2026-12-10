@@ -11,6 +11,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [28], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
@@ -44,5 +45,48 @@ class LayoutSaveSnapshotTest {
         val manager = manager()
         manager.loadFromFile(temp.newFile())
         assertTrue(manager.loadedFromCorruptFile)
+    }
+
+    @Test fun alphabetKeysWithOnlyAMainLetterSurviveSavingAndReloading() {
+        val manager = manager()
+        val key = manager.entries.getValue("default")[0][0]
+        key.remove("alt")
+        assertEquals(emptyList<String>(), manager.validateEntries())
+        val file = temp.newFile()
+        assertTrue(manager.captureSaveSnapshot().saveToFile(file))
+        manager.loadFromFile(file)
+        assertEquals("a", manager.entries.getValue("default")[0][0]["main"])
+        val reloaded = manager.entries.getValue("default")[0][0]
+        reloaded["alt"] = ""
+        assertEquals(emptyList<String>(), manager.validateEntries())
+        reloaded["alt"] = "ab"
+        assertTrue(manager.validateEntries().isNotEmpty())
+    }
+
+    @Test fun sharedMembersSupplyTheTapActionWhenSavingALayout() {
+        val manager = manager()
+        val key = mutableMapOf<String, Any?>("type" to "MacroKey", "sharedLetters" to listOf("n", "l"))
+        manager.entries.getValue("default")[0][0] = key
+        assertEquals(emptyList<String>(), manager.validateEntries())
+        val file = temp.newFile()
+        assertTrue(manager.captureSaveSnapshot().saveToFile(file))
+        manager.loadFromFile(file)
+        val reloaded = manager.entries.getValue("default")[0][0]
+        assertEquals(listOf("n", "l"), reloaded["sharedLetters"])
+        reloaded["sharedLetters"] = listOf("N", "n")
+        assertTrue(manager.validateEntries().isNotEmpty())
+    }
+
+    @Test fun bundledNineAndFourteenKeyLayoutCanBeEditedAndSaved() {
+        val file = temp.newFile()
+        File("src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.万象EVO九键与14键.json").copyTo(file, overwrite = true)
+        val manager = LayoutDataManager(appContext)
+        manager.loadFromFile(file)
+        assertEquals(emptyList<String>(), manager.validateEntries())
+        assertTrue(manager.captureSaveSnapshot().saveToFile(file))
+        manager.loadFromFile(file)
+        val subLayouts = manager.entries.keys
+        assertTrue(subLayouts.containsAll(listOf("rime:wanxiang_9key", "rime:wanxiang_14key")))
+        assertTrue(manager.entries.getValue("rime:wanxiang_14key").flatten().any { it["sharedLetters"] == listOf("q", "w") })
     }
 }

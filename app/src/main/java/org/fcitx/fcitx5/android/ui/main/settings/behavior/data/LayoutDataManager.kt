@@ -20,6 +20,7 @@ import org.fcitx.fcitx5.android.input.keyboard.AuxBarConfig
 import org.fcitx.fcitx5.android.input.keyboard.CandidateFilterMode
 import org.fcitx.fcitx5.android.input.keyboard.LayoutVariant
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
+import org.fcitx.fcitx5.android.input.keyboard.normalizeSharedKeyLetters
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.migration.DataMigrationManager
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
 import java.io.File
@@ -1136,15 +1137,13 @@ class LayoutDataManager(private val context: Context) {
         when (type) {
             "AlphabetKey" -> {
                 val main = key["main"] as? String
-                val alt = key["alt"] as? String
+                val alt = key["alt"]
                 if (main.isNullOrBlank()) {
                     errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键 (AlphabetKey) 缺少 main 字段")
                 } else if (main.length != 1) {
                     errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键 (AlphabetKey) 的 main 字段必须是单个字符")
                 }
-                if (alt.isNullOrBlank()) {
-                    errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键 (AlphabetKey) 缺少 alt 字段")
-                } else if (alt.length != 1) {
+                if (alt != null && (alt !is String || alt.length > 1)) {
                     errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键 (AlphabetKey) 的 alt 字段必须是单个字符")
                 }
             }
@@ -1154,10 +1153,12 @@ class LayoutDataManager(private val context: Context) {
                     errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键 ($type) 缺少 label 字段")
                 }
             }
-            // 运行时解析要求 MacroKey 必须有 tap 动作，写入侧必须同样要求，
-            // 否则编辑器能保存出让键盘无法加载该键的配置。
             "MacroKey" -> {
-                if (key["tap"] == null) {
+                val members = key["sharedLetters"]
+                val letters = (members as? List<*>)?.let(::normalizeSharedKeyLetters)
+                if (members != null && letters == null) {
+                    errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键的共键成员无效")
+                } else if (key["tap"] == null && letters.isNullOrEmpty()) {
                     errors.add("布局 \"$layoutName\" 第 ${rowIndex + 1} 行第 ${keyIndex + 1} 个键 (MacroKey) 缺少 tap 动作")
                 }
             }
