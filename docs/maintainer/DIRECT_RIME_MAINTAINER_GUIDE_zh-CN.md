@@ -62,7 +62,7 @@ python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 ```
 
 `buildABI` 支持 `armeabi-v7a`、`arm64-v8a`、`x86`、`x86_64`。非空 `BUILD_ABI` 环境变量优先于 `-PbuildABI` 属性；两者均未设置时才构建全部支持 ABI。
-本机日常脚本默认选择 ARM64，设备回归可用 `BUILD_ABI` 或 `-PbuildABI` 构建其他 ABI。各 CI 构建的 ABI 与 Release 资产命名见[按改动选择验证门禁](#按改动选择验证门禁)；PR CI 只构建 ARM64 Debug，不要把 Commit CI 的发布矩阵写成 PR CI 的打包范围。
+本机日常脚本默认选择 ARM64，设备回归可用 `BUILD_ABI` 或 `-PbuildABI` 构建其他 ABI。PR 的常规 Debug 打包使用 ARM64，设备回归使用 x86_64。签名 Release 矩阵与资产命名见[按改动选择验证门禁](#按改动选择验证门禁)。
 
 | 包 | 包名 | 用途 |
 | --- | --- | --- |
@@ -239,16 +239,26 @@ tools/test-material-settings.sh
 
 `DirectRimeFrontendTest` 要求稳定内置引擎，不能把外置引擎上的前置拒绝记成产品功能失败。`ReviewNativeConfigDeviceTest` 在无 daemon 的独立进程中使用自己的 smoke 目录；`ReviewSessionFixesDeviceTest` 必须显式传 `-e expectedEngineKind BUILTIN` 或 `PLUGIN`，并先确认当前已授权引擎与参数一致。会话夹具临时注册独立方案，保持唯一 owner；结束时先等待 native 停止，再逐字归还当次捕获的目录及引擎记录、核对原方案文件并删除自有目录。保留用户随后部署或修改的新数据，不以更早快照覆盖。每组核对实际逐例结果、零失败／错误／跳过，以及设置和记录归还；失败前置、连接中断、重复运行和恢复夹具分别记录，不累计为功能通过。具体覆盖与限制见[2026-11-28 对照记录](changes/2026-11-28-review-hardening)。
 
-默认分支的 PR CI 运行 ARM64 Debug、全量 JVM、`lintFxDebug`、AndroidTest 节拍探针编译、`tools/input-perf` 工具单测及 APK/链接门禁（推送 `fix/**` 分支也会触发）。Codespaces CI 在容器改动时以普通开发用户执行初始化、ARM64 APK 与审计、JVM 及严格 JUnit 校验；Direct Rime CI 在 PR 上覆盖原生诊断、引擎设备冒烟与核心前端设备回归，需要时手动选择 `all` 运行完整诊断。Material settings UI 覆盖 MD3 页面。
+代码 PR（含以其他开发分支为目标的堆叠 PR）通过 **PR CI** 自动验证。`Select checks and test tools` 列出本次选择。同一 PR 再次推送会取消旧运行。开 PR 前需要检查分支时，在 Actions 手动运行 **PR CI** 即可执行工具、JVM 与 ARM64 Debug 门禁。[工作流及验证记录](changes/2026-12-10-ci-workflows)
+
+| 改动 | 自动运行的 Android 检查 |
+| --- | --- |
+| 输入性能 Python 工具、采样脚本 | 工具单测在轻量任务中执行。节拍 Kotlin 探针改动另走 Debug 和 AndroidTest 编译 |
+| 应用 JVM 测试或其夹具 | 完整 JVM 门禁 |
+| 应用生产代码、资源、共用前端模块 | JVM、ARM64 Debug 与审计、API 35 前端设备回归 |
+| 独立诊断模块的 JVM / AndroidTest | 分别进入原生与诊断 JVM 任务 / 引擎设备冒烟 |
+| JNI、共享快照或夹具、SDK 锁、构建配置、未知路径 | 全部自动门禁 |
+
+多类改动取并集。选择器读取测试合并提交与目标父提交之间的实际 Git 差异，删除和重命名均计入。基线无法确认时运行全套。**Direct Rime CI** 提供 `all` 与 `engine-smoke` 手动诊断，前者还生成完整前端 ARM64 APK。Codespaces 验证普通开发用户的容器环境，Material settings UI 验证 MD3 页面与动画导航。专门的性能对照继续按各自的手动协议执行。
 
 默认分支的 **Commit CI** 构建签名的 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` Release，运行 ART profile 审计与 JVM 测试，并上传 `direct-rime-frontend-<abi>-release`。推送不会创建标签或 GitHub Release。
 
 发布时进入 [Actions → Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/ci.yml) → **Run workflow**，选择默认分支 `Zhongzhou-Goose`，勾选 `publish_release`（默认不勾选）后运行。只有此次运行的四路签名构建与 JVM 门禁全部成功，才创建 Nightly 预发布；资产由 `tools/foxy-perf/prepare-release-assets.py` 校验，文件名为 `zhongzhoue-<versionName>-<abi>.apk`。不勾选仅运行构建与验证。
 实际执行项以 workflow 内容为准；`lintFxDebug` 通过不等于所有构建变体的 lint 均已执行。测试类“仍在仓库里”不等于仍被 CI 执行。
 
-Commit CI 与 PR CI 在调用 `prepare_personal_build.sh` 前先执行 `gradle/actions/setup-gradle`，使脚本里的首次 Gradle 调用能够使用恢复的缓存；随后由 `tools/prepare-ci-ndk.py` 在 AGP 配置应用前按 `Versions.kt` 安装固定 NDK，下载有限次重试。缓存未命中时，Wrapper 按 `gradle/wrapper/gradle-wrapper.properties` 中固定的官方地址下载 Gradle，网络超时为 60 秒。若日志停在 `Downloading ...gradle-...zip` 并报网络超时，失败发生在 Gradle 启动前；应检查分发包下载与缓存恢复步骤，不能当作编译或业务测试失败。
+PR Debug 在准备固定 NDK 后，一次调用 Gradle 完成 `assembleFxDebug`、节拍探针的 `compileFxDebugAndroidTestKotlin` 和 `lintFxDebug`。Gradle 的资产和 CMake 任务依赖会准备并校验 SDK，随后审计本次 APK 与链接输入。Commit CI 的签名 Release 继续通过 `prepare_personal_build.sh` 准备来源。两条流程均在构建前恢复 Gradle 缓存。缓存未命中时，Wrapper 按 `gradle/wrapper/gradle-wrapper.properties` 中的固定地址下载分发包，网络超时为 60 秒。
 
-全量 Robolectric 测试使用单个并行 worker 和 1536 MiB 堆，为各 Android SDK 沙箱资源表预留空间。该配置不减少测试；构建逻辑测试单独执行并在完成后结束外层构建进程。Commit CI 与 PR CI 执行全量 `:convention:test`，覆盖 SDK 完整性、ABI 选择、资产路径及真实增量恢复，并显式检查 included build 的 JUnit 目录；默认只检查应用测试的命令不能替代这一项。
+Commit CI 和 PR CI 的 JVM 任务共用 `.github/actions/jvm-checks`。构建逻辑在独立 Gradle 进程执行全量 `:convention:test`，覆盖 SDK 完整性、ABI 选择、资产路径与增量恢复。应用 Robolectric 测试使用单个并行 worker 和 1536 MiB 堆。两份 JUnit 目录分别校验，成功与失败均收集报告。
 
 Windows 文件回归同样须实际覆盖旧文件并核对失败时原件保留，不能以平台或测试类名豁免。符号链接用例须先实际创建链接；只有创建步骤明确报权限不足时，才可记录宿主环境未覆盖，不能计作功能通过。原生主机可执行文件的位置约束见[本机构建环境](LOCAL_BUILD_ENVIRONMENT_zh-CN.md#原生主机测试的可执行文件位置)。
 没有跑的检查明确写“未运行”。Gradle 构建成功只证明能出包，不证明功能已经验收。
