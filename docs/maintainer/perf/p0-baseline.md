@@ -53,9 +53,13 @@ python tools/input-perf/p0_report.py validate /path/to/empty-output/p0-summary.j
 
 固定节拍场景同时保留 `cold_first_round`（每个 fresh-process trial 的第 1 轮）和 `warm_subsequent_rounds`（同进程第 2–6 轮）的 coverage 与指标。首轮表示进程首轮，不表示操作系统页缓存冷态；后续轮次不能计作额外的新进程。两组保留各自缺失样本和完整轮次标识，不能把总轮数满足当作首轮及热态都覆盖。
 
+计划的 `sampling_order` 和摘要的 `extensions.sampling_order` 记录固定的 before → after 顺序，各产品的 trial 集中执行。`product_order_confounded` 表示主机负载与设备温度的时间变化也可能贡献差值。`valid` 表示采集契约通过，单次固定顺序对照只能描述观测差值。
+
+持续时间与汇总计数须为有限非负值。相对计划时刻的 `i_up_submission_lateness` 和 `i_planned_up_to_dispatch` 允许为负。重绑与后端子工具在经过身份核验和重置授权的临时模拟器上先尝试覆盖安装。Android 报告 `INSTALL_FAILED_UPDATE_INCOMPATIBLE` 时，仅替换清单标明的冲突包。其他安装错误保留原始失败，本机长期设备始终保留原包。
+
 ## 控制面补充探针
 
-`tools/input-perf/ControlPlaneWorkloadTest.kt` 的协议为 `control_plane_visible_structure_v1`，补充观察以下场景，结果与原 P0 三个 namespace 分开保留：
+`tools/input-perf/ControlPlaneWorkloadTest.kt` 的协议为 `control_plane_visible_structure_v1`。报告正文的 `run_id` 与 instrumentation 返回的文件名共用同一个运行 ID。该探针补充观察以下场景，结果与原 P0 三个 namespace 分开保留：
 
 | 方法 | 观察范围 |
 | --- | --- |

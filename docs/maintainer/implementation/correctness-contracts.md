@@ -191,7 +191,7 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 `data/RimeProfileImportTransaction` 只负责文件部分：限定 archive 来自缓存导入目录，选择未被登记或占用的名称，解压到同一父目录的隐藏 staging，再以目录 rename 发布。`DirectRimeProfileOperations.commitImported` 先 `publishStaged`，再在 profile mutation lease 内重新检查 builtin，完成 `config.create` 后立即 `markRegistered`，捕获先前 profile 后切换并重启。切换或重启失败先切回 previous 并重启；若恢复重启也失败，原失败加入恢复异常的 suppressed。外层捕获 `Throwable` 时只做文件事务的 best-effort `recoverAfterFailure` 再重抛；commit 开始后协调器不再重复 abandon。
 
-事务按 staged／installed／registered 清理：`recoverAfterFailure` 删除 staging，且仅在 installed 且未 registered 时删除 target；登记后的目录保留，import 不改 `config.error`。生产 `ProfileArchive.extract` 的累计解压预算仍为 512 MiB，并在条目与读取循环检查中断，取消时不发布或遗留 artifact。固定节拍测试的 fixture 准备使用独立解压实现，其 1 GiB 预算不改变生产方案导入上限。输入类型与 `setImConfig` 对活动 profile 的写在导入 staging 期间不做额外 control-plane busy 拒绝：边界是 owner 全序、互不重叠文件集和提交前 revalidate。未来替换活动 profile 的更新入口才需要 stage-start→commit-end busy 状态。
+事务按 staged／installed／registered 清理：`recoverAfterFailure` 删除 staging，且仅在 installed 且未 registered 时删除 target；登记后的目录保留，import 不改 `config.error`。生产 `ProfileArchive.extract` 对所有条目逐块检查中断，文件正文和目录条目携带的数据共用 512 MiB 累计解压预算。只将文件正文写入暂存区，取消后清理暂存内容。固定节拍测试的 fixture 准备使用独立解压实现，其 1 GiB 预算不改变生产方案导入上限。输入类型与 `setImConfig` 对活动 profile 的写在导入 staging 期间不做额外 control-plane busy 拒绝：边界是 owner 全序、互不重叠文件集和提交前 revalidate。未来替换活动 profile 的更新入口才需要 stage-start→commit-end busy 状态。
 
 `RimeProfileImportTransactionTest` 检查 stage／publish／abandon 文件事务，`DirectRimeProfileOperationsTest` 检查登记、lease、回滚 suppressed chain 和 `Throwable` 后清理；`DirectRimeManagementCommandContractTest` 检查后端 staged import 成功、停止、shutdown 与 user-data 守卫；`ProfileArchiveTest` 检查中断不发布或遗留 artifact。真实引擎回归为 `DirectRimeFrontendTest.profileImportSelectionAndMigration`。外部引擎活动时的导入限制继续遵循下文引擎变体契约。
 
