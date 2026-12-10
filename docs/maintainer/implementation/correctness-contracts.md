@@ -125,6 +125,10 @@ JNI 对未处理、无新 commit、同代次且所有展示值相同的结果沿
 
 JNI 分配失败后停止后续构造，只做允许的引用释放，已有 Java 异常优先于新包装的 native 异常。成功取得的 Rime 结果与 JNI 字符引用由作用域清理保护，包装层后续复制失败仍恰好释放一次。候选迭代需区分两种失败：`candidate_list_next` 正常返回后，包装复制失败可以调用 `candidate_list_end`；锁定 SDK 的 `candidate_list_next` 内部会先释放旧文本，若它自身抛出异常，指针可能部分失效，此时禁止再次调用 `end`。这避免包装层二次释放，不表示已修复 SDK 内部所有部分分配的回收。`engine_test.cpp` 的 `testCandidateIteratorFailureDoesNotReclosePartialApiState` 固定该边界。
 
+笔画筛选由原生 owner 通过公开候选接口读取当前组合的候选。`Snapshot` 和 JNI 缓存一起传递 `strokeSequence`、`strokeAvailable`、`strokeTruncated` 与 `strokeEpoch`。无笔画时沿用原候选读取路径。有笔画时最多扫描前 2000 项，使用候选第一枚 Unicode 码点的已有笔顺做前缀筛选。点选、分页与忘词保留原候选绝对序号，并在交付时重新检查候选版本及笔画代次。
+
+前端的辅助选择栏、展开候选和编码区都读取同一笔画状态。原编码进入编辑器时，笔画后缀留在键盘显示层。布局的拼音／笔画模式和默认关闭的划动入口相互独立。数据表与来源清单随包核验，资料原始字节和固定摘要用于离线重现。[笔画数据来源与许可](https://github.com/SandyYuR/Zhongzhou-Goose/blob/ab47f1854bfcebd47697cdb58a14c56e2f9d37d6/tools/stroke-data/NOTICE.md)
+
 ### 交互目标校验与光标操作
 
 `core/DirectRimeInteractionTargets` 仅持有固定 Owner 引用，不保存 Snapshot、代次、运行／维护标志或展示版本副本，也不创建 owner、scope、dispatcher 或线程。Owner getter 投影 Backend 当次状态；inputSession 可在非 owner 线程失效，原短路顺序及重复读取保留，不能把它们解释成一次捕获后的新原子保证。
@@ -259,6 +263,10 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 共键识别 2 至 4 个 ASCII 字母，字母之间可省略空格。字母按键核对首字母，九键按键核对标准数字及其字母组。图标复用单字母尺寸并压紧透明留白。三、四字母需要缩小时，由空间最受限的键帽确定当前主键区的统一字母图标尺寸。布局重测及主题刷新后重新计算。缺任一枚图标或键帽容不下完整笔画时回退完整标签。显式槽位优先，自动槽位仅用于渲染。数字槽同时校验主标签与实际点击键值，普通数字／小键盘数字事件及宏动作照常派发。`BundledKeyFaceIconTest` 使用真实大同、Sandy、水彩资源，并验证跨行同步缩放和恢复。`KeyFaceIconRenderingTest` 核对双字的原尺寸像素以及多字缩放，`ComposeKeyFaceGeometryTest` 验证合成替换后的边缘内缩。
 
 实际 IME 的定向门禁 `ThemeLabelsDeviceTest#bundledKeyFaceIconsInTheRealIme` 使用已选中的 Debug 输入法、真实测试编辑器及内存中的布局夹具。它核对大同八组双字母（含无空格的 `WE`）、Sandy 九键的三、四字母组、窄键触发的统一字母图标尺寸、主键盘数字行及从 `?123` 进入的数字盘。结束时恢复主题、布局来源及相关偏好，调用方负责恢复原系统输入法。无边框空格宽图的横向预算取实际键帽内缩。锁定大写时，按住后延迟替换的新键帽仍须立即反映 Caps，宏按原值提交。
+
+打字与落字共用 `InputView` 中覆盖当前键盘窗口内容的透明图层。按键和文字提交分别在入口检查开关。落字仅从 `FcitxInputMethodService.dispatchCommitText()` 的已受理分支派发，校验编辑器代次和实际输入连接并使用现有敏感能力判定。输入会话切换、IME 隐藏和窗口分离清空粒子及帧回调。
+
+落字按 Unicode 码点处理，单次扫描最多 512 个码点、绘制最多 16 个文字粒子，同时保留最多四批。流星和龙游保留最多 32 个轨迹段，丢弃旧段时同步裁剪行进计划并平移弧长基准。相关回归为 `TypingEffectEditorTest` 与 `KeyEffectViewTest`。
 
 ## 布局字段与手势兼容
 

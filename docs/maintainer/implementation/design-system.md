@@ -99,9 +99,17 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 普通候选项保持同一 `activeBackground`，高亮切换只修改透明度，避免背景替换触发布局或丢失移动后的高亮对象；有候选贴图时则保留同一状态背景并更新 `isSelected`。两条路径分别由 `CandidateRenderingStateTest`、`MovingCandidateBadgeTest` 和点九主题测试覆盖。
 
+`KawaiiBarPages` 使用属性位移同时移动工具栏和候选栏的绘制位置与触摸坐标。过渡时只让当前页接收新触摸，切页取消旧手势并清理旧页。独立开关与全局禁用动画都在切换入口生效，标题页直接替换。`KawaiiBarPagesTest` 覆盖位移中点击、动画反向和标题页接管。
+
+浮动候选窗的展开和位移动效默认关闭，各自控制。`CandidateJellyEffect` 在触摸接收窗口既有可用区域内变换完整候选画面，点按从 `DOWN` 起使用对应逆矩阵直到手势结束。点九与普通样式各自保留原轮廓裁剪策略。`CandidateJellyEffectTest` 覆盖触摸映射与取消时的轮廓状态。按键柔性反馈仅变换单键的绘制，保留键盘布局与按键触摸坐标。
+
 ## 双模皮肤与资源绑定
 
 `ThemeFamily` 按名称与明暗归组；同极性冲突保留为独立卡片。双模选择统一设置日间／夜间主题及随系统选项，列表用 `DiffUtil` 更新并保留选中标记、莫奈标记、编辑和导出入口。批量删除仍逐项调用 `ThemeManager.deleteThemeFromEditor()`，保留原文件事务与选择回退，不直接绕过主题管理器删除文件；字体和图标不随主题删除，防止破坏共用资源。
+
+自定义皮肤配对在文件锁内为两个副本分配同一组名，并为贴图和背景建立独立文件。两个定义保存后统一更新主题列表，第二份失败会回滚本次已写的第一份。解散按确认时的副本身份检查与删除，逐项返回失败。`ThemeFamilyTest` 检查暗色重名与规范化冲突，`ThemeBundleArchiveTest` 检查第二份失败后的文件和资源回滚。
+
+全局主题页在关闭跟随系统时隐藏日间和夜间选择项。`ThemeSurface` 的 `SPACE` 与 `SPACE_PRESSED` 按实际键帽边界绘制，`BAR` 独立顶栏仍保持原高度适配。
 
 `ThemeBundleArchive` 读取 `tigcitr_theme_bundle` v1，支持一浅一深两份主题、内联图标及按用途配置的字体文件和字号。已解压主题交给 `ThemeFilesManager.importExtractedTheme()`，避免逐变体重新压缩解压；批量导入持有本批名称集合，重复名称分配新名字。集合包逐包回滚，新建资源失败时清理，复用的图标资源保留。原主题 ZIP 的导入流程继续独立使用。
 

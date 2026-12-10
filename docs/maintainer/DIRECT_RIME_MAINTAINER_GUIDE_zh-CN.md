@@ -224,6 +224,7 @@ APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 
 | 粘滞修饰键与布局键型 | `StickyModifier*`（含 `StickyModifierPressLifecycleTest`）、`CustomGestureView*`、`MacroKeyReleaseTest`、`WaterRippleOcclusionTest` 与布局编辑器相关 JVM + Debug/lint；按[消费和释放约束](implementation/correctness-contracts.md#粘滞修饰键)分别补抬手点亮、取消、单键长按、方向动作、弹窗、点亮配色和目标应用快捷键设备验证 |
 | 剪贴板建议、历史与编辑 | [剪贴板定向回归](#剪贴板建议与历史回归) + Debug；涉及实际 IME 建议显示、复制、删除与编辑交互时补设备回归 |
 | JS 语音 | `--tests 'org.fcitx.fcitx5.android.input.voice.*'` + Debug；API 改动补真实脚本契约测试 |
+| 笔画筛选、数据与随包许可 | 校验固定数据生成结果和 `tools/stroke-data` 的 Python 检查。原生筛选回归覆盖 `stroke-filter-contract`，实际候选触摸由 `StrokeFilterBarTouchTest` 验证。[验证入口](https://github.com/SandyYuR/Zhongzhou-Goose/blob/ab47f1854bfcebd47697cdb58a14c56e2f9d37d6/tools/stroke-data/VALIDATION.md) |
 | JNI、native 或 librime | native 出包 + APK 白名单和链接审计 |
 | Gradle、AGP、Kotlin、KSP 与构建约定 | 全量 `./gradlew --no-daemon -p build-logic :convention:test`，再用 `python3 tools/check-junit-results.py build-logic/convention/build/test-results/test/` 核对；应用 JVM、Debug、四 ABI Release、签名、APK 白名单与链接审计；按授权补设备及远端 CI |
 | 键盘形态、主题、工具栏尺寸 | 真机或模拟器截图与实际输入，不能仅凭 JVM 单测 |

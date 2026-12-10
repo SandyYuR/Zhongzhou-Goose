@@ -503,7 +503,7 @@
 
 说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui)
 
-::: details 原始文件（16 个）
+::: details 原始文件（21 个）
 
 - <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
@@ -525,6 +525,7 @@
 - <a href="./changes/commit-map-2026-12-08-inline-png-icons.json" download>commit-map-2026-12-08-inline-png-icons.json</a>
 - <a href="./changes/commit-map-2026-12-08.json" download>commit-map-2026-12-08.json</a>
 - <a href="./changes/commit-map-2026-12-10-ci-workflows.json" download>commit-map-2026-12-10-ci-workflows.json</a>
+- <a href="./changes/commit-map-2026-12-10.json" download>commit-map-2026-12-10.json</a>
 
 :::
 

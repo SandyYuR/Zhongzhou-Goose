@@ -1,0 +1,291 @@
+{
+  "base": "4fa86c3607a7c5411ca647726f3c52c99ceaa369",
+  "head": "4d3b340bd11123eb2099f6d692c7e81bfb808b95",
+  "source": "PR #93, #101–#104, #106",
+  "documentation_baseline": "f9058a5fb4a8805d5af50ca1b793a05e62477ac5",
+  "generated": "2026-12-10",
+  "commits": [
+    {
+      "sha": "ab47f1854bfcebd47697cdb58a14c56e2f9d37d6",
+      "subject": "功能：增加独立笔画候选筛选与划动输入 (#93)",
+      "files": [
+        ".github/workflows/direct-rime.yml",
+        ".github/workflows/pr.yml",
+        "app/build.gradle.kts",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/keyboard/StrokeFilterBarTouchTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePresentation.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxEvent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/StrokeFilter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/Types.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/StrokeSequenceDisplay.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/expanded/ExpandedCandidateLayout.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/expanded/window/BaseExpandedCandidateWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/AuxBar.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CandidateFilterSource.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/NumberKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeAuxBarHost.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeFilterBar.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureInput.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureStart.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureTracker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeShape.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboardLayoutState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/LicensesFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutDataManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtils.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings_stroke_config.xml",
+        "app/src/main/res/values/strings_stroke_ui.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeInteractionContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/StrokeFilterStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/AuxBarStrokeReuseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/AuxBarTabLayoutTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/CandidateFilterSourceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeAuxBarVisibilityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeFilterBarStyleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureInputTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureLayoutTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureStartTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureTrackerTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboardCandidateFilterFallbackTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/VerticalAuxBarPinnedKeyTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/preedit/PreeditStrokeDisplayTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutCandidateFilterModeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/SubLayoutStorageLabelTest.kt",
+        "direct-rime/build.gradle.kts",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/CMakeLists.txt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine-stroke.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/stroke-filter-test.cpp",
+        "direct-rime/src/main/cpp/stroke-filter.cpp",
+        "direct-rime/src/main/cpp/stroke-filter.h",
+        "native/rime-data/stroke-filter.tsv",
+        "tools/stroke-data/NOTICE.md",
+        "tools/stroke-data/VALIDATION.md",
+        "tools/stroke-data/check_sources.py",
+        "tools/stroke-data/generate.py",
+        "tools/stroke-data/manifest.json",
+        "tools/stroke-data/sources/COPYING.GPL-3.0",
+        "tools/stroke-data/sources/LICENSE.rime-stroke",
+        "tools/stroke-data/sources/stroke-order.tsv",
+        "tools/stroke-data/sources/stroke.dict.yaml",
+        "tools/stroke-data/test_generate.py",
+        "tools/stroke-data/test_packaged_assets.py",
+        "tools/test-direct-rime-frontend.sh",
+        "tools/verify-direct-rime-apk.py"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/layout-editor.md",
+        "features/keyboard/swipe-actions.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "51954ff8211b59e6c7b54b590681d062458fe87c",
+      "subject": "fix(主题): 收起失效的亮/暗主题项，空格键贴图按 bounds 拉伸",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurface.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragment.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "d3b46570e6d6b273f8ea36c54c2dcfff902ddcea",
+      "subject": "feat(候选栏): 工具栏与候选栏切换加入推挤式滑动动画",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "ec0986adc8e7e235d9bdb298366f7aaf20534950",
+      "subject": "修复(候选栏): 同步动画触摸区域并提供独立开关",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarPages.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarPagesTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "84fd608e3448e689aac2fbf12d55c0a84357c4ed",
+      "subject": "feat(主题): 新增皮肤配对与双列缩略图选择窗",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyCardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "553392e6bacbf486a39220202922358d4466133c",
+      "subject": "修复(主题): 保证皮肤配对的重名分配、保存回滚与解散反馈",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeFamilyTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "3cf468e2bdbc1d582bd5e607d9fff4d6123973aa",
+      "subject": "feat(特效): 新增按键打字特效与落字上屏特效",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/ManagedPreferenceCategory.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/ManagedPreferenceUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectStyle.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/LandedDirection.kt",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "76f104d7d200824b4e55e62fa50554906833e87a",
+      "subject": "修复(特效): 隔离敏感输入、限制绘制开销并补齐设置搜索",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectStyle.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/LandedDirection.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/TypingEffectEditorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyEffectViewTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "b2f53582e4ed4fd4c44b714cd572fb433066200c",
+      "subject": "修复(特效): 兼容独立的按键柔性反馈",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "9da45320b44abb1b8de80230529741ba338b27db",
+      "subject": "feat(特效): 按键与候选窗果冻柔性形变",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/CandidateJellyEffect.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyJellyEffect.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    },
+    {
+      "sha": "4d3b340bd11123eb2099f6d692c7e81bfb808b95",
+      "subject": "修复(特效): 默认关闭候选窗动效并同步触摸坐标",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/CandidateJellyEffect.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyJellyEffect.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/floating/CandidateJellyEffectTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-stroke-themes-and-effects.md"
+      ]
+    }
+  ]
+}
