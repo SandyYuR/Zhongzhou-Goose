@@ -370,7 +370,7 @@ class ControlPlaneWorkloadTest {
             .put("target_policy", "expected_ime_window_cached_pair_v1")
             .put("observer_policy", "actual_window_and_coordinate_receipt_v1")
             .put("settings_display_policy", "test_owned_public_insets_show_cycle_v1")
-            .put("scenario", scenario).put("source_commit", BuildConfig.BUILD_GIT_HASH)
+            .put("scenario", scenario).put("run_id", runId).put("source_commit", BuildConfig.BUILD_GIT_HASH)
             .put("package", ctx.packageName).put("pid", android.os.Process.myPid())
             .put("clock", "elapsedRealtimeNanos across product and neutral host")
             .put("trace_mode", args.getString("traceMode") ?: "unspecified")
