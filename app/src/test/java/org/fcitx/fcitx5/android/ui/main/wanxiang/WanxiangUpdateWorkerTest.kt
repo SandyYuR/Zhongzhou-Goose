@@ -433,6 +433,41 @@ class WanxiangUpdateWorkerTest {
         assertEquals("old", File(user, "wanxiang.schema.yaml").readText())
     }
 
+    @Test fun combinedEvoUpdateUsesOneBranchArchiveAndInstallsOnlyAfterAllComponentsAreReady() = runBlocking {
+        val prefix = "rime-wanxiang-for-librime-evo/"
+        fun branch() = zip(
+            prefix + "wanxiang.schema.yaml" to "runtime_settings:\n",
+            prefix + "wanxiang.dict.yaml" to "dictionary header",
+            prefix + "dicts/zi.dict.yaml" to "base dictionary",
+            prefix + "data/emoji.txt" to "rewrite rules",
+            prefix + "custom_phrase.dict.yaml" to "upstream template",
+        )
+        val selection = WanxiangSelection(scheme = WanxiangSelection.Scheme.EVO,
+            evoComponents = WanxiangSelection.EVO_COMPONENTS, extraDictionaries = listOf("medical"))
+        val custom = File(user, "custom_phrase.dict.yaml").apply { writeText("personal phrases") }
+        server.enqueue(MockResponse().setBody(branch()))
+        server.enqueue(MockResponse().setBody(Buffer().write(modelBytes())))
+        assertTrue(worker(selection).doWork() is ListenableWorker.Result.Failure)
+        assertEquals(0, installs)
+        assertEquals("old", File(user, "wanxiang.schema.yaml").readText())
+
+        val dlm = "Rime::EvoGrammar/2\u0000".toByteArray() + ByteArray(96)
+        server.enqueue(MockResponse().setBody(branch()))
+        server.enqueue(MockResponse().setBody(Buffer().write(dlm)))
+        server.enqueue(MockResponse().setBody("---\nname: medical\nversion: '1'\n...\n医学\tyī xué\t100\n"))
+        val result = worker(selection).doWork()
+        assertTrue(result.toString(), result is ListenableWorker.Result.Success)
+        assertEquals(5, server.requestCount)
+        assertEquals(1, installs)
+        assertEquals("runtime_settings:\n", File(user, "wanxiang.schema.yaml").readText())
+        assertEquals("dictionary header", File(user, "wanxiang.dict.yaml").readText())
+        assertEquals("base dictionary", File(user, "dicts/zi.dict.yaml").readText())
+        assertEquals("rewrite rules", File(user, "data/emoji.txt").readText())
+        assertArrayEquals(dlm, File(user, WanxiangSelection.EVO_MODEL_NAME).readBytes())
+        assertTrue(File(user, "dicts/medical.dict.yaml").readText().contains("医学"))
+        assertEquals("personal phrases", custom.readText())
+    }
+
     @Test fun twoExtraDictionariesDownloadAndStageAsIndependentFiles() = runBlocking {
         server.enqueue(MockResponse().setBody("---\nname: medical\nversion: '1'\n...\n女儿\tnǚ ér\t100\n"))
         server.enqueue(MockResponse().setBody("---\nname: computer\nversion: '1'\n...\n电脑\tdiàn nǎo\t100\n"))

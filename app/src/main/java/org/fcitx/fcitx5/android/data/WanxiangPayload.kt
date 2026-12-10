@@ -164,7 +164,7 @@ internal object WanxiangPayload {
         val actual = download.inputStream().use { input ->
             ByteArray(header.size).also { java.io.DataInputStream(input).readFully(it) }
         }
-        if (!actual.contentEquals(header)) throw IOException("Invalid EVO DLM model")
+        require(actual.contentEquals(header)) { "Invalid EVO DLM model" }
         check(payload.isDirectory || payload.mkdirs())
         val model = child(payload, "wanxiang-lts-zh-hans.dlm")
         val stagedBytes = payload.walkTopDown().filter { it.isFile && it != model }.sumOf { it.length() }
