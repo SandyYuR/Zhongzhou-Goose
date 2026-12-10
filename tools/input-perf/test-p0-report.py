@@ -206,6 +206,20 @@ class P0ReportSchemaTest(unittest.TestCase):
         self.assertFalse(result["valid"])
         self.assertIn("invalid_sample", error_codes(result))
 
+    def test_elapsed_durations_and_aggregates_are_nonnegative_but_offsets_can_be_early(self):
+        document = valid_summary()
+        cadence = document["scenarios"]["cadence_fresh_process.no_trace"]["metrics"]["before"]
+        for name in ("i_up_submission_lateness", "i_planned_up_to_dispatch"):
+            cadence[name]["samples"][0] = -0.25
+        self.assertTrue(MODULE.finalize_summary_document(document)["valid"])
+        for bad in (-0.25, float("inf"), float("nan")):
+            with self.subTest(value=bad):
+                cadence["ime_touch_up_handler"]["samples"][0] = bad
+                self.assertIn("invalid_sample", error_codes(MODULE.finalize_summary_document(document)))
+        cadence["ime_touch_up_handler"]["samples"][0] = 0
+        document["scenarios"]["backend_completion_replay.no_trace"]["metrics"]["after"]["p95_ms"]["value"] = -1
+        self.assertIn("invalid_metric_value", error_codes(self.validate(document)))
+
     def test_nullable_preedit_sample_must_count_nulls_explicitly(self):
         document = valid_summary()
         metric = document["scenarios"]["cadence_fresh_process.no_trace"]["metrics"]["before"]["n_dispatch_up_to_preedit_collector"]
