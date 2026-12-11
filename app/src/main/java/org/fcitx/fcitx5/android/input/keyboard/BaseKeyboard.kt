@@ -3720,7 +3720,7 @@ abstract class BaseKeyboard(
                                 when (keyRef) {
                                     is KeyRef.Fcitx -> {
                                         Timber.v("executeMacro: Tap Fcitx key=%s", keyRef.code)
-                                        sendFcitxKeyTap(keyRef.code, macro, allowVirtualDigit = isStandaloneFcitxTap)
+                                        sendFcitxKeyTap(keyRef.code, macro, standaloneTap = isStandaloneFcitxTap)
                                     }
                                     is KeyRef.Android -> sendAndroidKeyTap(keyRef.code, macro)
                                 }
@@ -4208,6 +4208,7 @@ abstract class BaseKeyboard(
         val keyCode: Int,
         val scanCode: Int,
         val shift: Boolean,
+        val isLetter: Boolean,
         val action: String,
         val states: KeyStates
     )
@@ -4216,13 +4217,13 @@ abstract class BaseKeyboard(
         val isLetter = code.length == 1 && code[0].isLetter()
         val shift = if (isLetter) code[0].isUpperCase().xor(isSimulatedCapsLockOn()) else shouldShiftSymbol(code)
         val keyCode = mapSpecialFcitxToAndroidKey(code) ?: mapFcitxToAndroidKey(code)
-        return MacroFcitxKey(keyCode, mapFcitxToScanCode(code, keyCode), shift,
+        return MacroFcitxKey(keyCode, mapFcitxToScanCode(code, keyCode), shift, isLetter,
             if (isLetter) code.lowercase() else code,
             if (shift) KeyStates(KeyState.Virtual, KeyState.Shift) else KeyStates.Empty)
     }
 
-    private suspend fun sendFcitxKeyTap(code: String, macro: MacroContext, allowVirtualDigit: Boolean = false) {
-        val press = sendFcitxKeyDown(code, macro, allowVirtualDigit = allowVirtualDigit, transientTap = true)
+    private suspend fun sendFcitxKeyTap(code: String, macro: MacroContext, standaloneTap: Boolean = false) {
+        val press = sendFcitxKeyDown(code, macro, standaloneTap = standaloneTap, transientTap = true)
         try {
             // Keep the existing physical down/up interval, including standalone modifiers.
             delay(50L)
@@ -4238,24 +4239,37 @@ abstract class BaseKeyboard(
     private fun sendFcitxKeyDown(
         code: String,
         macro: MacroContext,
-        allowVirtualDigit: Boolean = false,
+        standaloneTap: Boolean = false,
         transientTap: Boolean = false,
     ): MacroInputController.Press {
-        val press = macro.execution.press(KeyRef.Fcitx(code), transientTap)
         val key = resolveMacroKey(code)
         val service = macro.service
         val editor = macro.editor
-        if (service != null && editor != null && key.keyCode >= 0) {
-            // Capture the mode once for both halves; modifiers or focus can change before UP.
-            val virtualDigit = allowVirtualDigit && !key.shift && service.useVirtualNumpadDigitForMacroTap(key.keyCode)
-            fun send(keyCode: Int, scanCode: Int, virtualMacroKey: Boolean = false) {
+        val capsLock = service?.isSimulatedCapsLockOn() == true
+        // Check for held keys before this press registers itself with the controller.
+        val virtualLetter = key.isLetter && (key.shift || capsLock) &&
+            (service == null || (standaloneTap && service.useVirtualLetterForMacroTap(allowCaseLocks = true)))
+        val press = macro.execution.press(KeyRef.Fcitx(code), transientTap)
+        if (virtualLetter) {
+            val states = key.states.states or KeyState.Virtual.state or (if (capsLock) KeyState.CapsLock.state else 0u)
+            val down = KeyAction.FcitxKeyAction(code, key.scanCode, KeyStates(states))
+            val listener = keyActionListener
+            // Macro preprocessing has already applied and consumed the keyboard's one-shot Shift.
+            press.send(
+                down = { listener?.onKeyAction(down, KeyActionListener.Source.Keyboard) },
+                up = { if (macro.execution.isCurrent) listener?.onKeyAction(down.copy(up = true), KeyActionListener.Source.Keyboard) }
+            )
+        } else if (service != null && editor != null && key.keyCode >= 0) {
+            val virtualDigit = standaloneTap && !key.shift && service.useVirtualNumpadDigitForMacroTap(key.keyCode)
+            fun send(keyCode: Int, scanCode: Int, virtualMacroKey: Boolean = false, implicitLetterShift: Boolean = false) {
                 press.send(
-                    down = { service.sendSimulatedKeyEvent(keyCode, scanCode, KeyEvent.ACTION_DOWN, fromMacro = true, virtualMacroKey = virtualMacroKey) },
-                    up = { cancelled -> service.releaseMacroKey(keyCode, scanCode, editor, cancelled, virtualMacroKey) }
+                    down = { service.sendSimulatedKeyEvent(keyCode, scanCode, KeyEvent.ACTION_DOWN, fromMacro = true,
+                        virtualMacroKey = virtualMacroKey, implicitLetterShift = implicitLetterShift) },
+                    up = { cancelled -> service.releaseMacroKey(keyCode, scanCode, editor, cancelled, virtualMacroKey, implicitLetterShift) }
                 )
             }
-            if (key.shift) send(shiftKeyCode, shiftScanCode)
-            send(key.keyCode, key.scanCode, virtualDigit)
+            if (key.shift && !key.isLetter) send(shiftKeyCode, shiftScanCode)
+            send(key.keyCode, key.scanCode, virtualDigit, implicitLetterShift = key.isLetter && key.shift)
         } else {
             press.send(
                 down = { onAction(KeyAction.FcitxKeyAction(key.action, key.scanCode, key.states, up = false)) },
@@ -4275,8 +4289,11 @@ abstract class BaseKeyboard(
             val key = resolveMacroKey(code)
             val service = macro.service
             if (service != null && key.keyCode >= 0) {
-                service.sendSimulatedKeyEvent(key.keyCode, key.scanCode, KeyEvent.ACTION_UP, fromMacro = true)
-                if (key.shift) service.sendSimulatedKeyEvent(shiftKeyCode, shiftScanCode, KeyEvent.ACTION_UP, fromMacro = true)
+                service.sendSimulatedKeyEvent(key.keyCode, key.scanCode, KeyEvent.ACTION_UP, fromMacro = true,
+                    implicitLetterShift = key.isLetter && key.shift)
+                if (key.shift && !key.isLetter) service.sendSimulatedKeyEvent(shiftKeyCode, shiftScanCode, KeyEvent.ACTION_UP, fromMacro = true)
+            } else if (key.isLetter && key.shift) {
+                keyActionListener?.onKeyAction(KeyAction.FcitxKeyAction(code, key.scanCode, key.states, up = true), KeyActionListener.Source.Keyboard)
             } else onAction(KeyAction.FcitxKeyAction(key.action, key.scanCode, key.states, up = true))
         }
     }
