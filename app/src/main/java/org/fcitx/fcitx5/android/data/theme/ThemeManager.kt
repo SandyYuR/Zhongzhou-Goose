@@ -690,11 +690,80 @@ object ThemeManager {
         }
     }
 
-    /** Only the confirmed copies can be deleted, including when the same name was reused. */
-    suspend fun dissolveThemePair(family: ThemeFamily): Map<String, Throwable> {
-        require(family.isPairGenerated)
-        val targets = family.deletableThemes.associateBy { it.name }
-        return deleteCustomThemes(targets.keys, targets)
+    suspend fun dissolveThemePair(family: ThemeFamily): Result<List<String>> {
+        if (!family.isPairGenerated) return Result.failure(IllegalArgumentException("请选择已配对的自定义皮肤"))
+        val sources = family.deletableThemes
+        val base = ThemeFamily.parseBase(sources.first()).first
+        return renameVariants(sources) { themes, installed ->
+            val occupied = (installed + themes.map { it.name }).toMutableSet()
+            sources.map { source ->
+                val label = if (source.isDark) "深色版" else "浅色版"
+                val name = ThemeFamily.independentName(base, label, occupied)
+                occupied += name
+                source.copy(name = name, pairedFrom = null)
+            }
+        }.map { variants -> variants.map { it.name } }
+    }
+
+    suspend fun renameTheme(theme: Theme.Custom, newName: String): Result<Theme.Custom> =
+        renameVariants(listOf(theme)) { themes, installed ->
+            val name = ThemeStoragePaths.requireName(newName.trim())
+            if (name == theme.name) return@renameVariants listOf(theme)
+            require(name != RANDOM_THEME_NAME && themes.none { it.name == name } && name !in installed) {
+                appContext.getString(R.string.theme_name_in_use, name)
+            }
+            listOf(theme.copy(name = name))
+        }.map { it.single() }
+
+    suspend fun renameThemeFamily(family: ThemeFamily, newName: String): Result<List<String>> {
+        val sources = family.deletableThemes
+        if (sources.isEmpty() || (family.isDualMode && sources.size != 2)) {
+            return Result.failure(IllegalArgumentException("内置皮肤不能重命名"))
+        }
+        if (sources.size == 1) return renameTheme(sources.single(), newName).map { listOf(it.name) }
+        return renameVariants(sources) { themes, installed ->
+            val base = ThemeStoragePaths.requireName(newName.trim())
+            if (base == ThemeFamily.parseBase(sources.first()).first) return@renameVariants sources
+            val (light, dark) = ThemeFamily.allocatePairNames(base, themes - sources.toSet(), installed - sources.map { it.name }.toSet())
+            sources.map { it.copy(name = if (it.isDark) dark else light) }
+        }.map { variants -> variants.map { it.name } }
+    }
+
+    private var publishingRename = false
+
+    private suspend fun renameVariants(
+        sources: List<Theme.Custom>,
+        plan: (List<Theme>, Set<String>) -> List<Theme.Custom>,
+    ): Result<List<Theme.Custom>> = try {
+        Result.success(editorSaveMutex.withLock {
+            withContext(Dispatchers.Main.immediate + NonCancellable) {
+                check(sources.all { it in customThemes }) { "皮肤已变更，请重新打开菜单" }
+                val themes = getAllThemes()
+                publishingRename = true
+                var listChanged = false
+                try {
+                    val renamed = withContext(Dispatchers.IO) {
+                        ThemeFilesManager.renameDefinitions(sources, prefs) { installed -> plan(themes, installed) }
+                    }
+                    if (renamed != sources) {
+                        // A later import at either name may already have reached the main thread.
+                        customThemes.removeAll(sources.toSet())
+                        customThemes.addAll(0, renamed.filter { target -> customThemes.none { it.name == target.name } })
+                        themeListRevision++
+                        listChanged = true
+                    }
+                    renamed
+                } finally {
+                    publishingRename = false
+                    activeTheme = evaluateActiveTheme()
+                    if (listChanged) fireThemeListChange()
+                }
+            }
+        })
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Result.failure(error)
     }
 
     fun nonActiveImportName(name: String, reservedNames: Set<String> = emptySet()): String {
@@ -774,6 +843,7 @@ object ThemeManager {
 
     @Keep
     private val onThemePrefsChange = ManagedPreferenceProvider.OnChangeListener { key ->
+        if (publishingRename && (key in prefs.dayNightModePrefNames || key == prefs.normalModeTheme.key)) return@OnChangeListener
         if (key in prefs.typingEffectPrefNames) return@OnChangeListener
         if (prefs.dayNightModePrefNames.contains(key)) {
             activeTheme = evaluateActiveTheme()
