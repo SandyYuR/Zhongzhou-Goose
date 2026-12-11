@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-11 键盘特效绘制与设置联动', link: '/maintainer/changes/2026-12-11-keyboard-effects' },
+    { text: '最新 · 12-11 划动笔画灵敏度与慢划识别', link: '/maintainer/changes/2026-12-11-stroke-sensitivity' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '划动笔画灵敏度与慢划识别 · 2026-12-11', link: '/maintainer/changes/2026-12-11-stroke-sensitivity' },
       { text: '键盘特效绘制与设置联动 · 2026-12-11', link: '/maintainer/changes/2026-12-11-keyboard-effects' },
       { text: '键盘样式测试隔离与 CI 复验 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-settings-ci' },
       { text: '键盘样式分组与光效调色盘 · 2026-12-10', link: '/maintainer/changes/2026-12-10-keyboard-style-follow-up' },

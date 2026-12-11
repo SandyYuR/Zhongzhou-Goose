@@ -1,0 +1,39 @@
+{
+  "base": "d44b9bbccd1c07fd28cbe89197f8d104840bf3df",
+  "head": "03132859cabe4323e52e0382d323ba1738056100",
+  "documentation_baseline": "cea1f3902e87eaaea3bfa21d40acbab80ae41eb1",
+  "source": "Zhongzhou-Goose 划动笔画灵敏度与慢划识别",
+  "generated": "2026-12-11",
+  "pull_request": 111,
+  "pull_head": "4aa4fd540a1646b137fa85efde56fbb5fcde258b",
+  "commits": [
+    {
+      "sha": "03132859cabe4323e52e0382d323ba1738056100",
+      "subject": "功能(笔画): 增加三档划动灵敏度并精简设置说明 (#111)",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/FcitxApplication.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefsMigration.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureInput.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureSensitivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureTracker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings_stroke_config.xml",
+        "app/src/main/res/values/strings_stroke_ui.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureInputTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureSensitivityPreferenceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureSensitivityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureTrackerTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/swipe-actions.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-11-stroke-sensitivity.md"
+      ]
+    }
+  ]
+}

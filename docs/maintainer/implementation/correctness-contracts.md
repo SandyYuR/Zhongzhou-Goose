@@ -131,6 +131,8 @@ JNI 分配失败后停止后续构造，只做允许的引用释放，已有 Jav
 
 前端的辅助选择栏、展开候选和编码区都读取同一笔画状态。原编码进入编辑器时，笔画后缀留在键盘显示层。布局的拼音／笔画模式和默认关闭的划动入口相互独立。数据表与来源清单随包核验，资料原始字节和固定摘要用于离线重现。[笔画数据来源与许可](https://github.com/SandyYuR/Zhongzhou-Goose/blob/ab47f1854bfcebd47697cdb58a14c56e2f9d37d6/tools/stroke-data/NOTICE.md)
 
+划动笔画在 `DOWN` 读取灵敏度。长按时限前任一轴的有效位移达到系统触摸容差后，追踪器继续等待所选档位的接管距离。实际发生的长按优先，取消后的抬手不派发笔画。设置初始化按持久化值的实际类型校正灵敏度，旧滑杆整数映射为档位，其他无效值回到高档。有效档位和更高的迁移版本号均保留。
+
 ### 交互目标校验与光标操作
 
 `core/DirectRimeInteractionTargets` 仅持有固定 Owner 引用，不保存 Snapshot、代次、运行／维护标志或展示版本副本，也不创建 owner、scope、dispatcher 或线程。Owner getter 投影 Backend 当次状态；inputSession 可在非 owner 线程失效，原短路顺序及重复读取保留，不能把它们解释成一次捕获后的新原子保证。
