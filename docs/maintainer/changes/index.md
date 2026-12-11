@@ -20,6 +20,8 @@
 
 ### 2026-12
 
+- [2026-12-11 图标槽位预览、水彩 Shift 与笔画灵敏度](./2026-12-11-slot-previews-and-strokes)记录三枚原图、已安装资源的升级，以及 PR #116 的三档距离。[来源与校验](./commit-map-2026-12-11-slot-previews-and-strokes.json)
+
 - [2026-12-11 手机布局编辑器的图标槽位与配对配色](./2026-12-11-layout-icons-and-counterparts)记录逐键图标、自动命名与草稿保存的本地验证。[来源与产物摘要](./commit-map-2026-12-11-layout-icons-and-counterparts.json)
 
 - [2026-12-11 划动笔画灵敏度与慢划识别](./2026-12-11-stroke-sensitivity)记录三档划动距离、慢划与长按的判定，以及恢复旧设置后的页面回归。[提交映射](./commit-map-2026-12-11-stroke-sensitivity.json)

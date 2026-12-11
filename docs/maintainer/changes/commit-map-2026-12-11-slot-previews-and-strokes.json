@@ -1,0 +1,96 @@
+{
+  "generated": "2026-12-11",
+  "base": "695795043c76b5ff80152b1c46b4ddc8eb114d8e",
+  "head": "015f4e413f21e2abecc23821b978731a0e0f972f",
+  "documentation_baseline": "d7c2bf71c2ac1478f6d54a24f5ecdfb9f0a319e3",
+  "commits": [
+    {
+      "sha": "e7a5935eabfe19320b4c3c57ee0087ed7dc685eb",
+      "subject": "优化(笔画): 调整三档灵敏度并默认中档 (#116)",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureSensitivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureSensitivityPreferenceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/StrokeGestureSensitivityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/swipe-actions.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "a77bd6f38b3252f3016da08c0d3304f3e86b8323",
+      "subject": "功能(布局): 在图标槽位列表预览当前主题图形",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/NumericKeyIconSlots.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyboardEditorUiBuilder.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconSlotDefaults.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconSlotPreviewAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorActivity.kt",
+        "app/src/main/res/values/layout_editor_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/KeyFaceIconRenderingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorPreviewTest.kt"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/theme/icon-themes.md"
+      ]
+    },
+    {
+      "sha": "015f4e413f21e2abecc23821b978731a0e0f972f",
+      "subject": "修复(主题): 恢复水彩普通 Shift 原图并迁移内置图标",
+      "files": [
+        "app/src/main/assets/bundled/icon_themes/水彩.json",
+        "app/src/main/assets/bundled/skins/watercolor.tgskin",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/BundledPresetsUpgradeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/IconThemeSlotCatalogTest.kt",
+        "app/src/test/resources/bundled/watercolor-icons-before-shift-restore.json.gz"
+      ],
+      "documentation": [
+        "features/theme/icon-themes.md"
+      ]
+    }
+  ],
+  "watercolor_source": "c1307b794f6376977e17145c0a24b433f952e0bc",
+  "watercolor_replacement_commit": "b73552da24bf06ea204cb18cdd5ddd801d6069be",
+  "sha256": {
+    "keys.capslock.none": "4f46878b3408db9fd17aae9ae16c87e08cc0b503ddb080afa435b184961195ce",
+    "keys.capslock.once": "dcdee90942a347592e99ac8a08c5ebc79ed22635ebeef7b4bac72ebdb119acf6",
+    "keys.capslock.lock": "2b9c360616905b0f6d9afa782bed8c150e303e4c0b3651cff2ebb230c3d4355f",
+    "watercolor.tgskin": "3fba1088d13ae595bbdf4f8fe5672ac31e252ff739b7637b9c495cf7d5daa9d8",
+    "arm64-v8a-debug.apk": "6bc551c909a71871e09a017616c394b95bdcec740d3cd45575ec57db42fcf1f3",
+    "x86_64-debug.apk": "684b25d7a4bf3d79bd8beb14e48ded3364fab97d2c328ea75f3212beb7693fa1"
+  },
+  "junit": {
+    "classes": 16,
+    "tests": 221,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "ci": {
+    "head": "015f4e413f21e2abecc23821b978731a0e0f972f",
+    "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48790615821",
+    "conclusion": "success",
+    "attempt": 1
+  },
+  "device": {
+    "avd": "rime",
+    "api": 35,
+    "abi": "x86_64",
+    "installed_apk_sha256": "684b25d7a4bf3d79bd8beb14e48ded3364fab97d2c328ea75f3212beb7693fa1",
+    "previous_watercolor_bytes": 272801,
+    "installed_watercolor_bytes": 272705,
+    "layout": "水彩",
+    "verified_slots": [
+      "keys.space",
+      "keys.capslock.lock",
+      "keys.capslock.none",
+      "keys.capslock.once",
+      "keys.backspace"
+    ]
+  }
+}

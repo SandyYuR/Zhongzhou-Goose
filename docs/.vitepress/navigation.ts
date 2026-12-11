@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-11 手机布局编辑器的图标槽位与配对配色', link: '/maintainer/changes/2026-12-11-layout-icons-and-counterparts' },
+    { text: '最新 · 12-11 图标槽位预览、水彩 Shift 与笔画灵敏度', link: '/maintainer/changes/2026-12-11-slot-previews-and-strokes' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '图标槽位预览、水彩 Shift 与笔画灵敏度 · 2026-12-11', link: '/maintainer/changes/2026-12-11-slot-previews-and-strokes' },
       { text: '手机布局编辑器的图标槽位与配对配色 · 2026-12-11', link: '/maintainer/changes/2026-12-11-layout-icons-and-counterparts' },
       { text: '划动笔画灵敏度与慢划识别 · 2026-12-11', link: '/maintainer/changes/2026-12-11-stroke-sensitivity' },
       { text: '键盘特效绘制与设置联动 · 2026-12-11', link: '/maintainer/changes/2026-12-11-keyboard-effects' },

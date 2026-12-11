@@ -1,5 +1,7 @@
 # 2026-12-11 划动笔画灵敏度与慢划识别
 
+> 后续复核：PR #116 将高、中、低三档调整为 25、50、75 dp，默认值和无效偏好的回退值改为中档。下方的审阅回归表记录 PR #111 当时的结果。[PR #116 合入提交](https://github.com/SandyYuR/Zhongzhou-Goose/commit/e7a5935eabfe19320b4c3c57ee0087ed7dc685eb) · [现行划动距离](../../features/keyboard/swipe-actions#键盘划动笔画筛选)
+
 PR #111 的最终分支头为 `4aa4fd540a1646b137fa85efde56fbb5fcde258b`。默认分支在 `d44b9bbccd1c07fd28cbe89197f8d104840bf3df` 上压缩合入为 `03132859cabe4323e52e0382d323ba1738056100`，内容树与 PR CI 的合并版本一致。[合入提交](https://github.com/SandyYuR/Zhongzhou-Goose/commit/03132859cabe4323e52e0382d323ba1738056100) · [提交映射](./commit-map-2026-12-11-stroke-sensitivity.json)
 
 「键盘 → 按键行为」新增高、中、低三档划动笔画灵敏度。开启划动笔画后可选择档位，设置搜索可以直接定位到该项。布局编辑页移除了辅助选择栏下方重复的笔画类别提示。[划动距离与使用方法](../../features/keyboard/swipe-actions.md#键盘划动笔画筛选)
