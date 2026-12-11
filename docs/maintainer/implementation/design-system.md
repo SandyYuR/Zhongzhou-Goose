@@ -113,9 +113,15 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 `ThemeFamily` 按名称与明暗归组；同极性冲突保留为独立卡片。双模选择统一设置日间／夜间主题及随系统选项，列表用 `DiffUtil` 更新并保留选中标记、莫奈标记、编辑和导出入口。批量删除仍逐项调用 `ThemeManager.deleteThemeFromEditor()`，保留原文件事务与选择回退，不直接绕过主题管理器删除文件；字体和图标不随主题删除，防止破坏共用资源。
 
-自定义皮肤配对在文件锁内为两个副本分配同一组名，并为贴图和背景建立独立文件。两个定义保存后统一更新主题列表，第二份失败会回滚本次已写的第一份。解散按确认时的副本身份检查与删除，逐项返回失败。`ThemeFamilyTest` 检查暗色重名与规范化冲突，`ThemeBundleArchiveTest` 检查第二份失败后的文件和资源回滚。
+自定义皮肤配对在文件锁内为两个副本分配同一组名，并为贴图和背景建立独立文件。两个定义保存后统一更新主题列表，第二份失败会回滚本次已写的第一份。`ThemeFamilyTest` 检查暗色重名与规范化冲突，`ThemeBundleArchiveTest` 检查第二份失败后的文件和资源回滚。
+
+重命名和解散共用 `ThemeFilesManager.renameDefinitions`，持锁复核源定义身份和目标名称。双模重命名保留两种极性与配对标记，解散为浅、深副本分配各自的独立名称并清除 `pairedFrom`。新定义沿用原有素材路径。`ThemeRenameTransaction` 暂存新旧定义和恢复记录，将当前、日间、夜间的名称引用与清除恢复标记一同提交，随后清理暂存文件。加载列表时处理未完成的事务，按恢复记录核对本次写入的定义，再撤回改名。`ThemeRenameTest` 覆盖名称冲突、确认后源定义变化、第二份发布失败及进程中断恢复。[皮肤管理](../../features/theme/theme-editor#重命名与解散皮肤对)
 
 从单色皮肤生成另一种配色或复制主题时，`CustomThemeActivity` 接收带名称的草稿。草稿打开和窗口重建后都可直接保存，保存时由主题文件管理器再次核对目标文件名。编辑已保存主题时，保存操作继续取决于实际改动。[主题编辑器](../../features/theme/theme-editor)
+
+背景的按键模板选择独立存于 `backgroundImage.darkKeys`，旧定义缺字段时按 `!isDark` 恢复开关。编辑已有变体时保留 `isDark`、`pairedFrom`、裁剪和背景模糊信息。`BackgroundKeyVariantTest` 覆盖保存与重新读取。
+
+「随机选主题」默认关闭。`onStartInputView` 通过当前 `EditorSessionTracker.Token` 判断是否已为本会话选过，跳过重启回调。`ThemeManager` 按同一份家族列表识别当前项并排除它，再将选择交给 `selectThemeFamily` 应用对应亮暗。`RandomThemeSessionTest` 覆盖开关关闭时保持选择、同会话去重及缺少字段标识的连续编辑会话。
 
 全局主题页在关闭跟随系统时隐藏日间和夜间选择项。`ThemeSurface` 的 `SPACE` 与 `SPACE_PRESSED` 按实际键帽边界绘制，`BAR` 独立顶栏仍保持原高度适配。
 

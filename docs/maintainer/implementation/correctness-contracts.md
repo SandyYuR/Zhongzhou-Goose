@@ -319,6 +319,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 快捷键沿 `sendSimulatedKeyEvent` 派发修饰键 Down、目标键 Down/Up，再在 `finally` 中逆序释放修饰键；`releaseMacroKey` 在编辑器失效时只平衡内部计数，不向旧编辑器补发 Up。字面逗号/句号与命名键均使用统一物理键映射，符号必需的 Shift 必须保留并去重；布局把字母写成大写名称不能自动增加快捷键 Shift。仅粘滞 Shift 加字母走虚拟大写字母通道，`TextKeyboard.onStickyShiftLetter` 只消费 `CapsState.Once`，保留 Lock，并只在当前编辑器内配对投递。
 
+大小写需要改变独立字母 Tap 的派发时，`BaseKeyboard` 在登记按压之前检查编辑器类型及已按住的键。符合普通文本框条件时，使用解析后的字母 keysym 和虚拟修饰状态，按当前会话成对派发 Down/Up。物理路径的隐式 Shift 只作为字母事件的 meta state 随两次事件传递。显式 Shift 与 Ctrl 等修饰键保留物理派发和释放语义。`NumericMacroDeliveryTest` 验证大写字母的成对事件，以及 CapsLock 下的 Ctrl+A 仍到达编辑器。
+
 物理 Fcitx Tap 和显式 Down 沿用本页的瞬时释放、焦点清理与幂等规则。多步宏、带修饰键的动作、非主点击和专用编辑器继续适用各自的语义。同编辑器 restart 保留编辑器 token，仍受引擎输入代次检查约束。分类提交及第一阶段设备验证见[应用侧性能复核](../changes/2026-12-06-app-perf-review)。
 
 点亮外观由 `KeyView` 按当前激活状态选择键底与文字色：配置了 `activeBackgroundColor` / `activeTextColor` 时优先使用，否则回落主题的选中项背景与文字色。有边框主题用 `StateListDrawable` 切换激活底色，无边框主题只在点亮时补激活底色；常亮前景填充在点亮状态下必须让位，避免盖住键底激活色。水波纹遮挡判定必须与当前实际底色（普通态或点亮态）一致，并在主题切换、键底重新绑定与视图重新挂载后刷新。

@@ -1,0 +1,121 @@
+{
+  "base": "015f4e413f21e2abecc23821b978731a0e0f972f",
+  "head": "fc5a41cf589e7d8463c9bdf151357f6ce57d554b",
+  "tree": "7e503e3109da78b98157d099cbd73ee239fa1b37",
+  "documentation_baseline": "992c6862365f9f9ddbfd8701aa7b2ded6089fb48",
+  "source": "Zhongzhou-Goose PR #112–#115 字母宏、配对皮肤、随机换肤与皮肤改名",
+  "generated": "2026-12-12",
+  "commit_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48823328888",
+  "commits": [
+    {
+      "sha": "747fffd2c16e93a4868ae0f9e58b8e8073288234",
+      "subject": "修复(键盘): 保留大写字母宏与快捷键修饰状态 (#112)",
+      "pull_request": 112,
+      "pull_head": "8470070b741ac1fa6b94768ac93b51139d3b532a",
+      "pr_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48809113308",
+      "local_targeted_jvm": {
+        "report_files": 5,
+        "tests": 44,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/NumericMacroDeliveryTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/fcitx-keys.md",
+        "features/editor/macrokey-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-12-letter-macros-and-theme-library.md"
+      ]
+    },
+    {
+      "sha": "803da19f76c018c7b9f08194d2d64ad545635c92",
+      "subject": "修复(主题): 保存配对皮肤的亮暗身份和按键配色 (#113)",
+      "pull_request": 113,
+      "pull_head": "1f9a1c343b83038d95ebeed35a618fea999346cf",
+      "pr_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48809104377",
+      "local_targeted_jvm": {
+        "report_files": 4,
+        "tests": 15,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/Theme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/BackgroundKeyVariantTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-12-letter-macros-and-theme-library.md"
+      ]
+    },
+    {
+      "sha": "9e4621b00f577a6b2ac558920dd9a467ba4b17b6",
+      "subject": "功能(主题): 在新编辑会话中随机选择已安装皮肤 (#114)",
+      "pull_request": 114,
+      "pull_head": "6b53acbc2f95338698adf895d26c4e1d8a5c11b6",
+      "pr_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48809108846",
+      "local_targeted_jvm": {
+        "report_files": 5,
+        "tests": 17,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeSettingsFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/RandomThemeSessionTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-12-letter-macros-and-theme-library.md"
+      ]
+    },
+    {
+      "sha": "fc5a41cf589e7d8463c9bdf151357f6ce57d554b",
+      "subject": "功能(皮肤库): 重命名并安全拆分亮暗配对 (#115)",
+      "pull_request": 115,
+      "pull_head": "fa348f8c4ded562ce34aa347a8ce64cd53b618d0",
+      "pr_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48817438913",
+      "local_targeted_jvm": {
+        "report_files": 8,
+        "tests": 40,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeRenameTransaction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeRenameTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-12-letter-macros-and-theme-library.md"
+      ]
+    }
+  ]
+}

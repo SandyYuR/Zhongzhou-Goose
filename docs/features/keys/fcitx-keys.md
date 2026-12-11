@@ -22,7 +22,7 @@
 | 退格、删除、Esc、Tab | `BackSpace`、`Delete`、`Escape`、`Tab` | 相同 | 两种写法一致 |
 | 修饰键 | `Ctrl_L` / `Ctrl_R` | `Control_L` / `Control_R` | `shortcut` 的 `modifiers` 只识别 `Ctrl_*`，写 `Control_*` 会被当作非修饰键跳过 |
 | Super | `Super_L` / `Super_R` | 相同 | 宿主按 Meta 键发送 |
-| 字母 | `A`–`Z`（列表为大写） | `a`–`z` | 在 `tap`、`down`、`up` 中，大写字母会附带 Shift，小写不附带；模拟大写锁定开启时两者对调。`shortcut` 的主键字母一律按小写处理，不额外加 Shift |
+| 字母 | `A`–`Z`（列表为大写） | `a`–`z` | `tap`、`down`、`up` 通过字母事件传递大小写。`shortcut` 的字母按物理主键处理，组合所需的 Shift 须写入 `modifiers` |
 | 需要 Shift 的符号 | `exclam`、`at`、`numbersign`、`colon`、`question` 等 | 相同 | 宿主自动附带 Shift，不必再写 `Shift_L` |
 
 需要固定走引擎路径时，手写 JSON 使用本页表中的 X11 名称；需要与实体键盘一致的 Android 按键事件时，使用编辑器列表中的名称。
@@ -81,7 +81,7 @@
 | 数字 | `0` ~ `9` |
 
 ::: tip 字母按键与大小写
-单个字母的大小写有含义：写小写（如 `a`）按普通按键发送；写大写（如 `A`）会自动附带 Shift 发送，输出大写。应用内宏编辑器的字母列表是 `A`–`Z`，选中后保存的就是大写形式。模拟 Caps Lock 开启时，两者的 Shift 判断反转。
+单个字母键名保留大小写。应用内宏编辑器的 `A`–`Z` 选项保存为大写形式。模拟 CapsLock 开启时，物理字母事件的隐式 Shift 判断反转，使该事件仍表达所需的大小写。[字母宏的派发规则](/features/keys/macro-key#_1-tap-点击键)
 
 手写 JSON 时需要小写输出就写小写。需要字面固定的文本时，用 [`text` step](/features/keys/macro-key#_4-text-直接提交文本) 直接提交更可靠。
 :::

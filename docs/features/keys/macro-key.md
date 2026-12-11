@@ -56,7 +56,7 @@
 | `{"fcitx": "<sym>"}` | Fcitx 虚拟键名（**推荐**） | `{"fcitx": "Return"}`, `{"fcitx": "Shift_L"}`, `{"fcitx": "a"}`, `{"fcitx": "space"}` |
 | `{"android": <code>}` | Android 键码（整数，*高级用法*） | `{"android": 29}`（即字母 A） |
 
-> 常用 Fcitx 键名：`Return` / `BackSpace` / `Tab` / `space` / `Escape` / `Shift_L` / `Ctrl_L` / `Alt_L` / `Up` / `Down` / `Left` / `Right` / `Home` / `End` / `Delete` / 字母数字直接小写 / `F1`–`F12`。`shortcut` 的修饰键必须写成 `Ctrl_L` 这类形式；单个字母写成大写时会附带 Shift 发送。编辑器列表里的 `Enter`／`Space` 与手写的 `Return`／`space` 发送方式不同，对照见[编辑器键名与手写键名](/features/keys/fcitx-keys#编辑器键名与手写键名)；完整分类列表见 [Fcitx 键名速查](/features/keys/fcitx-keys)。
+> 常用 Fcitx 键名包括 `Return` / `BackSpace` / `Tab` / `space` / `Escape` / `Shift_L` / `Ctrl_L` / `Alt_L` / `Up` / `Down` / `Left` / `Right` / `Home` / `End` / `Delete` / 字母数字 / `F1`–`F12`。`shortcut` 的修饰键使用 `Ctrl_L` 这类键名。编辑器列表里的 `Enter`／`Space` 与手写的 `Return`／`space` 发送方式不同。[编辑器键名与手写键名](/features/keys/fcitx-keys#编辑器键名与手写键名) · [Fcitx 键名速查](/features/keys/fcitx-keys)
 
 ::: warning 应用内宏编辑器的 Android KeyRef 限制
 应用内 [MacroKey 编辑器](/features/editor/macrokey-editor) 的新增按键入口使用 `fcitx` 引用，类型切换与 Android 整数输入不公开；已有有效 Android 引用保留原类型，并能在对应 Android 键列表中改值。网页编辑器提供 Fcitx／Android 类型和整数键码输入，见[在线编辑器](/features/online-editor)。
@@ -74,9 +74,9 @@
 
 `tap` 表示敲一次键。普通物理宏依次发送按下和释放。
 
-普通文本框中的字母宏可以和 `AlphabetKey` 一样输入。主键轻点必须只有一个 `tap` 步骤、只引用一个 ASCII 字母（例如 `{"fcitx":"A"}`），而且 `label` 与实际显示用的 `displayText` 都指向同一字母，大小写可以不同。未设置显示文本时使用 `label`。当前没有生效的修饰键、大小写锁定或宏按住的键时，这次轻点只向引擎送一个虚拟字母事件。已有布局自动适用。
+普通文本框中的字母宏可以和 `AlphabetKey` 一样输入。主键轻点只有一个 `tap` 步骤、只引用一个 ASCII 字母，且 `label` 与实际显示用的 `displayText` 都指向同一字母时，可以走单个虚拟字母事件的派发路径。未设置显示文本时使用 `label`。这条路径要求当前无生效的修饰键、大小写锁定或宏按住的键。
 
-Shift、粘滞修饰键、快捷键、显式 `down`、滑动和弹窗继续按各自的规则执行。数字、电话、密码、邮件地址及关闭建议等专用输入框沿用各自的派发方式，包括数字与电话输入框的小键盘数字兼容规则。
+单字母点击需要应用大小写时，例如写入 `{"fcitx":"A"}` 或使用一次 Shift、CapsLock，宏通过字母事件传递大小写，避免另发一个 Shift 让 Rime 切换中英文。普通文本框中的独立字母 `tap` 可成对发送虚拟字母的按下与释放。需要走物理键时，隐式 Shift 随字母发送。显式配置的 `Shift_L` 仍是独立键。数字、电话、密码、邮件地址及关闭建议等专用输入框按各自的规则派发。
 
 走物理 DOWN/UP 的孤立 Fcitx 点击保留约 50ms 持键。下一次输入到来时先释放仍在等待的瞬时 Tap，避免单次 Shift 影响后一个字母。显式 `down` 由后续 `up` 或会话取消释放。下一个宏步骤需要的间隔仍然保留，宏结束后随即退出。
 
@@ -138,6 +138,8 @@ Shift、粘滞修饰键、快捷键、显式 `down`、滑动和弹窗继续按�
 ### 6. `shortcut` 快捷键组合
 
 modifier 键 + 主键的组合，比手写 `down`/`up` 简单且自动处理释放顺序。
+
+需要 `Ctrl+Shift+Z` 时，请在 `modifiers` 中显式加入 `Shift_L`。快捷键字母的大小写拼写只用于识别主键。
 
 ```json
 {
