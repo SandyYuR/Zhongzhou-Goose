@@ -220,6 +220,44 @@
     "state": "local-uncommitted"
   },
   "validation_scope": "initial-uncommitted-implementation-preserved",
+  "ci_follow_up": {
+    "date": "2026-12-12",
+    "head": "fd9393a5dbe4ca880bfd4b2c8c0066b4138f52fd",
+    "tree": "b9fb936c5b4dd4881a85a81a28fd0142da85be8d",
+    "parent": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+    "previous_verification_scope_correction": "The earlier 630-test and APK results describe the local working tree. Same-size edits with unchanged timestamps left the manifest and two version assertions at1.24 in the committed tree while the working source was1.25. Prior metrics are retained for history, not claimed as a clean checkout pass.",
+    "original_ci": {
+      "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48891803503",
+      "tests": 3942,
+      "failures": 2,
+      "failed_class": "JsAppContractTest",
+      "reason": "Script1.25.0-fx disagreed with committed manifest and version assertion1.24.0-fx."
+    },
+    "files": [
+      "app/src/main/assets/bundled/js-apps/llm-assistant.json",
+      "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppBundledProviderTest.kt",
+      "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppContractTest.kt",
+      "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionariesTest.kt"
+    ],
+    "fix": "Three version values synchronized to1.25.0-fx; one test fixture normalizes CRLF to LF before constructing both original newline variants. Original assertions and SDK23/35 remain.",
+    "verification": {
+      "command": "build-debug.ps1 -Test (complete app suite, no selector; shared local-tests.init.gradle.kts)",
+      "report_files": 472,
+      "tests": 3942,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "related": {
+        "JsAppContractTest": 5,
+        "JsAppBundledProviderTest": 7,
+        "WanxiangExtraDictionariesTest": 12
+      },
+      "source_matches_commit": "OPS exact bytes checked against committed blob ids after Git line-ending normalization",
+      "device": "not-run-no-install-authorization",
+      "live_http": "not-run-fixture-responses-only"
+    }
+  },
+
   "integration": {
     "code_base": "fc5a41cf589e7d8463c9bdf151357f6ce57d554b",
     "code_head": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",

@@ -5,6 +5,12 @@
 > 后续提交补录（2026-12-12）：运行预算、密钥帧、服务契约、输入模式和内置助手已分为五笔代码提交，范围为 `faecf02309f9d82ef4f4f230dc38515c0bf6907c` → `c01188c6d1c771a90edf4cbf31e6c47ef340a4f5`，并线性整合远端字母宏及皮肤库改动。此前“未提交”和首次 497 项测试、旧 APK 记录保留原始事实；提交后的复核另见文末及[对照数据](./commit-map-2026-12-12-foxy-services-input-modes.json)。
 >
 > 最终整合提交 `c01188c6d1c771a90edf4cbf31e6c47ef340a4f5` 已实际执行 78 份 JVM 报告、630 项测试，失败、错误、跳过均为 0；ARM64 Debug 及同一 APK 的白名单、链接审计通过。新 APK 为 `io.github.sandyyur.zhongzhougoose-nightly-0.1.3-929-gb65bdfcda-20261208-014956-49-gc01188c6d-fx-arm64-v8a-debug.apk`，26,713,634 字节，SHA-256 为 `659382171f7ad5e294a1637063d0e21251f751ab71b58ec06c7a041cb5755dc1`。Node 29／29 的脚本源码摘要在最终版本保持一致；未运行设备及真实在线服务。
+>
+> CI 更正（2026-12-12）：上段 630 项测试和 APK 反映当时的本机工作树；不能据此认定 `c01188c6d1c771a90edf4cbf31e6c47ef340a4f5` 的完整检出通过。该提交的助手脚本已是 `1.25.0-fx`，清单和两处版本断言仍为 `1.24.0-fx`；本机同长度修改保留了旧时间戳，Git 的 stat 检查漏检，导致[原 CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48891803503) 的 3,942 项测试中有两项版本比较失败。
+>
+> [修复提交 `fd9393a5dbe4ca880bfd4b2c8c0066b4138f52fd`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/fd9393a5dbe4ca880bfd4b2c8c0066b4138f52fd) 补齐清单及两项契约的版本同步，并将万象目录测试资源先规范为 LF，再生成原有 LF／CRLF 两种样本，避免 Windows 检出生成 `CR CR LF`。所有原断言保留；修复树为 `b9fb936c5b4dd4881a85a81a28fd0142da85be8d`，提交对象与受测文件的正文逐一核对。
+>
+> 修复后本机运行完整 `:app:testFxDebugUnitTest`，实际产生 472 份报告、3,942 项测试，失败、错误、跳过均为 0，并通过严格 JUnit 汇总门禁。助手导入契约 5 项、内置提供方 7 项、万象目录及安装保护 12 项均通过；未操作设备或真实在线服务。此处是完整本机结果，远端 CI 以对应提交的 Actions 记录为准。
 
 ## 修订内容
 
