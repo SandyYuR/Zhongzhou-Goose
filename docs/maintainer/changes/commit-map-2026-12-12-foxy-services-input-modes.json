@@ -1,0 +1,320 @@
+{
+  "base": "faecf02309f9d82ef4f4f230dc38515c0bf6907c",
+  "head": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+  "documentation_baseline": "992c6862365f9f9ddbfd8701aa7b2ded6089fb48",
+  "source": "Zhongzhou-Goose 已提交代码：Foxy 服务、文字处理模式与运行预算",
+  "generated": "2026-12-12",
+  "commits": [
+    {
+      "sha": "0ecc55eee32d39d196e11b5769b5f560357c2e07",
+      "subject": "修复(JS运行时): 分离连续执行与异步等待预算",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDelay.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsApps.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsExecutionBindings.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsExecutionBudget.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsExecutionLimitException.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceInputProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceRuntime.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsWebSocketTransport.kt",
+        "app/src/main/res/values/strings_js_text_processing.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsExecutionBudgetTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsExecutionRuntimeTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-foxy-services-input-modes.md"
+      ]
+    },
+    {
+      "sha": "c03d7bcf9760ba7a2dbd805a82b9fda876534218",
+      "subject": "功能(JS网络): 支持 WebSocket 密钥帧发送",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsApps.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceInputProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoicePrelude.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsWebSocketTransport.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceBridgeContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceCapabilitiesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsWebSocketTransportTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-foxy-services-input-modes.md"
+      ]
+    },
+    {
+      "sha": "db4cb1c8f76bbe59c0730e7cd62085ef0917bb41",
+      "subject": "功能(JS服务): 完善调用授权与输入输出校验",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppServiceBinding.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsApps.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsHostApprovalCoordinator.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceHost.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceInputMode.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceSchema.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceHostPermissions.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceImporter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoicePluginMeta.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoicePrelude.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceServices.kt",
+        "app/src/main/res/values/strings_js_text_processing.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppServiceBindingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceCatalogCancellationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceHostTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceImportTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceSchemaTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceCapabilitiesTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-foxy-services-input-modes.md"
+      ]
+    },
+    {
+      "sha": "1041fb8bc8add7a5699faa55cbba951dabd00335",
+      "subject": "功能(文字处理): 接入服务模式捕获与预览确认",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxEvent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/ButtonAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/TextProcessingAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/IdleUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsApps.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceModeBinding.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessing.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ButtonsCustomizerActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/MacroEditorDialogFragment.kt",
+        "app/src/main/res/values/strings_js_text_processing.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputEventQueueTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsServiceModeBindingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingCaptureOrderTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingCursorExitTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingProjectionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/MacroAppActionTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-foxy-services-input-modes.md"
+      ]
+    },
+    {
+      "sha": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+      "subject": "功能(AI助手): 提供八种文字处理模式",
+      "files": [
+        "app/src/main/assets/bundled/js-apps/llm-assistant.js",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/LlmAssistantContracts.test.mjs",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/LlmAssistantServicesTest.kt"
+      ],
+      "documentation": [
+        "features/ai-assistant.md",
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-foxy-services-input-modes.md"
+      ]
+    }
+  ],
+  "state": "committed",
+  "capabilities": [
+    "App services.invoke",
+    "bounded service input/output schema",
+    "service inputModes and confirmed keyboard text processing",
+    "WebSocket.sendWithSecret",
+    "separate continuous JS and async budgets"
+  ],
+  "bundled_assistant": {
+    "id": "llm-assistant",
+    "version": "1.25.0-fx",
+    "service": "text.assist",
+    "service_version": 1,
+    "input_modes": 8,
+    "bytes": 62405,
+    "sha256": "44a21d1a5f8ee1f755544a722d16d940ca0f505291a7e75e03cb5fa76b584f8a"
+  },
+  "validation": {
+    "jvm": {
+      "report_files": 64,
+      "tests": 497,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "gate": "tools/check-junit-results.py app/build/test-results/testFxDebugUnitTest"
+    },
+    "node": {
+      "tests": 29,
+      "passed": 29,
+      "failures": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "debug": {
+      "abi": "arm64-v8a",
+      "status": "passed",
+      "application_id": "io.github.sandyyur.zhongzhougoose.debug",
+      "apk": "io.github.sandyyur.zhongzhougoose-nightly-0.1.3-929-gb65bdfcda-20261208-014956-37-g015f4e413-fx-arm64-v8a-debug.apk",
+      "bytes": 26689238,
+      "sha256": "09b0db7f0d76bd8098636e153628cd2e14412350a608198d94fae76d94e89a74",
+      "apk_whitelist": "passed",
+      "link_audit": "passed",
+      "packaged_assistant_matches_tested_source": true
+    },
+    "initial_failed_jvm": {
+      "tests": 496,
+      "failures": 21,
+      "preserved": true,
+      "causes": [
+        "19 missing new native binding in legacy voice fixture",
+        "1 incorrect root Promise assertion in new runtime test",
+        "1 plain-text fenced-body formatting regression"
+      ]
+    },
+    "docs": {
+      "build": "passed",
+      "links": {
+        "pages": 383,
+        "links_checked": 43858,
+        "asset_links_checked": 5694,
+        "errors": 0
+      },
+      "legacy": {
+        "original_files_verified": 83,
+        "source_archive_verified": true,
+        "visible_entries_verified": true
+      },
+      "catalog": {
+        "documents": 330,
+        "preserved_routes": 46,
+        "errors": 0
+      },
+      "search": {
+        "queries_checked": 8,
+        "scope_checks": 5,
+        "errors": 0
+      },
+      "diff_check": "passed"
+    },
+    "device": "not-run-no-install-authorization",
+    "live_http": "not-run-fixture-responses-only"
+  },
+  "documentation": [
+    "features/voice-input-js.md",
+    "features/voice-input-js-en.md",
+    "features/voice-input-js-reference-zh-CN.md",
+    "maintainer/implementation/js-voice-plugins.md",
+    "maintainer/changes/2026-12-12-foxy-services-input-modes.md",
+    "features/ai-assistant.md"
+  ],
+  "initial_worktree_baseline": {
+    "code": "015f4e413f21e2abecc23821b978731a0e0f972f",
+    "recorded_head": "015f4e413f21e2abecc23821b978731a0e0f972f",
+    "documentation": "992c6862365f9f9ddbfd8701aa7b2ded6089fb48",
+    "state": "local-uncommitted"
+  },
+  "validation_scope": "initial-uncommitted-implementation-preserved",
+  "integration": {
+    "code_base": "fc5a41cf589e7d8463c9bdf151357f6ce57d554b",
+    "code_head": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+    "documentation_base": "76f6fff79717f044f97243822d7793a2ff654301",
+    "code_commit_count": 8,
+    "history": "linear-rebase",
+    "initial_fixup_tree_unchanged": true,
+    "range_diff": "seven-patches-equal; lookup-adds-exact-byte-git-attributes",
+    "vendored_scripts_match_original_bytes": true
+  },
+  "final_verification": {
+    "code_head": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+    "code_tree": "82717b9a5c626fd62e4a9479a16997d879ed43a3",
+    "jvm": {
+      "report_files": 78,
+      "tests": 630,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "gate": "python -B tools/check-junit-results.py app/build/test-results/testFxDebugUnitTest"
+    },
+    "node": {
+      "tests": 29,
+      "passed": 29,
+      "failures": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "scope": "pre-rebase run; final bundled assistant retains identical SHA-256",
+      "source_sha256": "44a21d1a5f8ee1f755544a722d16d940ca0f505291a7e75e03cb5fa76b584f8a"
+    },
+    "debug": {
+      "abi": "arm64-v8a",
+      "status": "passed",
+      "application_id": "io.github.sandyyur.zhongzhougoose.debug",
+      "apk": "io.github.sandyyur.zhongzhougoose-nightly-0.1.3-929-gb65bdfcda-20261208-014956-49-gc01188c6d-fx-arm64-v8a-debug.apk",
+      "bytes": 26713634,
+      "sha256": "659382171f7ad5e294a1637063d0e21251f751ab71b58ec06c7a041cb5755dc1",
+      "apk_whitelist": "passed",
+      "link_audit": "passed",
+      "build_root": "app/.cxx",
+      "prebuilt": "native/rime-sdk"
+    },
+    "device": "not-run-no-install-authorization",
+    "live_http": "not-run-fixture-responses-only",
+    "docs": {
+      "build": "passed",
+      "links": {
+        "pages": 384,
+        "links_checked": 44223,
+        "asset_links_checked": 5711,
+        "errors": 0
+      },
+      "legacy": {
+        "restored_pages": 64,
+        "maintenance_reports": 13,
+        "original_files_verified": 83,
+        "source_archive_verified": true,
+        "visible_entries_verified": true
+      },
+      "catalog": {
+        "documents": 331,
+        "maintenance_documents": 209,
+        "preserved_routes": 46,
+        "original_pages_accounted_for": 205,
+        "commits_mapped": 316,
+        "subsequent_commits_mapped": 128,
+        "baseline_feature_mappings": 41,
+        "current_feature_pages": 49,
+        "errors": 0
+      },
+      "search": {
+        "queries_checked": 8,
+        "scope_checks": 5,
+        "index_documents": 3161,
+        "current_documents": 765,
+        "current_index_bytes": 2246275,
+        "index_bytes": 9256331,
+        "load_ms": 2244,
+        "errors": 0
+      },
+      "evidence_index": {
+        "attachment_roots": 59,
+        "per_file_sections": 60,
+        "table_rows": 26,
+        "unregistered_roots": 0,
+        "errors": 0
+      },
+      "source_coverage": {
+        "code_paths": 1955,
+        "linked_paths": 158,
+        "current_issues": 0,
+        "historical_issues": 0,
+        "errors": 0
+      },
+      "diff_check": "passed"
+    }
+  }
+}

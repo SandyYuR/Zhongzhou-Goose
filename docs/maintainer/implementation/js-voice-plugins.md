@@ -2,7 +2,7 @@
 
 本页描述中州鹅当前宿主。安装与账号配置请先看[JS 插件使用指南](/features/voice-input-js)；Foxy 英文原文只作接口来源参考，差异以本页及源码为准。
 
-Foxy API 对齐的修正、固定源码与验证范围见[2026-11-15 配套 PR 审阅记录](../changes/2026-11-15-js-foxy-review)。
+Foxy API 对齐的修正、固定源码与验证范围见[2026-11-15 配套 PR 审阅记录](../changes/2026-11-15-js-foxy-review)。本轮服务、文字处理与执行预算按当前工作树同步，尚未提交或发布；源码基线与待补验证见[2026-12-12 记录](../changes/2026-12-12-foxy-services-input-modes)。
 
 <span id="js-app-test-branch"></span>
 
@@ -23,7 +23,7 @@ Foxy API 对齐的修正、固定源码与验证范围见[2026-11-15 配套 PR �
 - 同一输入法服务中的 AI 动作再次点击会关闭当前 App 面板，取消未完成请求并恢复临时预览；重新点击才创建新会话。键盘内剪贴板等页面切换保留现有面板和本地输入，不改变原应用连接。
 - 同一动态 App 动作再次点击会关闭当前面板；点击另一动态 App 动作会先取消旧会话、恢复临时预览，再打开精确目标。切换入口不改变原应用编辑器的归属，过期输入会话不能因按钮解析而复活。旧的通用 `js_tools` 占位只引导用户回“编辑按钮”重新绑定，不再提供运行时选择器。
 - `foxy.editor.getSelection/getText/setComposition/clearComposition/commit` 分别核对相应能力。预览取消时恢复原选中文本；只有 `commit` 正式上屏。`credentials.list` 和 `context.configuredSecrets` 仅提供已配置的字段 ID，不提供密钥。
-- `foxy.capabilities` 是按 Foxy 形状组织的白名单，不是原生桥对象的转储。设置声明／导入求值（describe）报告 App 与 voice 运行时能力的**发现并集**，使插件顶层按能力条件注册时不会漏掉 App 或语音入口；该临时环境仍不能实际调用网络或编辑器，也没有 `settings.set`。进入运行态后表才表示可调用性：App 会话报告编辑器、对话框、`http.request/stream`、WebSocket 及其回调和 `settings.set`，不报告语音事件、`http.post` 或 HMAC；语音会话报告语音事件、`http.post`、HMAC、音频与 WebSocket，不报告 App 的 request/stream、编辑器或设置写入。`__n_*`、`wsConnect`、`__native` 等内部入口永不进入公开表；插件应在运行会话按表降级，不依赖 `try/catch` 猜测能力。`foxy.service.register` 在 App、语音与设置声明环境都可用；`foxy.services.list/call` 在语音调用会话可用；App 会话两项均报告 `false`，服务提供方自己的运行会话不报告 `call`——服务调用只允许一层，否则「谁在等谁」无法收敛。
+- `foxy.capabilities` 是按 Foxy 形状组织的白名单，不是原生桥对象的转储。设置声明／导入求值（describe）报告 App 与 voice 运行时能力的**发现并集**，使插件顶层按能力条件注册时不会漏掉 App 或语音入口；该临时环境仍不能实际调用网络或编辑器，也没有 `settings.set`。进入运行态后表才表示可调用性：App 会话报告编辑器、对话框、`http.request/stream`、WebSocket 及其回调和 `settings.set`，不报告语音事件、`http.post` 或 HMAC；语音会话报告语音事件、`http.post`、HMAC、音频与 WebSocket，不报告 App 的 request/stream、编辑器或设置写入。`__n_*`、`wsConnect`、`__native` 等内部入口永不进入公开表；插件应在运行会话按表降级，不依赖 `try/catch` 猜测能力。`foxy.service.register` 在 App、语音与设置声明环境都可用，`foxy.services.list` 提供发现目录。App 与语音调用会话报告 `services.call` 能力；App 的实际调用仍须 `services.invoke` 及具体服务授权，语音按 `serviceSelect` 的有效选择校验。服务提供方自己的运行会话不报告 `call`，也不允许嵌套调用。
 - App 会话与语音会话共用同一份 `JsWebSocketTransport`（`JsWebSocketTransport.kt`）：App HTTP 只接受 `https://`，WebSocket 的实际连接只接受 `wss://`。HTTP 主机可来自静态 `hosts` 或普通设置中格式安全的 HTTPS 端点；App WebSocket 主机可来自静态 `hosts`，也可由普通设置中格式安全的 HTTPS 或 WSS 端点贡献。两者都只取精确主机，仍须按插件和主机单独批准。App 的 `connect` 是同步调用，必须先 `await foxy.websocket.authorize(...)`；未授权主机在连接时直接抛错。`onMessage/onBinary/onError/onClose` 按种类各存一个处理函数（与 Foxy 一致，不按 socket 区分），`onClose` 按关闭码是否为 1000 给出布尔值。App 入站队列最多缓存 8 个事件，满时关闭对应连接而不继续占用 IME 内存；单个回调抛错不掐断其他连接的后续帧，App 关闭时 `closeAll()` 并结束投递。
 - App 的 SSE 由 `JsAppStreams`（`JsAppStreams.kt`）实现：`stream()` 校验 HTTPS、方法与 1 MiB 请求体上限后立刻返回流 ID，实际请求在 IO 协程里先过 `network.request` 权限与主机批准，被拒绝时以 `onError` 回调 `Network permission denied`。SSE 接受 LF、CRLF 和单独 CR 换行，忽略流首的一个 UTF-8 BOM，保留其他位置的 BOM。单行及单个事件分别以 2 MiB 为上限；事件预算包含 `event` 名称、每条 `data` 内容及多行连接时插入的换行，不只计算最终数据文本。空行处派发含 `data` 字段的事件，空的 `data:` 值也会交付；EOF 处仍会交付含 `data` 字段的尾事件。非 SSE 响应逐行投递，使用相同单行上限，没有末尾换行的合法尾行仍会交付。同一会话最多 4 条流。请求不设整体或读取超时；取消、关闭或授权撤销后不再投递已缓冲事件。
 - 同一 QuickJS 会话一次只执行一个 JavaScript 求值。App 等待由 WebSocket／SSE 回调解决的纯 JavaScript Promise 时，`__run`／`__pump` 两次求值之间会释放会话锁，允许网络回调交错运行并解决原 Promise；单条流及单个连接的事件顺序仍保持。`QuickJs.evaluate` 会等待本次触发的宿主 `asyncFunction` 工作完成，例如 editor／UI、`http.request`、主机批准或 `waitOpen`；这些工作通过主线程或传输独立完成，当前求值返回前仍持有锁，不能据此认为等待任何宿主 API 都允许其他脚本回调进入。
@@ -32,8 +32,8 @@ Foxy API 对齐的修正、固定源码与验证范围见[2026-11-15 配套 PR �
 - `foxy.http.request` 支持 GET、POST、PUT、PATCH、DELETE，返回 JSON 字符串形式的状态、头和正文。`credential`、`authHeader`、`authPrefix` 让宿主注入密钥，JS 不持有明文。请求体限制 1 MiB、响应限制 2 MiB，禁止自动重定向和覆盖传输头。
 - App 可先检查 `foxy.capabilities.http.sessionCookies`，再为普通 HTTP 请求显式传入 `sessionCookies: true`。Cookie 只在当前 App 会话内由宿主按域名、路径、有效期和安全属性匹配，不暴露 `Set-Cookie` 给脚本，也不读取浏览器或其他插件的登录状态；默认请求、流式 HTTP 和 WebSocket 不使用这份 Cookie。每个会话最多保留 64 项、单项不超过 4096 字符；关闭或源码失效时清空，仍逐主机检查用户授权。
 - App HTTP 的主机须为静态声明项或当前普通设置中有效 HTTPS 地址的精确主机；App WebSocket 可使用静态声明项，或普通设置中有效 HTTPS／WSS 地址的精确主机，但实际连接仍必须是 WSS。读取密钥与发送前还需该插件对目标主机的用户批准；旧批准不能让已从配置删除的非声明主机继续可访问。内置助手使用空 `hosts` 与空默认地址。
-- 授权按插件及主机名记录；首次请求新主机再询问。URL 路径、端口、模型变化不另作域名授权，Host 和 HTTP/2 `:authority` 由 OkHttp 生成。撤销当前 App 能力或插件主机授权会关闭该插件的活动 App 会话。App 脚本初始化仍受 2 秒限制，之后的 QuickJS 求值与回调等待预算均为 180 秒，以允许异步网络和授权等待；单个 WebSocket／SSE 回调超时视为本次调用失败并回收等待槽，会话与连接或流仍有效时继续处理后续事件。取消流、关闭会话和撤销授权仍会停止相应投递。
-- 中州鹅扩展 `await foxy.app.sleep(milliseconds)`：仅 App 运行上下文可调用，接受 0–10000 的整数毫秒，通过可取消协程等待，等待前后检查输入会话。QuickJS 不提供浏览器 `setTimeout`，不能用立即返回的替代函数假装完成退避。
+- 授权按插件及主机名记录；首次请求新主机再询问。URL 路径、端口、模型变化不另作域名授权，Host 和 HTTP/2 `:authority` 由 OkHttp 生成。撤销当前 App 能力或插件主机授权会关闭该插件的活动 App 会话。顶层初始化为 2 秒；App 回调及从 App／原生文字处理发起的服务调用另受 1.5 秒连续 JavaScript 预算和 180 秒异步总等待预算约束。宿主网络、授权等异步等待不占连续 JavaScript 时间，纯 JavaScript 循环或 Promise 微任务循环不能借调度续时。连续执行超限后该实例不可复用，App 会关闭并清理请求与未确认预览；普通 WebSocket／SSE 回调等待超时只结束本次调用，会话仍有效时可继续后续事件。取消流、关闭会话和撤销授权会停止相应投递。
+- 中州鹅扩展 `await foxy.app.sleep(milliseconds)`：App 与服务运行上下文可调用，接受 0–10000 的整数毫秒，通过可取消协程等待，等待前后检查当前会话／服务来源。QuickJS 不提供浏览器 `setTimeout`，不能用立即返回的替代函数假装完成退避。
 - App HTTP 可传 `timeoutMs`（1–60000 的整数，默认 60000），宿主限制整次网络调用；读取密钥后、真正发送前再次核对域名与授权。内置助手每次发送的生成、模型发现和模型纠正请求共享 60 秒预算及最多三次 HTTP 请求，不能在纠正模型后重新计时或重置次数。重试退避为 900/1800 ms；超过 20 秒的失败不自动重试。
 - APK 内置 `llm-assistant`、`youdao-free-translate` 与 `bilibili-translate`。两个翻译 App 只在用户点击翻译后发送文本：有道先访问 `fanyi.youdao.com` 建立匿名临时会话，再向 `dict.youdao.com` 发送文本；哔哩哔哩使用 `index-translate.bilibili.com`。哔哩哔哩翻译使用 `foxy.http.request` 的 `{status, ok, headers, body}` 信封；将返回的译文置于只读多行字段并标记原目标语言。原应用拒绝组合预览时仍显示译文但不开放上屏；成功预览后也必须经明确确认才 commit。清空、失败和关闭不会提交旧结果。接口地址与模型是普通设置，更换主机仍需单独批准。公开服务的限流、语言范围与可用性不是宿主保证。这些工具都作为 App 而不是语音提供方加载。另随包提供用户原版 **汉典**（`zdic-foxy` / `zdic_lookup`）与 **百度百科**（`baidu-baike-foxy` / `baidu_baike`），分别只声明 `zdic.net`、`baike.baidu.com`，均仅申请 `editor.read_selection` 和 `network.request`。有效选区在默认开启的 `autoLookup` 下会于打开工具时发送；关闭后只预填，点击查询才联网。两者只展示查询结果，不写原应用。
 - 普通新增导入保留内置 ID；插件设置的定向“导入替换”只放行选定的 ID。内置替换还核对其原有 App／语音入口，由用户确认启用自定义来源；普通导入插件升级可调整 App 列表，但已有语音能力不得移除。内置覆盖标记随导入记录原子提交，旧记录默认不带标记，历史同 ID 文件不会自动抢占内置。明确启用的自定义版本持续优先，不比较版本号，APK 升级不自动切回内置。
@@ -43,12 +43,27 @@ Foxy API 对齐的修正、固定源码与验证范围见[2026-11-15 配套 PR �
 
 内置助手以 **发送 AI → 显示 AI 回复 → 确认上屏** 为主流程。无有效回复的旧 `confirm` 事件按生成处理；输入、用途、服务或配置变化使旧回复失效，不能提交旧结果。失败保持窗口与输入。按钮标签没有宿主内建语义，其他插件应自行实现完整状态处理。
 
-命名服务使用 `custom1` 至 `custom20` 作为稳定 ID，显示名称只决定菜单文案和可见性，不决定密钥。每槽使用自己的端点、协议、模型和宿主密钥别名，失效或歧义的选择不能改投另一服务。`plainTextOutput` 默认关闭；开启后，面板、临时预览与确认使用同一份整理后的纯文本。此更新不新增静态主机、权限或无界面的跨插件 LLM 服务。
+命名服务使用 `custom1` 至 `custom20` 作为稳定 ID，显示名称只决定菜单文案和可见性，不决定密钥。每槽使用自己的端点、协议、模型和宿主密钥别名，失效或歧义的选择不能改投另一服务。`plainTextOutput` 默认关闭；开启后，面板、临时预览与确认使用同一份整理后的纯文本。内置助手同时提供 `text.assist` v1，服务使用保存的默认连接及其密钥；八个用途也作为文字处理模式列出。服务不打开助手面板，不读取调用方的设置或编辑器，网络主机仍须以提供方身份批准。
 
 当前支持 Chat Completions、Anthropic Messages 和 OpenAI Responses 的文本请求，以及 App SSE 与 App WebSocket。旧式平铺 `fields/buttons` 由 `JsAppLegacyLayout` 按 Foxy 的字段规则转换成声明式布局（`title`、最多 12 个字段、最多 8 个按钮、缺省值取上一轮 `values`），按钮按本宿主界面约定完整换行，保持窄屏、大字号和 RTL 下可达。
 
 App 对话框里的 `app` 节点是中州鹅扩展，接受 `command`（`js.<appId>`）、`label` 和 `style`，由 `JsAppCommand` 解析成唯一注册的 App 并渲染切换按钮，解析不到或同 ID 多插件时提示重新绑定。Foxy 原始参考中的 `{"type":"app","command":"js.rewrite"}` 是键盘布局调用入口，未列入其对话框节点表。中州鹅只在这一对话框扩展内解析 `js.<appId>`，不执行任意布局命令；键盘布局继续写 `js_app:<pluginId>/<appId>` 精确绑定。
-新版 [Foxy 英文接口参考](/features/voice-input-js-en)和[中文译文](/features/voice-input-js-reference-zh-CN)包含上游完整 API；判断本宿主支持范围以本页和能力表为准。
+[Foxy 英文接口参考](/features/voice-input-js-en)和[中文译文](/features/voice-input-js-reference-zh-CN)记录各自收录版本的 API；上游持续演进，不能据此推定本宿主支持全部新增接口。判断本宿主支持范围以本页和能力表为准。
+
+### 与当前 Foxy 参考的主要差异
+
+以下对照 2026-12-11 提供的 Foxy 接口参考与当前生产实现。汉典、百度百科使用的注册、设置、选区、HTTP、滚动布局已兼容；下表中的缺口不影响这两个插件，但其他 Foxy 脚本可能需要调整。
+
+| 项目 | Foxy 参考 | 中州鹅当前实现 |
+| --- | --- | --- |
+| App 调用服务 | App 声明 `services.invoke` 并调用服务 | 已接入；另按调用方 App、提供方、服务 ID／版本及双方源码核对具体服务授权，网络授权属于提供方 |
+| 服务 schema | 调用前后校验输入、输出并拒绝未声明字段 | 已支持有界对象 schema；仅支持下文列出的顶层字段类型、`required` 和字符串 `maxLength`，不等同完整 JSON Schema |
+| 服务 `inputModes` | 接入键盘“Text processing”捕获流程和模式菜单 | 已接入“文字处理”：捕获、处理、预览与确认；按钮按完整插件／服务／模式身份保存 |
+| WebSocket 密钥帧 | `sendWithSecret` 在原生侧替换一个 JSON 字符串值 | App 与语音 WebSocket 已支持；唯一完整字符串占位、密钥声明、发送前授权及帧大小均由宿主核对 |
+| 网络主机 | 仅静态 `hosts` 中的精确主机可授权 | App 还可为已保存的精确 HTTPS/WSS 端点主机申请授权；仍须 `network.request`，不允许任意动态主机 |
+| 插件源码大小 | 2 MiB | 256 KiB |
+| QuickJS 预算 | 内存 16 MiB，同步求值 1.5 秒 | 内存 32 MiB，初始化 2 秒；App／原生文字服务连续 JavaScript 1.5 秒，异步总等待 180 秒；语音服务仍为 20 秒 |
+| 面板与键盘入口 | 插件布局定义标题，键盘命令采用 `js.<appId>` | 另有宿主标题、切换与关闭入口及 `header` / `actions`；工具栏以完整插件 ID + App ID 绑定，避免同名 App 歧义 |
 
 ## 插件定义
 
@@ -145,9 +160,18 @@ configure(ui) {
 - `foxy.websocket.connect(url, secretField, authHeader, authPrefix, headersJson)` 建立 `wss://` 连接，返回不透明 handle。密钥由宿主按 `secretField` 取出后注入请求头；`headersJson` 只放非敏感头。
 - `await foxy.websocket.waitOpen(handle)` 等待连接就绪。
 - `foxy.websocket.send(handle, text)` 发送文本帧。
+- `foxy.websocket.sendWithSecret(handle, secretField, marker, jsonText)` 在原生侧把一个 JSON 字符串值替换为已声明密钥后发送，App 与语音会话均可用。
 - `foxy.websocket.sendBinary(handle, base64)` 发送解码后的二进制帧。
 - `foxy.websocket.sendGzipFrame(handle, prefixBase64, payloadBase64)` 把 payload 压缩后发送 `prefix + 4 字节大端压缩长度 + 压缩数据` 的二进制帧。
 - `foxy.websocket.close(handle)` 关闭连接。
+
+`sendWithSecret` 的 `marker` 必须非空，在原始 JSON 中恰好出现一次，并完整占据一个字符串值；对象键、值的子串、多处出现或无效 JSON 均拒绝。宿主先验证帧，再读取密钥并作 JSON 转义，发送前再次检查连接、来源与主机授权；替换前后均不超过 1 MiB。密钥不会返回 JavaScript，失败只报告 `WebSocket secret send failed`。例如：
+
+```js
+const marker = "__API_KEY__";
+foxy.websocket.sendWithSecret(socket, "apiKey", marker,
+  JSON.stringify({type: "auth", token: marker}));
+```
 
 认证头规则：
 
@@ -166,29 +190,98 @@ configure(ui) {
 
 ### 插件间文字服务
 
-一个插件可以用 `foxy.service.register` 声明服务，供其他插件的语音识别结果做后处理（当前主要用途是翻译）：
+服务由 `foxy.service.register` 注册，以提供方插件 ID、服务 ID 与正整数 `version` 定位。`foxy.services.list(serviceId?)` 返回其他插件的服务；条目包含 `pluginId`、`pluginLabel`、`serviceId`、`version`、`label`、`description`、`permissions`，以及已声明的 `input`、`output`、`inputModes`。声明和目录发现不执行 `handle`，也不允许顶层代码联网。
+
+插件可只注册服务，无需声明语音入口或空白 App。导入检查从同一次实际初始化得到的注册表解析并校验服务，不相信元数据自报的能力标记；没有有效服务且没有语音或 App 的脚本仍会被拒绝。
+
+- **语音调用方**在 `configure()` 声明 `ui.serviceSelect("translationProvider", "翻译服务", "text.translate", 1)`。可调用集合是目录候选与有效设置选择的交集；只有一个候选且尚未选择时可自动选中，多候选不能静默替选。单次调用总等待上限为 20 秒。
+- **App 调用方**在 App 的 `permissions` 声明 `services.invoke`。获得 App 能力许可后，第一次调用具体服务还须确认提供方与服务；授权绑定调用方插件／App、提供方、服务 ID／版本及双方源码。目录可见不代表已获准调用。
+- **原生文字处理**由用户选择提供方模式作为入口，不借用某个 App 的编辑器能力。App 与原生入口调用服务的异步总等待上限为 180 秒，连续 JavaScript 上限为 1.5 秒。
+- 所有入口共用提供方自己的设置、密钥解析和主机授权，不继承调用方的密钥、网络批准或临时 Cookie。服务当前只可声明 `network.request` 网络权限；真正请求前核对提供方的静态主机或安全端点，App／原生入口可请求该提供方的精确主机批准。语音入口仍须预先在提供方设置中批准主机。
+- 每次 `call` 使用提供方独立的 QuickJS，返回 JavaScript 对象；无编辑器写入或真实 App UI 能力。来源更新、恢复内置、移除或撤销相关授权会使旧调用失效。服务内部再次调用 `foxy.services.call` 会报 `Nested service calls are not supported`。
+
+#### 输入与输出 schema
+
+`input` 和 `output` 可分别省略；省略时仍要求实际值是 JSON 对象。声明时根必须为 `type: "object"`，顶层 `properties` 最多 64 项，字段 ID 匹配 `[a-zA-Z][a-zA-Z0-9_-]{0,63}`。
+
+| 字段规则 | 当前校验 |
+| --- | --- |
+| `type` | `string`、`number`、`integer`、`boolean`、`object`、`array`；数字字符串不当作数字 |
+| `required` | 名称须唯一且已在 `properties` 声明；调用值不能缺失或为 `null` |
+| 字符串 `maxLength` | 0–65536 的整数，按 UTF-16 code units 计数 |
+| 未声明字段／错误类型 | 调用输入与服务返回值均拒绝；可选字段若提供，也须类型正确 |
+| 对象／数组内部 | 只校验容器类型，不递归校验内部字段或元素 |
+
+这是一组有限规则，不实现 `enum`、`pattern`、数值范围、联合类型或 `$ref` 等完整 JSON Schema 语义。输入和输出序列化后的 UTF-8 JSON 各最多 256 KiB；schema 字符串长度与传输字节上限分别检查。
+
+#### 作者示例：服务与精确调用
+
+下面是无需网络的完整提供方示例；真实网络服务另声明 `permissions: ["network.request"]`，并通过 `foxy.http.request` 的密钥别名发请求。
 
 ```js
+foxy.plugin.register({
+  id: "example-text", name: "文字整理", version: "1.0.0",
+  hosts: [], features: [], configure(ui, locale) {}
+});
 foxy.service.register({
-  id: "text.translate",   // 与 version 一起唯一定位服务
-  version: 1,             // 正整数
-  label: "Example translation",
-  description: "Translate text into a target language.",
+  id: "text.trim", version: 1, label: "去除首尾空格",
+  permissions: [],
+  input: {
+    type: "object",
+    properties: {text: {type: "string", maxLength: 8192}},
+    required: ["text"]
+  },
+  output: {
+    type: "object",
+    properties: {text: {type: "string", maxLength: 8192}},
+    required: ["text"]
+  },
+  inputModes: [{id: "trim", label: "去除首尾空格"}],
   async handle(context) {
-    // context: {input, settings, locale, serviceId, version}
-    return { translatedText: "..." };
+    const text = context.input.text.trim();
+    if (!text) throw new Error("整理后没有可插入的文字");
+    return {text};
   }
 });
 ```
 
-- 声明只登记定义，不启动运行时；服务目录由宿主在打开插件设置页时遍历已安装插件得到，坏脚本跳过而不拖垮整张目录。
-- 语音调用方在 `configure()` 里声明 `ui.serviceSelect("translationProvider", "翻译服务", "text.translate", 1)`，由用户选择提供方；脚本用 `foxy.services.list("text.translate")` 读候选（`{pluginId, pluginLabel, serviceId, version, label, description}`，已剔除自己），再用 `await foxy.services.call(pluginId, "text.translate", 1, {text, targetLanguage})` 调用。
-- `call()` 在提供方自己的 QuickJS 会话里执行：提供方读自己的设置、用自己的密钥解析器发请求，拿不到调用方的任何状态；一次调用 20 秒预算，输入 JSON 上限 256 KiB，返回值序列化成对象交回调用方。
-- 只允许一层嵌套：服务提供方内部再调 `foxy.services.call` 会直接报 `Nested service calls are not supported`。
-- 调用方不能调用自己，也不能调用用户没在 `serviceSelect` 里选中的提供方——脚本把 ID 写死也没用，授权集合由「目录候选 ∩ 用户选择」决定。
-- 内置哔哩哔哩翻译插件提供 `text.translate` v1；qwen-asr 与 doubao-asr 的 `translationEnabled` 就是通过这个接口把最终句翻成 `translationTarget`。这类同时声明 App 的服务提供方也在插件设置中提供“网络访问授权”入口；首次服务调用前须明确批准其静态主机，授权独立于调用方的 App 能力。
+在已声明 `permissions: ["services.invoke"]` 的 App 回调里精确选择提供方后调用；不要依赖目录排序或显示名称：
 
-> 哔哩哔哩翻译 1.5 在服务定义里多了 `inputModes`，那是 Foxy 工具栏「文本处理」入口的声明字段。本宿主没有该工具栏，字段会被忽略且不影响服务发现；等价能力是内置的哔哩哔哩翻译 App（选区翻译），或语音插件的 `translationEnabled`。
+```js
+const provider = foxy.services.list("text.trim").find(item =>
+  item.pluginId === "js:example-text" && item.version === 1);
+if (!provider) throw new Error("请安装指定服务提供方");
+const result = await foxy.services.call(provider.pluginId, provider.serviceId,
+  provider.version, {text: "  你好  "});
+// result.text 可显示在 App 中；调用服务本身不会替 App 上屏。
+```
+
+#### inputModes 与工具栏动作
+
+每个服务最多声明 32 个模式。模式 `id` 须唯一并匹配小写 `[a-z0-9][a-z0-9._-]{0,63}`；`label` 缺省为 ID，长度 1–100。`inputField` 与 `outputField` 均缺省为 `text`；有 schema 时必须指向已声明的字符串字段。
+
+模式的 `input` 是固定参数对象，不能预置被捕获的 `inputField`；固定参数须符合 schema，并提供除捕获字段外的全部必填项。调用时宿主加入捕获文本，再校验完整输入。输入必须非空，长度不超过该字段 `maxLength` 与 8192 的较小值；输出字段也须为非空字符串且最多 8192，另受输出 schema 约束。
+
+显式 `inputModes: []` 关闭键盘模式暴露，但服务仍可被调用。只有旧式 `text.translate` v1 完全缺少此字段时，才从 `configure()` 的 `defaultTarget` 下拉项投影兼容模式；无有效选项时使用 English，固定参数为 `targetLanguage`，输出字段为 `translatedText`。其他服务不会自动猜测模式。
+
+通用工具栏动作是 `text_processing`，使用上次选择的模式；精确动作由 `JsServiceModeBinding` 编码为 `service.<encoded-pluginId>/<encoded-serviceId>/<encoded-modeId>`，每段分别使用规范百分号编码，插件 ID 保留 `js:` 前缀。例如 `service.js%3Ayoudao-free-translate/text.translate/english`。解码会回编码比对，拒绝非规范表示；名称或目录次序不参与定位，目标失效时提示重新选择。该 ID 走现有按钮动作通道，不新增布局语法。用户流程与取消、超限、输入会话失效边界见[文字处理](/features/voice-input-js#文字处理)。
+
+#### 内置助手的 text.assist v1
+
+提供方为 `js:llm-assistant`，输入对象必填 `text`（字符串，最多 8192）与 `purpose`（字符串，最多 100），输出对象必填 `text`（字符串，最多 8192）。模式的 `inputField` 和 `outputField` 均为 `text`；固定用途值如下，模式 ID 与用途参数须分别保留其大小写：
+
+| 显示用途 | 模式 ID | 固定 `input.purpose` |
+| --- | --- | --- |
+| 简答 | `short` | `short` |
+| 润色 | `polish` | `polish` |
+| 纠正错别字 | `proofread` | `proofread` |
+| 调整语气 | `tone` | `tone` |
+| 成语接龙 | `idiom` | `idiom` |
+| 白话转文言 | `classical` | `classical` |
+| 中译英 | `toenglish` | `toEnglish` |
+| 火星文 | `martian` | `martian` |
+
+服务复用内置助手的请求逻辑与保存的默认服务连接；无效用途、文本、默认连接或密钥配置按失败处理，不改投其他槽位。服务不弹出助手面板，不写编辑器；App 调用方自行展示结果，原生文字处理按预览确认流程回填。
 
 ### 音频
 
@@ -218,6 +311,8 @@ foxy.service.register({
 | 脚本源码 | 256 KiB |
 | QuickJS 堆 | 32 MiB |
 | 顶层初始化 | 2 秒 |
+| App／原生文字服务连续 JavaScript | 1.5 秒；不以同步宿主调用或纯微任务循环续时 |
+| App 回调／App 与原生文字服务异步总等待 | 180 秒；仍受每次 HTTP 等接口自身超时约束 |
 | 二进制解码或音频拼接 | 4 MiB |
 | HTTP 响应或解压结果 | 2 MiB |
 | WebSocket 单条消息 | 1 MiB |
@@ -228,12 +323,13 @@ foxy.service.register({
 | SSE 单行／单个累计事件 | 各 2 MiB；事件含名称、各 `data` 行及连接换行 |
 | 同一 App 会话的流 | 最多 4 条 |
 | `settings.set` 普通设置 | 单值 64 KiB；会话合计 256 KiB |
-| 插件服务调用输入 JSON | 256 KiB |
+| 插件服务输入／输出 JSON | 各 256 KiB UTF-8 |
+| 文字处理输入／输出 | 各最多 8192 UTF-16 code units；输入另取字段 maxLength 较小值 |
 
 这些预算分别约束脚本、宿主缓冲和传输，不能相互替代。
 
 - 回调等待预算：`start` 10 秒、`audio` 3 秒、`onMessage` 30 秒、`stop` 35 秒。`onMessage` 比 `audio` 宽松得多，因为最终句可能要先经 `foxy.services.call` 等一次 HTTPS 翻译。
-- 单次插件服务调用 20 秒（包含提供方自己的 QuickJS 求值与它的 HTTPS 请求）。
+- 语音发起的单次服务调用仍为 20 秒，包含提供方求值及 HTTPS 请求。App／原生文字处理发起的服务调用为 180 秒异步总等待，并受 1.5 秒连续 JavaScript 限制；这不把 App HTTP 的 60 秒上限延长为 180 秒。
 - 结束识别后，宿主最多等 40 秒让插件把最终结果交回来，超时按会话结束处理。这比 AIDL 提供方的 3 秒宽松，因为「单次请求」模式的插件要先把整段音频 POST 上去再取回文本。
 - 回调抛异常即视为该操作失败。能自愈就自己捕获，否则返回 `{error: message}`。
 - 音频由宿主按会话排队并限流；插件跟不上时不会无限积压。

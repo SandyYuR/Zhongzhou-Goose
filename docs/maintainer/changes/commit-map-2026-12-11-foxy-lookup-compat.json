@@ -189,6 +189,58 @@
       "prebuilt": "native/rime-sdk"
     },
     "device": "not-run-no-install-authorization",
-    "live_http": "not-run-fixture-responses-only"
+    "live_http": "not-run-fixture-responses-only",
+    "docs": {
+      "build": "passed",
+      "links": {
+        "pages": 384,
+        "links_checked": 44223,
+        "asset_links_checked": 5711,
+        "errors": 0
+      },
+      "legacy": {
+        "restored_pages": 64,
+        "maintenance_reports": 13,
+        "original_files_verified": 83,
+        "source_archive_verified": true,
+        "visible_entries_verified": true
+      },
+      "catalog": {
+        "documents": 331,
+        "maintenance_documents": 209,
+        "preserved_routes": 46,
+        "original_pages_accounted_for": 205,
+        "commits_mapped": 316,
+        "subsequent_commits_mapped": 128,
+        "baseline_feature_mappings": 41,
+        "current_feature_pages": 49,
+        "errors": 0
+      },
+      "search": {
+        "queries_checked": 8,
+        "scope_checks": 5,
+        "index_documents": 3161,
+        "current_documents": 765,
+        "current_index_bytes": 2246275,
+        "index_bytes": 9256331,
+        "load_ms": 2244,
+        "errors": 0
+      },
+      "evidence_index": {
+        "attachment_roots": 59,
+        "per_file_sections": 60,
+        "table_rows": 26,
+        "unregistered_roots": 0,
+        "errors": 0
+      },
+      "source_coverage": {
+        "code_paths": 1955,
+        "linked_paths": 158,
+        "current_issues": 0,
+        "historical_issues": 0,
+        "errors": 0
+      },
+      "diff_check": "passed"
+    }
   }
 }

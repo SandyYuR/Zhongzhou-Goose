@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-12 字母宏与皮肤库', link: '/maintainer/changes/2026-12-12-letter-macros-and-theme-library' },
+    { text: '最新 · 12-12 插件服务、文字处理模式与运行预算', link: '/maintainer/changes/2026-12-12-foxy-services-input-modes' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '插件服务、文字处理模式与运行预算 · 2026-12-12', link: '/maintainer/changes/2026-12-12-foxy-services-input-modes' },
       { text: '字母宏与皮肤库 · 2026-12-12', link: '/maintainer/changes/2026-12-12-letter-macros-and-theme-library' },
       { text: 'Foxy 查询插件、滚动布局与水彩图标 · 2026-12-11', link: '/maintainer/changes/2026-12-11-foxy-lookup-compat' },
       { text: '图标槽位预览、水彩 Shift 与笔画灵敏度 · 2026-12-11', link: '/maintainer/changes/2026-12-11-slot-previews-and-strokes' },

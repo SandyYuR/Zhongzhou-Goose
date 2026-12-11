@@ -1,7 +1,7 @@
 # AI 文本助手
 
 ::: info 对应版本
-本页描述内置助手 `1.24.0-fx` 的界面与流程；插件入口见 [JS 插件](./voice-input-js)。
+本页描述内置助手 `1.25.0-fx` 的界面与流程；插件入口见 [JS 插件](./voice-input-js)。
 事件与编辑器接口沿用此前的适配；界面使用中州鹅主界面的 Material 3 色板和控件规则。
 :::
 
@@ -71,7 +71,7 @@ API 密钥由 AndroidKeyStore 加密保存，JS 只获取已配置密钥的字�
 设置中的「撤销应用能力授权」同时撤销应用能力和已批准域名；下次使用重新询问。
 密码输入框不可使用助手。
 
-可选用途包括简答、润色、纠错、调整语气，以及成语接龙、白话转文言、中译英、火星文等，均使用所选服务。当前尚不提供流式回复、图片输入、多轮对话或工具执行；界面与协议回归使用模拟网络响应，真实 API 可用性与真机手感需按设备和服务另行验证。
+可选用途包括简答、润色、纠错、调整语气，以及成语接龙、白话转文言、中译英、火星文等，均使用所选服务。回复在请求完成后一次性显示，暂不逐字流式刷新；尚不提供图片输入、多轮对话或工具执行。界面与协议回归使用模拟网络响应，真实 API 可用性与真机手感需按设备和服务另行验证。
 
 ## 三种 API 协议
 
@@ -81,8 +81,8 @@ API 密钥由 AndroidKeyStore 加密保存，JS 只获取已配置密钥的字�
 | Anthropic Messages | `/messages` | `x-api-key`、`anthropic-version`、`system`、`messages`、`max_tokens` | `content[]` 中的 `text` 块 |
 | OpenAI Responses | `/responses` | Bearer、`instructions`、`input`、`max_output_tokens`；发送 `store:false` | `output[]` 中 assistant message 的 `output_text` 块 |
 
-每个服务商分别保存协议。旧配置缺少协议字段时仍走 Chat Completions；新增 Anthropic
-预设默认走 Messages。API 地址、模型、密钥的字段 ID 保持不变。
+每个服务商分别保存协议，普通预设默认使用 Chat Completions，Anthropic / Claude
+预设默认使用 Messages。API 地址、模型、密钥的字段 ID 保持不变。
 原生协议的输出额度默认 4096 Token，可在设置中调整；Responses 的推理 Token 也占额度。
 Anthropic API 版本默认 `2023-06-01` 以兼容中转站，可按服务要求修改。
 拒绝、输出截断、未完成响应不会作为完整结果上屏；思考和工具调用块不会写入编辑器。
@@ -90,6 +90,12 @@ Chat Completions 同样检查 `finish_reason` 和 `refusal`，不会把达到长
 模型名自动更正时，查询 `/models` 使用同一协议的认证方式。
 
 暂时限流等错误最多自动尝试三次，重试前分别等待 0.9 秒和 1.8 秒；每次发送的生成、模型列表查询和模型名纠正共用 60 秒预算，合计最多三次 HTTP 请求，单次已等待超过 20 秒的失败不自动重试。关闭助手会取消正在进行的等待和请求；授权被拒绝时不会自动重复弹窗。
+
+### OpenCode 兼容
+
+每个服务配置都有独立的 **OpenCode 兼容** 开关，默认关闭。仅当 Chat Completions 或 Responses 端点要求 OpenCode 请求头与流式响应时开启；普通 API 保持关闭。Anthropic Messages 不使用此兼容模式。
+
+开启后，助手附加 OpenCode 请求头并请求流式响应。宿主缓冲响应正文，脚本在接收完成后解析 SSE，再一次性显示回复和临时预览；面板不逐字刷新。主机授权、密钥归属和确认上屏流程继续使用当前服务的规则。
 
 ### 自定义地址改在哪里
 
@@ -124,11 +130,11 @@ Chat Completions 同样检查 `finish_reason` 和 `refusal`，不会把达到长
 语音插件仍仅按 `voice.asr` 注册，不会把文本助手加入语音服务列表。
 
 内置脚本合入用户提供的 `llm-assistant-1.23.js` 新增用途和三种语言文案，
-当前适配保留三协议、动态端点和确认上屏流程；对齐了参考脚本的命名服务槽和纯文本回复，但不会在打开面板时批量授权主机，也不模拟其他客户端身份。
+当前适配保留三协议、动态端点和确认上屏流程；对齐了参考脚本的命名服务槽和纯文本回复，打开面板时不会批量授权主机。OpenCode 请求头由上文的兼容开关按服务配置启用。
 没有主动替换时，内置助手继续优先于历史同 ID 导入记录，已有设置和密钥沿用。只有从插件设置确认的同 ID 替换才会启用自定义版本；普通“导入插件…”仍保护内置 ID，防止误覆盖。
 
-内置助手针对上述 LLM 插件，支持以上三种协议的非流式文本请求。
-宿主此后已补齐 JS App 的 SSE 流式 HTTP（`foxy.http.stream`）、App WebSocket（含 `foxy.websocket.authorize()`）、`foxy.capabilities`、`foxy.settings.set` 及旧版 flat `fields` / `buttons` 布局，自定义插件可按需使用，内置助手本身仍走非流式请求；差异见[中文接口参考](./voice-input-js-reference-zh-CN)。
+内置助手默认使用以上三种协议的非流式文本请求；Chat Completions 和 Responses 可按需启用 [OpenCode 兼容](#opencode-兼容)，处理缓冲后的流式响应。
+宿主还提供 JS App 的 SSE 流式 HTTP（`foxy.http.stream`）、App WebSocket（含 `foxy.websocket.authorize()`）、`foxy.capabilities`、`foxy.settings.set` 及旧版 flat `fields` / `buttons` 布局，自定义插件可按需使用；支持范围见[中文接口参考](./voice-input-js-reference-zh-CN)。
 任意 `js.*` 布局命令仍未实现。已注册的 App 可通过助手选择设置，或在“编辑按钮”中从“JS 工具”模板绑定成直达动作。未加入图像输入、多轮对话和工具执行。
 
 协议参考：[Anthropic Messages](https://platform.claude.com/docs/en/api/messages/create)、

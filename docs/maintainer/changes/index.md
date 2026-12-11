@@ -20,6 +20,8 @@
 
 ### 2026-12
 
+- [2026-12-12 插件服务、文字处理模式与运行预算](./2026-12-12-foxy-services-input-modes)记录 App 服务授权、schema、输入模式、密钥帧与双预算的本地修订。
+
 - [2026-12-12 字母宏与皮肤库](./2026-12-12-letter-macros-and-theme-library)记录 PR #112–#115 的压缩合入、大小写派发、配对编辑、随机选主题和改名恢复。[提交映射](./commit-map-2026-12-12-letter-macros-and-theme-library.json)
 
 - [2026-12-11 Foxy 查询插件、滚动布局与水彩图标](./2026-12-11-foxy-lookup-compat)记录汉典、百度百科原样内置、固定正文滚动与指定图标的本地修订。[来源与验证摘要](./commit-map-2026-12-11-foxy-lookup-compat.json)

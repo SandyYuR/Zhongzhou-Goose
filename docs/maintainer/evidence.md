@@ -503,7 +503,7 @@
 
 说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui)
 
-::: details 原始文件（30 个）
+::: details 原始文件（32 个）
 
 - <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
@@ -526,6 +526,7 @@
 - <a href="./changes/commit-map-2026-12-08.json" download>commit-map-2026-12-08.json</a>
 - <a href="./changes/commit-map-2026-12-10-keyboard-style-follow-up.json" download>commit-map-2026-12-10-keyboard-style-follow-up.json</a>
 - <a href="./changes/commit-map-2026-12-11-foxy-lookup-compat.json" download>commit-map-2026-12-11-foxy-lookup-compat.json</a>
+- <a href="./changes/commit-map-2026-12-12-foxy-services-input-modes.json" download>commit-map-2026-12-12-foxy-services-input-modes.json</a>
 - <a href="./changes/commit-map-2026-12-11.json" download>commit-map-2026-12-11.json</a>
 - <a href="./changes/commit-map-2026-12-11-keyboard-effects.json" download>commit-map-2026-12-11-keyboard-effects.json</a>
 - <a href="./changes/commit-map-2026-12-11-stroke-sensitivity.json" download>commit-map-2026-12-11-stroke-sensitivity.json</a>

@@ -19,10 +19,13 @@ Older APKs need an update. See the [current host implementation](/maintainer/imp
 | Network authorization | App HTTP accepts HTTPS and derives configured hosts from safe HTTPS settings. App WebSocket connects with WSS, while its exact host may come from `hosts` or a safe configured HTTPS/WSS endpoint. Every host still needs separate approval before use. The built-in assistant has no default API addresses or static hosts. Voice transports still require declared hosts. |
 | Streaming and commands | App SSE (`foxy.http.stream`), App WebSocket with per-kind callbacks and `foxy.websocket.authorize()`, and legacy flat `fields` / `buttons` layouts are supported. Zhongzhou E additionally provides an `app` node inside App dialogs; keyboard buttons use its exact plugin/App binding. A generic App selector is not implemented; the App panel title bar is a host control that lists the other registered Apps from the same plugin directory for switching, outside the plugin's event and value namespace. The voice WebSocket transport is supported. |
 | Controls | Floating panels keep keyboard input available. The host additionally supports `input.readOnly` for a selectable AI reply. |
+| Plugin services | Apps can request `services.invoke` and then confirm an exact provider/service/version. Provider input/output schemas and `inputModes` are supported; schemas validate declared top-level object fields, `required`, and string `maxLength`, not full JSON Schema. Toolbar modes capture text, process it, and present a result for confirmation. |
+| Secret WebSocket frames | App and voice transports support `sendWithSecret` with one complete JSON string placeholder, native credential substitution, and authorization checks before sending. |
+| Execution budgets | App callbacks and services invoked by Apps or native text processing have a 1.5-second continuous JavaScript budget and a 180-second asynchronous wall limit. Voice service calls retain their 20-second limit. |
 
 Button IDs and selector IDs are delivered to the plugin as events: a label such as “Confirm” has no built-in generate/insert behavior. Handle selector events explicitly to keep the panel open.
 The maintained assistant shows **Send to AI** before generation and **Insert** after a reply is ready.
-The example links at the end point to this repository's adaptations.
+The example links at the end point to this repository's adaptations. For exact schema rules and a complete service example, see the [host protocol](/maintainer/implementation/js-voice-plugins#插件间文字服务); the [current change record](/maintainer/changes/2026-12-12-foxy-services-input-modes) states the verification scope for these additions.
 :::
 
 [中文版](/features/voice-input-js-reference-zh-CN) · <a href="../reference/js-plugin-README.md" download>Download the supplied English README</a>
@@ -148,6 +151,7 @@ The plugin owns the layout tree. Foxy renders these nodes with native controls s
 | Node | Fields |
 | --- | --- |
 | `column`, `row` | `children`, `gap`, `align` (`start`, `center`, `end`); each child may have `weight` |
+| `scroll` | `children`, `gap`, `maxHeight` (dp, default 420) |
 | `text` | `text`, `size`, `muted`, `bold` |
 | `input` | `id`, `label`, `labelPlacement`, `placeholder`, `multiline`, `height`, `value`, `weight` |
 | `select` | `id`, `label`, `labelPlacement`, `options`, `value`, `height`, `weight` |
@@ -155,6 +159,8 @@ The plugin owns the layout tree. Foxy renders these nodes with native controls s
 | `spacer` | `height`, `weight` |
 
 Select `options` may be strings or `{label, value}` objects. Labels are inline by default; set `labelPlacement: "top"` for stacked labels. Children do not stretch unless `weight` is provided. Dialog-level `maxWidth` and `maxHeight` are dp bounds.
+
+Dialogs scroll as a whole by default. Set `scrollable: false` and put the scrolling content inside a `scroll` node to keep other nodes fixed. Each text node displays up to 8192 characters. In 中州鹅, fixed controls are reserved before sizing the scroll area; short windows and permission prompts retain outer scrolling so every action remains reachable.
 
 Zhongzhou E also supports the old flat `fields` / `buttons` format: without `layout`, `title`, up to 12 `fields` and up to 8 `buttons` are composed into a vertical dialog using Foxy's field rules, and field values fall back to the previous `values`. Buttons retain their event IDs and wrap as whole actions under Zhongzhou E's UI rules so every operation remains reachable at narrow widths and large font scales.
 

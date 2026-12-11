@@ -9,6 +9,9 @@ docKind: reference
 以下正文描述 **Foxy** 的接口。中州鹅的实际支持范围见[宿主实现](/maintainer/implementation/js-voice-plugins#js-app-test-branch)。
 
 中州鹅 AI 助手与 JS App 功能的合入版本见 [JS 插件](./voice-input-js)。
+
+本次宿主实现另接入 App `services.invoke`、提供方输入／输出 schema、`inputModes` 文字处理和 App／语音 WebSocket `sendWithSecret`。schema 限于顶层对象字段类型、`required` 与字符串 `maxLength`，不实现完整 JSON Schema；实际字段和作者示例见[插件间文字服务](/maintainer/implementation/js-voice-plugins#插件间文字服务)。App／原生文字服务采用 1.5 秒连续 JavaScript 与 180 秒异步总等待预算，语音服务调用仍为 20 秒；本次验证范围见[变更记录](/maintainer/changes/2026-12-12-foxy-services-input-modes)。
+
 已实现 App 注册、权限、结构化原生界面、编辑器、密钥别名、非流式 HTTP、SSE 流式 HTTP、按事件注册的 App WebSocket（含 `foxy.websocket.authorize()`），以及旧式平铺 `fields` / `buttons` 布局；中州鹅另提供 App 对话框里的 `app` 切换节点。键盘按钮使用本宿主的精确绑定，通用 App 选择器尚未实现；App 面板标题栏由宿主自动列出同一插件目录中其他已注册的 App 供切换，属于宿主控件，不进入插件的事件与取值。语音 WebSocket 仍可使用。
 
 Foxy 要求请求主机在静态 `hosts` 中声明。中州鹅的 App 扩展还允许从普通设置中的格式安全端点提取精确主机：HTTP／SSE 只从 HTTPS 设置取主机并继续使用 HTTPS；App WebSocket 可从 HTTPS 或 WSS 设置取主机，但实际连接仍只使用 WSS。两者首次使用时都逐域名授权；内置助手的 `hosts` 为空。这个扩展不等于给原版 Foxy 放开任意域名，语音接口仍按静态清单授权。
@@ -148,6 +151,7 @@ foxy.app.register({
 | 节点 | 字段 |
 | --- | --- |
 | `column`、`row` | `children`、`gap`、`align`（`start`、`center`、`end`）；每个子节点可指定 `weight` |
+| `scroll` | `children`、`gap`、`maxHeight`（dp，默认 420） |
 | `text` | `text`、`size`、`muted`、`bold` |
 | `input` | `id`、`label`、`labelPlacement`、`placeholder`、`multiline`、`height`、`value`、`weight` |
 | `select` | `id`、`label`、`labelPlacement`、`options`、`value`、`height`、`weight` |
@@ -155,6 +159,8 @@ foxy.app.register({
 | `spacer` | `height`、`weight` |
 
 下拉选项可以是字符串或 `{label, value}`。标签默认在控件左侧；`labelPlacement: "top"` 将标签放在上方。没有 `weight` 时，子项不会拉伸。界面的 `maxWidth`、`maxHeight` 是以 dp 为单位的边界。Foxy 保留旧版平铺 `fields` / `buttons` 格式以便兼容。
+
+对话框默认整体滚动；设置 `scrollable: false` 并把正文放入 `scroll` 节点，可将其他节点固定在滚动区外。每个 `text` 节点最多显示 8192 个 UTF-16 code units。中州鹅先为全部固定控件预留高度，再分配滚动区；权限提示与过矮窗口保留外层滚动，确保所有操作可达。
 
 中州鹅还支持 `input.readOnly: true`，用于允许选择和复制、但不接收键盘输入的结果框。
 
