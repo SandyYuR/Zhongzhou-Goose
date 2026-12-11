@@ -45,11 +45,15 @@ internal object JsApps {
 
     /** Called before source/permission writes; safe while the store holds its IO lock. */
     fun onPluginSourceChanging(pluginId: String) {
+        JsVoiceServices.invalidate()
+        JsAppServicePermissions.revoke(pluginId)
         activeSession?.takeIf { it.spec.id == pluginId }?.invalidateSource()
     }
 
     /** Permission revocation has the same live-session boundary as replacing plugin source. */
     fun onPluginAuthorizationChanging(pluginId: String) {
+        JsVoiceServices.invalidate()
+        JsAppServicePermissions.revoke(pluginId)
         activeSession?.takeIf { it.spec.id == pluginId }?.invalidateSource()
     }
 
@@ -156,6 +160,24 @@ internal object JsApps {
         private val jsLock = Mutex()
         private val hostApprovals = JsHostApprovalCoordinator(scope)
         private val httpCookies = JsAppSessionCookies()
+
+        private val services = JsAppServiceBinding(
+            callerId = spec.id, appId = app.id, locale = locale, approvals = hostApprovals,
+            requirePermission = { requirePermission("services.invoke") }, ensureCurrent = ::ensureCurrent,
+            promptService = { descriptor -> withContext(Dispatchers.Main.immediate) {
+                ensureCurrent()
+                dialog.confirm(service.getString(R.string.js_app_service_title),
+                    service.getString(R.string.js_app_service_message, descriptor.pluginLabel, descriptor.label),
+                    service.getString(R.string.js_app_allow), service.getString(android.R.string.cancel))
+            } },
+            promptHost = { providerId, host -> withContext(Dispatchers.Main.immediate) {
+                ensureCurrent()
+                val provider = requireNotNull(JsVoiceProviders.specOf(providerId))
+                dialog.confirm(service.getString(R.string.js_voice_network_title),
+                    service.getString(R.string.js_app_service_host_message, provider.label, host),
+                    service.getString(R.string.js_app_allow), service.getString(android.R.string.cancel))
+            } },
+        )
 
         /**
          * App 会话的 WebSocket 传输。授权沿用 endpoint policy：connect 是同步的，没法在里边弹授权框，
@@ -268,6 +290,8 @@ internal object JsApps {
                 JsVoiceStubNatives.install(engine, locale, JsHostSession.APP)
                 // 覆盖占位实现：App 会话现在有真实 WebSocket，授权与端点校验走 endpoint policy。
                 ws.install(engine)
+                services.initialize()
+                services.install(engine)
                 installJsAppDelay(engine) { withContext(Dispatchers.Main.immediate) { ensureCurrent() } }
                 engine.hostAsyncFunction("__n_appEditor") { args -> withContext(Dispatchers.Main.immediate) {
                     requireNotNull(editor).call(args.getOrNull(0).toString(), args.getOrNull(1).toString())
@@ -563,6 +587,7 @@ internal object JsApps {
             "editor.composition" -> R.string.js_app_composition
             "editor.commit" -> R.string.js_app_commit
             "network.request" -> R.string.js_app_network
+            "services.invoke" -> R.string.js_app_services
             else -> R.string.js_app_credentials
         })
     }

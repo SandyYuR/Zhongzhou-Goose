@@ -58,7 +58,7 @@ var __hasAppApi = __isAppSession || __hostSession === "describe";
 var __hasVoiceApi = __isVoiceSession || __hostSession === "describe";
 // 服务目录每个会话都能读（设置页要用它渲染下拉框），但服务会话自身不能再发起服务调用：
 // 宿主只在一次调用里跑一层，嵌套调用没有预算也没有死锁保护。
-var __hasServiceCall = __isVoiceSession || __hostSession === "describe";
+var __hasServiceCall = __hasAppApi || __isVoiceSession;
 // 服务提供方要发 HTTPS，所以 http.request 的可用范围比 App 宽。
 var __hasHttp = __hasAppApi || __isServiceSession;
 // 只有宿主真的能落盘时才挂 foxy.settings：设置页用的占位宿主没有 __n_appSettings，
@@ -69,8 +69,8 @@ var foxy = {
   plugin: {
     register: function (p) { __plugin = p; return p; }
   },
-  // 服务提供方注册：id + version 唯一定位一个服务，输入/输出声明只是给调用方与文档看的，
-  // 宿主不做 schema 校验（与 foxy 一致）。
+  // 服务提供方注册：id + version 唯一定位；宿主在调用前后校验声明的 JSON schema。
+  // inputModes 供原生键盘文字处理使用，提供方不获得编辑器权限。
   service: {
     register: function (service) {
       var id = __str(service && service.id);
@@ -87,7 +87,8 @@ var foxy = {
       __services.push({
         id: id, version: version, label: __str(service.label),
         description: __str(service.description), permissions: service.permissions || [],
-        input: service.input || null, output: service.output || null, handle: service.handle
+        input: service.input || null, output: service.output || null,
+        inputModes: service.inputModes, handle: service.handle
       });
       return service;
     }
@@ -193,7 +194,7 @@ var foxy = {
     onClose: function (fn) { __wsHandlers.close = fn; }
   },
   http: {
-    supportsConfiguredEndpoints: __hasAppApi,
+    supportsConfiguredEndpoints: __hasHttp,
     request: function (options) { return __n_appHttp(JSON.stringify(options)); },
     post: function (url, secretField, jsonBody, headersJson) {
       return __native.httpPost(__str(url), __str(secretField), String(jsonBody), __str(headersJson));
@@ -233,9 +234,9 @@ var foxy = {
   capabilities: {
     locale: true,
     plugin: { register: true },
-    app: { register: true, sleep: __hasAppApi },
+    app: { register: true, sleep: __hasAppApi || __isServiceSession },
     service: { register: true },
-    services: { list: !__isAppSession, call: __hasServiceCall },
+    services: { list: true, call: __hasServiceCall },
     ui: {
       text: true, secret: true, select: true, switch: true, number: true, serviceSelect: true,
       dialog: {
@@ -332,7 +333,8 @@ function __servicesJson() {
     for (var i = 0; i < __services.length; i++) {
       var s = __services[i];
       out.push({
-        id: __str(s.id), version: s.version, label: __str(s.label), description: __str(s.description)
+        id: __str(s.id), version: s.version, label: __str(s.label), description: __str(s.description),
+        permissions: s.permissions, input: s.input, output: s.output, inputModes: s.inputModes
       });
     }
   } catch (e) {}
