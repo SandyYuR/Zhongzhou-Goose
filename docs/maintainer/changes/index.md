@@ -22,6 +22,8 @@
 
 - [2026-12-12 字母宏与皮肤库](./2026-12-12-letter-macros-and-theme-library)记录 PR #112–#115 的压缩合入、大小写派发、配对编辑、随机选主题和改名恢复。[提交映射](./commit-map-2026-12-12-letter-macros-and-theme-library.json)
 
+- [2026-12-11 Foxy 查询插件、滚动布局与水彩图标](./2026-12-11-foxy-lookup-compat)记录汉典、百度百科原样内置、固定正文滚动与指定图标的本地修订。[来源与验证摘要](./commit-map-2026-12-11-foxy-lookup-compat.json)
+
 - [2026-12-11 图标槽位预览、水彩 Shift 与笔画灵敏度](./2026-12-11-slot-previews-and-strokes)记录三枚原图、已安装资源的升级，以及 PR #116 的三档距离。[来源与校验](./commit-map-2026-12-11-slot-previews-and-strokes.json)
 
 - [2026-12-11 手机布局编辑器的图标槽位与配对配色](./2026-12-11-layout-icons-and-counterparts)记录逐键图标、自动命名与草稿保存的本地验证。[来源与产物摘要](./commit-map-2026-12-11-layout-icons-and-counterparts.json)

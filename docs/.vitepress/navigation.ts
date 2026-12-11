@@ -110,6 +110,7 @@ const maintenance = [
     { text: '最新 · 12-12 字母宏与皮肤库', link: '/maintainer/changes/2026-12-12-letter-macros-and-theme-library' },
     { text: '2026-12', collapsed: true, items: [
       { text: '字母宏与皮肤库 · 2026-12-12', link: '/maintainer/changes/2026-12-12-letter-macros-and-theme-library' },
+      { text: 'Foxy 查询插件、滚动布局与水彩图标 · 2026-12-11', link: '/maintainer/changes/2026-12-11-foxy-lookup-compat' },
       { text: '图标槽位预览、水彩 Shift 与笔画灵敏度 · 2026-12-11', link: '/maintainer/changes/2026-12-11-slot-previews-and-strokes' },
       { text: '手机布局编辑器的图标槽位与配对配色 · 2026-12-11', link: '/maintainer/changes/2026-12-11-layout-icons-and-counterparts' },
       { text: '主题库预览与内置皮肤包 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-library-bundles' },

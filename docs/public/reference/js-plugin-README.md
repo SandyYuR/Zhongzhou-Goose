@@ -119,6 +119,7 @@ The plugin owns the layout tree. Foxy renders these nodes with native controls s
 | Node | Fields |
 | --- | --- |
 | `column`, `row` | `children`, `gap`, `align` (`start`, `center`, `end`); each child may have `weight` |
+| `scroll` | `children`, `gap`, `maxHeight` (dp, default 420) |
 | `text` | `text`, `size`, `muted`, `bold` |
 | `input` | `id`, `label`, `labelPlacement`, `placeholder`, `multiline`, `height`, `value`, `weight` |
 | `select` | `id`, `label`, `labelPlacement`, `options`, `value`, `height`, `weight` |
@@ -126,6 +127,8 @@ The plugin owns the layout tree. Foxy renders these nodes with native controls s
 | `spacer` | `height`, `weight` |
 
 Select `options` may be strings or `{label, value}` objects. Labels are inline by default; set `labelPlacement: "top"` for stacked labels. Children do not stretch unless `weight` is provided. Dialog-level `maxWidth` and `maxHeight` are dp bounds. The old flat `fields` / `buttons` format remains supported for compatibility.
+
+Dialogs scroll as a whole by default. Set `scrollable: false` and place a `scroll` node inside the layout to keep other nodes fixed. Non-interactive areas outside scroll containers, including ordinary title text, can move the dialog. Scroll containers and controls retain their own gestures. Foxy does not add a title bar; its contents and position belong to the plugin layout. Each text node displays up to 8192 characters.
 
 ### Incremental Dialog Updates
 

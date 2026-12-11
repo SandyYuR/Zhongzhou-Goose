@@ -1,0 +1,194 @@
+{
+  "base": "fc5a41cf589e7d8463c9bdf151357f6ce57d554b",
+  "head": "faecf02309f9d82ef4f4f230dc38515c0bf6907c",
+  "documentation_baseline": "992c6862365f9f9ddbfd8701aa7b2ded6089fb48",
+  "source": "Zhongzhou-Goose 已提交代码：Foxy 查询兼容与水彩图标",
+  "generated": "2026-12-12",
+  "commits": [
+    {
+      "sha": "9f0e7d54020525d1d75f30bfed92a8161296eb15",
+      "subject": "修复(JS界面): 支持查询工具的独立滚动与长内容",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppPanelLayout.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppFloatingPanelTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-11-foxy-lookup-compat.md"
+      ]
+    },
+    {
+      "sha": "992747d5e115e4475743d85fe3c40cae10a1e3a7",
+      "subject": "功能(JS工具): 内置汉典与百度百科查询插件",
+      "files": [
+        ".gitattributes",
+        "app/src/main/assets/bundled/js-apps/baidu-baike-foxy.js",
+        "app/src/main/assets/bundled/js-apps/baidu-baike-foxy.json",
+        "app/src/main/assets/bundled/js-apps/zdic-foxy.js",
+        "app/src/main/assets/bundled/js-apps/zdic-foxy.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceProviders.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/FoxyLookupAppTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "public/reference/js-plugin-README.md",
+        "maintainer/changes/2026-12-11-foxy-lookup-compat.md"
+      ]
+    },
+    {
+      "sha": "faecf02309f9d82ef4f4f230dc38515c0bf6907c",
+      "subject": "功能(图标): 配置查询工具图标并更新水彩预设",
+      "files": [
+        "app/src/main/assets/bundled/icon_sources/U+537F.svg",
+        "app/src/main/assets/bundled/icon_sources/baidu-baike-toolbar-default.svg",
+        "app/src/main/assets/bundled/icon_sources/baidu-baike-toolbar-v2-adjusted.svg",
+        "app/src/main/assets/bundled/icon_sources/zdic-toolbar-default.svg",
+        "app/src/main/assets/bundled/icon_sources/zdic-toolbar.svg",
+        "app/src/main/assets/bundled/icon_themes/水彩.json",
+        "app/src/main/assets/bundled/skins/watercolor.tgskin",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/ButtonAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonBinding.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconSlotDefaults.kt",
+        "app/src/main/res/drawable/ic_baidu_baike_24.xml",
+        "app/src/main/res/drawable/ic_zdic_24.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/BundledPresetsUpgradeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/IconThemeSlotCatalogTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/LookupIconRenderingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonBindingTest.kt",
+        "app/src/test/resources/bundled/watercolor-icons-before-lookup-icons.json.gz"
+      ],
+      "documentation": [
+        "features/theme/icon-themes.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-11-foxy-lookup-compat.md"
+      ]
+    }
+  ],
+  "state": "committed",
+  "bundled_plugins": [
+    {
+      "id": "zdic-foxy",
+      "app": "zdic_lookup",
+      "version": "1.1.7",
+      "sha256": "142561c2dca245d41eaba437bb89b3c2618fe03e525a1422c1d892a5d7adf5b7"
+    },
+    {
+      "id": "baidu-baike-foxy",
+      "app": "baidu_baike",
+      "version": "1.1.4",
+      "sha256": "c8f40f1f0850394d9a7b42fd1ab70475729cc43851a35844cc62672eee11c812"
+    }
+  ],
+  "validation": {
+    "jvm": {
+      "report_files": 10,
+      "tests": 108,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "gate": "tools/check-junit-results.py app/build/test-results/testFxDebugUnitTest"
+    },
+    "debug": {
+      "abi": "arm64-v8a",
+      "status": "passed",
+      "apk": "io.github.sandyyur.zhongzhougoose-nightly-0.1.3-929-gb65bdfcda-20261208-014956-37-g015f4e413-fx-arm64-v8a-debug.apk",
+      "sha256": "df669dad46df8020b82d5e57d6bd8ad940e0cc0f01b3908de2bd55a3fe3a4eea",
+      "apk_whitelist": "passed",
+      "link_audit": "passed"
+    },
+    "device": "not-run-no-install-authorization",
+    "live_http": "not-run-fixture-responses-only"
+  },
+  "documentation": [
+    "features/voice-input-js.md",
+    "features/theme/icon-themes.md",
+    "maintainer/implementation/js-voice-plugins.md",
+    "maintainer/implementation/design-system.md",
+    "maintainer/changes/2026-12-11-foxy-lookup-compat.md",
+    "public/reference/js-plugin-README.md"
+  ],
+  "icon_sources": [
+    {
+      "name": "baidu-baike-toolbar-default.svg",
+      "sha256": "5e1cf66bed1e9b6dcd1a2d21882a8235fb450b8a77fb83349276feb1ca77898b"
+    },
+    {
+      "name": "baidu-baike-toolbar-v2-adjusted.svg",
+      "sha256": "382b7efe1453b93cb293f1bfbf88dc85363b7c26844b0115c44c8bcb26d5bed8"
+    },
+    {
+      "name": "zdic-toolbar-default.svg",
+      "sha256": "ba9b17c64b82a2e66927cc52cb2dc7e3b72508a379c8c0d848fa1ebf7683d97c"
+    },
+    {
+      "name": "zdic-toolbar.svg",
+      "sha256": "f6f3ec4a089145743867089d6b602c958b91b4234ece1e8104167cde67d79802"
+    },
+    {
+      "name": "U+537F.svg",
+      "sha256": "3dbc1362bfc84e1766bcc2aa03a3838d817e073e2eb02d0c660e80c94fe503a1"
+    }
+  ],
+  "theme_bundle": {
+    "path": "app/src/main/assets/bundled/skins/watercolor.tgskin",
+    "sha256": "a296f2026e151a9f3aa37dea9e0d8e542641264b2cad6ebcefcd6ea965c7e286",
+    "icon_entry_sha256": "340d9e5bf65dbceb4105535c7b56611856f9e9a3c0b23bd3d7549c59cb09c41c",
+    "previous_icon_sha256": "ee97107157face6e5defc8ca4219d856c9cf1fca2f4abf0cc47e573795b950ca"
+  },
+  "initial_worktree_baseline": {
+    "code": "015f4e413f21e2abecc23821b978731a0e0f972f",
+    "recorded_head": "015f4e413f21e2abecc23821b978731a0e0f972f",
+    "documentation": "992c6862365f9f9ddbfd8701aa7b2ded6089fb48",
+    "state": "local-uncommitted"
+  },
+  "validation_scope": "initial-uncommitted-implementation-preserved",
+  "integration": {
+    "code_base": "fc5a41cf589e7d8463c9bdf151357f6ce57d554b",
+    "code_head": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+    "documentation_base": "76f6fff79717f044f97243822d7793a2ff654301",
+    "code_commit_count": 8,
+    "history": "linear-rebase",
+    "initial_fixup_tree_unchanged": true,
+    "range_diff": "seven-patches-equal; lookup-adds-exact-byte-git-attributes",
+    "vendored_scripts_match_original_bytes": true
+  },
+  "final_verification": {
+    "code_head": "c01188c6d1c771a90edf4cbf31e6c47ef340a4f5",
+    "code_tree": "82717b9a5c626fd62e4a9479a16997d879ed43a3",
+    "jvm": {
+      "report_files": 78,
+      "tests": 630,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "gate": "python -B tools/check-junit-results.py app/build/test-results/testFxDebugUnitTest"
+    },
+    "node": {
+      "tests": 29,
+      "passed": 29,
+      "failures": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "scope": "pre-rebase run; final bundled assistant retains identical SHA-256",
+      "source_sha256": "44a21d1a5f8ee1f755544a722d16d940ca0f505291a7e75e03cb5fa76b584f8a"
+    },
+    "debug": {
+      "abi": "arm64-v8a",
+      "status": "passed",
+      "application_id": "io.github.sandyyur.zhongzhougoose.debug",
+      "apk": "io.github.sandyyur.zhongzhougoose-nightly-0.1.3-929-gb65bdfcda-20261208-014956-49-gc01188c6d-fx-arm64-v8a-debug.apk",
+      "bytes": 26713634,
+      "sha256": "659382171f7ad5e294a1637063d0e21251f751ab71b58ec06c7a041cb5755dc1",
+      "apk_whitelist": "passed",
+      "link_audit": "passed",
+      "build_root": "app/.cxx",
+      "prebuilt": "native/rime-sdk"
+    },
+    "device": "not-run-no-install-authorization",
+    "live_http": "not-run-fixture-responses-only"
+  }
+}

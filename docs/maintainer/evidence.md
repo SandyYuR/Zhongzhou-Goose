@@ -525,6 +525,7 @@
 - <a href="./changes/commit-map-2026-12-08-inline-png-icons.json" download>commit-map-2026-12-08-inline-png-icons.json</a>
 - <a href="./changes/commit-map-2026-12-08.json" download>commit-map-2026-12-08.json</a>
 - <a href="./changes/commit-map-2026-12-10-keyboard-style-follow-up.json" download>commit-map-2026-12-10-keyboard-style-follow-up.json</a>
+- <a href="./changes/commit-map-2026-12-11-foxy-lookup-compat.json" download>commit-map-2026-12-11-foxy-lookup-compat.json</a>
 - <a href="./changes/commit-map-2026-12-11.json" download>commit-map-2026-12-11.json</a>
 - <a href="./changes/commit-map-2026-12-11-keyboard-effects.json" download>commit-map-2026-12-11-keyboard-effects.json</a>
 - <a href="./changes/commit-map-2026-12-11-stroke-sensitivity.json" download>commit-map-2026-12-11-stroke-sensitivity.json</a>
