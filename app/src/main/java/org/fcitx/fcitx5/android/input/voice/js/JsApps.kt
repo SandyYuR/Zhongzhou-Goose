@@ -47,6 +47,7 @@ internal object JsApps {
     fun onPluginSourceChanging(pluginId: String) {
         JsVoiceServices.invalidate()
         JsAppServicePermissions.revoke(pluginId)
+        JsTextProcessing.onPluginSourceChanging(pluginId)
         activeSession?.takeIf { it.spec.id == pluginId }?.invalidateSource()
     }
 
@@ -54,11 +55,13 @@ internal object JsApps {
     fun onPluginAuthorizationChanging(pluginId: String) {
         JsVoiceServices.invalidate()
         JsAppServicePermissions.revoke(pluginId)
+        JsTextProcessing.onPluginAuthorizationChanging(pluginId)
         activeSession?.takeIf { it.spec.id == pluginId }?.invalidateSource()
     }
 
     /** Reconcile only after the catalog has rebuilt, outside the store's write lock. */
     fun onPluginsChanged() {
+        JsTextProcessing.onPluginsChanged()
         activeSession?.invalidateSource()
         JsAppSelection.reconcile()
     }
@@ -124,6 +127,7 @@ internal object JsApps {
             (kind == InputType.TYPE_CLASS_NUMBER && variation == InputType.TYPE_NUMBER_VARIATION_PASSWORD)) {
             service.toast(passwordMessage); return false
         }
+        JsTextProcessing.close(service)
         if (VoiceInputProviderManager.isActive()) VoiceInputProviderManager.stop(service)
         ClipboardSearchController.stop()
         service.jsAppDismiss?.invoke()
