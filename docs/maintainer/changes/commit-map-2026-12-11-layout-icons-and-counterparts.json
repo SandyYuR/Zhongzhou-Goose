@@ -1,0 +1,85 @@
+{
+  "base": "499359934787d010a5dc28a7903bb63b1e56bad2",
+  "documentation_baseline": "a1eecb36913e7cd5ae8c365cf24036ab0c9061c4",
+  "source": "Zhongzhou-Goose 默认分支的逐键图标与配对配色",
+  "generated": "2026-12-11",
+  "working_tree_diff_sha256": "4e4db75bd72b3020ac9c75a94b1d74f5c302bf54bc541167375a10d617abe282",
+  "diff_command": "git diff --no-color --no-ext-diff --binary --full-index 499359934787d010a5dc28a7903bb63b1e56bad2 695795043c76b5ff80152b1c46b4ddc8eb114d8e",
+  "documentation": [
+    "features/editor/layout-editor.md",
+    "features/keys/space-key.md",
+    "features/theme/icon-themes.md",
+    "features/theme/theme-editor.md",
+    "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+    "maintainer/implementation/design-system.md"
+  ],
+  "junit": {
+    "classes": 18,
+    "tests": 173,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "sha256": {
+    "arm64-v8a-debug.apk": "3b43754c5185fd79c4e30f779e31f6452c245783c71da0ab5f347e80cbf2a20e",
+    "x86_64-debug.apk": "320042e6a78238b12cafc33ad5bcf57b484fd72ddb91b32ef88698c7c361e9ef"
+  },
+  "device_verified": true,
+  "head": "695795043c76b5ff80152b1c46b4ddc8eb114d8e",
+  "commits": [
+    {
+      "sha": "d3a458690796451f85a9c20a2acbc09379e3fff8",
+      "subject": "功能(布局): 在手机编辑器逐键选择图标槽位",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/editing/ConfiguredTextEditingUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/editing/FoxyTextEditingUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyEditorForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyboardEditorUiBuilder.kt",
+        "app/src/main/res/values/layout_editor_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/editing/ConfiguredTextEditingUiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboardCapsIconRefreshTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyEditorFormTest.kt"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/keys/space-key.md",
+        "features/theme/icon-themes.md"
+      ]
+    },
+    {
+      "sha": "695795043c76b5ff80152b1c46b4ddc8eb114d8e",
+      "subject": "修复(主题): 为生成的配对配色自动命名并允许直接保存",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeFamilyTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeEditorStateTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md"
+      ]
+    }
+  ],
+  "device": {
+    "avd": "rime",
+    "api": 35,
+    "abi": "x86_64",
+    "installed_apk_sha256": "320042e6a78238b12cafc33ad5bcf57b484fd72ddb91b32ef88698c7c361e9ef",
+    "key_slot": "keys.space",
+    "generated_dark": "Industrial Orange·深色",
+    "original_light_sha256": "a57bd71856535a07ac88f72388adfe6c8f4953c26ad0ebbfacd90dba14c4fd53"
+  },
+  "ci": {
+    "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48755460019",
+    "head": "695795043c76b5ff80152b1c46b4ddc8eb114d8e"
+  }
+}

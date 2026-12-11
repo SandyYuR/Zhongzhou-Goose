@@ -111,6 +111,8 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 自定义皮肤配对在文件锁内为两个副本分配同一组名，并为贴图和背景建立独立文件。两个定义保存后统一更新主题列表，第二份失败会回滚本次已写的第一份。解散按确认时的副本身份检查与删除，逐项返回失败。`ThemeFamilyTest` 检查暗色重名与规范化冲突，`ThemeBundleArchiveTest` 检查第二份失败后的文件和资源回滚。
 
+从单色皮肤生成另一种配色或复制主题时，`CustomThemeActivity` 接收带名称的草稿。草稿打开和窗口重建后都可直接保存，保存时由主题文件管理器再次核对目标文件名。编辑已保存主题时，保存操作继续取决于实际改动。[主题编辑器](../../features/theme/theme-editor)
+
 全局主题页在关闭跟随系统时隐藏日间和夜间选择项。`ThemeSurface` 的 `SPACE` 与 `SPACE_PRESSED` 按实际键帽边界绘制，`BAR` 独立顶栏仍保持原高度适配。
 
 `ThemeBundleArchive` 读取 `tigcitr_theme_bundle` v1，支持一浅一深两份主题、内联图标及按用途配置的字体文件和字号。已解压主题交给 `ThemeFilesManager.importExtractedTheme()`，避免逐变体重新压缩解压；批量导入持有本批名称集合，重复名称分配新名字。集合包逐包回滚，新建资源失败时清理，复用的图标资源保留。原主题 ZIP 的导入流程继续独立使用。
