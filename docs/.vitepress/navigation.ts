@@ -117,7 +117,7 @@ const maintenance = [
       { text: '手机布局编辑器的图标槽位与配对配色 · 2026-12-11', link: '/maintainer/changes/2026-12-11-layout-icons-and-counterparts' },
       { text: '主题库预览与内置皮肤包 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-library-bundles' },
       { text: '划动笔画灵敏度与慢划识别 · 2026-12-11', link: '/maintainer/changes/2026-12-11-stroke-sensitivity' },
-      { text: '输入性能堆栈与候选诊断开销 · 2026-12-11', link: '/maintainer/changes/2026-12-11-input-stack' },
+      { text: '输入控制面堆栈 #96 · 2026-12-11', link: '/maintainer/changes/2026-12-11-input-stack' },
       { text: '键盘特效绘制与设置联动 · 2026-12-11', link: '/maintainer/changes/2026-12-11-keyboard-effects' },
       { text: '键盘样式测试隔离与 CI 复验 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-settings-ci' },
       { text: '键盘样式分组与光效调色盘 · 2026-12-10', link: '/maintainer/changes/2026-12-10-keyboard-style-follow-up' },

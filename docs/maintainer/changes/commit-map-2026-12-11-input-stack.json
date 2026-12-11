@@ -1,7 +1,7 @@
 {
   "base": "d44b9bbccd1c07fd28cbe89197f8d104840bf3df",
   "head": "2023bc08c6b66947a92a8b385d09c6709bb176bb",
-  "source": "输入性能堆栈 #96 本次发布的线性提交",
+  "source": "输入控制面堆栈 #96 七个代码 PR 的线性提交",
   "documentation_baseline": "cea1f3902e87eaaea3bfa21d40acbab80ae41eb1",
   "generated": "2026-12-11",
   "commits": [
@@ -325,7 +325,8 @@
       ],
       "documentation": [
         "maintainer/changes/2026-12-11-input-stack.md",
-        "maintainer/implementation/correctness-contracts.md"
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
       ]
     },
     {
@@ -352,7 +353,8 @@
       ],
       "documentation": [
         "maintainer/changes/2026-12-11-input-stack.md",
-        "maintainer/implementation/correctness-contracts.md"
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
       ]
     },
     {
@@ -366,7 +368,8 @@
         "tools/input-perf/test_p4_analysis.py"
       ],
       "documentation": [
-        "maintainer/changes/2026-12-11-input-stack.md"
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
       ]
     },
     {
@@ -389,7 +392,8 @@
       ],
       "documentation": [
         "maintainer/changes/2026-12-11-input-stack.md",
-        "maintainer/implementation/correctness-contracts.md"
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
       ]
     },
     {
@@ -401,7 +405,8 @@
         "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt"
       ],
       "documentation": [
-        "maintainer/changes/2026-12-11-input-stack.md"
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
       ]
     }
   ]
