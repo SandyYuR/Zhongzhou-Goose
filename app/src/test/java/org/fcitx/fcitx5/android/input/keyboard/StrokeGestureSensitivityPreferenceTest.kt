@@ -5,6 +5,7 @@ import android.content.Context
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.prefs.AppPrefsMigration
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceUi
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.KeyboardGroupFragment
@@ -110,7 +111,7 @@ class StrokeGestureSensitivityPreferenceTest {
                 .putInt("app_prefs_migration_version", 2)
                 .putInt(key, legacyValue)
                 .commit())
-            org.fcitx.fcitx5.android.data.prefs.AppPrefsMigration.apply(storage)
+            AppPrefsMigration.apply(storage)
             assertEquals(3, storage.getInt("app_prefs_migration_version", 0))
             assertEquals(level.name, storage.getString(key, null))
             assertEquals(level, AppPrefs(storage).keyboard.strokeGestureSensitivity.getValue())
@@ -119,13 +120,32 @@ class StrokeGestureSensitivityPreferenceTest {
 
     @Test fun unsetLegacySettingKeepsDefaultAndMigrationDoesNotRewriteNamedLevel() {
         assertTrue(storage.edit().putInt("app_prefs_migration_version", 2).commit())
-        org.fcitx.fcitx5.android.data.prefs.AppPrefsMigration.apply(storage)
+        AppPrefsMigration.apply(storage)
         assertFalse(storage.contains(key))
         assertEquals(StrokeGestureSensitivityLevel.HIGH,
             AppPrefs(storage).keyboard.strokeGestureSensitivity.getValue())
         assertTrue(storage.edit().putString(key, "LOW").commit())
-        org.fcitx.fcitx5.android.data.prefs.AppPrefsMigration.apply(storage)
+        AppPrefsMigration.apply(storage)
         assertEquals("LOW", storage.getString(key, null))
+    }
+
+    @Test fun restoredSliderValueIsRepairedRegardlessOfMigrationVersion() {
+        for (version in listOf(3, 4)) {
+            assertTrue(storage.edit().putInt("app_prefs_migration_version", version).putInt(key, 0).commit())
+            AppPrefsMigration.apply(storage)
+            assertEquals("LOW", storage.getString(key, null))
+            assertEquals(version, storage.getInt("app_prefs_migration_version", 0))
+        }
+    }
+
+    @Test fun unsupportedValuesAreRepairedBeforeTheSettingsWidgetReadsAString() {
+        assertTrue(storage.edit().putInt("app_prefs_migration_version", 2).putBoolean(key, true).commit())
+        AppPrefsMigration.apply(storage)
+        assertEquals("HIGH", storage.getString(key, null))
+
+        assertTrue(storage.edit().putString(key, "invalid").commit())
+        AppPrefsMigration.apply(storage)
+        assertEquals("HIGH", storage.getString(key, null))
     }
 
     @Test fun searchEntryTargetsTheBehaviorPageAndExactPreference() {

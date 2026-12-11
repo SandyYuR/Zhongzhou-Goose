@@ -51,7 +51,7 @@ class StrokeGestureSensitivityTest {
 
     @Test fun lowSensitivityCapturesAt100DpButNotBelow() {
         for (density in listOf(0.75f, 1f, 2f, 3.5f)) {
-            val low = StrokeGestureTracker(threshold(StrokeGestureSensitivityLevel.LOW, density), 1.5f * density, 300)
+            val low = tracker(StrokeGestureSensitivityLevel.LOW, density)
             low.begin(0f, 0f, 0)
             low.move(99f * density, 0f, 20, finalPoint = true)
             assertEquals(StrokeGestureTracker.Stage.PENDING, low.stage)
@@ -92,7 +92,7 @@ class StrokeGestureSensitivityTest {
 
     @Test fun highestSensitivityCapturesAtItsDistanceBoundaryButNotBelowIt() {
         for (density in listOf(0.75f, 1f, 2f, 3.5f)) {
-            val high = StrokeGestureTracker(threshold(StrokeGestureSensitivityLevel.HIGH, density, 8f * density), 1.5f * density, 300)
+            val high = tracker(StrokeGestureSensitivityLevel.HIGH, density)
             high.begin(0f, 0f, 0)
             high.move(49f * density, 0f, 20, finalPoint = true)
             assertEquals(StrokeGestureTracker.Stage.PENDING, high.stage)
@@ -102,7 +102,7 @@ class StrokeGestureSensitivityTest {
             assertEquals(StrokeGestureTracker.Stage.CAPTURED, high.stage)
             assertEquals('h', high.finish())
 
-            val medium = StrokeGestureTracker(threshold(StrokeGestureSensitivityLevel.MEDIUM, density, 8f * density), 1.5f * density, 300)
+            val medium = tracker(StrokeGestureSensitivityLevel.MEDIUM, density)
             medium.begin(0f, 0f, 0)
             medium.move(74f * density, 0f, 20, finalPoint = true)
             assertEquals(StrokeGestureTracker.Stage.PENDING, medium.stage)
@@ -138,6 +138,8 @@ class StrokeGestureSensitivityTest {
         slop: Float = 0f
     ) = StrokeGestureSensitivity.thresholdPx(level, density, slop)
 
-    private fun tracker(level: StrokeGestureSensitivityLevel) =
-        StrokeGestureTracker(threshold(level, slop = 8f), 1.5f, 300)
+    private fun tracker(level: StrokeGestureSensitivityLevel, density: Float = 1f): StrokeGestureTracker {
+        val slop = 8f * density
+        return StrokeGestureTracker(threshold(level, density, slop), 1.5f * density, 300, slop)
+    }
 }

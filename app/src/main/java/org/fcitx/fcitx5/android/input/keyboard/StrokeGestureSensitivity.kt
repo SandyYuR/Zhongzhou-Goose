@@ -14,7 +14,7 @@ enum class StrokeGestureSensitivityLevel(
     HIGH(R.string.stroke_gesture_sensitivity_high, 50)
 }
 
-/** Only the takeover distance changes; sampling, timeouts and stroke geometry stay unchanged. */
+/** Stroke takeover distances have the platform touch slop as their lower bound. */
 internal object StrokeGestureSensitivity {
     val DEFAULT_VALUE = StrokeGestureSensitivityLevel.HIGH
 
