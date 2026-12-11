@@ -1,0 +1,79 @@
+{
+  "base": "03132859cabe4323e52e0382d323ba1738056100",
+  "documentation_baseline": "a1eecb36913e7cd5ae8c365cf24036ab0c9061c4",
+  "head": "499359934787d010a5dc28a7903bb63b1e56bad2",
+  "source": "Zhongzhou-Goose 主题库与内置皮肤包",
+  "generated": "2026-12-11",
+  "theme_directory_fix": "2023bc08c6b66947a92a8b385d09c6709bb176bb",
+  "commits": [
+    {
+      "sha": "b46c693a3b7bfeeef46b5b2a81d5ff640ac4fb95",
+      "subject": "修复(构建): 固定笔画校验数据的 LF 行尾",
+      "files": [".gitattributes"],
+      "documentation": ["maintainer/changes/2026-12-11-theme-library-bundles.md"]
+    },
+    {
+      "sha": "b21eec5640de4e3de42305824200d9e58e73bdd4",
+      "subject": "修复(主题): 按 Application 生命周期缓存主题目录",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/FcitxApplication.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt"
+      ],
+      "documentation": ["maintainer/changes/2026-12-11-theme-library-bundles.md"]
+    },
+    {
+      "sha": "499359934787d010a5dc28a7903bb63b1e56bad2",
+      "subject": "修复(主题): 恢复内置套装绑定并扩展皮肤库预览",
+      "files": [
+        "app/src/main/assets/bundled/skins/caramel.tgskin",
+        "app/src/main/assets/bundled/skins/prussian-blue.tgskin",
+        "app/src/main/assets/bundled/skins/watercolor.tgskin",
+        "app/src/main/assets/bundled/themes/Caramel Dawn.json",
+        "app/src/main/assets/bundled/themes/Caramel Ember.json",
+        "app/src/main/assets/bundled/themes/普蓝.json",
+        "app/src/main/assets/bundled/themes/水彩.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeKits.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyCardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeGridRecyclerView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values/styles_settings_controls.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/BundledPresetsUpgradeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/LegacyThemeFilenameTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelColorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeGridHeightLimitTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeLibraryUiTest.kt",
+        "app/src/test/resources/bundled/themes-before-skin-bundles/dawn.json",
+        "app/src/test/resources/bundled/themes-before-skin-bundles/ember.json",
+        "app/src/test/resources/bundled/themes-before-skin-bundles/prussian.json",
+        "app/src/test/resources/bundled/themes-before-skin-bundles/watercolor.json"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    }
+  ],
+  "ci": {
+    "previous_head": "62f1f6855ffa0f4db002fa1fb10b478246f7e509",
+    "previous_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48732507501",
+    "run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48735030646",
+    "conclusion": "success"
+  },
+  "sha256": {
+    "caramel.tgskin": "babedf4da8b8286870e7c7e25604a7b184802afddb17461d486599e0a8437fae",
+    "watercolor.tgskin": "e655db3d112eaf106dd80f49d1ea94071833b531ed5fb426b6e11b653e8df9f7",
+    "prussian-blue.tgskin": "aca5745ebacf0b15e3a6043e1d7fa6af9fc8baa79748a41cb77e3bc386985777",
+    "arm64-v8a-debug.apk": "4eae4d94d2dd3977231f58ff90e1bc405c067be49c90b13e88079209a78d6f14",
+    "x86_64-debug.apk": "700b8da1a1176e7cecef54e29486d4585da4a30b5a28fc584e37d601df68b309"
+  },
+  "before_library_height_sha256": {
+    "arm64-v8a-debug.apk": "8140a6070d6c1e3d06d063fc52ca27a1c61d5d81cc7e42c9ea5f923296899dea",
+    "x86_64-debug.apk": "d6543bbe9d51a996f4d709d64acff11ff7d54b0fd16d0f3085f7088e68d7dc48"
+  }
+}

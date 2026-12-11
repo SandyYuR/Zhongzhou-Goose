@@ -24,6 +24,8 @@
 
 - [2026-12-11 手机布局编辑器的图标槽位与配对配色](./2026-12-11-layout-icons-and-counterparts)记录逐键图标、自动命名与草稿保存的本地验证。[来源与产物摘要](./commit-map-2026-12-11-layout-icons-and-counterparts.json)
 
+- [2026-12-11 主题库预览与内置皮肤包](./2026-12-11-theme-library-bundles)记录焦糖升级、水彩和普蓝的绑定与导入验证。[来源与产物摘要](./commit-map-2026-12-11-theme-library-bundles.json)
+
 - [2026-12-11 划动笔画灵敏度与慢划识别](./2026-12-11-stroke-sensitivity)记录三档划动距离、慢划与长按的判定，以及恢复旧设置后的页面回归。[提交映射](./commit-map-2026-12-11-stroke-sensitivity.json)
 
 - [2026-12-11 键盘特效绘制与设置联动](./2026-12-11-keyboard-effects)记录帧调度、实际像素透明度、连续位移及键盘设置的七笔分类提交。[提交映射](./commit-map-2026-12-11-keyboard-effects.json)

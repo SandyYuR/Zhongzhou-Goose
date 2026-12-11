@@ -111,6 +111,7 @@ const maintenance = [
     { text: '2026-12', collapsed: true, items: [
       { text: '图标槽位预览、水彩 Shift 与笔画灵敏度 · 2026-12-11', link: '/maintainer/changes/2026-12-11-slot-previews-and-strokes' },
       { text: '手机布局编辑器的图标槽位与配对配色 · 2026-12-11', link: '/maintainer/changes/2026-12-11-layout-icons-and-counterparts' },
+      { text: '主题库预览与内置皮肤包 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-library-bundles' },
       { text: '划动笔画灵敏度与慢划识别 · 2026-12-11', link: '/maintainer/changes/2026-12-11-stroke-sensitivity' },
       { text: '键盘特效绘制与设置联动 · 2026-12-11', link: '/maintainer/changes/2026-12-11-keyboard-effects' },
       { text: '键盘样式测试隔离与 CI 复验 · 2026-12-11', link: '/maintainer/changes/2026-12-11-theme-settings-ci' },
