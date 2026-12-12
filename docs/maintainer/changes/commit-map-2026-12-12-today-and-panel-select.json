@@ -1,0 +1,99 @@
+{
+  "base": "22f241b71b705d58620166214349691f5827aed2",
+  "head": "6ce62f7065bd374510a5dbe5c8dabd608aacaa73",
+  "documentation_baseline": "cec5c691d71e406f00ff7cd139a51593339e5cb5",
+  "source": "Zhongzhou-Goose 的 Today 插件、默认及水彩图标和 JS 面板下拉框焦点修复",
+  "generated": "2026-12-12",
+  "commit_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48988883273",
+  "commits": [
+    {
+      "sha": "3e489d7db38fc3e42d906fcf873a27b775137e86",
+      "subject": "功能(JS工具): 内置 Today 插件及默认和水彩图标",
+      "files": [
+        ".gitattributes",
+        "app/src/main/assets/bundled/icon_sources/today-toolbar-default.svg",
+        "app/src/main/assets/bundled/icon_sources/today-toolbar-red-outlined.svg",
+        "app/src/main/assets/bundled/icon_themes/水彩.json",
+        "app/src/main/assets/bundled/js-apps/today-foxy.js",
+        "app/src/main/assets/bundled/js-apps/today-foxy.json",
+        "app/src/main/assets/bundled/skins/watercolor.tgskin",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/ButtonAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonBinding.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceProviders.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconSlotDefaults.kt",
+        "app/src/main/res/drawable/ic_today_24.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/BundledPresetsUpgradeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/IconThemeSlotCatalogTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/LookupIconRenderingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/FoxyTodayAppTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppBundledProviderTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonBindingTest.kt",
+        "app/src/test/resources/bundled/watercolor-icons-before-today.json.gz"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-today-and-panel-select.md",
+        "features/theme/icon-themes.md"
+      ]
+    },
+    {
+      "sha": "6ce62f7065bd374510a5dbe5c8dabd608aacaa73",
+      "subject": "修复(JS面板): 保留编辑焦点并阻止留白误开下拉框",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialog.kt",
+        "app/src/main/res/values/strings_js_apps.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialogTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppFloatingPanelTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-12-today-and-panel-select.md",
+        "maintainer/implementation/design-system.md"
+      ]
+    }
+  ],
+  "validation": {
+    "jvm": {
+      "classes": 11,
+      "tests": 131,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "debug": {
+      "abi": "arm64-v8a",
+      "application_id": "io.github.sandyyur.zhongzhougoose.debug",
+      "name": "Zhongzhou-Goose-today-plugin-arm64-v8a-debug.apk",
+      "bytes": 26743359,
+      "sha256": "336d560ccbf4e634717c8df9a8e3e56b4ec3c2743261ed8ee1ebf8231c162945",
+      "apk_whitelist": "passed",
+      "link_audit": "passed",
+      "source_scope": "Baseline 22f241b71 plus the two reviewed patches. Git-normalized source blobs match both committed patches. APK version metadata retains the baseline."
+    },
+    "device": {
+      "model": "OnePlus PJD110",
+      "android": "17",
+      "install": "adb install -r returned Success",
+      "panel_fix": "User confirmed the installed Debug package works without the reported dropdown issue.",
+      "live_today_http": "Not independently verified, script contracts use fixture responses."
+    }
+  },
+  "upstream_assets": {
+    "today_script": {
+      "version": "1.0.7",
+      "sha256": "8e877fd8b918760b525f68416311d071df52ca0e0722be886fadebc574a000cf",
+      "exact_bytes": true
+    },
+    "today_red_svg": {
+      "sha256": "df34398c99d1fe10d7e37fe488f99a4babeaabd177a64e395e6b492fac0edc0a",
+      "exact_bytes": true
+    },
+    "today_black_svg": {
+      "sha256": "a6cd7287765b2f0a116039ee9d2179ba9badfd47ee92d9707efdc143a6ab2218"
+    }
+  }
+}

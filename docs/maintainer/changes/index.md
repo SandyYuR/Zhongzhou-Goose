@@ -20,6 +20,8 @@
 
 ### 2026-12
 
+- [2026-12-12 Today 内置工具与插件面板下拉框](./2026-12-12-today-and-panel-select)记录脚本和图标来源、手机误展开复现及用户真机验收。[提交映射](./commit-map-2026-12-12-today-and-panel-select.json)
+
 - [2026-12-12 已选图标槽位缩略图](./2026-12-12-selected-icon-slot-preview)记录输入框缩略图、图标主题切换和清空输入的验证。[提交映射](./commit-map-2026-12-12-selected-icon-slot-preview.json)
 
 - [2026-12-12 插件服务、文字处理模式与运行预算](./2026-12-12-foxy-services-input-modes)记录 App 服务授权、schema、输入模式、密钥帧与双预算的本地修订。
