@@ -536,6 +536,7 @@
 - <a href="./changes/commit-map-2026-12-12-letter-macros-and-theme-library.json" download>commit-map-2026-12-12-letter-macros-and-theme-library.json</a>
 - <a href="./changes/commit-map-2026-12-12-selected-icon-slot-preview.json" download>commit-map-2026-12-12-selected-icon-slot-preview.json</a>
 - <a href="./changes/commit-map-2026-12-12-today-and-panel-select.json" download>commit-map-2026-12-12-today-and-panel-select.json</a>
+- <a href="./changes/commit-map-2026-12-13-js-button-labels.json" download>commit-map-2026-12-13-js-button-labels.json</a>
 - <a href="./changes/commit-map-2026-12-10-rime-private-logging.json" download>commit-map-2026-12-10-rime-private-logging.json</a>
 - <a href="./changes/commit-map-2026-12-10-ci-workflows.json" download>commit-map-2026-12-10-ci-workflows.json</a>
 - <a href="./changes/commit-map-2026-12-10.json" download>commit-map-2026-12-10.json</a>

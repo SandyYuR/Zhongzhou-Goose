@@ -1,0 +1,70 @@
+{
+  "base": "6ce62f7065bd374510a5dbe5c8dabd608aacaa73",
+  "head": "76a84f9a2c7edd60b1c63f79e6bacc04b2b5cd42",
+  "documentation_baseline": "aee80afc7777a287ef9ae6a8223b3b800240054e",
+  "source": "Zhongzhou-Goose 的 JS 按钮多行标签与嵌套标题修复",
+  "state": "code-pushed",
+  "generated": "2026-12-13",
+  "commit_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49032996897",
+  "commits": [
+    {
+      "sha": "76a84f9a2c7edd60b1c63f79e6bacc04b2b5cd42",
+      "subject": "修复(JS面板): 完整显示多行按钮并居中2048数字",
+      "files": [
+        ".gitattributes",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialog.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialogTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonLabelTest.kt",
+        "app/src/test/resources/js/foxy-2048-v1.0.3.js",
+        "app/src/test/resources/js/README.md"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-js-button-labels.md"
+      ]
+    }
+  ],
+  "fixture": {
+    "name": "foxy-2048-v1.0.3.js",
+    "author": "行之 https://github.com/qiuminal",
+    "sha256": "75465b2ce08dca9ce7dad10d0eef1356cd70657f2ef6bd2b61f58c79ddba745a",
+    "source_bytes_preserved": true
+  },
+  "documentation": [
+    "features/voice-input-js.md",
+    "maintainer/implementation/js-voice-plugins.md",
+    "maintainer/implementation/design-system.md",
+    "maintainer/changes/2026-12-13-js-button-labels.md"
+  ],
+  "validation": {
+    "apk_source_scope": "Baseline 6ce62f7065bd374510a5dbe5c8dabd608aacaa73 plus the reviewed patch. Source hashes were verified before committing 76a84f9a2c7edd60b1c63f79e6bacc04b2b5cd42. APK version metadata retains the baseline.",
+    "jvm": {
+      "report_files": 11,
+      "tests": 98,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "gate": "tools/check-junit-results.py app/build/test-results/testFxDebugUnitTest"
+    },
+    "device": "pending",
+    "screenshots": "Robolectric native graphics, API 28 and 35",
+    "apk_arm64": {
+      "abi": "arm64-v8a",
+      "name": "中州鹅-JS按钮多行修复-arm64-v8a-debug.apk",
+      "bytes": 26743435,
+      "sha256": "a31ed7327d5a27e4594d23e7764bbd9c893a545dfdd5a8503bffd8dc5583ef11",
+      "apk_whitelist": "passed",
+      "link_audit": "passed"
+    },
+    "apk_x86_64": {
+      "abi": "x86_64",
+      "name": "中州鹅-JS按钮多行修复-x86_64-debug.apk",
+      "bytes": 26869690,
+      "sha256": "bce5b9e6ea0e6092d963b13fba560886c8eb5ec7c564710968e346ffbd9ea05b",
+      "apk_whitelist": "passed",
+      "link_audit": "passed"
+    }
+  }
+}
