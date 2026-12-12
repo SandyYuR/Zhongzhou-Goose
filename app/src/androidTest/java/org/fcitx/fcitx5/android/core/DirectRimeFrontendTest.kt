@@ -433,11 +433,11 @@ class DirectRimeFrontendTest {
             val noticeTitle = context.getString(R.string.resource_import_orphan_section)
             val oneRemaining = context.getString(R.string.resource_import_orphan_summary, 1)
             onVisible("Main screen orphan notice opens the resource library") {
-                val titleView = activityViews().filterIsInstance<TextView>().firstOrNull { it.text.toString() == noticeTitle }
+                val summaryView = activityViews().filterIsInstance<TextView>().firstOrNull { it.text.toString() == oneRemaining }
                     ?: return@onVisible false
-                val row = generateSequence<View>(titleView) { it.parent as? View }
-                    .firstOrNull { it.isClickable && it.isEnabled } ?: return@onVisible false
-                row.allViews.filterIsInstance<TextView>().any { it.text.toString() == oneRemaining } && row.performClick()
+                val row = (summaryView.parent as? View)?.parent as? View ?: return@onVisible false
+                val button = row.allViews.firstOrNull { it.contentDescription == library && it.isEnabled }
+                (if (row.isClickable && row.isEnabled) row else button)?.performClick() == true
             }
             detachInOpenLibrary(secondName, secondFile)
 
