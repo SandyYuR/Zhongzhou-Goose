@@ -12,13 +12,13 @@ Linux 使用 `prepareRimeSdk` 校验依赖归档并编译目标 ABI。32 位 Lua
 
 ## 两条链路
 
-现行固定版本为 2026-12-01 的 [`android-sdk-20261201-1`](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261201-1)：官方基线 `492eec0fb6201fa0cf07fe0efd817398392525aa`，定制源码 `3d94e2eee0c880eaea34f30b109262051b132de8`，正式 SDK ZIP SHA-256 `1f60fe270fe28401698b15d2088a1ade328f9cdd58b15e47d631d491d1b37e57`，由输入法默认分支提交 `ab38ae67cca1032ac566ec4ed107840bac19d884` 写入版本锁。本版以一个提交合入 librime PR #4，恢复字母及字母合并输入的音节栏，新增默认关闭、组字结束复位的 `_single_first` 单字优先选项；九键的标签排序、简拼／原始按键标签和模糊拼写隔离继续保留。行为、扫描开销和本轮验证边界见[交付记录](changes/2026-12-01-letter-tabs-single-first-sdk.md)。历次版本见下表。
+PR #95 的 Android 依赖归档固定为 `android-sdk-20261211-1`，源码为 `a0d695cce223efb8ee21b8f14cf08fbbb507bcbe`，官方基线为 `7dc0efbcd7b920affda3f922822dd46cdbdc6b03`。正式 ZIP 的 SHA-256 为 `c42cdc2276715a50526de926d2259c84de714800221c8da6562d045d500c4da3`。核心与插件由上一节的 EVO 源码锁另行编译。[输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/06a2b039b7efea71f469983bd719eb2d027741b0/native/rime-sdk.lock.json) · [本轮验证记录](changes/2026-12-12-evo-keyboards)
 
 历次 SDK 交付的源码、发布核验、默认分支消费与设备回归按日期记录，现行页只保留下表索引：
 
 | SDK 标签 | 定制源码 | 主要变化 | 交付与验证记录 |
 | --- | --- | --- | --- |
-| `android-sdk-20261210-1`（现行） | `a0808155…` | 隐私上屏学习保护、内置日志、词典查找与编码的内存分配优化 | [发布与适配记录](changes/2026-12-10-rime-private-logging) |
+| `android-sdk-20261210-1` | `a0808155…` | 隐私上屏学习保护、内置日志、词典查找与编码的内存分配优化 | [发布与适配记录](changes/2026-12-10-rime-private-logging) |
 | `android-sdk-20261207-1` | `5067bc12…` | 回退定制仓库 PR #4 | [正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261207-1) |
 | `android-sdk-20261201-1` | `3d94e2ee…` | 同步上游基线 `492eec0f`；字母输入音节栏、默认关闭的 `_single_first` 单字优先；PR #4 单提交合入并保留贡献署名 | 输入法提交 `ab38ae67c`；[2026-12-01 字母音节栏与 SDK 交付](changes/2026-12-01-letter-tabs-single-first-sdk.md) |
 | `android-sdk-20261125-4` | `83fbd081…` | 同步上游 1.18.0（基线 `1c0a468e`）；音节栏跨度降序、同跨度字母序；选中音节后保留方案模糊派生的音节 | 输入法提交 `1b8cbf2c0`（默认分支头 `f48ab5742`）；[2026-11-25 九键音节栏记录](changes/2026-11-25-t9-tab-fuzzy-order.md) |
@@ -27,7 +27,7 @@ Linux 使用 `prepareRimeSdk` 校验依赖归档并编译目标 ABI。32 位 Lua
 | `android-sdk-20261116-2` | `9a317501…` | 九键字面音节标签、声母韵母组合模糊候选保护、无模糊规则方案兼容；输入法默认分支重写为 `f340e09a` 后消费 | [新版 SDK 消费与默认分支重写](changes/2026-11-16-syllable-fuzzy-filter-fix.md#新版-sdk-消费与默认分支重写) · [双模糊与字面标签最终修复](changes/2026-11-16-syllable-fuzzy-filter-fix.md#双模糊与字面标签最终修复) |
 | `android-sdk-20261116-1` | `8bbdf773…` | 有序模糊候选筛选 | [正式 SDK 发布与核验](changes/2026-11-16-syllable-fuzzy-filter-fix.md#正式-sdk-发布与核验) |
 
-当前 SDK 的日志通过系统 `liblog` 输出。SDK 仍提供兼容旧文件清单的 `libspdlog.a`。引擎保留官方 #1272 紧凑词条编译、#1260 用户库恢复，以及已在官方基线中的 #1274 紧凑词条与两段式反向词典构建和下游映射保护。临时库回收、清理守卫、失败传播和同次上屏的用户词学习事务继续保留；插件与依赖按 Android 来源锁固定。此前 glog → spdlog 换版和原生日志开关的固定产物事实见[2026-11-15 引擎与日志记录](changes/2026-11-15-engine-sdk-spdlog.md)。
+12 月 10 日中州韵定制 SDK 的日志通过系统 `liblog` 输出。SDK 仍提供兼容旧文件清单的 `libspdlog.a`。引擎保留官方 #1272 紧凑词条编译、#1260 用户库恢复，以及已在官方基线中的 #1274 紧凑词条与两段式反向词典构建和下游映射保护。临时库回收、清理守卫、失败传播和同次上屏的用户词学习事务继续保留；插件与依赖按 Android 来源锁固定。此前 glog → spdlog 换版和原生日志开关的固定产物事实见[2026-11-15 引擎与日志记录](changes/2026-11-15-engine-sdk-spdlog.md)。
 上一版 `.temp` 枚举修复的交付证据见[设备反馈修复](changes/2026-11-06-device-fixes.md)，更早的官方源码同步见[2026-11-06 引擎记录](changes/2026-11-06-engine-input-fixes.md)。历史研究的源码引用、SDK 和产物元数据保持原身份，不因现行 SDK 换版而修改。
 
 内置构建的两份输入汇入 `prepareRimeSdk`。
