@@ -149,20 +149,20 @@ internal class JsTextProcessingController(private val service: FcitxInputMethodS
         chooser = service.lifecycleScope.launch {
             try {
                 val revision = JsVoiceServices.sourceRevision
-                val choices = modes()
+                val choices = JsServiceModeBinding.available(locale)
                 if (!editor.isCurrent() || service.applicationInputConnection !== originalConnection ||
                     revision != JsVoiceServices.sourceRevision || authority != authorityRevision || !permitted()) return@launch
                 if (choices.isEmpty()) { service.toast(R.string.js_text_service_none); return@launch }
-                val labels = choices.map { it.label }
                 val context = SettingsUiPreferences.themedContext(service, SettingsUiPreferences.read(service))
-                val dialog = MaterialAlertDialogBuilder(context)
-                    .setTitle(R.string.js_text_service_choose)
-                    .setItems(labels.toTypedArray()) { _, index ->
-                        if (editor.isCurrent() && service.applicationInputConnection === originalConnection &&
-                            revision == JsVoiceServices.sourceRevision && authority == authorityRevision) toggle(choices[index].target)
+                val currentTarget = selected?.target ?: preferences.getString("mode", null)?.let(JsTextProcessing::parseTarget)
+                val dialog = JsServiceModePicker.create(context, choices,
+                    selectedTarget = currentTarget?.let { JsServiceModeBinding.Target(it.pluginId, it.serviceId, it.modeId) },
+                ) { choice ->
+                    if (choice != null && editor.isCurrent() && service.applicationInputConnection === originalConnection &&
+                        revision == JsVoiceServices.sourceRevision && authority == authorityRevision && permitted()) {
+                        toggle(JsTextProcessing.Target(choice.target.pluginId, choice.target.serviceId, choice.target.modeId))
                     }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .create()
+                }
                 chooserDialog = dialog
                 dialog.setOnDismissListener { if (chooserDialog === dialog) chooserDialog = null }
                 service.showDialog(dialog)
