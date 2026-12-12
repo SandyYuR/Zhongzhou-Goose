@@ -1,0 +1,21 @@
+{
+  "base": "fd9393a5dbe4ca880bfd4b2c8c0066b4138f52fd",
+  "head": "cd8318a462fcd15839d9b3f09c793a097d6222d2",
+  "documentation_baseline": "504fdffe486762bdaefb072acaef4de20d7fd122",
+  "source": "Zhongzhou-Goose 已选图标槽位缩略图",
+  "generated": "2026-12-12",
+  "commit_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48918244644",
+  "commits": [
+    {
+      "sha": "cd8318a462fcd15839d9b3f09c793a097d6222d2",
+      "subject": "功能(布局): 在已选图标槽位中显示预览",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyboardEditorUiBuilder.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconSlotPreviewAdapter.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeEditorPreviewTest.kt"
+      ],
+      "documentation": ["features/editor/layout-editor.md"],
+      "local_targeted_jvm": { "classes": 2, "tests": 47, "failures": 0, "errors": 0, "skipped": 0 }
+    }
+  ]
+}
