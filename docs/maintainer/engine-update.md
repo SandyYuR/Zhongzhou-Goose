@@ -4,7 +4,7 @@
 
 ## 内置 EVO 与发布来源
 
-采用 PR #95 的中州鹅以万象 IME v0.1.18 的发布组合作为默认内置引擎。`native/evo-release.lock.json` 分别固定 `librime-evo`、EVO Lua（LuaJIT）和 EVO Octagram 的源码。`native/rime-sdk.lock.json` 固定通用 Android 依赖归档。APK 的清单记录实际链接的来源。在引擎变体页可以核对内置引擎版本。[万象发布构建](https://github.com/amzxyz/wanxiang-ime/actions/runs/48580019785/job/149270899318)
+采用 PR #95 的中州鹅以万象 IME v0.1.20 的发布组合作为默认内置引擎。`native/evo-release.lock.json` 分别固定 `librime-evo`、EVO Lua（LuaJIT）和 EVO Octagram 的源码。`native/rime-sdk.lock.json` 固定通用 Android 依赖归档。APK 的清单记录实际链接的来源。在引擎变体页可以核对内置引擎版本。[万象发布构建](https://github.com/amzxyz/wanxiang-ime/actions/runs/48778516507/job/149960514125)
 
 Linux 使用 `prepareRimeSdk` 校验依赖归档并编译目标 ABI。32 位 LuaJIT 构建需要 32 位宿主 GCC。Windows 可通过 `-PreleaseEvoSdkDir=<目录>` 使用按同一版本锁准备的 SDK。已封装的同轮 CI 产物还会核对构建配方、文件摘要和所选 ABI。
 

@@ -109,6 +109,7 @@ const maintenance = [
     { text: '对照索引', link: '/maintainer/changes/' },
     { text: '最新 · 12-12 插件服务、文字处理模式与运行预算', link: '/maintainer/changes/2026-12-12-foxy-services-input-modes' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '万象 EVO 九键与数字盘 · 2026-12-12', link: '/maintainer/changes/2026-12-12-evo-keyboards' },
       { text: '已选图标槽位缩略图 · 2026-12-12', link: '/maintainer/changes/2026-12-12-selected-icon-slot-preview' },
       { text: '插件服务、文字处理模式与运行预算 · 2026-12-12', link: '/maintainer/changes/2026-12-12-foxy-services-input-modes' },
       { text: '字母宏与皮肤库 · 2026-12-12', link: '/maintainer/changes/2026-12-12-letter-macros-and-theme-library' },

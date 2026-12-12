@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-12 PR #95 增加 v0.1.20 核心、万象数字盘与新版九键分词。[来源及验证](./2026-12-12-evo-keyboards) · [使用方法](/features/editor/layout-editor#内置布局)
+
 2026-12-11 PR #95 增加 EVO 资源管理、部署缓存和四 ABI 构建复用。[本次范围与验证](./2026-12-11-evo-resource-deployment) · [安装事务](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c7acba0a9643d8c752fe3b5c83433354d2836c05/app/src/main/java/org/fcitx/fcitx5/android/data/RimeProfileUpdateInstaller.kt)
 
 2026-12-10 的 PR #95 涉及内置引擎来源、EVO 键盘和万象组合更新。[版本对照](./2026-12-10-builtin-evo) · [引擎来源与构建](https://github.com/SandyYuR/Zhongzhou-Goose/blob/f693e4966d6699c559ae65b2e50bf5d3d44a8032/native/README.md) · [组合更新](https://github.com/SandyYuR/Zhongzhou-Goose/blob/f693e4966d6699c559ae65b2e50bf5d3d44a8032/app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt)
