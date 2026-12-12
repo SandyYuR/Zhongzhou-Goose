@@ -456,5 +456,97 @@
         "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
       ]
     }
+  ],
+  "layers": [
+    {
+      "pr": 89,
+      "branch": "fix/input-p0-final-v8-20261209",
+      "base": "22f241b71b705d58620166214349691f5827aed2",
+      "head": "0bf2cbcde0ab7667bf2cb0d171b02379617af9db",
+      "commits": 11,
+      "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552466",
+      "ci_conclusion": "success",
+      "junit": {
+        "tests": 4007,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "pr": 90,
+      "branch": "fix/input-p1-final-v8-20261209",
+      "base": "0bf2cbcde0ab7667bf2cb0d171b02379617af9db",
+      "head": "eea7678143a645d29bd1e795ebad47a33794197e",
+      "commits": 2,
+      "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552456",
+      "ci_conclusion": "success",
+      "junit": {
+        "tests": 4019,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "pr": 91,
+      "branch": "fix/input-p2-final-v8-20261209",
+      "base": "eea7678143a645d29bd1e795ebad47a33794197e",
+      "head": "b2c2e2b3eee5ec843bc92ef6e86912c1186ade10",
+      "commits": 2,
+      "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552658",
+      "ci_conclusion": "success",
+      "junit": {
+        "tests": 4046,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "pr": 92,
+      "branch": "fix/input-p3-final-v8-20261209",
+      "base": "b2c2e2b3eee5ec843bc92ef6e86912c1186ade10",
+      "head": "a4b214c671e49be55b7b31b7eaa1df4a04f613b7",
+      "commits": 3,
+      "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946551959",
+      "ci_conclusion": "success",
+      "junit": {
+        "tests": 4060,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "pr": 97,
+      "branch": "test/input-p4-stack96-20261209",
+      "base": "a4b214c671e49be55b7b31b7eaa1df4a04f613b7",
+      "head": "051c6a6f1d7cc0b17ab9147345de4bfea6eef61b",
+      "commits": 4,
+      "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946644237",
+      "ci_conclusion": "success",
+      "junit": {
+        "tests": 4066,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "pr": 108,
+      "branch": "perf/stack96-lazy-view-timing",
+      "base": "051c6a6f1d7cc0b17ab9147345de4bfea6eef61b",
+      "head": "5960d40c13066ddf33d5f1b9323663302a3a356d",
+      "commits": 1,
+      "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552606",
+      "ci_conclusion": "success",
+      "junit": {
+        "tests": 4069,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
   ]
 }

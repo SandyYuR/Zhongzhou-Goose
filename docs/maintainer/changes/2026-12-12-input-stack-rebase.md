@@ -27,16 +27,18 @@ P0 的万象附加词库夹具与默认分支都已加入 CRLF 归一化，保�
 
 各层重新触发 PR CI，当前运行入口列在下表。本轮记录会在作业完成后登记实际结论和 JUnit 计数。
 
-| 代码 PR | 本轮 PR CI |
-| --- | --- |
-| #89 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552466) |
-| #90 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552456) |
-| #91 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552658) |
-| #92 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946551959) |
-| #97 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946644237) |
-| #108 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552606) |
+六个 PR 的选择器、JVM 单元测试、Debug APK 构建和适用的 API 35 前端作业均完成且通过。每份 JUnit 报告均逐个读取，失败、错误和跳过为零。
 
-以 `cadbe5c03` 为基底的上一轮在本机完成应用 JVM、AndroidTest 编译和 226 项性能工具测试，六层远端 PR CI 通过。本轮对 `22f241b71` 的结论以以上新作业为准。
+| 代码 PR | JVM JUnit | API 35 前端触摸与引擎检查 | Debug APK | CI |
+| --- | ---: | --- | --- | --- |
+| #89 | 4,007 | 通过 | 通过 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552466) |
+| #90 | 4,019 | 通过 | 通过 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552456) |
+| #91 | 4,046 | 通过 | 通过 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552658) |
+| #92 | 4,060 | 通过 | 通过 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946551959) |
+| #97 | 4,066 | 通过 | 通过 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946644237) |
+| #108 | 4,069 | 通过 | 通过 | [运行记录](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/48946552606) |
+
+CI 选择器纳入仓库工具。#89 不适用的 prototype 和 smoke 作业按选择结果跳过；各层的 Debug 和 JUnit 作业均运行。前一轮以 `cadbe5c03` 为基底的本机验证包括 AndroidTest Kotlin 编译及 226 项性能工具测试。本轮记录以上表中的新基底 CI 作为最终结论。
 
 12 月 11 日的应用 JVM 3,820 项、direct-rime JVM 15 项、APK 摘要与 P5 A/B/A₂ 对照继续见原报告。P5 的完整帧覆盖仍为该历史实验的观测范围，本轮变基未重新采集性能样本。[原七层验收与历史测量](./2026-12-11-input-stack)
 
