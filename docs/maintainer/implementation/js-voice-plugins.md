@@ -264,6 +264,8 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 
 显式 `inputModes: []` 关闭键盘模式暴露，但服务仍可被调用。只有旧式 `text.translate` v1 完全缺少此字段时，才从 `configure()` 的 `defaultTarget` 下拉项投影兼容模式；无有效选项时使用 English，固定参数为 `targetLanguage`，输出字段为 `translatedText`。其他服务不会自动猜测模式。
 
+模式选择器只共享展示与选择回调：按稳定插件 ID 分组，保留目录与 `inputModes` 声明顺序，短标签横向换行；不以显示名重新排序或作为分组身份。当前项按完整插件／服务／模式目标判断，只有同名提供方或服务需要消歧时才附带技术 ID。工具栏编辑器选定只修改编辑草稿；输入法入口经现有 FIFO 切换，并在选择前后核对输入框、连接、源码修订和授权代次。取消不回调，已关闭或被替换窗口的旧按钮不能触发选择。空闲长按直接进入选择器，捕获、处理中与预览状态的其他操作菜单不合并。
+
 通用工具栏动作是 `text_processing`，使用上次选择的模式；精确动作由 `JsServiceModeBinding` 编码为 `service.<encoded-pluginId>/<encoded-serviceId>/<encoded-modeId>`，每段分别使用规范百分号编码，插件 ID 保留 `js:` 前缀。例如 `service.js%3Ayoudao-free-translate/text.translate/english`。解码会回编码比对，拒绝非规范表示；名称或目录次序不参与定位，目标失效时提示重新选择。该 ID 走现有按钮动作通道，不新增布局语法。用户流程与取消、超限、输入会话失效边界见[文字处理](/features/voice-input-js#文字处理)。
 
 #### 内置助手的 text.assist v1
