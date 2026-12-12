@@ -920,6 +920,7 @@ abstract class BaseKeyboard(
             // 横向（Top/Bottom）与纵向（Left/Right）tabs 都使用 RecyclerView；
             // 纵向自定义辅助按键仍由下方的 LinearLayout 单独承载。
             val scrollableRv = recyclerView {
+                if (auxBarConfig.fixedSymbols != null) itemAnimator = null
                 layoutManager = LinearLayoutManager(context).apply {
                     orientation = if (isVertical) {
                         LinearLayoutManager.VERTICAL
@@ -4882,7 +4883,11 @@ class AuxBarKeyAdapter(
             }
         }
         if (vertical) {
-            holder.itemView.minimumHeight = if (minItemHeightPx > 0) minItemHeightPx else holder.itemView.context.dp(52)
+            val height = if (minItemHeightPx > 0) minItemHeightPx else holder.itemView.context.dp(52)
+            holder.itemView.minimumHeight = height
+            if (allowScrolling && holder.itemView.layoutParams.height != height) {
+                holder.itemView.layoutParams = holder.itemView.layoutParams.apply { this.height = height }
+            }
         }
         holder.bind(key, signature, position)
     }
