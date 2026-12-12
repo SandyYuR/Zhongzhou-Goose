@@ -1,5 +1,7 @@
 # 输入控制面堆栈 #96 的七层改动与验证（2026-12-11）
 
+> **2026-12-12 后续复核。** 六个活跃代码 PR 已在 `22f241b71b705d58620166214349691f5827aed2` 上重新变基，栈顶为 `5960d40c13066ddf33d5f1b9323663302a3a356d`。主题目录修复已由 `b21eec5640de4e3de42305824200d9e58e73bdd4` 进入默认分支，#109 已关闭。当前六层依赖、23 笔提交与本轮 CI 见[变基复核](./2026-12-12-input-stack-rebase)及[新旧提交映射](./commit-map-2026-12-12-input-stack-rebase.json)。下文的七层提交、APK 摘要、测试计数和性能样本均对应 12 月 11 日的验收。
+
 这组改动从输入采样开始，覆盖即时读取、方案导入、配置刷新和视图热点，最后两层处理诊断开销与主题目录。七个代码 PR 的合入目标为 `Zhongzhou-Goose`，配套文档 PR #94 面向 `docs` 分支。[代码堆栈 #96](https://github.com/SandyYuR/Zhongzhou-Goose/stack/96) · [文档 PR #94](https://github.com/SandyYuR/Zhongzhou-Goose/pull/94)
 
 ## 七层改动与依赖

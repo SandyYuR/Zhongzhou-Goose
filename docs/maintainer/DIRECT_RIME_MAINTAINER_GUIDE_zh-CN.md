@@ -307,7 +307,7 @@ Windows 本机先加载 `D:/GitHub/fx2-rime/tools-env.ps1`，并按[本机构建
 性能工具分别位于 `tools/input-perf/`、`tools/candidate-perf/` 和 `tools/screen-perf/`。`tools/input-perf/` 是当前 P0 输入性能基线主协议，场景、指标语义、证据保留和 disposable emulator 红线见[P0 输入性能基线协议](perf/p0-baseline.md)；`tools/candidate-perf/` 是历史对照，`tools/screen-perf/` 是专项确认。复现前核对比较版本、方案、模型、ABI、构建类型、设备、输入速度和计时区间。
 相同文件名的远端模型也可能换过内容，应按原报告哈希找匹配夹具，不能跳过检查。
 
-核对视图诊断时，在普通和开启 `inputDiagnostics` 的 Debug 构建中运行 `P4ViewTimingTest`、`CandidateBroadcastTest` 与 `CandidateRenderingStateTest`。`P4InputViewScenarioTest` 用于专门的 AndroidTest。分析时按 trace 模式保留样本，并登记窗口监听前的首显空窗。[P4 采样协议](https://github.com/SandyYuR/Zhongzhou-Goose/blob/cc1f9cbfd7b7a1ba48615cdbc92b29b86ab39329/tools/input-perf/P4_PROTOCOL.md) · [堆栈 #96 的七层改动与验收](changes/2026-12-11-input-stack)
+核对视图诊断时，在普通和开启 `inputDiagnostics` 的 Debug 构建中运行 `P4ViewTimingTest`、`CandidateBroadcastTest` 与 `CandidateRenderingStateTest`。`P4InputViewScenarioTest` 用于专门的 AndroidTest。分析时按 trace 模式保留样本，并登记窗口监听前的首显空窗。[P4 采样协议](https://github.com/SandyYuR/Zhongzhou-Goose/blob/051c6a6f1d7cc0b17ab9147345de4bfea6eef61b/tools/input-perf/P4_PROTOCOL.md) · [堆栈 #96 变基复核](changes/2026-12-12-input-stack-rebase) · [原七层验收](changes/2026-12-11-input-stack)
 
 固定节拍的进程首轮与同进程后续轮次分别统计，进程首轮不代表操作系统页缓存冷态。配置变化、导入期间输入、设置预览及应用往返由[控制面补充探针](perf/p0-baseline.md#控制面补充探针)单独观察；探针存在、编译或 JVM 通过不等于设备测量完成，也不能补齐原 P0 三场景。经单独授权取得的本机补充证据与 disposable CI 基线分别标记，保留失败、缺失覆盖和恢复记录。
 
