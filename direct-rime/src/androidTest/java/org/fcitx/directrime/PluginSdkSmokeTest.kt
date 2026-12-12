@@ -23,6 +23,37 @@ class PluginSdkSmokeTest {
         }
     }.toByteArray()
 
+    @Test fun packagedRecognizerAcceptsKeypadDigitsAndOperatorsInACommand(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val files = mapOf(
+            "default.yaml" to "config_version: '1'\nschema_list:\n  - schema: keypad_probe\n",
+            "keypad_probe.schema.yaml" to """
+                schema: {schema_id: keypad_probe, name: Keypad probe, version: '1'}
+                engine:
+                  processors: [recognizer, key_binder, speller, express_editor]
+                  segmentors: [matcher, abc_segmentor, fallback_segmentor]
+                  translators: [echo_translator]
+                recognizer:
+                  patterns: {numeric_command: '^Q[0-9.+*/%-]+$'}
+                key_binder:
+                  bindings: [{accept: KP_Decimal, send: period, when: composing}]
+                speller: {alphabet: Q}
+            """.trimIndent()
+        )
+        val archive = profile(files)
+        try {
+            assertTrue(RimeRuntime.deploy(context, profile = { ByteArrayInputStream(archive) }))
+            val generation = RimeRuntime.newGeneration()
+            var state = RimeRuntime.begin(context, generation, "keypad.editor")!!
+            for (key in listOf('Q'.code, 0xffb4, 0xffae, 0xffb5, 0xff08, 0xffb6, '+'.code, 0xffb2)) {
+                state = RimeRuntime.key(generation, key)!!
+            }
+            assertEquals("Q4.6+2", state.candidates.firstOrNull())
+        } finally {
+            assertTrue(RimeRuntime.deploy(context, smoke = true))
+        }
+    }
+
     @Test fun luaMemoryAndRewriteSurviveEngineRestart(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val files = mapOf(
