@@ -1,5 +1,6 @@
 """Select checks for the changes actually entering a PR's target branch."""
 
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -7,7 +8,7 @@ import subprocess
 
 APP = {"jvm", "debug", "frontend_device"}
 ENGINE = {"prototype", "engine_device"}
-ALL = APP | ENGINE | {"tools"}
+ALL = APP | ENGINE | {"tools", "abi32"}
 
 
 def android_checks(path):
@@ -64,12 +65,22 @@ def pull_request_checks(base, repo="."):
     return ALL
 
 
+def shared_sdk_abis(checks):
+    abis = []
+    if len(checks & {"jvm", "debug", "prototype"}) > 1:
+        abis.append("arm64-v8a")
+    if {"engine_device", "frontend_device"} <= checks:
+        abis.append("x86_64")
+    return abis
+
+
 def main():
     if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
         checks = {"tools", "jvm", "debug"}  # Direct Rime CI has its own manual scope.
     else:
         checks = pull_request_checks(os.environ["PR_BASE_SHA"])
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+        print("shared_abis=" + json.dumps(shared_sdk_abis(checks)), file=output)
         for name in sorted(ALL):
             print(f"{name}={'true' if name in checks else 'false'}", file=output)
     print("Selected checks:", ", ".join(sorted(checks)) or "documentation only")

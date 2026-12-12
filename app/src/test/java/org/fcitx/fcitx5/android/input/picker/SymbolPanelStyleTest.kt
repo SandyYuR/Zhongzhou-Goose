@@ -24,7 +24,6 @@ import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
 import org.fcitx.fcitx5.android.input.keyboard.KeyDef
 import org.fcitx.fcitx5.android.input.keyboard.KeyView
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyView
-import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.popup.PopupActionListener
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.assertEquals
@@ -264,6 +263,16 @@ class SymbolPanelStyleTest {
         }
     }
 
+    @Test fun symbolCountsPersistWhileRecencyOrderingIsSelected() {
+        val history = RecentlyUsed("symbols-frequency-test", 3, trackFrequency = true)
+        listOf("，", "。", "，", "？").forEach(history::insert)
+        assertEquals(listOf("？", "，", "。"), history.items(rankByFrequency = false))
+        val reopened = RecentlyUsed("symbols-frequency-test", 3, trackFrequency = true)
+        assertEquals(listOf("，", "？", "。"), reopened.items(rankByFrequency = true))
+        reopened.insert("！")
+        assertEquals(listOf("，", "！", "？"), reopened.items(rankByFrequency = true))
+    }
+
     @Test fun swanEmojiHasRecentTabSearchAndAnAdaptiveGrid() {
         val preference = AppPrefs.getInstance().symbols.symbolPanelStyle
         val previous = preference.getValue()
@@ -360,7 +369,7 @@ class SymbolPanelStyleTest {
                 }, actions)
 
                 keys.first().performClick()
-                assertEquals(KeyAction.LayoutSwitchAction(TextKeyboard.Name), actions.last())
+                assertEquals(KeyAction.ClosePickerAction, actions.last())
                 keys.last().performClick()
                 assertTrue(actions.last() is KeyAction.SymAction)
 

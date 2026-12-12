@@ -585,6 +585,19 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     fun postFcitxJob(block: suspend FcitxAPI.() -> Unit): Job = postFcitxJob("operation", block = block)
 
+    internal fun postRimeSchemaSwitch(
+        session: Long = FcitxDaemon.currentInputSession,
+        switch: suspend FcitxAPI.(Long) -> Unit,
+    ) {
+        if (session != FcitxDaemon.currentInputSession) return
+        val request = TextKeyboard.beginSchemaSwitch(session)
+        postFcitxJob("rime-schema-switch") {
+            if (inputSession == session) switch(session)
+        }.invokeOnCompletion {
+            androidx.core.content.ContextCompat.getMainExecutor(this).execute { TextKeyboard.finishSchemaSwitch(request) }
+        }
+    }
+
     /** Capture at the time of the key, before either the service or native owner queues it. */
     private fun postFcitxKeyJob(category: String, block: suspend FcitxAPI.() -> Unit): Job =
         postFcitxKeyJobWithTicket(category) { block() }

@@ -144,6 +144,8 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
         (keyboards[TextKeyboard.Name] as? TextKeyboard)?.resolvedAuxBarConfig != null
 
     private var currentKeyboardName = ""
+    var keepPickerOnRestart: Boolean = false
+        private set
     private var lastSymbolType: String by AppPrefs.getInstance().internal.lastSymbolLayout
     private var preeditEmpty = true
     private var candidateEmpty = true
@@ -732,18 +734,30 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
     }
 
     override fun onStartInput(info: EditorInfo, capFlags: CapabilityFlags, restarting: Boolean) {
-        // Clear latched/one-shot layer state and the BACK layer history. The forced layout slot
-        // is updated in one pass further down, by setNumericLayoutKey when EditorInfo is applied
-        // or by clearForcedLayoutKey when a hand-picked layout is kept across a restart.
-        latchedLayerKey = null
-        oneShotLayerKey = null
-        layerHistory.clear()
-        noConfigAuxBarFallbackActive = false
+        val passwordLockdown = capFlags.has(CapabilityFlag.Password) &&
+            !AppPrefs.getInstance().keyboard.allowImeInPasswordFields.getValue()
+        keepPickerOnRestart = restarting && !passwordLockdown && currentKeyboardName.isNotEmpty() &&
+            (windowManager.currentWindowOrNull() as? PickerWindow)?.belongsToEditor(info.fieldName) == true
+        if (!keepPickerOnRestart) {
+            // Clear latched/one-shot layer state and the BACK layer history. The forced layout slot
+            // is updated in one pass further down, by setNumericLayoutKey when EditorInfo is applied
+            // or by clearForcedLayoutKey when a hand-picked layout is kept across a restart.
+            latchedLayerKey = null
+            oneShotLayerKey = null
+            layerHistory.clear()
+            noConfigAuxBarFallbackActive = false
+        }
         preeditEmpty = true
         candidateEmpty = true
         lastPanelData = FcitxEvent.InputPanelEvent.Data()
         clearingStrokeContext = null
         keyboards.values.forEach { it.updateStrokeFilter(StrokeFilterState(), hasPreedit = false) }
+        if (keepPickerOnRestart) {
+            lastAuxActions = emptyList()
+            applyAuxActions(lastAuxActions)
+            updateCompositionState()
+            return
+        }
         // Let updateCompositionState notify the active keyboard as well. Resetting
         // composingState directly can leave compose-aware keys in their old view.
         val inputClass = info.inputType and InputType.TYPE_MASK_CLASS
@@ -757,8 +771,6 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
         // （allow_ime_in_password_fields），密码框与普通文本框一致，按键交给 Rime、可切中文。
         // 数字密码框首屏仍由下面 numericLayoutKey 的 forced 覆盖显示自定义数字盘（forced
         // 优先级高于 passwordDefaultLayout）；切到主文字键盘后 forced 释放，落到这里的布局。
-        val passwordLockdown = capFlags.has(CapabilityFlag.Password) &&
-            !AppPrefs.getInstance().keyboard.allowImeInPasswordFields.getValue()
         TextKeyboard.setPasswordDefaultLayout(passwordLockdown)
         // A genuinely different editor supersedes a pending voice layout restore; a same-editor
         // restart does not, because the restart may have preserved a corrupted numeric layout

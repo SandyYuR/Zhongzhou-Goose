@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="rime_engine_packaged_evo_name">内置 EVO</string>
     <string name="rime_engine_packaged_name">内置中州韵</string>
     <string name="rime_engine_metadata_unknown">未知／未声明</string>
     <string name="rime_engine_sdk_commit">源码提交：%1$s</string>

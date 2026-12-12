@@ -14,6 +14,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.BundledPresets
+import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.dependency.context
 import org.fcitx.fcitx5.android.input.dependency.inputMethodService
@@ -145,41 +146,25 @@ class PopupComponent :
     }
 
     private fun showKeyboard(viewId: Int, keyboard: KeyDef.Popup.Keyboard, bounds: Rect) {
-        val keys: Array<String>
-        val labels: Array<String>
-        when (keyboard) {
-            is KeyDef.Popup.Keyboard.Preset -> {
-                // Allow overriding via popupPresetJson, with EmojiModifier skin-tone fallback.
-                val preset = popupPresetJson?.get(keyboard.label)
-                    ?: PopupPreset[keyboard.label]
-                    ?: EmojiModifier.produceSkinTones(keyboard.label, EmojiModifier.SkinTone.Default)
-                    ?: return
-                keys = preset
-                labels = keys
-            }
-            is KeyDef.Popup.Keyboard.Explicit -> {
-                keys = keyboard.items
-                labels = keyboard.items
-            }
+        val keys = when (keyboard) {
+            is KeyDef.Popup.Keyboard.Preset -> resolvePopupPresetKeys(keyboard.label, popupPresetJson) ?: return
+            is KeyDef.Popup.Keyboard.Explicit -> keyboard.digitPreset?.let {
+                resolvePopupPresetKeys(it, popupPresetJson, keyboard.items.asList())
+            } ?: keyboard.items
         }
         if (keys.isEmpty()) {
             dismissPopup(viewId)
             return
         }
-        showingEntryUi[viewId]?.let { dismissPopupEntry(viewId, it) }
         val keyboardUi = PopupKeyboardUi(
-            context, theme, rootBounds, bounds, { dismissPopup(viewId) }, keys, labels
+            context, theme, rootBounds, bounds, { dismissPopup(viewId) }, keys, keys
         )
         showPopupContainer(viewId, keyboardUi)
     }
 
     private fun showLongPressKeyboard(viewId: Int, keyboard: KeyDef.Popup.LongPressKeyboard, bounds: Rect) {
-        val baseKeys = popupPresetJson?.get(keyboard.baseLabel)
-            ?: PopupPreset[keyboard.baseLabel]
-            ?: EmojiModifier.produceSkinTones(keyboard.baseLabel, EmojiModifier.SkinTone.Default)
-            ?: emptyArray()
+        val baseKeys = resolvePopupPresetKeys(keyboard.baseLabel, popupPresetJson, keyboard.sharedLetters).orEmpty()
         val keys = arrayOf(keyboard.displayLabel) + baseKeys
-        showingEntryUi[viewId]?.let { dismissPopupEntry(viewId, it) }
         val keyboardUi = PopupKeyboardUi(
             context, theme, rootBounds, bounds, { dismissPopup(viewId) }, keys, keys, keyboard.action
         )
@@ -190,9 +175,6 @@ class PopupComponent :
         if (menu.items.isEmpty()) {
             dismissPopup(viewId)
             return
-        }
-        showingEntryUi[viewId]?.let {
-            dismissPopupEntry(viewId, it)
         }
         val menuUi = PopupMenuUi(
             context,
@@ -206,14 +188,21 @@ class PopupComponent :
     }
 
     private fun showPopupContainer(viewId: Int, ui: PopupContainerUi) {
+        dismissJobs.remove(viewId)?.cancel()
+        showingEntryUi[viewId]?.let { dismissPopupEntry(viewId, it) }
         dismissPopupContainer(viewId)
+
+        val panel = ui.root
+        val animate = !AppPrefs.getInstance().advanced.disableAnimation.getValue()
+        if (animate) panel.alpha = 0f
         root.apply {
-            add(ui.root, lParams {
+            add(panel, lParams {
                 leftMargin = ui.triggerBounds.left + ui.offsetX - rootBounds.left
                 topMargin = ui.triggerBounds.top + ui.offsetY - rootBounds.top
             })
         }
         showingContainerUi[viewId] = ui
+        if (animate) panel.animate().alpha(1f).setDuration(120L).start()
     }
 
     private fun changeFocus(viewId: Int, x: Float, y: Float): Boolean {
@@ -245,10 +234,10 @@ class PopupComponent :
     }
 
     private fun dismissPopupContainer(viewId: Int) {
-        showingContainerUi[viewId]?.also {
-            showingContainerUi.remove(viewId)
-            root.removeView(it.root)
-        }
+        val popup = showingContainerUi.remove(viewId) ?: return
+        val panel = popup.root
+        panel.animate().cancel()
+        root.removeView(panel)
     }
 
     private fun dismissPopupEntry(viewId: Int, popup: PopupEntryUi) {
@@ -271,9 +260,8 @@ class PopupComponent :
         dismissJobs.keys.filterTo(mutableListOf()) { it != exceptViewId }.forEach { viewId ->
             dismissJobs.remove(viewId)?.cancel()
         }
-        showingContainerUi.keys.filterTo(mutableListOf()) { it != exceptViewId }.forEach { viewId ->
-            showingContainerUi.remove(viewId)?.let { root.removeView(it.root) }
-        }
+        showingContainerUi.keys.filterTo(mutableListOf()) { it != exceptViewId }
+            .forEach(::dismissPopupContainer)
         showingEntryUi.keys.filterTo(mutableListOf()) { it != exceptViewId }.forEach { viewId ->
             showingEntryUi[viewId]?.let { dismissPopupEntry(viewId, it) }
         }

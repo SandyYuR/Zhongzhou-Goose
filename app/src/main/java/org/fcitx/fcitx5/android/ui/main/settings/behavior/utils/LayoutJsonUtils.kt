@@ -16,6 +16,7 @@ import org.fcitx.fcitx5.android.utils.ColorLiteral
 import org.fcitx.fcitx5.android.input.keyboard.MacroAction
 import org.fcitx.fcitx5.android.input.keyboard.MacroStep
 import org.fcitx.fcitx5.android.input.keyboard.KeyRef
+import org.fcitx.fcitx5.android.input.keyboard.normalizeSharedKeyLetters
 
 /**
  * JSON 转换工具类，用于键盘布局数据与 JSON 之间的双向转换。
@@ -183,6 +184,7 @@ object LayoutJsonUtils {
         "main",
         "alt",
         "displayText",
+        "sharedLetters",
         "label",
         "altLabel",
         "subLabel",
@@ -449,6 +451,8 @@ object LayoutJsonUtils {
             main = obj["main"]?.jsonPrimitive?.contentOrNull,
             alt = obj["alt"]?.jsonPrimitive?.contentOrNull,
             displayText = obj["displayText"],  // AlphabetKey 和 MacroKey 共用
+            sharedLetters = (obj["sharedLetters"] as? JsonArray)
+                ?.map { (it as? JsonPrimitive)?.contentOrNull }?.let(::normalizeSharedKeyLetters).orEmpty(),
             label = obj["label"]?.jsonPrimitive?.contentOrNull,
             altLabel = obj["altLabel"]?.jsonPrimitive?.contentOrNull,
             longPressLabel = obj["longPressLabel"]?.jsonPrimitive?.contentOrNull,
@@ -964,6 +968,7 @@ object LayoutJsonUtils {
         val activeTextColor: Int? = null,
         val activeTextColorMonet: String? = null,
         val tap: MacroAction? = null,  // MacroKey 使用
+        val sharedLetters: List<String> = emptyList(),
         val swipeUp: MacroAction? = null,
          val swipeDown: MacroAction? = null,
          val swipe: MacroAction? = null,  // 旧版单一划动宏
@@ -1161,6 +1166,7 @@ object LayoutJsonUtils {
             }
             is MacroKey -> {
                 json["label"] = keyDef.label
+                if (keyDef.sharedLetters.isNotEmpty()) json["sharedLetters"] = keyDef.sharedLetters
                 keyDef.displayText?.takeIf { it.isNotEmpty() }?.let { json["displayText"] = it }
                 if (keyDef.longPressLabel != null) {
                     json["longPressLabel"] = keyDef.longPressLabel
@@ -1511,7 +1517,11 @@ object LayoutJsonUtils {
                 // A MacroKey without a tap action cannot do anything. Skip the key instead of
                 // throwing: the throw used to propagate out of BaseKeyboard.init and crash the
                 // keyboard for a config the editor itself was able to write.
-                val tap = key.tap ?: run {
+                val configuredTap = key.tap?.takeUnless { key.sharedLetters.isNotEmpty() &&
+                    it.steps.all { step -> step is MacroStep.Text && step.text.isEmpty() } }
+                val tap = configuredTap ?: key.sharedLetters.firstOrNull()?.let { letter ->
+                    MacroAction(listOf(MacroStep.Tap(listOf(KeyRef.Fcitx(letter)))))
+                } ?: run {
                     Log.w(TAG, "Skipping MacroKey without 'tap' action: label=" + key.label)
                     return null
                 }
@@ -1538,6 +1548,7 @@ object LayoutJsonUtils {
                     swipeDown = directionalDownMacro,
                     swipe = directionalLegacyMacro,
                     longPress = key.longPress,
+                    sharedLetters = key.sharedLetters,
                     percentWidth = key.weight ?: 0.1f,
                     textColor = key.textColor,
                     textColorMonet = key.textColorMonet,
@@ -1629,6 +1640,7 @@ object LayoutJsonUtils {
                     auxBarObj["tab_visible_count"] = JsonPrimitive(config.tabVisibleCount)
                 }
                 if (config.pinLastKey) auxBarObj["pin_last_key"] = JsonPrimitive(true)
+                config.codeChoicesJson()?.let { auxBarObj["code_choices"] = it }
                 layoutAuxBarKeys[overrideKey]?.takeIf { it.isNotEmpty() }?.let { keys ->
                     auxBarObj["keys"] = JsonArray(keys.map { keyMap ->
                         JsonObject(

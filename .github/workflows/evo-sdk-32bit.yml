@@ -1,0 +1,44 @@
+name: EVO SDK 32-bit
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and audit ${{ matrix.abi }}
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [armeabi-v7a, x86]
+    env:
+      BUILD_ABI: ${{ matrix.abi }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Prepare the pinned NDK and 32-bit LuaJIT host compiler
+        run: |
+          python3 tools/prepare-ci-ndk.py
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gcc-multilib
+      - name: Build and verify the linked SDK
+        run: |
+          ./gradlew :app:assembleFxDebug
+          python3 tools/verify-direct-rime-apk.py app/build/outputs/apk/fx/debug/*.apk
+          python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk --build-root "$PWD/app/.cxx" --prebuilt "$PWD/native/rime-sdk"

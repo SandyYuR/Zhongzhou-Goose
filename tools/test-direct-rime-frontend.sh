@@ -15,6 +15,7 @@ frontend_test_classes=(
   org.fcitx.fcitx5.android.input.candidates.CandidateRenderingTest
   org.fcitx.fcitx5.android.input.candidates.CandidateIndexBadgeTest
   org.fcitx.fcitx5.android.input.candidates.CandidateOverflowTest
+  'org.fcitx.fcitx5.android.input.preedit.PreeditLayoutTest#confirmedPreeditUsesSubtleThemeTintWithoutChangingLayout'
   org.fcitx.fcitx5.android.input.keyboard.StrokeFilterBarTouchTest
 )
 printf -v frontend_test_filter '%s,' "${frontend_test_classes[@]}"
@@ -32,6 +33,7 @@ fi
 if [ "$test_result" -eq 0 ]; then
   for apk in app/build/outputs/apk/fx/debug/*.apk; do
     python3 tools/verify-direct-rime-apk.py "$apk" || test_result=$?
+    python3 tools/audit-direct-rime-link.py "$apk" --build-root "$PWD/app/.cxx" --prebuilt "$PWD/native/rime-sdk" || test_result=$?
   done
 fi
 
@@ -45,7 +47,7 @@ if [ "$test_result" -ne 0 ]; then
   adb shell run-as "$debug_package" cat files/direct-rime-touch-failure.json > "$report_dir/rebind-failure.json" 2>/dev/null || true
   adb pull /data/local/tmp/direct-rime-touch-failure.png "$report_dir/rebind-failure.png" 2>/dev/null || true
 fi
-for name in settings rime-settings themes keyboard-settings layout-editor keyboard commit failure; do
+for name in settings rime-settings themes keyboard-settings layout-editor keyboard wanxiang-number commit failure; do
   adb pull "/data/local/tmp/direct-frontend-$name.png" "$report_dir/$name.png" 2>/dev/null || true
 done
 for page in UpdateCheckActivity UpdateHostsSettingsActivity UpdateMirrorEditActivity UpdateMirrorListActivity LogActivity RimeImportActivity RimeEngineManagerActivity CropImageActivity ClipboardSyncSettingsActivity ClipboardEditActivity TextKeyboardLayoutProfilePickerActivity UpdateMirrorListActivity-controls; do

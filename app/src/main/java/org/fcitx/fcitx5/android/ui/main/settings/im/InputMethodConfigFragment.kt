@@ -4,6 +4,13 @@
  */
 package org.fcitx.fcitx5.android.ui.main.settings.im
 
+import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.fcitx.fcitx5.android.ui.main.MainViewModel
+import org.fcitx.fcitx5.android.utils.toast
 import android.content.Intent
 import android.text.TextUtils
 import android.widget.TextView
@@ -22,6 +29,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.assistant.rime.RimeAssistantAct
 import org.fcitx.fcitx5.android.utils.lazyRoute
 
 class InputMethodConfigFragment : FcitxPreferenceFragment() {
+    private val mainModel: MainViewModel by activityViewModels()
     val args by lazyRoute<SettingsRoute.InputMethodConfig>()
 
     override fun getPageTitle(): String = args.name
@@ -61,6 +69,21 @@ class InputMethodConfigFragment : FcitxPreferenceFragment() {
             widgetLayoutResource = R.layout.preference_settings_navigation
             intent = Intent(context, RimeAssistantActivity::class.java)
         })
+        screen.addPreference(Preference(screen.context).apply {
+            key = "rime_resource_imports"
+            setTitle(R.string.rime_resource_imports)
+            setSummary(R.string.rime_resource_imports_summary)
+            isIconSpaceReserved = false
+            widgetLayoutResource = R.layout.preference_settings_navigation
+            intent = Intent(context, RimeResourceImportsActivity::class.java)
+        })
+        screen.addPreference(Preference(screen.context).apply {
+            key = "rime_clean_deploy"
+            setTitle(R.string.rime_clean_deploy)
+            setSummary(R.string.rime_clean_deploy_summary)
+            isIconSpaceReserved = false
+            setOnPreferenceClickListener { confirmCleanDeployment(this); true }
+        })
     }
 
     /**
@@ -90,6 +113,30 @@ class InputMethodConfigFragment : FcitxPreferenceFragment() {
             R.string.allow_ime_in_password_fields,
             R.string.allow_ime_in_password_fields_summary
         )
+    }
+
+    private fun confirmCleanDeployment(preference: Preference) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val target = mainModel.fcitx.runOnReady { getAddonSubConfig("rime", "clean-deploy-target") }
+                val path = requireNotNull(target.findByName("Target")?.findByName("Path")?.value)
+                MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.rime_clean_deploy)
+                    .setMessage(getString(R.string.rime_clean_deploy_confirm, path))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            preference.isEnabled = false
+                            try {
+                                mainModel.fcitx.runOnReady { setAddonSubConfig("rime", "clean-deploy", target) }
+                                context?.toast(R.string.done)
+                            } catch (cancelled: CancellationException) { throw cancelled }
+                            catch (error: Exception) { context?.toast(error) }
+                            finally { preference.isEnabled = true }
+                        }
+                    }.show()
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (error: Exception) { context?.toast(error) }
+        }
     }
 
     companion object {

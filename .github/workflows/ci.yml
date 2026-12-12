@@ -60,6 +60,9 @@ jobs:
             fi
           done
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
@@ -79,6 +82,12 @@ jobs:
 
       - name: Prepare pinned NDK before configuring the app
         run: python3 tools/prepare-ci-ndk.py
+
+      - name: Install host compiler for 32-bit LuaJIT
+        if: matrix.abi == 'armeabi-v7a' || matrix.abi == 'x86'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y gcc-multilib
 
       - name: Prepare personal build sources
         run: |

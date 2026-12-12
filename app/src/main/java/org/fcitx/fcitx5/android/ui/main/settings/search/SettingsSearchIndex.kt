@@ -213,6 +213,8 @@ object SettingsSearchIndex {
         R.string.one_hand_keyboard_on_right to "one_hand_on_right_portrait",
 
         /* 候选窗口 */
+        R.string.code_choice_readable to "code_choice_readable",
+        R.string.code_choice_second_layer to "code_choice_second_layer",
         R.string.show_candidates_window to "show_candidates_window",
         R.string.candidates_font_size to "candidates_window_font_size",
         R.string.candidates_window_radius to "candidates_window_radius",
@@ -242,6 +244,7 @@ object SettingsSearchIndex {
         R.string.hide_unsupported_emojis to "hide_unsupported_emojis",
         R.string.default_emoji_skin_tone to "default_emoji_skin_tone",
         R.string.symbol_panel_style to "symbol_panel_style",
+        R.string.rank_recent_symbols to "rank_recent_symbols",
 
         /* 文本编辑 */
         R.string.text_editing_style to "text_editing_style",
@@ -331,6 +334,10 @@ object SettingsSearchIndex {
                 "方案", "schema", "rime", "中州韵"
             ),
             route = rimeRoute(context)
+        ),
+        SettingsSearchEntry(
+            R.string.rime_resource_imports, P_ENGINE, listOf("词库管理", "滤镜数据", "辅助码数据", "resource imports"),
+            activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity::class.java
         ),
         SettingsSearchEntry(
             R.string.rime_engine_variants_title, P_ENGINE,
@@ -1026,6 +1033,16 @@ object SettingsSearchIndex {
             route = SettingsRoute.CandidatesWindow
         ),
         SettingsSearchEntry(
+            R.string.code_choice_readable, P_ANDROID,
+            listOf("EVO", "pinyin", "九键", "14键", "拼音筛选", "可读标签", "输入编码"),
+            route = SettingsRoute.CandidatesWindow
+        ),
+        SettingsSearchEntry(
+            R.string.code_choice_second_layer, P_ANDROID,
+            listOf("EVO", "pinyin", "九键", "14键", "拼音筛选", "二级", "二次筛选"),
+            route = SettingsRoute.CandidatesWindow
+        ),
+        SettingsSearchEntry(
             R.string.show_candidates_window, P_ANDROID,
             listOf("candidates mode", "显示候选窗口", "悬浮候选"),
             route = SettingsRoute.CandidatesWindow
@@ -1181,6 +1198,11 @@ object SettingsSearchIndex {
                 "panel style", "layout", "gboard", "foxy", "sidebar", "bottom bar",
                 "面板风格", "风格", "布局", "左侧分组栏", "底部栏", "底栏"
             ),
+            route = SettingsRoute.Symbol
+        ),
+        SettingsSearchEntry(
+            R.string.rank_recent_symbols, P_ANDROID,
+            listOf("recent symbols", "frequency", "符号调频", "最近使用"),
             route = SettingsRoute.Symbol
         ),
         SettingsSearchEntry(

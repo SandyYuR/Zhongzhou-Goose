@@ -310,7 +310,7 @@ abstract class BaseKeyboard(
     private val auxBarConfig: AuxBarConfig?
         get() = auxBarConfigProvider()
     private val auxBarKeyDefs: List<KeyDef>
-        get() = auxBarKeysProvider()
+        get() = auxBarConfig?.fixedSymbolKeys ?: auxBarKeysProvider()
     var keyActionListener: KeyActionListener? = null
     var auxBarListener: ((List<AuxBarAction>, List<AuxBarAction>) -> Unit)? = null
     var candidateFilterSourceListener: (() -> Unit)? = null
@@ -322,7 +322,7 @@ abstract class BaseKeyboard(
         private set
     private var strokeHasPreedit = false
     val showsStrokeControls: Boolean
-        get() = shouldShowStrokeFilter(candidateFilterMode, strokeFilterState, strokeHasPreedit)
+        get() = auxBarConfig?.fixedSymbols == null && shouldShowStrokeFilter(candidateFilterMode, strokeFilterState, strokeHasPreedit)
 
     fun updateStrokeFilter(
         state: org.fcitx.fcitx5.android.core.StrokeFilterState,
@@ -706,7 +706,7 @@ abstract class BaseKeyboard(
             append(currentLayoutSignature())
             append("|split:").append(variant.isSplit)
             auxBarConfig?.let {
-                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey)
+                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey).append(it.codeChoiceFullWidthBottomRow).append(it.fixedSymbols)
             }
             // 分体中间键复制开关影响行结构，纳入签名以免切换后复用到旧的行集合。
             append("|splitDup:").append(
@@ -920,6 +920,7 @@ abstract class BaseKeyboard(
             // 横向（Top/Bottom）与纵向（Left/Right）tabs 都使用 RecyclerView；
             // 纵向自定义辅助按键仍由下方的 LinearLayout 单独承载。
             val scrollableRv = recyclerView {
+                if (auxBarConfig.fixedSymbols != null) itemAnimator = null
                 layoutManager = LinearLayoutManager(context).apply {
                     orientation = if (isVertical) {
                         LinearLayoutManager.VERTICAL
@@ -960,6 +961,7 @@ abstract class BaseKeyboard(
             scrollableRv.adapter = scrollableAdapter
             val keyAdapter = AuxBarKeyAdapter(
                 vertical = isVertical,
+                allowScrolling = auxBarConfig.codeChoiceFullWidthBottomRow != null,
                 keyViewFactory = { def, index ->
                     createKeyView(def, registerComposeAware = false).also { keyView ->
                         keyView.themeKeyAddress = "$themeKeyGroup/aux/${index + 1}"
@@ -1043,6 +1045,8 @@ abstract class BaseKeyboard(
             }
 
             val mainGrid = constraintLayout()
+            val fullWidthBottomRow = auxBarConfig.position == AuxBarPosition.Left &&
+                auxBarConfig.codeChoiceFullWidthBottomRow == true && keyRows.size > 1
             keyRows.forEachIndexed { index, row ->
                 mainGrid.add(row, lParams {
                     height = 0
@@ -1051,13 +1055,28 @@ abstract class BaseKeyboard(
                     else below(keyRows[index - 1])
                     if (index == keyRows.size - 1) bottomOfParent()
                     else above(keyRows[index + 1])
-                    centerHorizontally()
+                    if (fullWidthBottomRow && index != keyRows.lastIndex) {
+                        leftToRightOf(auxBarInnerLayout)
+                        rightOfParent()
+                    } else {
+                        centerHorizontally()
+                    }
                 })
             }
 
             val sizeFraction = auxBarConfig.resolveSizeFraction(currentLayoutVariant, splitGapPercent())
             when (auxBarConfig.position) {
-                AuxBarPosition.Left -> {
+                AuxBarPosition.Left -> if (fullWidthBottomRow) {
+                    mainGrid.add(auxBarInnerLayout, lParams {
+                        matchConstraintPercentWidth = sizeFraction
+                        topOfParent()
+                        above(keyRows.last())
+                        leftOfParent()
+                    })
+                    add(mainGrid, lParams {
+                        topOfParent(); bottomOfParent(); leftOfParent(); rightOfParent()
+                    })
+                } else {
                     add(auxBarInnerLayout, lParams {
                         matchConstraintPercentWidth = sizeFraction
                         topOfParent(); bottomOfParent(); leftOfParent()
@@ -1150,7 +1169,9 @@ abstract class BaseKeyboard(
         // Stroke mode replaces syllable tabs, not the layout's idle shortcut keys.
         // Never fall back to stale syllables when the real preedit just became empty.
         val filterActions = when {
+            auxBarConfig?.fixedSymbols != null -> emptyList()
             showsStrokeControls -> strokeAuxBarActions()
+            auxBarConfig?.codeChoiceFullWidthBottomRow != null && !strokeHasPreedit -> emptyList()
             candidateFilterMode == CandidateFilterMode.STROKE -> emptyList()
             else -> actions
         }
@@ -1225,6 +1246,7 @@ abstract class BaseKeyboard(
         val tabsRv = auxBarScrollableRv ?: return
         val scrollableAdapter = auxBarScrollableAdapter ?: return
         val hasTabs = scrollable.isNotEmpty() || pinned.isNotEmpty()
+        val selector = auxBarConfig?.codeChoiceFullWidthBottomRow != null
 
         if (hasTabs) {
             clearAuxBarKeyViews(container)
@@ -1247,6 +1269,23 @@ abstract class BaseKeyboard(
         }
 
         showAuxBarLastKey(emptyList())
+        if (selector) {
+            clearAuxBarKeyViews(container)
+            auxBarScrollableItemViews.clear()
+            auxBarScrollableItemRowHeights.clear()
+            container.visibility = View.GONE
+            scrollableAdapter.updateActions(emptyList())
+            auxBarPinnedAdapter?.updateActions(emptyList())
+            val adapter = auxBarKeyAdapter
+            if (tabsRv.adapter !== adapter) {
+                tabsRv.stopScroll()
+                tabsRv.adapter = adapter
+                tabsRv.scrollToPosition(0)
+            }
+            adapter?.updateKeys(if (strokeHasPreedit && auxBarConfig?.fixedSymbols == null) emptyList() else customKeys)
+            relayoutVerticalAuxBarTabs()
+            return
+        }
         tabsRv.stopScroll()
         tabsRv.visibility = View.GONE
         container.visibility = View.VISIBLE
@@ -1358,6 +1397,10 @@ abstract class BaseKeyboard(
         // Stroke mode uses exactly five slots, through the same syllable sizing path.
         val visibleCount = if (showsStrokeControls) 5f
             else auxBarConfig?.tabVisibleCount ?: AuxBarConfig.DEFAULT_TAB_VISIBLE_COUNT
+        if (rv.adapter === auxBarKeyAdapter) {
+            auxBarKeyAdapter?.setMinItemHeight((rv.height / visibleCount).roundToInt().coerceAtLeast(1))
+            return
+        }
         val heights = resolveVerticalAuxBarTabItemHeights(rv.height, adapter.itemCount, visibleCount)
         adapter.setVerticalItemHeights(heights)
     }
@@ -3104,6 +3147,23 @@ abstract class BaseKeyboard(
                 }
             }
         }
+        val letters = def.sharedLetters
+        if (letters.size == 2) {
+            val threshold = dp(16f)
+            view.swipeEnabled = true
+            view.swipeThresholdX = threshold
+            val previous = view.onGestureListener ?: OnGestureListener.Empty
+            view.onGestureListener = OnGestureListener { current, event ->
+                val dx = event.displacementX
+                if (event.type == GestureType.Up && !event.consumed && !event.cancelled && !event.longPressFired &&
+                    dx.absoluteValue >= threshold && dx.absoluteValue > event.displacementY.absoluteValue) {
+                    onStickyConsumableAction(KeyAction.FcitxKeyAction(if (dx < 0) letters[0] else letters[1]))
+                    true
+                } else {
+                    previous.onGesture(current, event)
+                }
+            }
+        }
         val hasLongPressKeyboard = popup?.any { it is KeyDef.Popup.LongPressKeyboard } == true
         popup?.forEach {
             when (it) {
@@ -3124,7 +3184,7 @@ abstract class BaseKeyboard(
                                     onPopupChangeFocus(currentView.id, event.x, event.y)
                                 }
                                 GestureType.Up -> {
-                                    onPopupTrigger(currentView.id)
+                                    onPopupTrigger(currentView.id, event.cancelled)
                                 }
                                 else -> false
                             } || oldOnGestureListener.onGesture(currentView, event)
@@ -3147,7 +3207,7 @@ abstract class BaseKeyboard(
                                 onPopupChangeFocus(currentView.id, event.x, event.y)
                             }
                             GestureType.Up -> {
-                                onPopupTrigger(currentView.id)
+                                onPopupTrigger(currentView.id, event.cancelled)
                             }
                             else -> false
                         } || oldOnGestureListener.onGesture(currentView, event)
@@ -3170,7 +3230,7 @@ abstract class BaseKeyboard(
                                     onPopupChangeFocus(currentView.id, event.x, event.y)
                                 }
                                 GestureType.Up -> {
-                                    onPopupTrigger(currentView.id)
+                                    onPopupTrigger(currentView.id, event.cancelled)
                                 }
                                 else -> false
                             } || oldOnGestureListener.onGesture(currentView, event)
@@ -4416,7 +4476,11 @@ abstract class BaseKeyboard(
         return changeFocusAction.outResult
     }
 
-    private fun onPopupTrigger(viewId: Int): Boolean {
+    private fun onPopupTrigger(viewId: Int, cancelled: Boolean): Boolean {
+        if (cancelled) {
+            onPopupAction(PopupAction.DismissAction(viewId))
+            return false
+        }
         val triggerAction = PopupAction.TriggerAction(viewId)
         // ask popup keyboard whether there's a pending KeyAction
         onPopupAction(triggerAction)
@@ -4744,6 +4808,7 @@ class AuxBarAdapter(
  */
 class AuxBarKeyAdapter(
     private val vertical: Boolean,
+    private val allowScrolling: Boolean = false,
     private val keyViewFactory: (KeyDef, Int) -> KeyView
 ) : RecyclerView.Adapter<AuxBarKeyAdapter.ViewHolder>() {
 
@@ -4817,6 +4882,13 @@ class AuxBarKeyAdapter(
                 holder.itemView.layoutParams = lp
             }
         }
+        if (vertical) {
+            val height = if (minItemHeightPx > 0) minItemHeightPx else holder.itemView.context.dp(52)
+            holder.itemView.minimumHeight = height
+            if (allowScrolling && holder.itemView.layoutParams.height != height) {
+                holder.itemView.layoutParams = holder.itemView.layoutParams.apply { this.height = height }
+            }
+        }
         holder.bind(key, signature, position)
     }
 
@@ -4850,16 +4922,18 @@ class AuxBarKeyAdapter(
             if (current == null || boundSignature != signature || boundPosition != position) {
                 container.removeAllViews()
                 current = keyViewFactory(key, position).also { created ->
-                    created.setOnTouchListener { v, event ->
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                                v.parent?.requestDisallowInterceptTouchEvent(true)
+                    if (!allowScrolling) {
+                        created.setOnTouchListener { v, event ->
+                            when (event.actionMasked) {
+                                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                                }
+                                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                                }
                             }
-                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                                v.parent?.requestDisallowInterceptTouchEvent(false)
-                            }
+                            false
                         }
-                        false
                     }
                     container.addView(
                         created,

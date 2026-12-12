@@ -959,6 +959,9 @@
     <string name="text_keyboard_layout_layout_name">布局名称</string>
     <string name="text_keyboard_layout_layout_name_hint">例如：rime、pinyin</string>
     <string name="numeric_layout_override_title">数字键盘布局</string>
+    <string name="wanxiang_number_sidebar">固定显示左侧运算符栏</string>
+    <string name="wanxiang_number_operators">运算符（每行一项）</string>
+    <string name="wanxiang_number_pad">万象数字盘</string>
     <string name="numeric_layout_override_builtin">内置数字键盘</string>
     <string name="numeric_layout_override_unavailable">%1$s（当前配置中不可用）</string>
     <string name="numeric_layout_override_auto" tools:ignore="MissingTranslation">自动（跟随键盘布局）</string>
@@ -1606,4 +1609,21 @@
     <string name="icon_theme_category_enable_title">启用%1$s自定义图标</string>
     <string name="icon_theme_category_enabled_description">关闭后，这类按键恢复系统内置图标</string>
     <string name="icon_theme_category_empty">本分类还没有已自定义的图标</string>
+    <string name="rime_runtime_settings">方案选项</string>
+    <string name="rime_schema_switching">方案切换中</string>
+    <string name="rime_engine_preparing_or_unavailable">输入引擎正在准备或不可用</string>
+    <string name="rime_runtime_settings_retry">设置读取失败，点按重试</string>
+    <string name="rime_scheme_list_loading">正在读取输入方案…</string>
+    <string name="rime_scheme_settings_applying">正在应用方案设置…</string>
+    <string name="rime_scheme_settings_applied">方案设置已生效</string>
+    <string name="rime_scheme_settings_empty">此方案没有可配置的运行时选项</string>
+    <string name="rime_scheme_settings_changed">输入方案配置已改变，请重新打开方案列表</string>
+    <string name="rime_scheme_settings_failed">无法读取或保存方案选项</string>
+    <string name="rank_recent_symbols">最近使用的符号按频次排序</string>
+    <string name="shared_key_members">共键字母（按顺序，用空格分隔）</string>
+    <string name="shared_key_members_invalid">请输入 1～4 个互不重复的英文字母</string>
+    <string name="code_choice_readable">EVO 拼音筛选使用可读标签</string>
+    <string name="code_choice_second_layer">显示 EVO 拼音二次筛选</string>
+    <string name="code_choice_sidebar">左侧 EVO 拼音选择器</string>
+    <string name="code_choice_full_width">底部键行占用完整宽度</string>
 </resources>

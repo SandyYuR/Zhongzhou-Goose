@@ -89,9 +89,14 @@ class DirectRimeEngineOperationsTest {
         var onStop: () -> Unit = {}
         var onConfigure: (String) -> Unit = {}
         var onSelectBuiltin: () -> Unit = {}
+        var builtinEvo = false
         var onStart: (Boolean) -> Unit = {}
         override fun stop() { calls += "stop:${owner.started}:${owner.hasSnapshot}"; onStop() }
-        override fun selectBuiltin() { calls += "builtin"; onSelectBuiltin() }
+        override fun selectBuiltin(): Boolean {
+            calls += "builtin"
+            onSelectBuiltin()
+            return builtinEvo
+        }
         override fun configureExternal(fd: Int, entrySymbol: String, identity: String) {
             val (openedFd, opened) = checkNotNull(ObservedParcelFileDescriptor.lastRead)
             ObservedParcelFileDescriptor.lastRead = null
@@ -194,6 +199,15 @@ class DirectRimeEngineOperationsTest {
         configuredDescriptors.forEach { assertFalse(it.valid()) }
         engine.startupSucceeded()
         engine.resetStartupState()
+        assertFalse(owner.configuredEvoFamily)
+    }
+
+    @Test fun builtinFamilyFollowsTheLinkedSdkAcrossConfigurations() {
+        native.builtinEvo = true
+        engine.configureSelectedEngine()
+        assertTrue(owner.configuredEvoFamily)
+        native.builtinEvo = false
+        engine.configureSelectedEngine()
         assertFalse(owner.configuredEvoFamily)
     }
 

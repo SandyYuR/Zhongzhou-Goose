@@ -3403,6 +3403,17 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             text = getString(R.string.text_keyboard_layout_aux_bar_pin_last_key)
             isChecked = currentConfig?.pinLastKey == true
         }
+        val codeChoiceSwitch = MaterialSwitch(this).apply {
+            text = getString(if (currentConfig?.fixedSymbols != null) R.string.wanxiang_number_sidebar else R.string.code_choice_sidebar)
+            isChecked = currentConfig?.codeChoiceFullWidthBottomRow != null
+        }
+        val fullWidthSwitch = MaterialSwitch(this).apply {
+            text = getString(R.string.code_choice_full_width)
+            isChecked = currentConfig?.codeChoiceFullWidthBottomRow != false
+        }
+        codeChoiceSwitch.setOnCheckedChangeListener { _, checked ->
+            fullWidthSwitch.visibility = if (checked) View.VISIBLE else View.GONE
+        }
         val leftIdx = positions.indexOfFirst { it.second == AuxBarPosition.Left }
         val rightIdx = positions.indexOfFirst { it.second == AuxBarPosition.Right }
         fun updateVerticalOnlyControls(pos: Int) {
@@ -3417,6 +3428,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             // pinLastKey keeps its existing vertical-only product semantics in both modes.
             pinLastKeySwitch.isEnabled = vertical
             pinLastKeySwitch.alpha = a
+            codeChoiceSwitch.visibility = if (pos == leftIdx) View.VISIBLE else View.GONE
+            fullWidthSwitch.visibility = if (pos == leftIdx && codeChoiceSwitch.isChecked) View.VISIBLE else View.GONE
         }
         filterModeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, pos: Int, id: Long) {
@@ -3449,54 +3462,67 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         container.addView(tabCountSeek)
         container.addView(tabCountValue)
         container.addView(pinLastKeySwitch)
+        container.addView(codeChoiceSwitch)
+        container.addView(fullWidthSwitch)
 
-        // Aux bar keys editor section (keys shown in the aux bar when there are no tabs)
-        val keysTitle = TextView(this).apply {
-            text = getString(R.string.text_keyboard_layout_aux_bar_keys_title)
-            setTypeface(null, android.graphics.Typeface.BOLD)
-            setPadding(0, dp(12), 0, dp(2))
-        }
-        val keysRv = RecyclerView(this).apply {
-            layoutManager = LinearLayoutManager(this@TextKeyboardLayoutEditorActivity, LinearLayoutManager.HORIZONTAL, false)
-            itemAnimator = null
-        }
-        val keysEmpty = TextView(this).apply {
-            text = getString(R.string.text_keyboard_layout_aux_bar_keys_empty)
-            textSize = 13f
-            setTextColor(settingsColor(android.R.attr.textColorSecondary))
-        }
-        auxBarDialogKeysRv = keysRv
-        auxBarDialogKeysEmptyHint = keysEmpty
-        auxBarDialogKeysAdapter = AuxBarKeysAdapter(this, object : AuxBarKeysAdapter.Listener {
-            override fun onKeyClick(index: Int) {
-                openAuxBarKeyEditor(index)
+        val symbolsEditor = currentConfig?.fixedSymbols?.let { symbols ->
+            EditText(this).apply {
+                hint = getString(R.string.wanxiang_number_operators)
+                setText(symbols.joinToString("\n"))
+                maxLines = 4
+                setHorizontallyScrolling(false)
+                container.addView(this)
             }
+        }
+        if (symbolsEditor == null) {
+            // Aux bar keys editor section (keys shown in the aux bar when there are no tabs)
+            val keysTitle = TextView(this).apply {
+                text = getString(R.string.text_keyboard_layout_aux_bar_keys_title)
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, dp(12), 0, dp(2))
+            }
+            val keysRv = RecyclerView(this).apply {
+                layoutManager = LinearLayoutManager(this@TextKeyboardLayoutEditorActivity, LinearLayoutManager.HORIZONTAL, false)
+                itemAnimator = null
+            }
+            val keysEmpty = TextView(this).apply {
+                text = getString(R.string.text_keyboard_layout_aux_bar_keys_empty)
+                textSize = 13f
+                setTextColor(settingsColor(android.R.attr.textColorSecondary))
+            }
+            auxBarDialogKeysRv = keysRv
+            auxBarDialogKeysEmptyHint = keysEmpty
+            auxBarDialogKeysAdapter = AuxBarKeysAdapter(this, object : AuxBarKeysAdapter.Listener {
+                override fun onKeyClick(index: Int) {
+                    openAuxBarKeyEditor(index)
+                }
 
-            override fun onKeyLongClick(index: Int) {
-                confirmDeleteAuxBarKey(index)
-            }
+                override fun onKeyLongClick(index: Int) {
+                    confirmDeleteAuxBarKey(index)
+                }
 
-            override fun onAddKeyClick() {
-                openAuxBarKeyEditor(null)
-            }
-        })
-        keysRv.adapter = auxBarDialogKeysAdapter
-        container.addView(keysTitle)
-        container.addView(
-            keysRv,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+                override fun onAddKeyClick() {
+                    openAuxBarKeyEditor(null)
+                }
+            })
+            keysRv.adapter = auxBarDialogKeysAdapter
+            container.addView(keysTitle)
+            container.addView(
+                keysRv,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             )
-        )
-        container.addView(
-            keysEmpty,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
+            container.addView(
+                keysEmpty,
+                LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             )
-        )
-        refreshAuxBarKeysInDialog()
+            refreshAuxBarKeysInDialog()
+        }
 
         val scrollView = android.widget.ScrollView(this).apply {
             addView(container, ViewGroup.LayoutParams(matchParent, wrapContent))
@@ -3525,7 +3551,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                         (tabCountSeek.progress + tabCountMinHalf) / 2f,
                         vertical && pinLastKeySwitch.isChecked,
                         if (layoutName == filterOwner) selectedMode
-                        else dataManager.getLayoutCandidateFilterMode(layoutName)
+                        else dataManager.getLayoutCandidateFilterMode(layoutName),
+                        codeChoiceFullWidthBottomRow = if (pos == AuxBarPosition.Left && codeChoiceSwitch.isChecked) {
+                            fullWidthSwitch.isChecked
+                        } else null,
+                        fixedSymbols = symbolsEditor?.text?.lines()?.filter(String::isNotEmpty)
+                            ?.takeIf { pos == AuxBarPosition.Left && codeChoiceSwitch.isChecked }
                     )
                 } else null
                 dataManager.setLayoutAuxBarConfig(layoutName, config)

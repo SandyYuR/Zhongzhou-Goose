@@ -595,6 +595,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Candidates : ManagedPreferenceCategory(R.string.candidates_window, sharedPreferences) {
+        val codeChoiceReadable = switch(R.string.code_choice_readable, "code_choice_readable", true)
+        val codeChoiceSecondLayer = switch(R.string.code_choice_second_layer, "code_choice_second_layer", true)
+
         val mode = enumList(
             R.string.show_candidates_window,
             "show_candidates_window",
@@ -833,6 +836,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             "symbol_panel_style",
             SymbolPanelStyle.Sidebar,
         )
+
+        val rankRecentSymbols = switch(R.string.rank_recent_symbols, "rank_recent_symbols", true)
 
         /**
          * 三份符号 catalog 当前选中的文件；[UserConfigFiles.SYMBOL_CATALOG_BUILTIN]

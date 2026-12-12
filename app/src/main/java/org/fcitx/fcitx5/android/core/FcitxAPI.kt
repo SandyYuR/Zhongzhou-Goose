@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.SharedFlow
  * as the underlying operation is always dispatched in fcitx thread.
  */
 interface FcitxAPI {
+    /** Published on the owner after a deployment or profile/engine change. */
+    val schemeConfigurationRevision: kotlinx.coroutines.flow.StateFlow<Long>? get() = null
+
 
     enum class AddonDep {
         Required,
@@ -168,6 +171,10 @@ interface FcitxAPI {
         return true
     }
 
+    suspend fun rimeSchemaMenu(): RimeSchemaMenu = RimeSchemaMenu(inputSession, "", emptyList())
+
+    suspend fun selectRimeSchema(schemaId: String, expectedInputSession: Long): Boolean = false
+
     suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean {
         if (inputSession != expectedInputSession) return false
         activateAction(id)
@@ -188,4 +195,8 @@ interface FcitxAPI {
         return true
     }
 
+}
+
+data class RimeSchemaMenu(val inputSession: Long, val activeId: String, val entries: List<Entry>) {
+    data class Entry(val id: String, val label: String)
 }

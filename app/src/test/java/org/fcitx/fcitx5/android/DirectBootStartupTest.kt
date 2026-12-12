@@ -276,7 +276,7 @@ class DirectBootStartupTest {
         File(base.createDeviceProtectedStorageContext().filesDir,
             "direct_boot_keyboard/TextKeyboardLayout.json").apply {
             parentFile!!.mkdirs()
-            writeText("""{"rime":{"default":[[{"type":"AlphabetKey","main":"a","alt":""}]]}}""")
+            writeText("""{"rime":{"default":[[{"type":"AlphabetKey","main":"","alt":"!"}]]}}""")
         }
         shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
         val access = StorageAccess()

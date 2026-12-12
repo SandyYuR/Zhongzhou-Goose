@@ -3,10 +3,16 @@ import subprocess
 import tempfile
 import unittest
 
-from ci_pr_checks import ALL, APP, ENGINE, pull_request_checks, select_checks
+from ci_pr_checks import ALL, APP, ENGINE, shared_sdk_abis, pull_request_checks, select_checks
 
 
 class PrChecksTest(unittest.TestCase):
+    def test_sdk_is_shared_only_between_consumers_of_the_same_abi(self):
+        self.assertEqual(shared_sdk_abis({"jvm"}), [])
+        self.assertEqual(shared_sdk_abis({"frontend_device", "prototype"}), [])
+        self.assertEqual(shared_sdk_abis({"debug", "prototype"}), ["arm64-v8a"])
+        self.assertEqual(shared_sdk_abis(ALL), ["arm64-v8a", "x86_64"])
+
     def test_documentation_paths(self):
         self.assertEqual(select_checks(["README.md", "DESIGN.md", ".gitignore", "docs/manual.md"]), set())
 

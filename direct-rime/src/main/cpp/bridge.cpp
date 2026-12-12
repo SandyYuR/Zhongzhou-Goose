@@ -1,5 +1,6 @@
 #include "engine.h"
 #include "engine-library.h"
+#include "rime-extensions.h"
 #include "jni-strings.h"
 #include <jni.h>
 #include <android/log.h>
@@ -64,7 +65,7 @@ jmethodID rawInputConstructor = nullptr;
 jclass errorClass = nullptr;
 jmethodID errorConstructor = nullptr;
 constexpr auto snapshotSignature =
-    "(JJJZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZIZI[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Ljava/lang/String;JJLjava/lang/String;ZZJ)V";
+    "(JJJZILjava/lang/String;Ljava/lang/String;Ljava/lang/String;ZIZI[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;[Ljava/lang/String;JJLjava/lang/String;ZZJII)V";
 jobjectArray snapshotStrings(JNIEnv* env, const std::vector<std::string>& values,
                             const std::vector<std::string>* previous, jfieldID field,
                             std::u16string& decoded) {
@@ -123,7 +124,8 @@ jobject newSnapshot(JNIEnv* env, const direct_rime::Snapshot& s) {
         static_cast<jboolean>(s.lastPage), static_cast<jint>(s.cursor), candidates.get(),
         comments.get(), tabs.get(), schemaName.get(), static_cast<jint>(s.highlighted), preview.get(), labels.get(),
         static_cast<jlong>(s.inputStatistics), static_cast<jlong>(s.tabsRevision), strokeSequence.get(),
-        static_cast<jboolean>(s.strokeAvailable), static_cast<jboolean>(s.strokeTruncated), static_cast<jlong>(s.strokeEpoch));
+        static_cast<jboolean>(s.strokeAvailable), static_cast<jboolean>(s.strokeTruncated), static_cast<jlong>(s.strokeEpoch),
+        static_cast<jint>(s.selStart), static_cast<jint>(s.selEnd));
 #if INPUT_DIAGNOSTICS
     trace.finish();
 #endif
@@ -263,12 +265,16 @@ extern "C" JNIEXPORT void JNICALL JNI_METHOD(start)(JNIEnv* env, jobject, jstrin
         clearSnapshotCache(env);
     } catch (const std::exception& e) { error(env, e); }
 }
-extern "C" JNIEXPORT void JNICALL
+extern "C" JNIEXPORT jboolean JNICALL
 Java_org_fcitx_directrime_Native_selectBuiltin(JNIEnv* env, jobject) {
     try {
         if (engineStarted) throw std::logic_error("请先停止当前 Rime 引擎再切换");
         direct_rime::selectBuiltinEngine();
+#ifdef RIME_EVO_CODE_CHOICES
+        return direct_rime::evoExtensions(direct_rime::selectedRimeApi());
+#endif
     } catch (const std::exception& e) { error(env, e); }
+    return JNI_FALSE;
 }
 extern "C" JNIEXPORT jobjectArray JNICALL
 Java_org_fcitx_directrime_Native_configureExternal(JNIEnv* env, jobject, jint fd,
@@ -385,8 +391,64 @@ extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(schemaEntries)(JNIEnv* env,
 extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(options)(JNIEnv* env, jobject) {
     try { return strings(env, instance().options()); } catch (const std::exception& e) { error(env, e); return nullptr; }
 }
-extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(prewarmAssets)(JNIEnv* env, jobject) {
-    try { return strings(env, instance().prewarmAssets()); } catch (const std::exception& e) { error(env, e); return nullptr; }
+extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(prewarmAssets)(JNIEnv* env, jobject, jobject job) {
+    try {
+        if (!job) return strings(env, instance().prewarmAssets());
+        LocalRef<jclass> type(env, env->GetObjectClass(job));
+        if (!type) return nullptr;
+        auto active = env->GetMethodID(type.get(), "get", "()Z");
+        if (!active) return nullptr;
+        struct Cancellation { JNIEnv* env; jobject job; jmethodID active; };
+        Cancellation signal{env, job, active};
+        auto cancelled = [](void* data) -> Bool {
+            const auto& signal = *static_cast<Cancellation*>(data);
+            return signal.env->ExceptionCheck() || !signal.env->CallBooleanMethod(signal.job, signal.active);
+        };
+        const auto paths = instance().prewarmAssets(cancelled, &signal);
+        return env->ExceptionCheck() ? nullptr : strings(env, paths);
+    } catch (const std::exception& e) { error(env, e); return nullptr; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(candidateEditAvailable)(JNIEnv* env, jobject) {
+    try { return instance().candidateEditAvailable(); } catch (const std::exception& e) { error(env, e); return false; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(schemaSwitchSelectionAvailable)(JNIEnv* env, jobject) {
+    try { return instance().schemaSwitchSelectionAvailable(); }
+    catch (const std::exception& e) { error(env, e); return false; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(nativeSettingsAvailable)(JNIEnv* env, jobject) {
+    try { return instance().nativeSettingsAvailable(); } catch (const std::exception& e) { error(env, e); return false; }
+}
+extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(runtimeSettings)(JNIEnv* env, jobject, jstring schema) {
+    try {
+        const auto rows = instance().runtimeSettings(string(env, schema));
+        LocalRef<jclass> arrayType(env, env->FindClass("[Ljava/lang/String;"));
+        if (!arrayType) return nullptr;
+        auto result = env->NewObjectArray(rows.size(), arrayType.get(), nullptr);
+        if (!result) return nullptr;
+        for (size_t i = 0; i < rows.size(); ++i) {
+            LocalRef<jobjectArray> row(env, strings(env, rows[i]));
+            if (!row) return nullptr;
+            env->SetObjectArrayElement(result, i, row.get());
+        }
+        return result;
+    } catch (const std::exception& e) { error(env, e); return nullptr; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(selectRuntimeSetting)(
+        JNIEnv* env, jobject, jstring schema, jstring group, jobjectArray values) {
+    try {
+        std::vector<std::string> selection;
+        const auto count = env->GetArrayLength(values);
+        for (jsize i = 0; i < count; ++i) {
+            LocalRef<jstring> value(env, static_cast<jstring>(env->GetObjectArrayElement(values, i)));
+            if (!value) return false;
+            selection.push_back(string(env, value.get()));
+        }
+        return instance().selectRuntimeSetting(string(env, schema), string(env, group), selection);
+    } catch (const std::exception& e) { error(env, e); return false; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(deploymentDegraded)(JNIEnv* env, jobject) {
+    try { return instance().deploymentDegraded(); }
+    catch (const std::exception& e) { error(env, e); return false; }
 }
 extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(sequenceKeys)(JNIEnv* env, jobject, jboolean evo) {
     try { return strings(env, instance().sequenceKeys(evo == JNI_TRUE)); } catch (const std::exception& e) { error(env, e); return nullptr; }
@@ -396,6 +458,10 @@ extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(schemaSelection)(JNIEnv* env, jo
 }
 extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(currentSchema)(JNIEnv* env, jobject) {
     try { return string(env, instance().currentSchema()); } catch (const std::exception& e) { error(env, e); return nullptr; }
+}
+extern "C" JNIEXPORT void JNICALL JNI_METHOD(setCodeChoicePresentation)(JNIEnv* env, jobject, jboolean readable, jboolean secondLayer) {
+    try { instance().setCodeChoicePresentation(readable == JNI_TRUE, secondLayer == JNI_TRUE); }
+    catch (const std::exception& e) { error(env, e); }
 }
 extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(inputTypeState)(JNIEnv* env, jobject, jstring schema, jboolean evo) {
     try { return strings(env, instance().inputTypeState(string(env, schema), evo == JNI_TRUE)); }

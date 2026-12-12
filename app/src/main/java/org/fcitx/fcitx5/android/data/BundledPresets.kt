@@ -63,6 +63,7 @@ object BundledPresets {
     private val layoutAssets = listOf(
         "TextKeyboardLayout.大同-9+18+26keys.json",
         "TextKeyboardLayout.九键布局.json",
+        "TextKeyboardLayout.万象EVO九键与14键.json",
         "TextKeyboardLayout.行之-26键.json",
         "TextKeyboardLayout.行之-万象九键v2.json",
         "TextKeyboardLayout.QM-朝花.json",
@@ -81,6 +82,7 @@ object BundledPresets {
      * 资源则只在目标文件不存在时才写出。
      */
     private val assetSizes = mapOf(
+        "bundled/keyboard_layouts/TextKeyboardLayout.万象EVO九键与14键.json" to setOf(47140, 49224),
         "bundled/keyboard_layouts/TextKeyboardLayout.QM-朝花.json" to setOf(75300),
         "bundled/keyboard_layouts/TextKeyboardLayout.大同-9+18+26keys.json" to setOf(13777),
         "bundled/keyboard_layouts/TextKeyboardLayout.Sandy-数字行26+万象九键.json" to setOf(36265),
@@ -105,6 +107,7 @@ object BundledPresets {
      */
     // Match only bytes verified against Git blobs or a previously built APK.
     private val originalAssetDigests = mapOf(
+        "bundled/keyboard_layouts/TextKeyboardLayout.万象EVO九键与14键.json" to setOf("2d6fdb403b5f1005b53eedc34500f23b91a40b170f1ac0e0608fc3c714c5c3b9", "b482b2c2c91466a472a06c659fc80be90a63f059fab081c65cc542eb63ceb445"),
         "bundled/themes/水彩.json" to setOf("be8b517d41aa102aa208b0e3bf584f4ed57031b1bb3e786286f3593194b25e61", "96c8650919c640a6e772a1eb1ee82f4964903a7ac82b1c907abcd453e7ef2117"),
         "bundled/themes/Caramel Dawn.json" to setOf("68c5a56df986c25adb79cbb29977c502ea3df50c74f7a309c08caf5f95097502", "97e3de79389be0dfc454e6d806d5f1f74b92e18ad1e7707c332a6df606a877c5"),
         "bundled/themes/Caramel Ember.json" to setOf("159eb32c9061ef6ec015d59743cdf65e6f039e0ff87e6cbafac9620cba9fe52b", "63e34fcdb7e595d5436018f0131b355f11620dd2a593c4bac6a22a73f821e0ce"),
