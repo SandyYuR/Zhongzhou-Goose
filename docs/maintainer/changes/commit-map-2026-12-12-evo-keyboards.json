@@ -1,12 +1,12 @@
 {
-  "base": "6a67d96a49385d4f3b7506ad447b44d1aaf98679",
-  "head": "a324448591a7720d8efabe56ac58bd3f9aac6422",
+  "base": "39f20c7499b1fcde93312c7246a076eb21b27a89",
+  "head": "06a2b039b7efea71f469983bd719eb2d027741b0",
   "source": "PR #95, Wanxiang IME v0.1.20",
-  "documentation_baseline": "07b57e66c12a75592bbabbb832d5c542484f4b19",
+  "documentation_baseline": "cec5c691d71e406f00ff7cd139a51593339e5cb5",
   "generated": "2026-12-12",
   "commits": [
     {
-      "sha": "e674904157bf295ecbd77912ee5a45ccc0d4b9cb",
+      "sha": "860821c1a0d7b3436e35a9b3539ff915473a4a9c",
       "subject": "构建(引擎): 同步万象 v0.1.20 的 EVO 核心并验证小键盘识别",
       "files": [
         "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt",
@@ -19,7 +19,7 @@
       ]
     },
     {
-      "sha": "6431116d0da92373649db6a21866477cb0b5939e",
+      "sha": "d74d02e8b915bb74e3c5d522372f5f46c94d4766",
       "subject": "功能(键盘): 移植万象九键分词、长按共键和可选数字盘",
       "files": [
         "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
@@ -51,7 +51,7 @@
       ]
     },
     {
-      "sha": "f0441d69dc6f4f5510d9c7c7112b62fb5b6a8450",
+      "sha": "40054df12e0545d798fd7926800589aa1cbd0f69",
       "subject": "修复(部署): 重试刷新失败的词库目录并识别早于编译结果的恢复配置",
       "files": [
         "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
@@ -62,11 +62,12 @@
       "documentation": [
         "maintainer/changes/2026-12-12-evo-keyboards.md",
         "features/rime-enhancements.md",
-        "maintainer/implementation/correctness-contracts.md"
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
       ]
     },
     {
-      "sha": "996683385ab8e665cd4145d5414482ac9c0b000d",
+      "sha": "0e8af59360d765350f3788505e20c84c5a86bbeb",
       "subject": "fix(keyboard): 让运算符栏按四行排布并验证九键手势",
       "files": [
         "app/src/androidTest/assets/wanxiang-key-test/NOTICE.txt",
@@ -82,13 +83,85 @@
       ]
     },
     {
-      "sha": "a324448591a7720d8efabe56ac58bd3f9aac6422",
+      "sha": "30d0d48bb2dc461103335d50e54fe20831f3f946",
       "subject": "测试(输入): 等待数字密码框绑定本轮编辑连接",
       "files": [
         "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
       ],
       "documentation": [
         "maintainer/changes/2026-12-12-evo-keyboards.md"
+      ]
+    },
+    {
+      "sha": "17199e58d9f4b4c6fa14396bcb822b85e9646cc7",
+      "subject": "修复(部署): 在资源库解除失效挂载",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceImports.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangAdvancedFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsActivity.kt",
+        "app/src/main/res/values/resource_import_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceImportsTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-12-evo-keyboards.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "94033b1c56dbffc3c32dc5844bb0780d0b2fc070",
+      "subject": "修复(部署): 补齐失效挂载主列表提示与多项逐个解除支持",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsActivity.kt",
+        "app/src/main/res/values/resource_import_strings.xml"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-12-evo-keyboards.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "c8fdba80145171825309d9df32104bf189079ad8",
+      "subject": "测试(部署): 轮询失效挂载清理结果时跳过引擎维护窗口",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-12-evo-keyboards.md",
+        "maintainer/engine-update.md"
+      ]
+    },
+    {
+      "sha": "04ccf4287a5d5203d759f3d97e651b72b221afeb",
+      "subject": "修复(部署): 解除失效挂载时允许跳过旧编译时间戳校验",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceImports.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceImportsTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-12-evo-keyboards.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "06a2b039b7efea71f469983bd719eb2d027741b0",
+      "subject": "测试(部署): 直接通过主列表失效挂载行打开资源库",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-12-evo-keyboards.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
       ]
     }
   ]
