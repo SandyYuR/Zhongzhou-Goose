@@ -1,0 +1,413 @@
+{
+  "base": "d44b9bbccd1c07fd28cbe89197f8d104840bf3df",
+  "head": "2023bc08c6b66947a92a8b385d09c6709bb176bb",
+  "source": "输入控制面堆栈 #96 七个代码 PR 的线性提交",
+  "documentation_baseline": "cea1f3902e87eaaea3bfa21d40acbab80ae41eb1",
+  "generated": "2026-12-11",
+  "commits": [
+    {
+      "sha": "117595bd6abd51506dcab89815c05c5254aec5c1",
+      "subject": "测试(回归): 规范词库换行并复位维护夹具",
+      "pr": 89,
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeInputTypeOperationsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionariesTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "0d884636084f9280cf63c7dc08e1ab156d89c2ee",
+      "subject": "测试(性能): 补齐 P0 场景探针与首轮热态统计",
+      "pr": 89,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "tools/input-perf/ControlPlaneWorkloadTest.kt",
+        "tools/input-perf/legacy_perf.py",
+        "tools/input-perf/p0_report.py",
+        "tools/input-perf/run-cadence.py",
+        "tools/input-perf/run-p0-baseline.py",
+        "tools/input-perf/test-p0-report.py",
+        "tools/input-perf/test-run-p0-baseline.py",
+        "tools/input-perf/test_legacy_perf.py",
+        "tools/input-perf/test_p0_report.py",
+        "tools/input-perf/test_run_cadence.py",
+        "tools/input-perf/test_run_p0_baseline.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "e10f26cd8071a41303612fbae2f2f47bf63b9cf9",
+      "subject": "测试(性能): 校验真实触摸接收并保留准备成本",
+      "pr": 89,
+      "files": [
+        "tools/input-perf/CadenceCandidateTapTest.kt",
+        "tools/input-perf/ControlPlaneWorkloadTest.kt",
+        "tools/input-perf/legacy_perf.py",
+        "tools/input-perf/run-cadence.py",
+        "tools/input-perf/test_run_cadence.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "89e0b68811b3a3c276f1dbb5967c3dabe97981d2",
+      "subject": "测试(性能): 在完整准备后同步并复核首键目标",
+      "pr": 89,
+      "files": [
+        "tools/input-perf/CadenceCandidateTapTest.kt",
+        "tools/input-perf/ControlPlaneWorkloadTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "67f68e40b650045a5d0f82d9e19fb3cdc943a6f8",
+      "subject": "测试(性能): 将跨应用回程收敛为一次显式切换",
+      "pr": 89,
+      "files": [
+        "tools/input-perf/ControlPlaneWorkloadTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "9d05f3c3eac830dfff3e0aa48440fa441dcb6913",
+      "subject": "测试(输入): 原子观察候选菜单的编辑器代次",
+      "pr": 89,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "674f73145f4d1a55a6419951f44c07825444b43d",
+      "subject": "测试(输入): 在稳定等待中选择实际标点按键",
+      "pr": 89,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "fcd9bea28264b243d6201f1571c155b9998925c5",
+      "subject": "测试(输入): 等待展示候选追上其生产版本",
+      "pr": 89,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "f6d94314f0c5e3d56699e79506fb55d3488fd6cc",
+      "subject": "修复(测试): 隔离性能工具的平台探测",
+      "pr": 89,
+      "files": [
+        "tools/input-perf/test-run-p0-baseline.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "3dfc84ccbc071dad6a40a0aa996971807ca3f4a3",
+      "subject": "修复(性能取证): 核对报告身份、采样顺序、数值与换签安装",
+      "pr": 89,
+      "files": [
+        "tools/input-perf/ControlPlaneWorkloadTest.kt",
+        "tools/input-perf/compare-apks.py",
+        "tools/input-perf/compare-rebind.py",
+        "tools/input-perf/legacy_perf.py",
+        "tools/input-perf/p0_report.py",
+        "tools/input-perf/run-p0-baseline.py",
+        "tools/input-perf/test-p0-report.py",
+        "tools/input-perf/test-run-p0-baseline.py",
+        "tools/input-perf/test_legacy_perf.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/perf/p0-baseline.md"
+      ]
+    },
+    {
+      "sha": "80116585dcc5ae66eddd58eb809a3c92ad30c361",
+      "subject": "测试(前端): 在主线程确认引擎管理页销毁后检查暂存清理",
+      "pr": 89,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/MaterialSettingsPagesTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md"
+      ]
+    },
+    {
+      "sha": "9e80da364782300bb35785143989d065f8e1db9a",
+      "subject": "重构(输入): 约束即时读取并发布一致展示帧",
+      "pr": 90,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/InputEngineApi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxConnection.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/broadcast/PreeditEmptyStateComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/manager/SubModeManager.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/CandidateSelectionQueueTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePublicationStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputEngineApiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/ImmediateConnectionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/CandidateCharacterCommitTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/FcitxServiceJobQueueTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardEditorPanelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardSearchPanelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindowLayoutNotificationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/NumericMacroDeliveryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/PickerSearchTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppShortcutIntegrationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppSourceLifecycleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/MacroAppActionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/manager/SubModeSchemaLabelsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedActivityTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "48d8ed13b6c1c61207a116f5e86a1bc224007c28",
+      "subject": "优化(输入): 消除展示帧发布与预编辑空值判断的临时对象",
+      "pr": 90,
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/broadcast/PreeditEmptyStateComponent.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md"
+      ]
+    },
+    {
+      "sha": "69d55f559f37dd16a81524af126e3ebcbbe39497",
+      "subject": "重构(导入): 将暂存与取消清理移出输入 owner",
+      "pr": 91,
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceCoordinator.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeProfileOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeProfileImportTransaction.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceCoordinatorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeManagementCommandContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeProfileOperationsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeProfileImportTransactionTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/ProfileArchive.kt",
+        "direct-rime/src/test/java/org/fcitx/directrime/ProfileArchiveTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "2881a9339fc25b708b9e1f80784ed27cc503a54d",
+      "subject": "修复(方案导入): 对目录数据执行解压预算和取消检查",
+      "pr": 91,
+      "files": [
+        "direct-rime/src/engine/java/org/fcitx/directrime/ProfileArchive.kt",
+        "direct-rime/src/test/java/org/fcitx/directrime/ProfileArchiveTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "c4adf4c18c4a6cd5faa09655a54ac81f720aeaff",
+      "subject": "优化(配置): 合并完成事件并过滤候选视图重建",
+      "pr": 92,
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesViewRecreatePolicy.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutProfileManagerActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/TextKeyboardLayoutProfilePickerActivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/CandidatesViewRecreatePolicyTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/DirectBootLayoutSyncTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "68665611cf88cf6a328f3dfd6f9b50617efbf82a",
+      "subject": "修复(配置): 补齐候选窗动效分类并稳定布局同步回读",
+      "pr": 92,
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesViewRecreatePolicy.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/CandidatesViewRecreatePolicyTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/DirectBootLayoutSyncTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "599cee1850f297c761a6bd138b5d14fbe1231010",
+      "subject": "测试(输入): 等待密码菜单夹具绑定本轮编辑状态",
+      "pr": 92,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "98dfdc15a3dd11b41d8f31f6d55e7ca80f3db3cd",
+      "subject": "测试(输入): 增加 P4 视图热点诊断与独立采样分析",
+      "pr": 97,
+      "files": [
+        ".github/workflows/pr.yml",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/broadcast/InputBroadcaster.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/PagedCandidatesUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateViewAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/DirectoryObservers.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/P4ConfigTiming.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/UserJsonConfigStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/P4TimingRecyclerView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/P4ViewTiming.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/utils/P4ViewTimingTest.kt",
+        "tools/input-perf/P4InputViewScenarioTest.kt",
+        "tools/input-perf/P4_PROTOCOL.md",
+        "tools/input-perf/P4_README.md",
+        "tools/input-perf/p4_analysis.py",
+        "tools/input-perf/test_p4_analysis.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "0527af7d656da5e717cd1485a10d2d0d1fa4be22",
+      "subject": "测试(输入): 等待触摸场景旧输入法销毁",
+      "pr": 97,
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "c700cbe61fe147341a4c528fe486e97fc8dbb90d",
+      "subject": "修复(性能取证): 核对首显监听空窗与窗口注册时间",
+      "pr": 97,
+      "files": [
+        "tools/input-perf/P4_PROTOCOL.md",
+        "tools/input-perf/P4_README.md",
+        "tools/input-perf/p4_analysis.py",
+        "tools/input-perf/test_p4_analysis.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "cc1f9cbfd7b7a1ba48615cdbc92b29b86ab39329",
+      "subject": "修复(视图取证): 校验采样模式并排除首绘状态未知的帧",
+      "pr": 97,
+      "files": [
+        "tools/input-perf/P4_PROTOCOL.md",
+        "tools/input-perf/P4_README.md",
+        "tools/input-perf/p4_analysis.py",
+        "tools/input-perf/test_p4_analysis.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "2566d3ff81ab0eddb119fdf922c43e5b641200f5",
+      "subject": "优化(输入诊断): 仅在采样期间计算视图和候选元数据",
+      "pr": 108,
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/broadcast/InputBroadcaster.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/PagedCandidatesUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/horizontal/HorizontalCandidateViewAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/P4TimingRecyclerView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/P4ViewTiming.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/utils/P4ViewTimingTest.kt",
+        "tools/input-perf/P4_PROTOCOL.md"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "2023bc08c6b66947a92a8b385d09c6709bb176bb",
+      "subject": "修复(主题): 按 Application 生命周期缓存主题目录",
+      "pr": 109,
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/FcitxApplication.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFilesManager.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-input-stack.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    }
+  ]
+}

@@ -67,6 +67,8 @@ Kotlin 的 `DirectRimeInputMethodEntryCache` 只保留最后一个不可变展�
 
 Mutex 覆盖屏障、owner 操作、`NonCancellable` 恢复及 finally；取消等待 Mutex 的请求不进入维护，不推进 epoch。取得 Mutex 后，`enterMaintenance` 仍在原 try 前，依次 maintenance=true、block、锁内保存 previous／推进 epoch／binding=null／invalidate，返回当次 token。屏障失败不进入恢复或 leave，但 Mutex 沿原 withLock 解锁；进入 try 后的 fatal Error 只经过 finally，不作为可恢复 Exception 捕获。
 
+带暂存的管理操作通过 `runStaged` 复用同一 Mutex：外部控制面 lease 只能在取得 Mutex 后获取，排队或取消等待时不持有；prologue 在 owner 上执行，重文件准备在 `runInterruptible(Dispatchers.IO)` 中执行并可被中断。`enterMaintenance` 前复查取消；revalidate 与 commit 必须在同一次 owner critical section 内以 `NonCancellable` 完成。stage 失败、取消、屏障进入失败或 revalidate 失败且尚未开始 commit 时，在 `NonCancellable + Dispatchers.IO` 中 abandon；已经进入维护屏障的路径先离开维护，再清理暂存，不让文件清理占用输入 owner。commit 开始后的清理由操作自身事务负责。控制面 lease 覆盖暂存、提交和失败清理，在 finally 关闭，关闭失败不得遮盖原失败。
+
 owner 内保持 clearBinding、清状态菜单并交付 token 事件、维护提示、operation、可选方案刷新、激活完成和恢复顺序。恢复动态检查 started、token／inputSession 和 usable，再按上述两次原锁读取使用 current 与 previous metadata；不将两次读取扩大成新锁区间，也不承诺锁区间外无条件的并发覆盖保证。
 
 Exception 恢复继续 `withContext(NonCancellable)` 再进入原 owner，先处理 `DirectRimeEngineOperations` 激活失败，再检查 token，按外部失败 Boolean 决定是否恢复；取消和 `EngineSwitchRecoveredException` 不显示普通错误。恢复错误附加到协调器实际捕获的 primary，显式 self 排除、最后清 maintenance 及 keyGate.running(当次 started) 保留，实际 leave 动作仍由 Backend 执行。调试 coroutine transport 可能复制标准 Throwable，source 与跨边界实际 primary 的同对象不是新增约束。
@@ -81,9 +83,11 @@ Exception 恢复继续 `withContext(NonCancellable)` 再进入原 owner，先处
 
 `DirectRimeBackend` 继续持有输入 generation、本次 native 快照、输入门控及 native 生命周期。后端先校验当前绑定与结果代次，在 owner 上按需调用 `Native.options`，再将结果与本次展示上下文交给发布状态，最后调用 `events.offer`。过期结果不得推进发布代次、候选版本或覆盖当前缓存；提示计时与寿命由 `DirectRimeStatusHintScheduler` 在原 owner 上协调，通过后端的 started／generation 检查后才调用发布状态更新面板。候选点选与分页读取沿原 owner／队列执行，目标规则交给 `DirectRimeInteractionTargets` 动态判定，实际 Native 与最终结果门仍在 Backend。`clearStatusActions` 只清菜单缓存，维护与启动等生命周期事件仍由 Backend 构造和交付。
 
-完整 `buildBatch`、绑定清空及候选版本转换、菜单清空和提示过期继续在 owner 上执行。四类对外展示缓存和候选版本保留 volatile 读取边界。`EngineLifecycleController.start` 的同步 `onStarting` 沿原行为在启动调用线程显示“准备中”面板；这一 `showUnavailable` 只替换 volatile panel 并返回原有不绑定 generation 的面板事件，不改变候选版本或已发布 generation。
+`FcitxConnection.runImmediately` 的回调接收只读 `FcitxImmediateState`，在调用线程同步执行，不挂起或排到工作线程；进入回调前仍检查连接及生命周期取消。接口只暴露已发布展示和实时就绪／输入许可等状态，不暴露会话变更或输入操作。`runOnReady`／`runIfReady` 继续使用 `FcitxAPI`，由具体操作按原边界进入 owner 或维护流程。
 
-`DirectRimeStatusMenuTest` 与 `DirectRimePresentationTest` 检查菜单和显示转换规则。`DirectRimePublicationStateTest` 直接检查完整批次、统计与 commit 计时关联、候选版本失效／强制重发、绑定清空后的菜单与输入法条目保留、提示过期、不可用面板以及菜单清空后重建。`DirectRimePublicationContractTest` 通过后端的 `sendKey`／`setCandidatePagingMode` 入口检查统计与提交先于展示、发布目标的版本和过期结果不改状态；满足 `Snapshot.isUnchangedRelease` 的松键只更新后端持有的 native 快照。强制刷新仍读取新快照，不能重放旧 commit；仅在同代次、同分页模式且未触发既有候选失效条件时，重发候选而不推进候选版本。清空绑定展示仍推进候选版本，使旧界面持有的目标失效。Backend 集成 JVM 夹具替换了 Native，真实开关保存、跨会话恢复与触摸行为仍由 `DirectRimeFrontendTest` 验证；本次发布状态拆分范围见[2026-11-14 核对](../changes/2026-11-14-direct-rime-publication-state.md)，此前验证保留在[2026-11-13 后端重构核对](../changes/2026-11-13-direct-rime-backend-seams.md)。
+完整 `buildBatch`、绑定清空及候选版本转换、菜单清空和提示过期继续在 owner 上执行。四类对外展示缓存通过一个不可变 `FrontendPublicationFrame` 的 volatile 引用发布；完整批次中的展示计算与整帧替换、部分写的复制替换都在 `frameLock` 内串行完成，热读仍只读 volatile 引用，不加锁。frame 内的数组和对象发布后不得原地修改。`FcitxImmediateState` 的四个展示缓存是同一次 frame 捕获；`eventFlow`、inputSession、候选上下文、输入许可和就绪状态仍是实时值。需要组合多个展示字段的调用方必须在一次 `runImmediately` 中读取，不能把多次 `runImmediately` 当作同一帧。`InputView.onStartHandleFcitxEvent` 在同一次回调中读取 panel、输入法条目和状态菜单，再按原事件路径初始化展示；本轮没有保留额外的 UI 布局或渲染优化试验。候选版本仍单独保留 volatile 校验边界。`EngineLifecycleController.start` 的同步 `onStarting` 沿原行为在启动调用线程显示“准备中”面板；这一 `showUnavailable` 只在 `frameLock` 内替换 panel 并返回原有不绑定 generation 的面板事件，不改变候选版本或已发布 generation。
+
+`ImmediateConnectionTest` 检查即时读取不等待占用中的工作线程、生命周期取消和真实 daemon 连接的同帧捕获；`InputEngineApiTest` 检查展示帧捕获与仍为实时值的生命周期状态。`DirectRimeStatusMenuTest` 与 `DirectRimePresentationTest` 检查菜单和显示转换规则。`DirectRimePublicationStateTest` 直接检查整帧发布与并发写入串行、后续部分写不改变已捕获帧、完整批次、统计与 commit 计时关联、候选版本失效／强制重发、绑定清空后的菜单与输入法条目保留、提示过期、不可用面板以及菜单清空后重建。`DirectRimePublicationContractTest` 通过后端的 `sendKey`／`setCandidatePagingMode` 入口检查统计与提交先于展示、发布目标的版本和过期结果不改状态；满足 `Snapshot.isUnchangedRelease` 的松键只更新后端持有的 native 快照。强制刷新仍读取新快照，不能重放旧 commit；仅在同代次、同分页模式且未触发既有候选失效条件时，重发候选而不推进候选版本。清空绑定展示仍推进候选版本，使旧界面持有的目标失效。Backend 集成 JVM 夹具替换了 Native，真实开关保存、跨会话恢复与触摸行为仍由 `DirectRimeFrontendTest` 验证；本次发布状态拆分范围见[2026-11-14 核对](../changes/2026-11-14-direct-rime-publication-state.md)，此前验证保留在[2026-11-13 后端重构核对](../changes/2026-11-13-direct-rime-backend-seams.md)。
 
 ### 瞬时提示调度
 
@@ -183,9 +187,13 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 ### 方案 ZIP 导入
 
-普通方案 ZIP 的 `import-profile` 直接进入 `maintain`，没有整段包裹 `NonCancellable`；取消与绑定恢复沿用维护入口的规则。`data/RimeProfileImportTransaction` 只负责文件部分：限定 archive 来自缓存导入目录，选择未被登记或占用的名称，解压到同一父目录的隐藏 staging，再以目录 rename 安装。
+普通方案 ZIP 的 `import-profile` 通过 `runStaged` 复用维护 Mutex 与控制面 lease。prologue 完成 Direct Boot、repository idle、builtin 和字段／注册表捕获；stage 在可中断 IO 中 canonicalize parent、prepare transaction、先将 transaction 登记到 preparation holder，再解压到隐藏 staging。进入屏障后的 revalidate+commit 在同一 owner critical section 复查 started、daemon shutdown、user-data IO、repository idle 和 builtin。
 
-后端完成初始 idle／builtin 检查、字段解码与 transaction prepare，`DirectRimeProfileOperations.installImported` 先 install，再在 profile mutation lease 内重新检查 builtin，完成 `config.create` 后立即 `markRegistered`，捕获先前 profile 后切换并重启。切换或重启失败先切回 previous 并重启，再抛异常；外层继续调用 `recoverAfterFailure`。失败清理会尝试移除 staging，且仅在安装完成、尚未登记时删除 target；登记后的目录保留，恢复异常沿原覆盖规则传播，import 不改 `config.error`。`RimeProfileImportTransactionTest` 检查文件事务，`DirectRimeProfileOperationsTest` 检查登记、lease 和恢复顺序；真实引擎回归为 `DirectRimeFrontendTest.profileImportSelectionAndMigration`。外部引擎活动时的导入限制继续遵循下文引擎变体契约。
+`data/RimeProfileImportTransaction` 只负责文件部分：限定 archive 来自缓存导入目录，选择未被登记或占用的名称，解压到同一父目录的隐藏 staging，再以目录 rename 发布。`DirectRimeProfileOperations.commitImported` 先 `publishStaged`，再在 profile mutation lease 内重新检查 builtin，完成 `config.create` 后立即 `markRegistered`，捕获先前 profile 后切换并重启。切换或重启失败先切回 previous 并重启；若恢复重启也失败，原失败加入恢复异常的 suppressed。外层捕获 `Throwable` 时只做文件事务的 best-effort `recoverAfterFailure` 再重抛；commit 开始后协调器不再重复 abandon。
+
+事务按 staged／installed／registered 清理：`recoverAfterFailure` 删除 staging，且仅在 installed 且未 registered 时删除 target；登记后的目录保留，import 不改 `config.error`。生产 `ProfileArchive.extract` 对所有条目逐块检查中断，文件正文和目录条目携带的数据共用 512 MiB 累计解压预算。只将文件正文写入暂存区，取消后清理暂存内容。固定节拍测试的 fixture 准备使用独立解压实现，其 1 GiB 预算不改变生产方案导入上限。输入类型与 `setImConfig` 对活动 profile 的写在导入 staging 期间不做额外 control-plane busy 拒绝：边界是 owner 全序、互不重叠文件集和提交前 revalidate。未来替换活动 profile 的更新入口才需要 stage-start→commit-end busy 状态。
+
+`RimeProfileImportTransactionTest` 检查 stage／publish／abandon 文件事务，`DirectRimeProfileOperationsTest` 检查登记、lease、回滚 suppressed chain 和 `Throwable` 后清理；`DirectRimeManagementCommandContractTest` 检查后端 staged import 成功、停止、shutdown 与 user-data 守卫；`ProfileArchiveTest` 检查中断不发布或遗留 artifact。真实引擎回归为 `DirectRimeFrontendTest.profileImportSelectionAndMigration`。外部引擎活动时的导入限制继续遵循下文引擎变体契约。
 
 ## 运行时引擎变体
 
@@ -235,7 +243,11 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 布局快照按内容比较并原子替换；外部卷暂不可用时保留最后完整快照并退避重试，明确删除或无效 JSON 则清理快照。密码布局解析失败、为空或只有不可交互的占位键时，继续选择回退链中的下一项，最后回到内置 QWERTY。`DirectBootLayoutStoreTest`、`DirectBootLayoutSyncTest` 与 `DirectBootStartupTest` 分别覆盖存储、监听同步和真实初始化边界，不能代替真机冷重启验证。
 
-`DirectoryObservers` 按规范路径共享唯一 `FileObserver`，布局快照与键盘热重载通过独立订阅使用它；最后一个订阅退出才停止监听。目录替换后重新挂载并拒绝旧代次事件，`DirectoryObserverRegistryTest` 守护这个约束。
+`DirectoryObservers` 按规范路径共享唯一 `FileObserver`，布局快照与键盘热重载通过独立订阅使用它；最后一个订阅退出才停止监听。目录替换后重新挂载并拒绝旧代次事件，`DirectoryObserverRegistryTest` 守护这个约束。配置热重载订阅不把 `FileObserver.CREATE` 或 `MODIFY` 当成完成信号；`CLOSE_WRITE` 表示写关闭，`MOVED_TO` 表示已写好的目标被原子移入。新文件创建后尚未关闭写入时不读取半成品，原子移入无需再等目标文件的 `CLOSE_WRITE`；移出、删除及目录失效事件仍处理。
+
+布局选择变化后，`ConfigProviders.refreshConfigTargets()` 按当前实际目标重用或重定向订阅，保留路径未变化的字体、图标 watcher；不通过给 provider 自身重新赋值来重启全部监听。显式字体通知也只复核当前目标并通知字体监听器。`DirectBootLayoutSyncTest` 检查部分写入不触发读取、完成写入、原子移入、目标重定向及与 DE 快照同步共享监听。
+
+候选偏好监听通过 `CandidatesViewRecreatePolicy` 判断是否重建：`show_candidates_window` 和 `physical_keyboard_horizontal_candidate_bar` 由既有运行时更新路径处理，不额外重建整窗；方向、位置、宽度、字体、圆角、边距，以及果冻动效的启用、移动、强度和时长均在构造时读取，修改后重建。未来未知候选键默认重建。`CandidatesViewRecreatePolicyTest` 检查这两类、未知键及所有已登记候选偏好的分类覆盖。
 
 锁定状态检查与解锁接收器注册之间需要复查解锁状态，避免错过广播后一直停留在 DE 模式。已经进入 DE 模式的进程收到解锁广播时仍退出，由正常 CE 初始化恢复用户设置；同步只保持原有 CE → DE 偏好白名单，不反向覆盖。`DirectBootStartupTest` 对普通 Context 的锁定存储访问抛异常，调用真实 Application 初始化，并检查正常解锁启动和注册竞态；不能用替换整个 `onCreate` 的 shadow 代替此回归。
 
@@ -342,6 +354,8 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 原生宏动作与万象值编辑表单在内容安装后清除 `FLAG_ALT_FOCUSABLE_IM`：初始没有文本框不能使动态新增、动作切换或原始 YAML 编辑失去系统输入法。`allowImeInput` 不用于需要保留原应用连接的 IME 附着面板。回归包括 `MacroEditorDialogLayoutTest` 的新旧动作输入、`WanxiangAdvancedActivityTest.booleanAndListDialogsCanSwitchToTextWithoutBlockingTheIme` 及设备上的动作确认回填；测试输入不提前写入布局或配置文件。
 
 恢复进程的 UI 只读取主题资源，不可为统一外观引入偏好读取、主题管理器初始化或原生引擎。`restoreUiContext` 与主进程的 `SettingsUiPreferences.themedContext` 用途不同。
+
+`FcitxApplication` 惰性持有当前应用的 `theme` 目录。`ThemeFilesManager` 按调用时的 Application 取得目录，创建新 Application 的测试因此使用各自的沙箱。[主题目录修复与配对回归](../changes/2026-12-11-input-stack#配对主题回滚)
 
 图片主题保存或同名 ZIP 导入替换，均先写具有独立新身份的原图与裁剪图，提取并校验完成后才原子发布主题定义；提取或发布失败保留原定义及原图。定义持久化后才回收不再引用的资源，不能提前删除仍被其它主题共享的旧图。ZIP 目录项也计入条目总数，其携带的数据与普通文件一样受解压预算限制。编辑器在持久化完成后才返回结果，未保存状态只携带轻量主题信息与私有缓存文件引用，不将大 Bitmap 放入 Bundle。
 
