@@ -349,6 +349,13 @@ class DirectRimeFrontendTest {
         suspend fun catalog() = connection.runOnReady {
             Json.decodeFromString<RimeResourceImports.Catalog>(getAddonSubConfig("rime", "resource-imports")["Catalog"].value)
         }
+        suspend fun catalogWhenReady(): RimeResourceImports.Catalog? = try {
+            catalog()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            null
+        }
         suspend fun importDictionary(file: String, bytes: ByteArray) {
             val id = UUID.randomUUID()
             val job = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), id)
@@ -422,9 +429,6 @@ class DirectRimeFrontendTest {
                 activityViews().firstOrNull { it.contentDescription == library && it.isEnabled }?.performClick() == true
             }
             detachInOpenLibrary(firstName, firstFile)
-            withTimeout(30_000L) {
-                while (catalog().orphanedBindings.size != 1) delay(75)
-            }
 
             val noticeTitle = context.getString(R.string.resource_import_orphan_section)
             val oneRemaining = context.getString(R.string.resource_import_orphan_summary, 1)
@@ -438,9 +442,15 @@ class DirectRimeFrontendTest {
             detachInOpenLibrary(secondName, secondFile)
 
             val after = withTimeout(30_000L) {
-                var current = catalog()
-                while (current.manifest.bindings.isNotEmpty()) { delay(75); current = catalog() }
+                var current = catalogWhenReady()
+                while (current == null || current.manifest.bindings.isNotEmpty()) {
+                    delay(75)
+                    current = catalogWhenReady()
+                }
                 current
+            }
+            onVisible("Main screen orphan notice disappears after cleanup") {
+                activityViews().filterIsInstance<TextView>().none { it.text.toString() == noticeTitle }
             }
             assertTrue(after.orphanedBindings.isEmpty())
             assertEquals(listOf(firstFile, secondFile), after.manifest.assets.map { it.file })
