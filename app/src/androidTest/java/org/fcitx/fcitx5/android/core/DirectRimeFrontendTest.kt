@@ -1630,7 +1630,13 @@ end
                     try { assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true)) }
                     finally { event.recycle() }
                 }
-                instrumentation.runOnMainSync { imm.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT) }
+                val beforeRestart = connection.runImmediately { inputSession }
+                instrumentation.runOnMainSync {
+                    // Seed the new connection after the type, text and touch selection settle.
+                    editor.setSelection(editor.length())
+                    imm.restartInput(editor)
+                    imm.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT)
+                }
                 var generation = Long.MIN_VALUE
                 var stableSince = SystemClock.uptimeMillis()
                 var editorState = ""
@@ -1640,17 +1646,17 @@ end
                         if (next != generation) { generation = next; stableSince = SystemClock.uptimeMillis() }
                         var ready = false
                         instrumentation.runOnMainSync {
-                            ready = host.hasWindowFocus() && editor.hasFocus() && imm.isActive(editor)
-                            val views = WindowInspector.getGlobalWindowViews().asSequence().flatMap(::descendants)
-                                .filterIsInstance<InputView>().map {
-                                    "shown=${it.isShown},imeShown=${it.service.isInputViewShown},type=${it.service.currentInputEditorInfo?.inputType}"
-                                }.toList()
-                            editorState = "window=${host.hasWindowFocus()},focus=${editor.hasFocus()},active=${imm.isActive(editor)},views=$views"
+                            val focused = host.hasWindowFocus() && editor.hasFocus() && imm.isActive(editor)
+                            val visible = WindowInspector.getGlobalWindowViews().asSequence().flatMap(::descendants)
+                                .filterIsInstance<InputView>().firstOrNull { it.isShown && it.service.isInputViewShown }
+                            val info = visible?.service?.currentInputEditorInfo
+                            if (focused && visible == null) imm.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT)
+                            ready = focused && info != null && info.inputType == type &&
+                                info.initialSelStart == editor.length() && info.initialSelEnd == editor.length()
+                            editorState = "focused=$focused, visible=${visible != null}, type=${info?.inputType}, " +
+                                "initialSelection=${info?.initialSelStart}..${info?.initialSelEnd}"
                         }
-                        val visible = inputView()?.service?.isInputViewShown == true
-                        if (ready && !visible)
-                            instrumentation.runOnMainSync { imm.showSoftInput(editor, InputMethodManager.SHOW_IMPLICIT) }
-                        ready && visible &&
+                        ready && next != beforeRestart &&
                             SystemClock.uptimeMillis() - stableSince >= 750
                     }
                 } catch (failure: AssertionError) {
