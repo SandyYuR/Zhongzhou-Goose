@@ -1109,9 +1109,11 @@ class DirectRimeBackend(context: Context) : InputEngine {
                 val request = RimeResourceImports.readRequest(job)
                 require(request.target.revision == schemaConfigurationRevision) { "输入方案配置已改变，请重新打开词库管理" }
                 this@DirectRimeBackend.config.requireUpdateTarget(request.target.profile, request.target.path)
+                val allowExistingDegradation = (request.action == RimeResourceImports.Action.DETACH_ORPHAN ||
+                    request.action == RimeResourceImports.Action.DELETE_ASSET) && Native.deploymentDegraded()
                 val plan = RimeResourceImports.prepare(this@DirectRimeBackend.config.user, shared, job, request)
                 if (plan != null) RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative) {
-                    check(!Native.deploymentDegraded()) { "部分方案部署失败，导入操作已回滚，请查看实时日志" }
+                    check(allowExistingDegradation || !Native.deploymentDegraded()) { "部分方案部署失败，导入操作已回滚，请查看实时日志" }
                     RimeResourceImports.verifyDeployment(this@DirectRimeBackend.config.user, shared, request, plan.resourceReference)
                 }
             } }

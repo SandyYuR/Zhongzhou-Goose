@@ -20,6 +20,7 @@ import androidx.appcompat.widget.AppCompatImageButton
 import androidx.appcompat.widget.AppCompatImageView
 import androidx.appcompat.widget.PopupMenu
 import androidx.appcompat.widget.TooltipCompat
+import androidx.core.view.MenuItemCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -74,6 +75,7 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         val busy: Boolean = false,
         val warning: Boolean = false,
         val missing: Boolean = false,
+        val orphanNotice: Boolean = false,
     )
 
     private fun categoryTitle(kind: Kind): Int = when (kind) {
@@ -144,17 +146,23 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menu.add(Menu.NONE, MENU_LIBRARY, 0, R.string.resource_import_library).apply {
+        val libraryTitle = getString(R.string.resource_import_library)
+        menu.add(Menu.NONE, MENU_LIBRARY, 0, libraryTitle).apply {
             icon = getDrawable(R.drawable.ic_baseline_library_books_24)?.mutate()?.apply {
                 setTint(this@RimeResourceImportsActivity.settingsColor(com.google.android.material.R.attr.colorOnSurface))
             }
-            setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
+            setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            MenuItemCompat.setContentDescription(this, libraryTitle)
+            MenuItemCompat.setTooltipText(this, libraryTitle)
         }
-        menu.add(Menu.NONE, MENU_IMPORT, 200, R.string.resource_import_add).apply {
+        val addTitle = getString(R.string.resource_import_add)
+        menu.add(Menu.NONE, MENU_IMPORT, 200, addTitle).apply {
             icon = getDrawable(R.drawable.ic_resource_import_add)?.mutate()?.apply {
                 setTint(this@RimeResourceImportsActivity.settingsColor(com.google.android.material.R.attr.colorOnSurface))
             }
             setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS)
+            MenuItemCompat.setContentDescription(this, addTitle)
+            MenuItemCompat.setTooltipText(this, addTitle)
         }
         return true
     }
@@ -226,6 +234,11 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             expansionInitialized = true
         }
         val rows = buildList {
+            if (catalog.orphanedBindings.isNotEmpty()) {
+                add(Row("orphans", Level.SCHEME, getString(R.string.resource_import_orphan_section),
+                    getString(R.string.resource_import_orphan_summary, catalog.orphanedBindings.size),
+                    busy = state.busy, warning = true, orphanNotice = true))
+            }
             if (catalog.schemes.isEmpty()) {
                 add(Row("empty", Level.MESSAGE, getString(R.string.resource_import_no_schemes)))
             }
@@ -366,7 +379,19 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             }
             toggle.visibility = View.GONE
             action.visibility = View.GONE
-            if (level == Level.SCHEME && entry.scheme?.error?.isNotBlank() == true) {
+            if (entry.orphanNotice) {
+                val description = getString(R.string.resource_import_library)
+                action.visibility = View.VISIBLE
+                action.setImageResource(R.drawable.ic_baseline_library_books_24)
+                action.contentDescription = description
+                TooltipCompat.setTooltipText(action, description)
+                action.isEnabled = !entry.busy
+                if (!entry.busy) {
+                    action.setOnClickListener { showLibrary() }
+                    row.setOnClickListener { showLibrary() }
+                    row.isFocusable = true
+                }
+            } else if (level == Level.SCHEME && entry.scheme?.error?.isNotBlank() == true) {
                 val description = getString(R.string.resource_import_view_logs)
                 action.visibility = View.VISIBLE
                 action.setImageResource(R.drawable.ic_settings_chevron)

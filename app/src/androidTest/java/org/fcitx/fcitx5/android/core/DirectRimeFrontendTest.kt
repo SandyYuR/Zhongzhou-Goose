@@ -334,20 +334,40 @@ class DirectRimeFrontendTest {
         val directory = File(context.getExternalFilesDir(null), "data/$profile").canonicalFile
         val scheme = "direct_smoke"
         val symbol = "\$wanxiang"
-        val name = "orphan_probe"
-        val file = "$name.dict.yaml"
-        val bytes = "---\nname: $name\nversion: '1'\nsort: by_weight\n...\n清理回归\tzz\t10000\n".toByteArray()
-        val asset = File(directory, "${RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, file)}.dict.yaml")
+        val firstName = "orphan_first"
+        val secondName = "orphan_second"
+        val firstFile = "$firstName.dict.yaml"
+        val secondFile = "$secondName.dict.yaml"
+        fun dictionaryBytes(name: String, word: String) =
+            "---\nname: $name\nversion: '1'\nsort: by_weight\n...\n$word\tzz\t10000\n".toByteArray()
+        val firstBytes = dictionaryBytes(firstName, "清理甲")
+        val secondBytes = dictionaryBytes(secondName, "清理乙")
+        val firstAsset = File(directory, "${RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, firstFile)}.dict.yaml")
+        val secondAsset = File(directory, "${RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, secondFile)}.dict.yaml")
         val custom = File(directory, "$scheme.custom.yaml")
-        val id = UUID.randomUUID()
-        val job = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), id)
-        val command = RawConfig(arrayOf(RawConfig("RequestId", id.toString())))
         var activity: RimeResourceImportsActivity? = null
         suspend fun catalog() = connection.runOnReady {
             Json.decodeFromString<RimeResourceImports.Catalog>(getAddonSubConfig("rime", "resource-imports")["Catalog"].value)
         }
-        fun visibleViews() = WindowInspector.getGlobalWindowViews().asSequence()
-            .filter { it.hasWindowFocus() }.flatMap { it.allViews }.filter { it.isShown }
+        suspend fun importDictionary(file: String, bytes: ByteArray) {
+            val id = UUID.randomUUID()
+            val job = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), id)
+            try {
+                check(job.mkdirs())
+                File(job, "input").writeBytes(bytes)
+                val target = RimeResourceImports.Target(profile, directory.path, scheme, symbol,
+                    RimeResourceImports.Kind.DICTIONARY, catalog().revision)
+                File(job, "request.json").writeText(Json.encodeToString(
+                    RimeResourceImports.Request(target, RimeResourceImports.Action.IMPORT, file)))
+                connection.runOnReady {
+                    setAddonSubConfig("rime", "resource-imports-apply", RawConfig(arrayOf(RawConfig("RequestId", id.toString()))))
+                }
+            } finally {
+                job.deleteRecursively()
+            }
+        }
+        fun activityViews() = requireNotNull(activity).window.decorView.allViews.filter { it.isShown }
+        fun dialogWindows() = WindowInspector.getGlobalWindowViews().filter { it !== activity?.window?.decorView }.asReversed()
         fun onVisible(message: String, action: () -> Boolean) {
             await(message) {
                 var result = false
@@ -355,52 +375,67 @@ class DirectRimeFrontendTest {
                 result
             }
         }
-        fun clickDialogButton(text: String) = onVisible("Dialog button $text is available") {
-            visibleViews().filterIsInstance<Button>().firstOrNull { it.isEnabled && it.text.toString() == text }
+        fun clickDialogButton(expectedBody: String, buttonText: String) = onVisible("Dialog button $buttonText is available") {
+            val window = dialogWindows().firstOrNull { root ->
+                root.allViews.filterIsInstance<TextView>().any { it.isShown && expectedBody in it.text }
+            } ?: return@onVisible false
+            window.allViews.filterIsInstance<Button>().firstOrNull { it.isShown && it.isEnabled && it.text.toString() == buttonText }
                 ?.performClick() == true
         }
+        fun detachInOpenLibrary(name: String, file: String) {
+            onVisible("Imported dictionary $file appears in the resource library") {
+                val list = dialogWindows().asSequence().flatMap { it.allViews }.filterIsInstance<ListView>()
+                    .firstOrNull { it.isShown } ?: return@onVisible false
+                val adapter = list.adapter ?: return@onVisible false
+                val index = (0 until adapter.count).firstOrNull { adapter.getItem(it).toString().startsWith("$name\n$file") }
+                    ?: return@onVisible false
+                val child = list.getChildAt(index - list.firstVisiblePosition) ?: return@onVisible false
+                list.performItemClick(child, index, adapter.getItemId(index))
+            }
+            val orphanLabel = context.getString(R.string.resource_import_orphan_label, symbol)
+            val detach = context.getString(R.string.resource_import_detach_orphan)
+            clickDialogButton(orphanLabel, detach)
+            val confirmation = context.getString(R.string.resource_import_detach_orphan_confirm, name, symbol)
+            clickDialogButton(confirmation, detach)
+        }
         try {
-            check(job.mkdirs())
-            File(job, "input").writeBytes(bytes)
-            val target = RimeResourceImports.Target(profile, directory.path, scheme, symbol,
-                RimeResourceImports.Kind.DICTIONARY, catalog().revision)
-            File(job, "request.json").writeText(Json.encodeToString(RimeResourceImports.Request(target, RimeResourceImports.Action.IMPORT, file)))
-            connection.runOnReady { setAddonSubConfig("rime", "resource-imports-apply", command) }
-            assertEquals(symbol, catalog().manifest.bindings.single().symbol)
-            assertTrue(custom.readText().contains(RimeResourceImports.reference(target.kind, file)))
-            assertArrayEquals(bytes, asset.readBytes())
+            importDictionary(firstFile, firstBytes)
+            importDictionary(secondFile, secondBytes)
+            assertEquals(listOf(firstFile, secondFile), catalog().manifest.bindings.map { it.file })
+            assertTrue(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, firstFile)))
+            assertTrue(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, secondFile)))
+            assertArrayEquals(firstBytes, firstAsset.readBytes())
+            assertArrayEquals(secondBytes, secondAsset.readBytes())
 
-            // The updated schema no longer owns $wanxiang; its custom patch still references the imported pack.
+            // The updated schema no longer owns $wanxiang; its custom patch still references both imported packs.
             val source = File(directory, "$scheme.schema.yaml")
             source.writeText(source.readText().replace("dictionary: wanxiang", "dictionary: direct_smoke")
                 .replace("$symbol:", "\$direct_smoke:"))
             connection.runOnReady { setAddonSubConfig("rime", "deploy", RawConfig()) }
-            assertEquals(file, catalog().orphanedBindings.single().file)
+            assertEquals(listOf(firstFile, secondFile), catalog().orphanedBindings.map { it.file })
+            assertTrue(connection.runOnReady { Native.deploymentDegraded() })
 
             activity = instrumentation.startActivitySync(Intent(context, RimeResourceImportsActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as RimeResourceImportsActivity
             val library = context.getString(R.string.resource_import_library)
             onVisible("Resource library action is available") {
-                visibleViews().firstOrNull { it.contentDescription == library && it.isEnabled }?.performClick() == true
+                activityViews().firstOrNull { it.contentDescription == library && it.isEnabled }?.performClick() == true
             }
-            onVisible("Imported dictionary appears in the resource library") {
-                val list = visibleViews().filterIsInstance<ListView>().firstOrNull() ?: return@onVisible false
-                val adapter = list.adapter ?: return@onVisible false
-                val index = (0 until adapter.count).firstOrNull { adapter.getItem(it).toString().startsWith("$name\n$file") }
+            detachInOpenLibrary(firstName, firstFile)
+            withTimeout(30_000L) {
+                while (catalog().orphanedBindings.size != 1) delay(75)
+            }
+
+            val noticeTitle = context.getString(R.string.resource_import_orphan_section)
+            val oneRemaining = context.getString(R.string.resource_import_orphan_summary, 1)
+            onVisible("Main screen orphan notice opens the resource library") {
+                val titleView = activityViews().filterIsInstance<TextView>().firstOrNull { it.text.toString() == noticeTitle }
                     ?: return@onVisible false
-                list.performItemClick(list.getChildAt(index - list.firstVisiblePosition), index, adapter.getItemId(index))
+                val row = generateSequence<View>(titleView) { it.parent as? View }
+                    .firstOrNull { it.isClickable && it.isEnabled } ?: return@onVisible false
+                row.allViews.filterIsInstance<TextView>().any { it.text.toString() == oneRemaining } && row.performClick()
             }
-            val orphanLabel = context.getString(R.string.resource_import_orphan_label, symbol)
-            onVisible("Dictionary details identify the orphaned attachment") {
-                visibleViews().filterIsInstance<TextView>().any { orphanLabel in it.text }
-            }
-            val detach = context.getString(R.string.resource_import_detach_orphan)
-            clickDialogButton(detach)
-            val confirmation = context.getString(R.string.resource_import_detach_orphan_confirm, name, symbol)
-            onVisible("Confirmation explains that the asset is retained") {
-                visibleViews().filterIsInstance<TextView>().any { it.text.toString() == confirmation }
-            }
-            clickDialogButton(detach)
+            detachInOpenLibrary(secondName, secondFile)
 
             val after = withTimeout(30_000L) {
                 var current = catalog()
@@ -408,12 +443,14 @@ class DirectRimeFrontendTest {
                 current
             }
             assertTrue(after.orphanedBindings.isEmpty())
-            assertEquals(file, after.manifest.assets.single().file)
-            assertArrayEquals(bytes, asset.readBytes())
-            assertFalse(custom.readText().contains(RimeResourceImports.reference(target.kind, file)))
+            assertEquals(listOf(firstFile, secondFile), after.manifest.assets.map { it.file })
+            assertArrayEquals(firstBytes, firstAsset.readBytes())
+            assertArrayEquals(secondBytes, secondAsset.readBytes())
+            assertFalse(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, firstFile)))
+            assertFalse(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, secondFile)))
+            assertFalse(connection.runOnReady { Native.deploymentDegraded() })
         } finally {
             activity?.let { instrumentation.runOnMainSync { it.finish() } }
-            job.deleteRecursively()
         }
     }
 
