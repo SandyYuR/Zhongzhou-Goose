@@ -1,0 +1,563 @@
+{
+  "base": "ab47f1854bfcebd47697cdb58a14c56e2f9d37d6",
+  "head": "f693e4966d6699c559ae65b2e50bf5d3d44a8032",
+  "source": "PR #95 fix/evo-engine-compat",
+  "documentation_baseline": "f9058a5fb4a8805d5af50ca1b793a05e62477ac5",
+  "generated": "2026-12-10",
+  "commits": [
+    {
+      "sha": "083099e25a89e3eaf427b8302416080d187fb22b",
+      "subject": "功能(引擎): 内置 EVO 并适配万象方案运行时设置",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/direct-rime.yml",
+        "README.md",
+        "app/src/main/assets/bundled/native-licenses/LuaJIT-COPYRIGHT.txt",
+        "app/src/main/assets/bundled/native-licenses/OpenCC-data-LICENSE.txt",
+        "app/src/main/assets/bundled/native-licenses/README.txt",
+        "app/src/main/assets/bundled/native-licenses/librime-evo-LICENSE.txt",
+        "app/src/main/assets/bundled/native-licenses/librime-evo-lua-LICENSE.txt",
+        "app/src/main/assets/bundled/native-licenses/librime-evo-octagram-LICENSE.txt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeAssetPrewarmer.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeCandidateSequence.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeInputTypeOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangPayload.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/PagedCandidatesUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeEngineManagerActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedViewModel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangGithub.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorker.kt",
+        "app/src/main/res/values/engine_metadata.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangPayloadTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackagesTest.kt",
+        "build-logic/convention/src/main/kotlin/RimeSdkPlugin.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/OrderedSpellingTabSdkTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/CMakeLists.txt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine-library.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/evo.cpp",
+        "direct-rime/src/main/cpp/rime-extensions.h",
+        "direct-rime/src/main/cpp/stroke-filter-test.cpp",
+        "native/README.md",
+        "native/evo-release.lock.json",
+        "native/rime-sdk.lock.json",
+        "prepare_personal_build.sh",
+        "tools/audit-direct-rime-link.py",
+        "tools/build-evo-sdk.py",
+        "tools/prepare-evo-sdk.py"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "maintainer/engine-update.md",
+        "features/candidate-window.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "4b3f1632fb9e8e04a91c26d0fa644e73d774e4e9",
+      "subject": "测试(构建): 校验锁定 EVO SDK 的离线恢复",
+      "files": [
+        "build-logic/convention/src/test/kotlin/RimeSdkArchiveTest.kt"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "de1b311a6fc003a3de34221ecd31076b0ac4af56",
+      "subject": "构建(CI): 固定 EVO 构建用 Python 并保留编译输出",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/direct-rime.yml",
+        ".github/workflows/material-settings.yml",
+        ".github/workflows/pr.yml",
+        "build-logic/convention/src/main/kotlin/RimeSdkPlugin.kt"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "82bb4794fd978871d21aed4d5116ee6239aba573",
+      "subject": "构建(EVO): 保留复用依赖的源码校验记录",
+      "files": [
+        "tools/build-evo-sdk.py"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "645d22f9335f9bfd015ae80c1fe58895cb19c00a",
+      "subject": "修复(构建): 离线复用已校验的 EVO SDK",
+      "files": [
+        "build-logic/convention/src/main/kotlin/RimeSdkPlugin.kt",
+        "build-logic/convention/src/test/kotlin/RimeSdkArchiveTest.kt",
+        "native/README.md",
+        "tools/prepare-evo-sdk.py"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "a579d60386734a9c6d3c85e000dd821bdbeab27a",
+      "subject": "测试(EVO): 更新 JVM 和设备用例的方案夹具",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/RimeShutdownPersistenceTest.kt",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/ReviewSessionFixesDeviceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedActivityTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/OrderedSpellingTabSdkTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt",
+        "direct-rime/src/main/assets/smoke/direct_smoke.schema.yaml"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "maintainer/engine-update.md",
+        "features/candidate-window.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "2e06d1c5fb8d89b6581d1d125c6b5cdb421bb83b",
+      "subject": "测试(EVO): 验证重写资源、候选交互和开关持久化",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/OrderedSpellingTabSdkTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "maintainer/engine-update.md",
+        "features/candidate-window.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "e116e8d8ec97b3ca36ac1eae71e4d6148fd79527",
+      "subject": "测试(EVO): 按新版用户词库规则验证 Lua 持久化",
+      "files": [
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "maintainer/engine-update.md",
+        "features/candidate-window.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "8db8310c2b693efb02ca848a938c2d439e1ce57d",
+      "subject": "功能(预编辑): 按 Rime 选区区分已确认、选中与剩余文本",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/preedit/PreeditLayoutTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePresentation.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FormattedText.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePresentationTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/test/java/org/fcitx/directrime/SnapshotStatisticsTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "082d45aec35c6f68f54b9ab5435b9b26c7ec0d8b",
+      "subject": "修复(万象高级设置): 保存前校验 YAML 补丁与键值",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangAdvancedSession.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangYaml.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangAdvancedSettingsTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "f5ef6a980d4467264d58f08b3ed5f4a9990e0236",
+      "subject": "修复(键盘): 整体显示长按选择面板",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/alphabet-key.md",
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "9b0888e419b99a1166ca9b94e2bf8469f8617da1",
+      "subject": "功能(符号): 即时刷新最近使用并支持频次排序",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RecentlyUsed.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelStyleTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/alphabet-key.md",
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "b34c319520acc8d0f821e0b2f134e97f656e734b",
+      "subject": "修复(符号面板): 返回打开面板前的键盘",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerWindow.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/alphabet-key.md",
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "a83b919b275a38b7b35b7468961852650e1837b3",
+      "subject": "功能(万象升级器): 独立组合方案、词库、DLM 与附加词库",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangPayload.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateForm.kt",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangPayloadTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackagesTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "614b6d3bf42e50856cd5157e9acb166f669d6043",
+      "subject": "功能(布局): 支持共键字母、左右划与长按选择",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDef.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyEditorForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtils.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtilsTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/alphabet-key.md",
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "e2d279c45ac187a137eb7cbbc392ace5385c71d7",
+      "subject": "功能(EVO): 支持九键与 14 键侧栏和分段续筛",
+      "files": [
+        ".github/workflows/direct-rime.yml",
+        "app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.万象EVO九键与14键.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/AuxBar.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutDataManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/preview/KeyboardPreviewManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtils.kt",
+        "app/src/main/res/values/strings.xml",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/CMakeLists.txt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/code-choice-picker.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/evo.cpp",
+        "native/README.md",
+        "native/evo-release.lock.json"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "b617bed7324e58fcb04414c6da326af4364fde95",
+      "subject": "修复(直连 Rime): 以稳定方案 ID 切换并校验结果",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/dialog/RimeSchemaMenuDialog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine_test.cpp"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "1c418e2d9f92d536e669d2f0e11b5c634b62717e",
+      "subject": "功能(万象高级设置): 识别 EVO 多键方案",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangAdvancedSession.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedViewModel.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "012464843ad6dff9ba34627d6e81a0fc496e9aa3",
+      "subject": "修复(拼音侧栏): 保留布局元数据和空闲符号滚动",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutDataManager.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/VerticalAuxBarPinnedKeyTest.kt",
+        "direct-rime/src/main/cpp/code-choice-picker.cpp"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "814c3f188c050f0b58c3c7e311a3f32a5e3543f3",
+      "subject": "修复(拼音筛选): 补齐设置搜索与预编辑回归门禁",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/preedit/PreeditLayoutTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "direct-rime/src/test/java/org/fcitx/directrime/SnapshotStatisticsTest.kt",
+        "tools/test-direct-rime-frontend.sh"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "0787d609e62cd6ca1efede81e49b8adb7d1c50da",
+      "subject": "修复(键盘): 保留共键布局保存与符号盘返回来源",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDefPreset.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutDataManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyEditorForm.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelStyleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutSaveSnapshotTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyEditorFormTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/alphabet-key.md",
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "c181f70138597cc3e5943954ae4458dd75382a8c",
+      "subject": "优化(方案管理): 按需读取运行时选项并校验部署代次",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeInputTypeOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeInputTypeOperationsTest.kt"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "68bbbdb310b18580a62c8b39a2067dd851ba7641",
+      "subject": "修复(万象更新): 拒绝错误模型并验证组合安装事务",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangPayload.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorkerTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "3732faba97af6ef416cbee12a7e683f90c40561a",
+      "subject": "测试(EVO): 用真实 Prism 验证九键连续筛选",
+      "files": [
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/OrderedSpellingTabSdkTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "c9ae1a9f3c412ccd3fe964c1ffd9ec6616577608",
+      "subject": "文档(万象): 补充侧栏、组合更新和构建入口",
+      "files": [
+        "README.md"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "b17d97cd6d4be01e834987069c309a10852f2887",
+      "subject": "修复(引擎): 识别实际内置 EVO 并重新应用筛选配置",
+      "files": [
+        "AGENTS.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperations.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperationsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "maintainer/engine-update.md",
+        "features/candidate-window.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "dff11dfff9992a58eceefeb0d45fd73b6aea698a",
+      "subject": "测试(EVO): 在 PR 中补齐两种 32 位 APK 和链接审计",
+      "files": [
+        ".github/workflows/evo-sdk-32bit.yml",
+        "tools/test-direct-rime-frontend.sh"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "980dc098439645ac5a22d5d4245263ee32ea58c4",
+      "subject": "修复(构建): 在 Windows 检出时保留笔画资源校验字节",
+      "files": [
+        ".gitattributes"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "d4a85e119bacaa4346651952e8da50b92563b220",
+      "subject": "测试(键盘): 覆盖无主字符回退和符号盘关闭动作",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/DirectBootStartupTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelIconThemeTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/alphabet-key.md",
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "c93ed9b6320a009c0ddf6be52ebb7c850abb074a",
+      "subject": "功能(方案): 显示引擎读写原因、点按重试与切换进度",
+      "files": [
+        "README.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeInputTypeOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/dialog/RimeSchemaMenuDialog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/RimeSchemaSwitchState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/RimeSchemaSwitchStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/SpaceKeyLabelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsFeedbackTest.kt",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/evo.cpp"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    },
+    {
+      "sha": "f693e4966d6699c559ae65b2e50bf5d3d44a8032",
+      "subject": "测试(万象更新): 在不同检出平台验证两种词库目录换行",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionariesTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-10-builtin-evo.md"
+      ]
+    }
+  ]
+}

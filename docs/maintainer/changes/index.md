@@ -7,6 +7,9 @@
 | 想确认 | 打开 |
 | --- | --- |
 | 某个现行功能的源码入口 | [现行功能文档与源码入口](./feature-coverage) |
+| 万象九键、数字盘及部署修正覆盖什么 | [万象 EVO 九键与数字盘](./2026-12-12-evo-keyboards) · [提交映射](./commit-map-2026-12-12-evo-keyboards.json) |
+| v0.1.18 资源如何挂载，部署与构建门禁有何变化 | [EVO 资源与部署](./2026-12-11-evo-resource-deployment) · [提交映射](./commit-map-2026-12-11-evo-resource-deployment.json) |
+| 默认内置 EVO 后，万象输入和资源安装有哪些变化 | [2026-12-10 默认内置 librime-evo 与万象输入](./2026-12-10-builtin-evo) · [提交映射](./commit-map-2026-12-10-builtin-evo.json) |
 | 代码或文档 PR 会触发哪些检查 | [2026-12-10 CI 验证范围与运行记录](./2026-12-10-ci-workflows) · [提交映射](./commit-map-2026-12-10-ci-workflows.json) |
 | 键盘样式分组、光效调色盘与工具栏动画默认值 | [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up) · [提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json) |
 | 笔画筛选、主题与输入动效的合入范围 | [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects) · [提交映射](./commit-map-2026-12-10.json) |
@@ -43,6 +46,7 @@
 - [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up)记录主题设置分组、取色与预览，以及工具栏切换动画的默认值修订。[提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json)
 
 - [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects)核对 #93、#101–#104 和 #106 的主线提交、行为及验证结果。[提交映射](./commit-map-2026-12-10.json)
+- PR #95 将默认内置引擎切换为 librime-evo，配套更新九键与 14 键输入、候选编辑和万象组合安装。[版本与验证记录](./2026-12-10-builtin-evo) · [提交映射](./commit-map-2026-12-10-builtin-evo.json)
 
 - [2026-12-08 虎鹅内联 PNG 图标兼容](./2026-12-08-inline-png-icons)记录 PR #83 的解析、着色、预览与专项验证。 [提交映射](./commit-map-2026-12-08-inline-png-icons.json)
 

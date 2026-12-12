@@ -1,0 +1,148 @@
+{
+  "base": "933696e059029aa6c7a9a5f4720cdf180b64de4d",
+  "head": "c7acba0a9643d8c752fe3b5c83433354d2836c05",
+  "source": "PR #95 fix/evo-engine-compat, v0.1.18 port",
+  "documentation_baseline": "cea1f3902e87eaaea3bfa21d40acbab80ae41eb1",
+  "generated": "2026-12-11",
+  "commits": [
+    {
+      "sha": "5c0c49c339c2548c591142bac48a20e432355629",
+      "subject": "构建(引擎): 锁定万象 v0.1.18 的 EVO 组合与内置日志",
+      "files": [
+        "build-logic/convention/src/main/kotlin/RimeSdkPlugin.kt",
+        "build-logic/convention/src/test/kotlin/RimeSdkArchiveTest.kt",
+        "direct-rime/src/main/cpp/CMakeLists.txt",
+        "native/README.md",
+        "native/evo-release.lock.json",
+        "tools/audit-direct-rime-link.py",
+        "tools/build-evo-sdk.py",
+        "tools/prepare-evo-sdk.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "maintainer/engine-update.md"
+      ]
+    },
+    {
+      "sha": "8a0ff1069b2686e516b02e35c2d8878382de244b",
+      "subject": "功能(万象): 管理部署资源并支持自动挂载、增量与干净部署",
+      "files": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeDeploymentInputs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeInputTypeOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceCoordinator.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeProfileUpdateInstaller.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceCatalogCache.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceImports.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangProtection.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangUpdateTransaction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangYaml.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/common/WrappingActionRow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/rimeupdate/RimeSchemeUpdateActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/rimeupdate/RimeSchemeUpdateForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/InputMethodConfigFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsViewModel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionaries.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdates.kt",
+        "app/src/main/res/drawable/ic_resource_import_add.xml",
+        "app/src/main/res/values/resource_import_strings.xml",
+        "app/src/main/res/values/rime_scheme_update.xml",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeDeploymentInputsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceCoordinatorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFilesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceCatalogCacheTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceImportsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionariesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateFormTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorkerTest.kt",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/evo.cpp"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "features/rime-scheme-updates.md",
+        "features/rime-enhancements.md"
+      ]
+    },
+    {
+      "sha": "54b934d26d236448bf1e804364bf04a588a80994",
+      "subject": "测试(键盘): 验证内置布局和十八键编辑快捷键保存",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutSaveSnapshotTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "features/keys/alphabet-key.md"
+      ]
+    },
+    {
+      "sha": "7e16a8e511dbbd65f523de5fe1ba450da878030f",
+      "subject": "测试(主题): 使用可跨平台解析的回滚夹具路径",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "dc4e4743e02785480610f00a1feb344773e809e4",
+      "subject": "优化(CI): 在同一 PR 复用锁定 SDK 并统一四 ABI 验证入口",
+      "files": [
+        ".github/actions/use-evo-sdk/action.yml",
+        ".github/workflows/direct-rime.yml",
+        ".github/workflows/evo-sdk-32bit.yml",
+        ".github/workflows/pr.yml",
+        "tools/ci_pr_checks.py",
+        "tools/test_ci_pr_checks.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "5644d424c9820c58223616eac254cc3aac93da64",
+      "subject": "修复(EVO): 隔离 SDK 测试环境并验证隐私词库和兼容部署清理",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFiles.kt",
+        "build-logic/convention/src/test/kotlin/RimeSdkArchiveTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "features/rime-scheme-updates.md",
+        "features/rime-enhancements.md"
+      ]
+    },
+    {
+      "sha": "c7acba0a9643d8c752fe3b5c83433354d2836c05",
+      "subject": "测试(EVO): 实机验证附加词库挂载、失效目标与隐私学习事务",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "direct-rime/src/androidTest/java/org/fcitx/directrime/PluginSdkSmokeTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-11-evo-resource-deployment.md",
+        "features/rime-scheme-updates.md",
+        "features/rime-enhancements.md"
+      ]
+    }
+  ]
+}
