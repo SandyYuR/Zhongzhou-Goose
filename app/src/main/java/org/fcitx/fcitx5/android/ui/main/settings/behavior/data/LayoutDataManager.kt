@@ -1310,34 +1310,7 @@ class LayoutDataManager(private val context: Context) {
     private fun parseLayoutAuxBar(layoutObject: JsonObject): AuxBarConfig? {
         val meta = layoutObject[LAYOUT_META_KEY] as? JsonObject ?: return null
         val auxBarConfig = meta[LAYOUT_META_AUX_BAR_KEY] as? JsonObject ?: return null
-        val position = when ((auxBarConfig["position"] as? JsonPrimitive)?.content) {
-            "top" -> AuxBarPosition.Top
-            "bottom" -> AuxBarPosition.Bottom
-            "left" -> AuxBarPosition.Left
-            "right" -> AuxBarPosition.Right
-            "above_preedit" -> AuxBarPosition.AbovePreedit
-            else -> return null
-        }
-        val sizePercent = if (position == AuxBarPosition.AbovePreedit) {
-            0f
-        } else {
-            (auxBarConfig["size_percent"] as? JsonPrimitive)?.floatOrNull
-                ?.takeIf { it.isFinite() }
-                ?.coerceIn(5f, 95f)
-                ?: return null
-        }
-        return AuxBarConfig(
-            position,
-            sizePercent,
-            AuxBarConfig.normalizeTabVisibleCount(
-                (auxBarConfig["tab_visible_count"] as? JsonPrimitive)?.floatOrNull
-            ),
-            (auxBarConfig["pin_last_key"] as? JsonPrimitive)?.booleanOrNull ?: false,
-            filterMode = LayoutJsonUtils.readCandidateFilterMode(layoutObject),
-            codeChoiceFullWidthBottomRow = (auxBarConfig["code_choices"] as? JsonObject)
-                ?.takeIf { position == AuxBarPosition.Left }
-                ?.let { (it["full_width_bottom_row"] as? JsonPrimitive)?.booleanOrNull == true }
-        )
+        return AuxBarConfig.fromJson(auxBarConfig, LayoutJsonUtils.readCandidateFilterMode(layoutObject))
     }
 
     /** Ordinary/split share one owner. Missing child fields inherit the base field only. */

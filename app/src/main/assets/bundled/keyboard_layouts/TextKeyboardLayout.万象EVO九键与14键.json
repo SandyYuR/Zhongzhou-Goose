@@ -1108,7 +1108,7 @@
           {
             "type": "MacroKey",
             "displayText": "分词",
-            "label": "'",
+            "label": "1",
             "swipeDownLabel": "1",
             "weight": 0,
             "tap": {
@@ -1117,7 +1117,7 @@
                   "type": "tap",
                   "keys": [
                     {
-                      "fcitx": "apostrophe"
+                      "fcitx": "1"
                     }
                   ]
                 }
@@ -1126,12 +1126,8 @@
             "swipeDown": {
               "macro": [
                 {
-                  "type": "tap",
-                  "keys": [
-                    {
-                      "fcitx": "KP_1"
-                    }
-                  ]
+                  "type": "text",
+                  "text": "1"
                 }
               ]
             }
@@ -1165,7 +1161,12 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "a",
+              "b",
+              "c"
+            ]
           },
           {
             "type": "MacroKey",
@@ -1196,7 +1197,12 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "d",
+              "e",
+              "f"
+            ]
           },
           {
             "type": "BackspaceKey",
@@ -1233,7 +1239,12 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "g",
+              "h",
+              "i"
+            ]
           },
           {
             "type": "MacroKey",
@@ -1264,7 +1275,12 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "j",
+              "k",
+              "l"
+            ]
           },
           {
             "type": "MacroKey",
@@ -1295,7 +1311,12 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "m",
+              "n",
+              "o"
+            ]
           },
           {
             "type": "MacroKey",
@@ -1378,7 +1399,13 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "p",
+              "q",
+              "r",
+              "s"
+            ]
           },
           {
             "type": "MacroKey",
@@ -1409,7 +1436,12 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "t",
+              "u",
+              "v"
+            ]
           },
           {
             "type": "MacroKey",
@@ -1440,7 +1472,13 @@
                   ]
                 }
               ]
-            }
+            },
+            "sharedLetters": [
+              "w",
+              "x",
+              "y",
+              "z"
+            ]
           },
           {
             "type": "NumPadKey",
@@ -2080,5 +2118,311 @@
         ]
       ]
     }
+  },
+  "数字": {
+    "__meta__": {
+      "aux_bar": {
+        "position": "left",
+        "size_percent": 17,
+        "code_choices": {
+          "symbols": [
+            "%",
+            "+",
+            "-",
+            "/",
+            "*",
+            "=",
+            "×",
+            "÷",
+            "(",
+            ")",
+            "^",
+            "√",
+            "±",
+            "<",
+            ">",
+            "≈",
+            ","
+          ],
+          "full_width_bottom_row": true,
+          "symbols_only": true
+        },
+        "tab_visible_count": 4
+      }
+    },
+    "default": [
+      [
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.1",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_1"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "1",
+          "splitRowDisabled": true
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.2",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_2"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "2"
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.3",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_3"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "3"
+        },
+        {
+          "type": "BackspaceKey",
+          "weight": 0.2048193,
+          "backgroundColorMonet": "theme:altKeyBackgroundColor",
+          "shadowColorMonet": "theme:keyShadowColor",
+          "textColorMonet": "theme:altKeyTextColor"
+        }
+      ],
+      [
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.4",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_4"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "4",
+          "splitRowDisabled": true
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.5",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_5"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "5"
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.6",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_6"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "6"
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0.2048193,
+          "iconSlot": "keys.numpad.at",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "at"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "@",
+          "backgroundColorMonet": "theme:altKeyBackgroundColor",
+          "shadowColorMonet": "theme:keyShadowColor",
+          "textColorMonet": "theme:altKeyTextColor"
+        }
+      ],
+      [
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.7",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_7"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "7",
+          "splitRowDisabled": true
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.8",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_8"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "8"
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.9",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_9"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "9"
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0.2048193,
+          "iconSlot": "keys.numpad.decimal",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_Decimal"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": ".",
+          "backgroundColorMonet": "theme:keyBackgroundColor",
+          "shadowColorMonet": "theme:keyShadowColor",
+          "textColorMonet": "theme:keyTextColor"
+        }
+      ],
+      [
+        {
+          "type": "LayoutSwitchKey",
+          "label": "符号",
+          "subLabel": "Symbol",
+          "weight": 0.17,
+          "iconSlot": "keys.symbols",
+          "splitRowDisabled": true
+        },
+        {
+          "type": "LayoutSwitchKey",
+          "label": "←",
+          "subLabel": "Text",
+          "weight": 0,
+          "iconSlot": "system.back",
+          "backgroundColorMonet": "theme:altKeyBackgroundColor",
+          "shadowColorMonet": "theme:keyShadowColor",
+          "textColorMonet": "theme:altKeyTextColor"
+        },
+        {
+          "type": "MacroKey",
+          "weight": 0,
+          "iconSlot": "keys.numpad.0",
+          "tap": {
+            "macro": [
+              {
+                "type": "tap",
+                "keys": [
+                  {
+                    "fcitx": "KP_0"
+                  }
+                ]
+              }
+            ]
+          },
+          "label": "0"
+        },
+        {
+          "type": "MiniSpaceKey",
+          "weight": 0,
+          "backgroundColorMonet": "theme:spaceBarColor",
+          "shadowColorMonet": "theme:keyShadowColor",
+          "textColorMonet": "theme:keyTextColor"
+        },
+        {
+          "type": "ReturnKey",
+          "weight": 0.17,
+          "backgroundColorMonet": "theme:accentKeyBackgroundColor",
+          "shadowColorMonet": "theme:keyShadowColor",
+          "textColorMonet": "theme:accentKeyTextColor"
+        }
+      ]
+    ]
   }
 }

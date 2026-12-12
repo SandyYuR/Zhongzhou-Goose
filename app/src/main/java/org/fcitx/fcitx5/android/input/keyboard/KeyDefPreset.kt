@@ -1040,20 +1040,18 @@ class MacroKey(
 
             val tapExecutable = tap.hasExecutableStep()
             val longPressExecutable = longPress?.hasExecutableStep() == true
+            val singleTapKey = (tap.steps.singleOrNull() as? MacroStep.Tap)?.keys?.singleOrNull()
+            val digitPreset = (singleTapKey as? KeyRef.Fcitx)?.code?.takeIf {
+                sharedLetters.size > 1 && it.length == 1 && it[0] in '2'..'9'
+            }
             if (sharedLetters.size > 1 && !longPressExecutable) {
-                return arrayOf(Popup.Preview(label), Popup.Keyboard.Explicit(sharedLetters.toTypedArray(), sharedLetters = true))
+                return arrayOf(Popup.Preview(label), Popup.Keyboard.Explicit(sharedLetters.toTypedArray(), sharedLetters = true, digitPreset = digitPreset))
             }
             if (!tapExecutable && !longPressExecutable) {
                 return null
             }
 
             val popupList = mutableListOf<Popup>()
-
-            // Check if there's exactly one tap step with one key
-            val singleTapKey = if (tap.steps.size == 1 && tap.steps[0] is MacroStep.Tap) {
-                val tapStep = tap.steps[0] as MacroStep.Tap
-                if (tapStep.keys.size == 1) tapStep.keys[0] else null
-            } else null
 
             val otherPopups = if (singleTapKey != null) {
                 // Generate popup based on the single key
@@ -1105,7 +1103,10 @@ class MacroKey(
             if (longPressExecutable) {
                 val validLongPress = requireNotNull(longPress)
                 val displayLabel = longPressLabel?.takeIf { it.isNotBlank() } ?: label
-                popupList.add(Popup.LongPressKeyboard(displayLabel, validLongPress, label))
+                popupList.add(Popup.LongPressKeyboard(
+                    displayLabel, validLongPress, digitPreset ?: label,
+                    if (digitPreset != null) sharedLetters else emptyList()
+                ))
             }
             return popupList.toTypedArray()
         }

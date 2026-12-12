@@ -415,7 +415,9 @@ open class KeyDef(
             data class Preset(val label: String, val transformPunctuation: Boolean = true) :
                 Keyboard()
 
-            class Explicit(val items: Array<String>, val sharedLetters: Boolean = false) : Keyboard()
+            class Explicit(
+                val items: Array<String>, val sharedLetters: Boolean = false, val digitPreset: String? = null
+            ) : Keyboard()
         }
 
         class Menu(val items: Array<Item>) : Popup() {
@@ -434,10 +436,11 @@ open class KeyDef(
          * @param action The KeyAction to execute when selected
          * @param baseLabel The base label to lookup remaining candidates from PopupPreset
          */
-        class LongPressKeyboard(
+        data class LongPressKeyboard(
             val displayLabel: String,
             val action: KeyAction,
-            val baseLabel: String
+            val baseLabel: String,
+            val sharedLetters: List<String> = emptyList()
         ) : Popup()
     }
 }

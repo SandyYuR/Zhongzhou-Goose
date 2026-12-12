@@ -328,9 +328,7 @@ class KeyboardPreviewManager(
                         this["tab_visible_count"] = JsonPrimitive(auxBarConfig.tabVisibleCount)
                     }
                     if (auxBarConfig.pinLastKey) this["pin_last_key"] = JsonPrimitive(true)
-                    auxBarConfig.codeChoiceFullWidthBottomRow?.let { fullWidth ->
-                        this["code_choices"] = JsonObject(mapOf("full_width_bottom_row" to JsonPrimitive(fullWidth)))
-                    }
+                    auxBarConfig.codeChoicesJson()?.let { this["code_choices"] = it }
                     if (auxBarKeys.isNotEmpty()) {
                         this["keys"] = JsonArray(auxBarKeys.map { keyMap ->
                             JsonObject(keyMap.entries.associate { (k, v) ->

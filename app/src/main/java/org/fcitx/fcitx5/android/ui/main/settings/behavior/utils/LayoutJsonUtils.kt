@@ -1640,9 +1640,7 @@ object LayoutJsonUtils {
                     auxBarObj["tab_visible_count"] = JsonPrimitive(config.tabVisibleCount)
                 }
                 if (config.pinLastKey) auxBarObj["pin_last_key"] = JsonPrimitive(true)
-                config.codeChoiceFullWidthBottomRow?.let { fullWidth ->
-                    auxBarObj["code_choices"] = JsonObject(mapOf("full_width_bottom_row" to JsonPrimitive(fullWidth)))
-                }
+                config.codeChoicesJson()?.let { auxBarObj["code_choices"] = it }
                 layoutAuxBarKeys[overrideKey]?.takeIf { it.isNotEmpty() }?.let { keys ->
                     auxBarObj["keys"] = JsonArray(keys.map { keyMap ->
                         JsonObject(

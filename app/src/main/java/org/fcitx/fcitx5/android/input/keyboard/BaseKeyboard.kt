@@ -310,7 +310,7 @@ abstract class BaseKeyboard(
     private val auxBarConfig: AuxBarConfig?
         get() = auxBarConfigProvider()
     private val auxBarKeyDefs: List<KeyDef>
-        get() = auxBarKeysProvider()
+        get() = auxBarConfig?.fixedSymbolKeys ?: auxBarKeysProvider()
     var keyActionListener: KeyActionListener? = null
     var auxBarListener: ((List<AuxBarAction>, List<AuxBarAction>) -> Unit)? = null
     var candidateFilterSourceListener: (() -> Unit)? = null
@@ -322,7 +322,7 @@ abstract class BaseKeyboard(
         private set
     private var strokeHasPreedit = false
     val showsStrokeControls: Boolean
-        get() = shouldShowStrokeFilter(candidateFilterMode, strokeFilterState, strokeHasPreedit)
+        get() = auxBarConfig?.fixedSymbols == null && shouldShowStrokeFilter(candidateFilterMode, strokeFilterState, strokeHasPreedit)
 
     fun updateStrokeFilter(
         state: org.fcitx.fcitx5.android.core.StrokeFilterState,
@@ -706,7 +706,7 @@ abstract class BaseKeyboard(
             append(currentLayoutSignature())
             append("|split:").append(variant.isSplit)
             auxBarConfig?.let {
-                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey).append(it.codeChoiceFullWidthBottomRow)
+                append("|auxTabs:").append(it.tabVisibleCount).append(it.pinLastKey).append(it.codeChoiceFullWidthBottomRow).append(it.fixedSymbols)
             }
             // 分体中间键复制开关影响行结构，纳入签名以免切换后复用到旧的行集合。
             append("|splitDup:").append(
@@ -1168,6 +1168,7 @@ abstract class BaseKeyboard(
         // Stroke mode replaces syllable tabs, not the layout's idle shortcut keys.
         // Never fall back to stale syllables when the real preedit just became empty.
         val filterActions = when {
+            auxBarConfig?.fixedSymbols != null -> emptyList()
             showsStrokeControls -> strokeAuxBarActions()
             auxBarConfig?.codeChoiceFullWidthBottomRow != null && !strokeHasPreedit -> emptyList()
             candidateFilterMode == CandidateFilterMode.STROKE -> emptyList()
@@ -1280,7 +1281,7 @@ abstract class BaseKeyboard(
                 tabsRv.adapter = adapter
                 tabsRv.scrollToPosition(0)
             }
-            adapter?.updateKeys(if (strokeHasPreedit) emptyList() else customKeys)
+            adapter?.updateKeys(if (strokeHasPreedit && auxBarConfig?.fixedSymbols == null) emptyList() else customKeys)
             relayoutVerticalAuxBarTabs()
             return
         }

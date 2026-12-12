@@ -55,6 +55,23 @@ class LayoutJsonUtilsTest {
         assertEquals(listOf("n", "l"), LayoutJsonUtils.keyDefToJson(key)["sharedLetters"])
     }
 
+    @Test fun nineKeyDigitRetainsItsTapAndPopupPresetWithOrWithoutACustomHold() {
+        val source = """{"type":"MacroKey","label":"2","displayText":"ABC","sharedLetters":["a","b","c"],
+            "tap":{"macro":[{"type":"tap","keys":[{"fcitx":"2"}]}]}"""
+        fun key(suffix: String) = LayoutJsonUtils.createKeyDef(
+            LayoutJsonUtils.parseKeyJsonArray(row("[$source$suffix}]")).single()) as MacroKey
+        val plain = key("")
+        assertEquals(MacroAction(listOf(MacroStep.Tap(listOf(KeyRef.Fcitx("2"))))), plain.tap)
+        val popup = plain.popup!!.filterIsInstance<KeyDef.Popup.Keyboard.Explicit>().single()
+        assertEquals("2", popup.digitPreset)
+        assertEquals(listOf("a", "b", "c"), popup.items.toList())
+        val custom = key(""","longPress":{"macro":[{"type":"text","text":"自定"}]}""")
+            .popup!!.filterIsInstance<KeyDef.Popup.LongPressKeyboard>().single()
+        assertEquals("2", custom.baseLabel)
+        assertEquals(plain.sharedLetters, custom.sharedLetters)
+        assertEquals(MacroAction(listOf(MacroStep.Text("自定"))), custom.action)
+    }
+
     /** A1: a row containing non-object elements must not throw. */
     @Test
     fun malformedRowElementsAreSkipped() {

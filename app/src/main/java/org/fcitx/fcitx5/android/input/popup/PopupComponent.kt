@@ -146,38 +146,24 @@ class PopupComponent :
     }
 
     private fun showKeyboard(viewId: Int, keyboard: KeyDef.Popup.Keyboard, bounds: Rect) {
-        val keys: Array<String>
-        val labels: Array<String>
-        when (keyboard) {
-            is KeyDef.Popup.Keyboard.Preset -> {
-                // Allow overriding via popupPresetJson, with EmojiModifier skin-tone fallback.
-                val preset = popupPresetJson?.get(keyboard.label)
-                    ?: PopupPreset[keyboard.label]
-                    ?: EmojiModifier.produceSkinTones(keyboard.label, EmojiModifier.SkinTone.Default)
-                    ?: return
-                keys = preset
-                labels = keys
-            }
-            is KeyDef.Popup.Keyboard.Explicit -> {
-                keys = keyboard.items
-                labels = keyboard.items
-            }
+        val keys = when (keyboard) {
+            is KeyDef.Popup.Keyboard.Preset -> resolvePopupPresetKeys(keyboard.label, popupPresetJson) ?: return
+            is KeyDef.Popup.Keyboard.Explicit -> keyboard.digitPreset?.let {
+                resolvePopupPresetKeys(it, popupPresetJson, keyboard.items.asList())
+            } ?: keyboard.items
         }
         if (keys.isEmpty()) {
             dismissPopup(viewId)
             return
         }
         val keyboardUi = PopupKeyboardUi(
-            context, theme, rootBounds, bounds, { dismissPopup(viewId) }, keys, labels
+            context, theme, rootBounds, bounds, { dismissPopup(viewId) }, keys, keys
         )
         showPopupContainer(viewId, keyboardUi)
     }
 
     private fun showLongPressKeyboard(viewId: Int, keyboard: KeyDef.Popup.LongPressKeyboard, bounds: Rect) {
-        val baseKeys = popupPresetJson?.get(keyboard.baseLabel)
-            ?: PopupPreset[keyboard.baseLabel]
-            ?: EmojiModifier.produceSkinTones(keyboard.baseLabel, EmojiModifier.SkinTone.Default)
-            ?: emptyArray()
+        val baseKeys = resolvePopupPresetKeys(keyboard.baseLabel, popupPresetJson, keyboard.sharedLetters).orEmpty()
         val keys = arrayOf(keyboard.displayLabel) + baseKeys
         val keyboardUi = PopupKeyboardUi(
             context, theme, rootBounds, bounds, { dismissPopup(viewId) }, keys, keys, keyboard.action

@@ -14,6 +14,7 @@ import android.view.inspector.WindowInspector
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.RadioButton
+import androidx.core.view.allViews
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
@@ -31,6 +32,10 @@ import org.fcitx.fcitx5.android.input.InputView
 import org.fcitx.fcitx5.android.input.candidates.CandidateViewHolder
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
 import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateViewAdapter
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction
+import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
+import org.fcitx.fcitx5.android.input.keyboard.NumberKeyboard
+import org.fcitx.fcitx5.android.input.keyboard.NumericLayoutResolver
 import org.fcitx.fcitx5.android.input.keyboard.MacroKey
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
@@ -123,7 +128,9 @@ class DirectRimeFrontendTest {
             if (testName.methodName == "replayPerformanceWorkload" && heavyAlgebraFixture) writeHeavyAlgebraFixture(directory)
             if (testName.methodName == "schemaSwitchPreferencesSurviveNewSessionsAndRestart") writeSavedOptionsFixture(directory)
             if (testName.methodName == "preeditCursorUsesRawCoordinates") writeCursorFixture(directory)
-            if (testName.methodName == "symbolKeysAndPopupsUseRimePunctuation") writePunctuationFixture(directory)
+            if (testName.methodName in setOf("symbolKeysAndPopupsUseRimePunctuation", "wanxiangNumberPadUsesLiveRimePunctuation")) {
+                writePunctuationFixture(directory)
+            }
             if (testName.methodName in setOf("newSessionsKeepRimeSavedAscii", "modeMenuRemembersBothDirections")) {
                 val schema = File(directory, "direct_smoke.schema.yaml")
                 val text = schema.readText().replace("\r\n", "\n")
@@ -1211,9 +1218,14 @@ end
 
             punctuator:
               half_shape:
+                "+": { commit: "加" }
                 ".": { commit: "。" }
                 ",": { commit: "，" }
             """.trimIndent() + "\n")
+    }
+
+    @Test fun wanxiangNumberPadUsesLiveRimePunctuation(): Unit = runBlocking {
+        keyboardTouchScenario(false, wanxiangNumber = true)
     }
 
     @Test fun symbolKeysAndPopupsUseRimePunctuation(): Unit = runBlocking {
@@ -1714,12 +1726,14 @@ end
         immediate: Boolean,
         punctuation: Boolean = false,
         macroLetters: Boolean = false,
+        wanxiangNumber: Boolean = false,
     ) {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
         val previous = shell("settings get secure default_input_method")
         val enabled = component in shell("ime list -s")
         val prefs = AppPrefs.getInstance()
         val oldFloating = prefs.candidates.mode.getValue()
+        val oldNumeric = prefs.keyboard.numericLayoutOverride.getValue()
         val oldLayout = prefs.keyboard.textKeyboardLayoutProfile.getValue()
         var activity: RimeImportActivity? = null
         var hintView: InputView? = null
@@ -1760,6 +1774,7 @@ end
             shell("settings put secure show_ime_with_hard_keyboard 1")
             instrumentation.runOnMainSync {
                 prefs.candidates.mode.setValue(FloatingCandidatesMode.Disabled)
+                if (wanxiangNumber) prefs.keyboard.numericLayoutOverride.setValue(NumericLayoutResolver.WANXIANG)
                 prefs.keyboard.textKeyboardLayoutProfile.setValue(if (macroLetters) "水彩" else "default")
             }
             shell("ime enable $component"); shell("ime set $component")
@@ -1867,6 +1882,29 @@ end
                 }
             }
             await("Keyboard must be visible before mode switching") { key("n") != null }
+            if (wanxiangNumber) {
+                await("Numeric preset test must bind its editor") { androidBinding(editor) != null }
+                val input = requireNotNull(androidBinding(editor)?.service?.inputView)
+                instrumentation.runOnMainSync {
+                    val keyboard = input.allViews.filterIsInstance<TextKeyboard>().first { it.isShown }
+                    requireNotNull(keyboard.keyActionListener).onKeyAction(
+                        KeyAction.LayoutSwitchAction(NumberKeyboard.Name), KeyActionListener.Source.Keyboard)
+                }
+                await("The global preset must open from the default text layout") { key("%", input) != null }
+                connection.runOnReady { setRimeOption("ascii_mode", false); sendKey('n') }
+                expectPreedit("n")
+                await("Operators must remain on screen during composition") { key("+", input) != null }
+                shell("screencap -p /data/local/tmp/direct-frontend-wanxiang-number.png")
+                connection.runOnReady { reset() }
+                tap("+")
+                assertEquals("加", withTimeout(10_000) { commits.receive() })
+                await("Tapping the operator must deliver the scheme's punctuation to the editor") {
+                    var text = ""
+                    instrumentation.runOnMainSync { text = editor.text.toString() }
+                    text == "加"
+                }
+                return
+            }
             if (macroLetters) {
                 await("The letter macro keyboard must bind its actual editor") { androidBinding(editor) != null }
                 val binding = requireNotNull(androidBinding(editor))
@@ -2194,6 +2232,10 @@ end
             activity?.let { instrumentation.runOnMainSync { it.finish() } }
             instrumentation.runOnMainSync {
                 prefs.candidates.mode.setValue(oldFloating)
+                if (wanxiangNumber) {
+                    TextKeyboard.releaseManualNumericLayout()
+                    prefs.keyboard.numericLayoutOverride.setValue(oldNumeric)
+                }
                 prefs.keyboard.textKeyboardLayoutProfile.setValue(oldLayout)
             }
             if (previous.isNotBlank() && previous != "null") shell("ime set $previous")

@@ -154,7 +154,26 @@ class LayoutSaveSnapshotTest {
         assertTrue(manager.captureSaveSnapshot().saveToFile(file))
         manager.loadFromFile(file)
         val subLayouts = manager.entries.keys
-        assertTrue(subLayouts.containsAll(listOf("rime:wanxiang_9key", "rime:wanxiang_14key")))
+        assertTrue(subLayouts.containsAll(listOf("rime:wanxiang_9key", "rime:wanxiang_14key", "数字")))
+        val digits = manager.entries.getValue("rime:wanxiang_9key").flatten()
+        val separator = digits.single { it["displayText"] == "分词" }
+        assertEquals("1", separator["label"])
+        assertEquals("1", separator["swipeDownLabel"])
+        val saved = Json.parseToJsonElement(file.readText()).jsonObject.getValue("rime").jsonObject
+            .getValue("wanxiang_9key").jsonObject.getValue("default").jsonArray.first().jsonArray.first().jsonObject
+        val tap = saved.getValue("tap").jsonObject.getValue("macro").jsonArray.single().jsonObject
+        assertEquals(Json.parseToJsonElement("""[{"fcitx":"1"}]"""), tap["keys"])
+        assertEquals(Json.parseToJsonElement("""[{"type":"text","text":"1"}]"""),
+            saved.getValue("swipeDown").jsonObject["macro"])
+        val groups = listOf("abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz")
+        for ((index, letters) in groups.withIndex()) {
+            assertEquals(letters.map(Char::toString), digits.single { it["label"] == (index + 2).toString() }["sharedLetters"])
+        }
+        val column = requireNotNull(manager.getLayoutAuxBarConfig("数字"))
+        assertEquals(4f, column.tabVisibleCount, 0f)
+        assertEquals(true, column.codeChoiceFullWidthBottomRow)
+        assertEquals("% + - / * = × ÷ ( ) ^ √ ± < > ≈ ,".split(" "), column.fixedSymbols)
+        assertEquals(listOf(4, 4, 4, 5), manager.entries.getValue("数字").map { it.size })
         assertTrue(manager.entries.getValue("rime:wanxiang_14key").flatten().any { it["sharedLetters"] == listOf("q", "w") })
     }
 }

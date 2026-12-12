@@ -959,6 +959,9 @@
     <string name="text_keyboard_layout_layout_name">布局名称</string>
     <string name="text_keyboard_layout_layout_name_hint">例如：rime、pinyin</string>
     <string name="numeric_layout_override_title">数字键盘布局</string>
+    <string name="wanxiang_number_sidebar">固定显示左侧运算符栏</string>
+    <string name="wanxiang_number_operators">运算符（每行一项）</string>
+    <string name="wanxiang_number_pad">万象数字盘</string>
     <string name="numeric_layout_override_builtin">内置数字键盘</string>
     <string name="numeric_layout_override_unavailable">%1$s（当前配置中不可用）</string>
     <string name="numeric_layout_override_auto" tools:ignore="MissingTranslation">自动（跟随键盘布局）</string>
