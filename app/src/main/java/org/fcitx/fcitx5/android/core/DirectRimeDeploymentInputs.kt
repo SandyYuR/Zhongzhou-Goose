@@ -23,23 +23,35 @@ internal class DirectRimeDeploymentInputs(private val directory: File) {
         private val sources: Map<String, Source>,
         private val previous: Map<String, Source>?,
     ) {
-        val needsRecheck = previous == null || previous.keys.any { it !in sources } || sources.any { (name, value) ->
-            val old = previous[name]
-            old == null || (value.digest != old.digest && value.seconds <= old.seconds)
+        val needsRecheck: Boolean = requiresInvalidation()
+
+        private fun requiresInvalidation(): Boolean {
+            val checkpoint = previous ?: return true
+            if (sources.keys != checkpoint.keys) return true
+            val changed = sources.filter { (name, source) -> source.digest != checkpoint.getValue(name).digest }
+            if (changed.isEmpty()) return false
+            // Shared YAML and custom patches can contribute to several compiled configurations.
+            val newestOutput = sourceBackedConfigs().maxOfOrNull { it.lastModified() / 1000 }
+            return changed.any { (name, source) ->
+                source.seconds <= checkpoint.getValue(name).seconds ||
+                    (newestOutput != null && source.seconds <= newestOutput)
+            }
         }
 
-        /** Called only with the engine stopped. Keep compiled-only schemes, dictionaries and models. */
-        fun invalidateSourceBackedConfigs() {
-            if (!needsRecheck) return
+        private fun sourceBackedConfigs(): List<File> {
             val build = File(user, "build")
-            if (!build.exists()) return
+            if (!build.exists()) return emptyList()
             require(build.canonicalFile == build && !RimeProfileRestorePlan.overlap(build, shared)) { "编译目录与其他数据目录重叠" }
-            val files = requireNotNull(build.listFiles()) { "无法读取编译目录" }
-            for (file in files) {
-                if (!file.name.endsWith(".yaml") || !file.isFile || file.canonicalFile != file) continue
-                if (File(user, file.name).isFile || File(shared, file.name).isFile) {
-                    check(file.delete()) { "无法刷新编译配置：${file.name}" }
-                }
+            return requireNotNull(build.listFiles()) { "无法读取编译目录" }.filter { file ->
+                file.name.endsWith(".yaml") && file.isFile && file.canonicalFile == file &&
+                    (File(user, file.name).isFile || File(shared, file.name).isFile)
+            }
+        }
+
+        /** Called with the engine stopped. Recheck paths before deleting source-backed output. */
+        fun invalidateSourceBackedConfigs() {
+            if (needsRecheck) for (file in sourceBackedConfigs()) {
+                check(file.delete()) { "无法刷新编译配置：${file.name}" }
             }
         }
 

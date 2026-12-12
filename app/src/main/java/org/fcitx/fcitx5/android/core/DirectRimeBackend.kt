@@ -210,7 +210,8 @@ class DirectRimeBackend(context: Context) : InputEngine {
                 check(started && !directBootMode && !maintenance) { "输入引擎正在准备或不可用" }
                 val entry = checkNotNull(deploymentSettings) { "已部署的配置不可用，请重新部署" }
                 if (entry.catalog.isCancelled || (refresh && entry.catalog.isCompleted)) {
-                    entry.catalog = loadResourceCatalog(entry.key, refresh)
+                    // A failed refresh may have left an older successful value in the IO cache.
+                    entry.catalog = loadResourceCatalog(entry.key, refresh = true)
                 }
                 entry to entry.catalog
             }

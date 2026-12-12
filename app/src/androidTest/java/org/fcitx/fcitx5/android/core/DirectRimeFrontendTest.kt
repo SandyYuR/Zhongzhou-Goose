@@ -155,6 +155,12 @@ class DirectRimeFrontendTest {
                     .replace("schema_id: direct_smoke", "schema_id: wanxiang"))
                 default.writeText(default.readText().replace("schema: direct_smoke", "schema: wanxiang"))
             }
+            if (testName.methodName == "catalogRetryReadsRepairedManifestInTheSameDeployment") {
+                File(directory, "${RimeResourceImports.DIRECTORY}/manifest.json").apply {
+                    check(parentFile!!.isDirectory || parentFile!!.mkdirs())
+                    writeText("{")
+                }
+            }
             if (testName.methodName == "evoExtraMountAndDisableUseTheDeployedDictionary") {
                 val schema = File(directory, "direct_smoke.schema.yaml")
                 schema.writeText(schema.readText().replace("dictionary: direct_smoke", "dictionary: wanxiang")
@@ -248,6 +254,26 @@ class DirectRimeFrontendTest {
         check(text.contains("translator:\n"))
         schema.writeText(text.replace("translator:\n", "translator:\n  preedit_format:\n    - 'xform/^(.)(.*)$/${'$'}1 ${'$'}2/'\n"))
         File(directory, "direct_smoke.dict.yaml").appendText("\n奶\tnai\t200\n")
+    }
+
+    @Test fun catalogRetryReadsRepairedManifestInTheSameDeployment(): Unit = runBlocking {
+        val manifest = File(context.getExternalFilesDir(null), "data/$profile/${RimeResourceImports.DIRECTORY}/manifest.json")
+        connection.runOnReady {
+            suspend fun read(path: String = "resource-imports") = Json.decodeFromString<RimeResourceImports.Catalog>(
+                getAddonSubConfig("rime", path)["Catalog"].value)
+            assertTrue(runCatching { read() }.exceptionOrNull() is kotlinx.serialization.SerializationException)
+            manifest.writeText("{}")
+            val first = read()
+            assertTrue(first.manifest.assets.isEmpty())
+            manifest.writeText("{")
+            assertTrue(runCatching { read("resource-imports-refresh") }.exceptionOrNull() is kotlinx.serialization.SerializationException)
+            val corrected = RimeResourceImports.Manifest(assets = listOf(
+                RimeResourceImports.Asset(RimeResourceImports.Kind.DICTIONARY, "corrected.dict.yaml", "corrected")))
+            manifest.writeText(Json.encodeToString(corrected))
+            val retried = read()
+            assertEquals(first.revision, retried.revision)
+            assertEquals(corrected, retried.manifest)
+        }
     }
 
     @Test fun evoExtraMountAndDisableUseTheDeployedDictionary(): Unit = runBlocking {
