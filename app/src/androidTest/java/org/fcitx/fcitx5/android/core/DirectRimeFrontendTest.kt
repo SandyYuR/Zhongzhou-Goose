@@ -13,7 +13,10 @@ import android.view.WindowManager
 import android.view.inspector.WindowInspector
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.Button
+import android.widget.ListView
 import android.widget.RadioButton
+import android.widget.TextView
 import androidx.core.view.allViews
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
@@ -42,6 +45,7 @@ import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.manager.SubModeManager
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeImportActivity
+import org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor
 import org.junit.Assert.*
 import org.junit.Before
@@ -166,7 +170,7 @@ class DirectRimeFrontendTest {
                     writeText("{")
                 }
             }
-            if (testName.methodName == "evoExtraMountAndDisableUseTheDeployedDictionary") {
+            if (testName.methodName in setOf("evoExtraMountAndDisableUseTheDeployedDictionary", "resourceLibraryDetachesAnOrphanedDictionary")) {
                 val schema = File(directory, "direct_smoke.schema.yaml")
                 schema.writeText(schema.readText().replace("dictionary: direct_smoke", "dictionary: wanxiang")
                     .replace("\$direct_smoke:", "\$wanxiang:"))
@@ -323,6 +327,93 @@ class DirectRimeFrontendTest {
             }
         } finally {
             update.deleteRecursively(); resource.deleteRecursively()
+        }
+    }
+
+    @Test fun resourceLibraryDetachesAnOrphanedDictionary(): Unit = runBlocking {
+        val directory = File(context.getExternalFilesDir(null), "data/$profile").canonicalFile
+        val scheme = "direct_smoke"
+        val symbol = "\$wanxiang"
+        val name = "orphan_probe"
+        val file = "$name.dict.yaml"
+        val bytes = "---\nname: $name\nversion: '1'\nsort: by_weight\n...\n清理回归\tzz\t10000\n".toByteArray()
+        val asset = File(directory, "${RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, file)}.dict.yaml")
+        val custom = File(directory, "$scheme.custom.yaml")
+        val id = UUID.randomUUID()
+        val job = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), id)
+        val command = RawConfig(arrayOf(RawConfig("RequestId", id.toString())))
+        var activity: RimeResourceImportsActivity? = null
+        suspend fun catalog() = connection.runOnReady {
+            Json.decodeFromString<RimeResourceImports.Catalog>(getAddonSubConfig("rime", "resource-imports")["Catalog"].value)
+        }
+        fun visibleViews() = WindowInspector.getGlobalWindowViews().asSequence()
+            .filter { it.hasWindowFocus() }.flatMap { it.allViews }.filter { it.isShown }
+        fun onVisible(message: String, action: () -> Boolean) {
+            await(message) {
+                var result = false
+                instrumentation.runOnMainSync { result = action() }
+                result
+            }
+        }
+        fun clickDialogButton(text: String) = onVisible("Dialog button $text is available") {
+            visibleViews().filterIsInstance<Button>().firstOrNull { it.isEnabled && it.text.toString() == text }
+                ?.performClick() == true
+        }
+        try {
+            check(job.mkdirs())
+            File(job, "input").writeBytes(bytes)
+            val target = RimeResourceImports.Target(profile, directory.path, scheme, symbol,
+                RimeResourceImports.Kind.DICTIONARY, catalog().revision)
+            File(job, "request.json").writeText(Json.encodeToString(RimeResourceImports.Request(target, RimeResourceImports.Action.IMPORT, file)))
+            connection.runOnReady { setAddonSubConfig("rime", "resource-imports-apply", command) }
+            assertEquals(symbol, catalog().manifest.bindings.single().symbol)
+            assertTrue(custom.readText().contains(RimeResourceImports.reference(target.kind, file)))
+            assertArrayEquals(bytes, asset.readBytes())
+
+            // The updated schema no longer owns $wanxiang; its custom patch still references the imported pack.
+            val source = File(directory, "$scheme.schema.yaml")
+            source.writeText(source.readText().replace("dictionary: wanxiang", "dictionary: direct_smoke")
+                .replace("$symbol:", "\$direct_smoke:"))
+            connection.runOnReady { setAddonSubConfig("rime", "deploy", RawConfig()) }
+            assertEquals(file, catalog().orphanedBindings.single().file)
+
+            activity = instrumentation.startActivitySync(Intent(context, RimeResourceImportsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as RimeResourceImportsActivity
+            val library = context.getString(R.string.resource_import_library)
+            onVisible("Resource library action is available") {
+                visibleViews().firstOrNull { it.contentDescription == library && it.isEnabled }?.performClick() == true
+            }
+            onVisible("Imported dictionary appears in the resource library") {
+                val list = visibleViews().filterIsInstance<ListView>().firstOrNull() ?: return@onVisible false
+                val adapter = list.adapter ?: return@onVisible false
+                val index = (0 until adapter.count).firstOrNull { adapter.getItem(it).toString().startsWith("$name\n$file") }
+                    ?: return@onVisible false
+                list.performItemClick(list.getChildAt(index - list.firstVisiblePosition), index, adapter.getItemId(index))
+            }
+            val orphanLabel = context.getString(R.string.resource_import_orphan_label, symbol)
+            onVisible("Dictionary details identify the orphaned attachment") {
+                visibleViews().filterIsInstance<TextView>().any { orphanLabel in it.text }
+            }
+            val detach = context.getString(R.string.resource_import_detach_orphan)
+            clickDialogButton(detach)
+            val confirmation = context.getString(R.string.resource_import_detach_orphan_confirm, name, symbol)
+            onVisible("Confirmation explains that the asset is retained") {
+                visibleViews().filterIsInstance<TextView>().any { it.text.toString() == confirmation }
+            }
+            clickDialogButton(detach)
+
+            val after = withTimeout(30_000L) {
+                var current = catalog()
+                while (current.manifest.bindings.isNotEmpty()) { delay(75); current = catalog() }
+                current
+            }
+            assertTrue(after.orphanedBindings.isEmpty())
+            assertEquals(file, after.manifest.assets.single().file)
+            assertArrayEquals(bytes, asset.readBytes())
+            assertFalse(custom.readText().contains(RimeResourceImports.reference(target.kind, file)))
+        } finally {
+            activity?.let { instrumentation.runOnMainSync { it.finish() } }
+            job.deleteRecursively()
         }
     }
 

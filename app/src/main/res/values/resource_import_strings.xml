@@ -33,6 +33,10 @@
     <string name="resource_import_shared_short">%1$d 个方案共享</string>
     <string name="resource_import_missing">文件缺失</string>
     <string name="resource_import_library_usage">已挂载到 %1$d 个构建资源</string>
+    <string name="resource_import_orphan_label">失效挂载（%1$s）</string>
+    <string name="resource_import_detach_orphan">解除失效挂载</string>
+    <string name="resource_import_detach_orphan_confirm">解除“%1$s”在“%2$s”的失效挂载？导入文件会保留在资源库中。</string>
+    <string name="resource_import_detach_orphan_auxiliary">解除“%1$s”在“%2$s”的失效挂载？将还原原来的辅助码数据，导入文件会保留在资源库中。</string>
     <string name="resource_import_delete_unused">永久删除“%1$s”？该文件未挂载到任何构建资源。</string>
     <string name="resource_import_repair_attachment">修复挂载</string>
     <string name="resource_import_view_logs">查看日志</string>

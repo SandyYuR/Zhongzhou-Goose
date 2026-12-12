@@ -35,6 +35,7 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Action
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Asset
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Binding
+import org.fcitx.fcitx5.android.data.RimeResourceImports.Catalog
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Kind
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Resource
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Scheme
@@ -452,11 +453,17 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         if (current.busy) return
         val catalog = current.catalog ?: return
         val bound = catalog.manifest.bindings.filter { it.kind == asset.kind && it.file == asset.file }
+        val orphans = catalog.orphanedBindings.filter { it.kind == asset.kind && it.file == asset.file }
+        val orphanSymbols = orphans.mapTo(hashSetOf()) { it.symbol }
         val message = buildString {
             append(asset.file)
             if (asset in catalog.missingAssets) append("\n\n").append(getString(R.string.resource_import_missing))
             append("\n\n").append(getString(R.string.resource_import_library_usage, bound.size))
             for (binding in bound) {
+                if (binding.symbol in orphanSymbols) {
+                    append("\n").append(getString(R.string.resource_import_orphan_label, binding.symbol))
+                    continue
+                }
                 val names = catalog.schemes.flatMap { scheme ->
                     scheme.resources.filter { it.kind == binding.kind && it.symbol == binding.symbol }
                         .map { "${scheme.name} / ${it.label}" }
@@ -466,14 +473,34 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         }
         val dialog = MaterialAlertDialogBuilder(this).setTitle(asset.name).setMessage(message)
             .setNegativeButton(android.R.string.cancel, null)
-        if (bound.isEmpty()) dialog.setPositiveButton(R.string.resource_import_delete) { _, _ ->
-            MaterialAlertDialogBuilder(this).setTitle(R.string.resource_import_delete)
-                .setMessage(getString(R.string.resource_import_delete_unused, asset.name))
-                .setPositiveButton(R.string.resource_import_delete) { _, _ ->
-                    model.change(Target(catalog.profile, catalog.path, "", "", asset.kind, catalog.revision), Action.DELETE_ASSET, asset.file)
-                }.setNegativeButton(android.R.string.cancel, null).show()
+        when {
+            orphans.isNotEmpty() -> dialog.setPositiveButton(R.string.resource_import_detach_orphan) { _, _ ->
+                if (orphans.size == 1) confirmOrphanDetach(catalog, asset, orphans.single())
+                else MaterialAlertDialogBuilder(this).setTitle(R.string.resource_import_detach_orphan)
+                    .setItems(orphans.map { it.symbol }.toTypedArray()) { _, index ->
+                        confirmOrphanDetach(catalog, asset, orphans[index])
+                    }.setNegativeButton(android.R.string.cancel, null).show()
+            }
+            bound.isEmpty() -> dialog.setPositiveButton(R.string.resource_import_delete) { _, _ ->
+                MaterialAlertDialogBuilder(this).setTitle(R.string.resource_import_delete)
+                    .setMessage(getString(R.string.resource_import_delete_unused, asset.name))
+                    .setPositiveButton(R.string.resource_import_delete) { _, _ ->
+                        model.change(Target(catalog.profile, catalog.path, "", "", asset.kind, catalog.revision), Action.DELETE_ASSET, asset.file)
+                    }.setNegativeButton(android.R.string.cancel, null).show()
+            }
         }
         dialog.show()
+    }
+
+    private fun confirmOrphanDetach(catalog: Catalog, asset: Asset, binding: Binding) {
+        val target = Target(catalog.profile, catalog.path, "", binding.symbol, binding.kind, catalog.revision)
+        MaterialAlertDialogBuilder(this).setTitle(R.string.resource_import_detach_orphan)
+            .setMessage(getString(if (binding.kind == Kind.AUXILIARY && binding.enabled)
+                R.string.resource_import_detach_orphan_auxiliary else R.string.resource_import_detach_orphan_confirm,
+                asset.name, binding.symbol))
+            .setPositiveButton(R.string.resource_import_detach_orphan) { _, _ ->
+                model.change(target, Action.DETACH_ORPHAN, asset.file)
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun chooseScheme() {

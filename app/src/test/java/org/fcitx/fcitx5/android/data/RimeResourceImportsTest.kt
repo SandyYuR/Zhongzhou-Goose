@@ -48,12 +48,12 @@ class RimeResourceImportsTest {
                       action: Action, file: String, input: String? = null, activate: () -> Unit = {}) {
         val job = temp.newFolder()
         if (input != null) put(job, "input", input)
-        val plan = requireNotNull(RimeResourceImports.prepare(user, shared, job,
-            Request(Target("test", user.canonicalPath, scheme, symbol, kind), action, file)))
-        WanxiangUpdateTransaction.install(plan.user, plan.payload, activate, {},
-            generic = true, resourceDeletions = plan.deletions)
-        compileFixture(user)
-        RimeResourceImports.verifyDeployment(user, shared, Request(Target("test", user.canonicalPath, scheme, symbol, kind), action, file), plan.resourceReference)
+        val request = Request(Target("test", user.canonicalPath, scheme, symbol, kind), action, file)
+        val plan = requireNotNull(RimeResourceImports.prepare(user, shared, job, request))
+        RimeProfileUpdateInstaller.install(plan, stop = {}, restart = { compileFixture(user) }) {
+            activate()
+            RimeResourceImports.verifyDeployment(user, shared, request, plan.resourceReference)
+        }
     }
 
     // A fixture for simple native append directives, never used in production.
@@ -289,6 +289,96 @@ class RimeResourceImportsTest {
         apply(user, shared, "", "", Kind.AUXILIARY, Action.DELETE_ASSET, "old.yaml")
         assertFalse(File(user, "resource_imports/auxiliary/old.yaml").exists())
         assertEquals("字\tnew\n", File(user, "codes.yaml").readText())
+    }
+
+    @Test fun removedDeclarationCanBeDetachedWithoutTouchingOtherBindingsOrFiles() {
+        val user = temp.newFolder()
+        val shared = temp.newFolder()
+        schema(user, "alpha", "\$old")
+        schema(user, "beta", "\$retained")
+        val file = "example.dict.yaml"
+        val ref = RimeResourceImports.reference(Kind.DICTIONARY, file)
+        val key = "build/\$old/packs/+"
+        val custom = put(user, "alpha.custom.yaml", "patch:\n  menu/page_size: 7\n  $key: [personal]\n")
+        compileFixture(user)
+        apply(user, shared, "alpha", "\$old", Kind.DICTIONARY, Action.IMPORT, file, "字\tzi\n")
+        apply(user, shared, "beta", "\$retained", Kind.DICTIONARY, Action.ATTACH, file)
+        schema(user, "alpha", "\$renamed")
+        compileFixture(user)
+        val before = RimeResourceImports.catalog("test", user, shared)
+        assertEquals("\$old", before.orphanedBindings.single().symbol)
+        assertEquals(listOf("personal", ref), list(custom.readText(), key))
+
+        fun detach(validate: () -> Unit = {}) =
+            apply(user, shared, "", "\$old", Kind.DICTIONARY, Action.DETACH_ORPHAN, file, activate = validate)
+        assertEquals("deploy failed", runCatching { detach { error("deploy failed") } }.exceptionOrNull()?.message)
+        assertEquals(listOf("personal", ref), list(custom.readText(), key))
+        assertEquals(before.manifest, RimeResourceImports.catalog("test", user, shared).manifest)
+
+        detach()
+        val after = RimeResourceImports.catalog("test", user, shared)
+        assertTrue(after.orphanedBindings.isEmpty())
+        assertEquals("\$retained", after.manifest.bindings.single().symbol)
+        assertEquals(before.manifest.assets, after.manifest.assets)
+        assertEquals(listOf("personal"), list(custom.readText(), key))
+        assertTrue(custom.readText().contains("menu/page_size: 7"))
+        assertEquals("字\tzi\n", File(user, "$ref.dict.yaml").readText())
+        assertTrue(runCatching { apply(user, shared, "", "", Kind.DICTIONARY, Action.DELETE_ASSET, file) }.isFailure)
+    }
+
+    @Test fun compiledOnlyOrUnresolvedSchemasProtectBindingsAndRemovedSchemasLeaveCleanPatches() {
+        val user = temp.newFolder()
+        val shared = temp.newFolder()
+        schema(user, "alpha", "\$old")
+        val file = "example.dict.yaml"
+        apply(user, shared, "alpha", "\$old", Kind.DICTIONARY, Action.IMPORT, file, "字\tzi\n")
+        assertTrue(File(user, "alpha.schema.yaml").delete())
+        fun catalog() = RimeResourceImports.catalog("test", user, shared)
+        fun detach() = apply(user, shared, "", "\$old", Kind.DICTIONARY, Action.DETACH_ORPHAN, file)
+        assertTrue(catalog().orphanedBindings.isEmpty())
+        assertTrue(runCatching { detach() }.isFailure)
+
+        assertTrue(File(user, "build/alpha.schema.yaml").delete())
+        val pending = put(user, "pending.schema.yaml", "schema: {schema_id: pending}\n")
+        assertTrue(catalog().orphanedBindings.isEmpty())
+        assertTrue(runCatching { detach() }.isFailure)
+
+        assertTrue(pending.delete())
+        assertEquals(file, catalog().orphanedBindings.single().file)
+        detach()
+        assertTrue(list(File(user, "alpha.custom.yaml").readText(), "build/\$old/packs/+").isEmpty())
+        assertTrue(catalog().manifest.bindings.isEmpty())
+        val reference = RimeResourceImports.reference(Kind.DICTIONARY, file)
+        val manual = put(user, "another.custom.yaml", "patch: {'build/\$retained/packs/+': ['$reference']}\n")
+        fun deleteAsset() = apply(user, shared, "", "", Kind.DICTIONARY, Action.DELETE_ASSET, file)
+        assertEquals("资源仍被方案配置引用，请先移除引用", runCatching { deleteAsset() }.exceptionOrNull()?.message)
+        assertTrue(File(user, "$reference.dict.yaml").isFile)
+        assertTrue(manual.delete())
+        deleteAsset()
+        assertFalse(File(user, "$reference.dict.yaml").exists())
+    }
+
+    @Test fun orphanedAuxiliaryRestoresTheOriginalAndProtectsChangesMadeOutsideTheApp() {
+        val user = temp.newFolder()
+        val shared = temp.newFolder()
+        schema(user, "alpha", "\$codes", "auxiliary")
+        val file = "replacement.yaml"
+        val live = put(user, "codes.yaml", "字\toriginal\n")
+        val original = File(user, "resource_imports/original/codes.yaml")
+        apply(user, shared, "alpha", "\$codes", Kind.AUXILIARY, Action.IMPORT, file, "字\treplacement\n")
+        schema(user, "alpha", "\$new_codes", "auxiliary")
+        fun detach() = apply(user, shared, "", "\$codes", Kind.AUXILIARY, Action.DETACH_ORPHAN, file)
+        live.writeText("字\tlocal edit\n")
+        assertTrue(runCatching { detach() }.isFailure)
+        assertEquals("字\tlocal edit\n", live.readText())
+        assertEquals("字\toriginal\n", original.readText())
+
+        live.writeText("字\treplacement\n")
+        detach()
+        assertEquals("字\toriginal\n", live.readText())
+        assertFalse(original.exists())
+        assertTrue(RimeResourceImports.catalog("test", user, shared).manifest.bindings.isEmpty())
+        assertTrue(File(user, RimeResourceImports.reference(Kind.AUXILIARY, file)).isFile)
     }
 
     @Test fun schemeUpdatePreservesActiveAuxiliaryOverridesAndLibraryFiles() {
