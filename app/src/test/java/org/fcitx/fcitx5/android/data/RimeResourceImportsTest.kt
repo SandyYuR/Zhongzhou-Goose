@@ -381,6 +381,34 @@ class RimeResourceImportsTest {
         assertTrue(File(user, RimeResourceImports.reference(Kind.AUXILIARY, file)).isFile)
     }
 
+    @Test fun multipleOrphanedBindingsCanBeDetachedSequentiallyWhenBuildStaysOlderThanCustomPatch() {
+        val user = temp.newFolder()
+        val shared = temp.newFolder()
+        schema(user, "alpha", "\$old")
+        val first = "first.dict.yaml"
+        val second = "second.dict.yaml"
+        apply(user, shared, "alpha", "\$old", Kind.DICTIONARY, Action.IMPORT, first, "甲\tjia\n")
+        apply(user, shared, "alpha", "\$old", Kind.DICTIONARY, Action.IMPORT, second, "乙\tyi\n")
+        schema(user, "alpha", "\$renamed")
+        val built = File(user, "build/alpha.schema.yaml")
+        val custom = File(user, "alpha.custom.yaml")
+        // Simulate librime skipping recompilation while another orphaned entry remains in the patch.
+        assertTrue(built.setLastModified(custom.lastModified() - 5_000L))
+        fun detachWithoutRecompile(file: String) {
+            val job = temp.newFolder()
+            val request = Request(Target("test", user.canonicalPath, "", "\$old", Kind.DICTIONARY), Action.DETACH_ORPHAN, file)
+            val plan = requireNotNull(RimeResourceImports.prepare(user, shared, job, request))
+            RimeProfileUpdateInstaller.install(plan, stop = {}, restart = {}) {
+                RimeResourceImports.verifyDeployment(user, shared, request, plan.resourceReference)
+            }
+        }
+        detachWithoutRecompile(first)
+        assertEquals(listOf(second), RimeResourceImports.catalog("test", user, shared).orphanedBindings.map { it.file })
+        detachWithoutRecompile(second)
+        assertTrue(RimeResourceImports.catalog("test", user, shared).orphanedBindings.isEmpty())
+        assertTrue(list(custom.readText(), "build/\$old/packs/+").isEmpty())
+    }
+
     @Test fun schemeUpdatePreservesActiveAuxiliaryOverridesAndLibraryFiles() {
         val user = temp.newFolder()
         val shared = temp.newFolder()

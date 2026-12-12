@@ -105,6 +105,7 @@ internal object RimeResourceImports {
      * Source/custom files are read only to edit literal patch nodes and protect user files. */
     private fun documents(
         user: File, shared: File, yaml: WanxiangYaml, strict: Boolean = true, includeCompiledOnly: Boolean = false,
+        checkFreshBuild: Boolean = strict,
         checkCancelled: () -> Unit = {},
     ): List<Document> {
         checkCancelled()
@@ -128,7 +129,7 @@ internal object RimeResourceImports {
                 val customFile = WanxiangPayload.child(user, "$id.custom.yaml")
                 val built = WanxiangPayload.child(user, "build/$name")
                 require(built.isFile) { "方案 $id 尚无已部署配置，请重新部署" }
-                if (strict && source != null) require(built.lastModified() >= source.lastModified() &&
+                if (checkFreshBuild && source != null) require(built.lastModified() >= source.lastModified() &&
                     (!customFile.isFile || built.lastModified() >= customFile.lastModified())) {
                     "方案 $id 已修改但尚未部署，请先重新部署"
                 }
@@ -349,7 +350,8 @@ internal object RimeResourceImports {
         if (request.action == Action.DELETE_ASSET || (!detaching && request.target.kind.field == null)) return
         val yaml = WanxiangYaml()
         val target = request.target
-        val docs = documents(user.canonicalFile, shared.canonicalFile, yaml, includeCompiledOnly = detaching)
+        val docs = documents(user.canonicalFile, shared.canonicalFile, yaml,
+            includeCompiledOnly = detaching, checkFreshBuild = !detaching)
         val owners = docs.filter { doc -> doc.scheme.resources.any { it.kind == target.kind && it.symbol == target.symbol } }
         if (detaching) {
             require(owners.isEmpty()) { "重新部署后仍有方案使用此构建资源，已取消解除挂载" }
@@ -483,7 +485,8 @@ internal object RimeResourceImports {
         validateFile(target.kind, request.file)
         val detaching = request.action == Action.DETACH_ORPHAN
         val docs = documents(root, shared.canonicalFile, yaml,
-            includeCompiledOnly = detaching || request.action == Action.DELETE_ASSET)
+            includeCompiledOnly = detaching || request.action == Action.DELETE_ASSET,
+            checkFreshBuild = !detaching)
         val old = manifest(root)
         if (request.action == Action.DELETE_ASSET) {
             require(old.assets.any { it.kind == target.kind && it.file == request.file }) { "资源已不存在" }
