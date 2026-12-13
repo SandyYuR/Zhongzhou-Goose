@@ -151,6 +151,9 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     private var appliedNoLearning: Boolean? = null
     private var bindingKeys = 0
     private var bindingSelections = 0
+    // Written on the owner, read on the caller's dispatcher (select() evaluates its argument
+    // before entering the owner).
+    @Volatile
     private var pagingMode = 1
     private var schemas = emptyList<Pair<String, String>>()
     private var optionRows = emptyList<List<String>>()

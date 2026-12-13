@@ -147,7 +147,10 @@ object FcitxDaemon {
     private val lock = ReentrantLock()
     private val controlPlaneIdle = lock.newCondition()
 
-    private val clients = mutableMapOf<String, FcitxConnection>()
+    // Mutations still happen under [lock]; reads do not, and they run on the main thread while
+    // scheme-update workers and WebDAV sync connect/disconnect on background threads. A plain
+    // LinkedHashMap can throw ConcurrentModificationException on the reading side.
+    private val clients = java.util.concurrent.ConcurrentHashMap<String, FcitxConnection>()
     private var controlPlaneLeases = 0
     private var userDataIoInProgress = false
     private var shutdownRequested = false

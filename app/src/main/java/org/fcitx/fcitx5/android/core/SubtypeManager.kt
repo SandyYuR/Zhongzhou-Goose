@@ -19,7 +19,11 @@ object SubtypeManager {
 
     private const val IM_KEYBOARD = "keyboard-us"
 
-    private val knownSubtypes: HashMap<String, InputMethodSubtype> = hashMapOf()
+    // syncWith() runs on the engine owner and on Dispatchers.Default (ButtonAction,
+    // StatusAreaWindow), while subtypeOf() can be read from anywhere. Publish a fresh map
+    // instead of clearing and refilling a shared one, and serialize the system calls.
+    @Volatile
+    private var knownSubtypes: Map<String, InputMethodSubtype> = emptyMap()
 
     fun subtypeOf(inputMethod: String): InputMethodSubtype? {
         return knownSubtypes[inputMethod]
@@ -30,11 +34,12 @@ object SubtypeManager {
     }
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    @Synchronized
     fun syncWith(inputMethods: Array<InputMethodEntry>) {
-        knownSubtypes.clear()
         val size = inputMethods.size
         val subtypes = arrayOfNulls<InputMethodSubtype>(size)
         val hashCodes = IntArray(size)
+        val next = HashMap<String, InputMethodSubtype>(size)
         inputMethods.forEachIndexed { i, im ->
             val subtype = InputMethodSubtypeBuilder()
                 .setSubtypeId(im.uniqueName.hashCode())
@@ -46,8 +51,9 @@ object SubtypeManager {
             val hashCode = subtype.hashCode()
             subtypes[i] = subtype
             hashCodes[i] = hashCode
-            knownSubtypes[im.uniqueName] = subtype
+            next[im.uniqueName] = subtype
         }
+        knownSubtypes = next
         val imm = appContext.inputMethodManager
         val imiId = InputMethodUtil.componentName
         // although this method has been marked as deprecated,
