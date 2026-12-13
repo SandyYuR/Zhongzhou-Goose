@@ -65,7 +65,10 @@ internal class DirectRimeAssetPrewarmer(private val context: Context, private va
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Logx.d(LogTag.RimeAssetPrewarm, "Optional asset prewarm stopped", e)
+                // No throwable on purpose: LogSink treats a record that carries one as critical and
+                // waits for queue room without a bound, and this catch runs on the owner scope that
+                // also handles keystrokes. The type and message keep the reason.
+                Logx.d(LogTag.RimeAssetPrewarm, "Optional asset prewarm stopped: $e")
             }
         }.also { it.start() }
     }
