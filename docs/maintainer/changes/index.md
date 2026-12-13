@@ -10,6 +10,7 @@
 | 代码或文档 PR 会触发哪些检查 | [2026-12-10 CI 验证范围与运行记录](./2026-12-10-ci-workflows) · [提交映射](./commit-map-2026-12-10-ci-workflows.json) |
 | 键盘样式分组、光效调色盘与工具栏动画默认值 | [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up) · [提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json) |
 | 笔画筛选、主题与输入动效的合入范围 | [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects) · [提交映射](./commit-map-2026-12-10.json) |
+| 输入控制面堆栈 #96 的合入、改动与验收 | [12 月 13 日合入记录](./2026-12-13-input-stack-merge) · [12 月 12 日变基复核](./2026-12-12-input-stack-rebase) · [12 月 11 日七层验收](./2026-12-11-input-stack) · [12 月 8 日分支对照](./2026-12-08-input-control-plane) |
 | 待合入的主题、图标与字体同步 | [2026-12-08 Tigcitr 主题、图标与字体模块同步](./2026-12-08-icon-font-ui) |
 | PR #72 配套代码的最新对照 | [2026-12-08 双模皮肤与绑定字体](./2026-12-08-theme-bundles) |
 | 直连接入到 2026-10-30 的全部提交 | [2026-10-30 核对基线](./2026-10-30) · [直连版逐提交表](./direct-rime) · [继承与历史表](./inherited) |
@@ -20,9 +21,13 @@
 
 ### 2026-12
 
+- [2026-12-13 输入控制面堆栈 #96 合入记录](./2026-12-13-input-stack-merge)登记六个压缩提交、与合入前验证一致的内容树，以及默认分支 Commit CI。[合入提交映射](./commit-map-2026-12-13-input-stack-merge.json)
+
 - [2026-12-13 浮动键盘底栏与四角缩放](./2026-12-13-floating-keyboard-controls)记录上游参考与署名、现有位置记忆的适配与性能约束，以及验证范围。[提交映射与验证摘要](./commit-map-2026-12-13-floating-keyboard-controls.json)
 
 - [2026-12-13 JS 面板多行按钮与 2048 显示](./2026-12-13-js-button-labels)记录三行标签截断原因、原版脚本回归及本地验证范围。[来源与验证摘要](./commit-map-2026-12-13-js-button-labels.json)
+
+- [2026-12-12 输入控制面堆栈 #96 变基复核](./2026-12-12-input-stack-rebase)记录六个活跃 PR 的直接依赖、23 笔提交、接口适配和新 CI，主题目录修复已进入默认分支。[新旧提交映射](./commit-map-2026-12-12-input-stack-rebase.json)
 
 - [2026-12-12 Today 内置工具与插件面板下拉框](./2026-12-12-today-and-panel-select)记录脚本和图标来源、手机误展开复现及用户真机验收。[提交映射](./commit-map-2026-12-12-today-and-panel-select.json)
 
@@ -42,6 +47,7 @@
 
 - [2026-12-11 划动笔画灵敏度与慢划识别](./2026-12-11-stroke-sensitivity)记录三档划动距离、慢划与长按的判定，以及恢复旧设置后的页面回归。[提交映射](./commit-map-2026-12-11-stroke-sensitivity.json)
 
+- [2026-12-11 输入控制面堆栈 #96](./2026-12-11-input-stack)列出 P0–P4、诊断开销和主题目录七层改动，链接各层设备回归及整栈验收记录。[提交映射](./commit-map-2026-12-11-input-stack.json)
 - [2026-12-11 键盘特效绘制与设置联动](./2026-12-11-keyboard-effects)记录帧调度、实际像素透明度、连续位移及键盘设置的七笔分类提交。[提交映射](./commit-map-2026-12-11-keyboard-effects.json)
 
 - [2026-12-11 键盘样式测试隔离与 CI 复验](./2026-12-11-theme-settings-ci)记录 JVM 失败原因、测试偏好隔离和默认分支提交更正。[提交映射](./commit-map-2026-12-11.json)
@@ -49,6 +55,7 @@
 - [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up)记录主题设置分组、取色与预览，以及工具栏切换动画的默认值修订。[提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json)
 
 - [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects)核对 #93、#101–#104 和 #106 的主线提交、行为及验证结果。[提交映射](./commit-map-2026-12-10.json)
+- [2026-12-08 输入与控制面分支对照](./2026-12-08-input-control-plane)登记 P0–P4 历史分支关系及各次设备和 CI 验证所用提交；未测结构指标与性能结论边界单独列明。[提交映射](./commit-map-2026-12-08-input-control-plane.json)
 
 - [2026-12-08 虎鹅内联 PNG 图标兼容](./2026-12-08-inline-png-icons)记录 PR #83 的解析、着色、预览与专项验证。 [提交映射](./commit-map-2026-12-08-inline-png-icons.json)
 
