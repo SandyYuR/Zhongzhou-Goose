@@ -510,6 +510,16 @@ object SettingsSearchIndex {
             route = SettingsRoute.Theme
         ),
         SettingsSearchEntry(
+            R.string.key_horizontal_margin, P_THEME,
+            listOf("horizontal margin", "按键横向边距", "键间距", "左右间距"),
+            route = SettingsRoute.Theme
+        ),
+        SettingsSearchEntry(
+            R.string.key_vertical_margin, P_THEME,
+            listOf("vertical margin", "按键纵向边距", "上下间距", "行距"),
+            route = SettingsRoute.Theme
+        ),
+        SettingsSearchEntry(
             R.string.preedit_radius, P_THEME,
             listOf("preedit", "预编辑", "编码区", "输入区", "圆角", "radius", "corner"),
             route = SettingsRoute.Theme
@@ -932,6 +942,16 @@ object SettingsSearchIndex {
         SettingsSearchEntry(
             R.string.expanded_candidate_style, P_INPUT,
             listOf("expanded candidate", "展开候选", "候选列表"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.expanded_candidate_grid_span_count, P_INPUT,
+            listOf("grid span", "展开候选列数", "格子列数", "列数", "宫格"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.candidates_padding, P_INPUT,
+            listOf("candidate padding", "候选项内边距", "候选间距", "候选边距"),
             route = keyboard(CANDIDATE)
         ),
         SettingsSearchEntry(
