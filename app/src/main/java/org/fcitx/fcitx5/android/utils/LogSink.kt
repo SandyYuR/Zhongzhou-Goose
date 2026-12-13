@@ -50,7 +50,9 @@ object LogSink {
         executor = executor,
         flush = { writer?.flush() },
         reportDropped = { count ->
-            writeEvent('W', "LogSink", "Dropped $count noncritical log events because the writer queue was full",
+            // The counter also covers bounded engine records (critical entries that gave up
+            // waiting), so it must not claim they were all noncritical.
+            writeEvent('W', "LogSink", "Dropped $count log events because the writer queue was full",
                 null, System.currentTimeMillis(), android.os.Process.myTid())
         }
     )
@@ -109,20 +111,31 @@ object LogSink {
      *
      * Errors normally wait for room in the queue; here they wait for at most
      * [ENGINE_LOG_MAX_WAIT_MS] and are dropped afterwards, because a stalled writer must not
-     * become an input stall.
+     * become an input stall. The budget is per record, so a burst of engine errors against a
+     * writer that is not draining would stall the owner once per record: after one record times
+     * out, later ones drop at once until [ENGINE_LOG_STALL_COOLDOWN_NANOS] has passed.
      */
     fun logFromEngine(level: Char, tag: String, message: String) {
         if (!initialized) return
         val timestamp = System.currentTimeMillis()
         val tid = android.os.Process.myTid()
-        pending.logBounded(
+        val maxWait = if (System.nanoTime() < engineLogStallUntilNanos) 0L else ENGINE_LOG_MAX_WAIT_MS
+        val accepted = pending.logBounded(
             critical = level == 'E' || level == 'F',
             characters = tag.length.toLong() + message.length,
-            maxWaitMillis = ENGINE_LOG_MAX_WAIT_MS
+            maxWaitMillis = maxWait
         ) { writeEvent(level, tag, message, null, timestamp, tid) }
+        if (!accepted && maxWait > 0L) {
+            engineLogStallUntilNanos = System.nanoTime() + ENGINE_LOG_STALL_COOLDOWN_NANOS
+        }
     }
 
+    /** Set while the writer is known to be stalled; engine records must not wait again yet. */
+    @Volatile
+    private var engineLogStallUntilNanos = 0L
+
     private const val ENGINE_LOG_MAX_WAIT_MS = 50L
+    private const val ENGINE_LOG_STALL_COOLDOWN_NANOS = 1_000_000_000L
     private fun writeEvent(level: Char, tag: String, message: String, throwable: Throwable?, timestamp: Long, tid: Int) {
         ensureWriter()
         for (line in formatLogLines(level, tag, message, throwable, timestamp, tid)) {

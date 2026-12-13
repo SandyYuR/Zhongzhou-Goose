@@ -230,41 +230,46 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         }
         val normalizedEntry = normalizeEntry(entry)
         if (normalizedEntry.text.isBlank()) return normalizedEntry
-        return try {
-            clbDao.find(normalizedEntry.text, normalizedEntry.sensitive, normalizedEntry.source)?.let {
-                val updated = it.copy(
+        // Set as soon as the row is known to be in the database. A later failure (publishing, the
+        // item count, the timestamp update) must not report "nothing was stored", or a caller
+        // such as the screenshot watcher would retry an entry that history already has.
+        var stored: ClipboardEntry? = null
+        try {
+            val existing = clbDao.find(normalizedEntry.text, normalizedEntry.sensitive, normalizedEntry.source)
+            if (existing != null) {
+                val updated = existing.copy(
                     timestamp = normalizedEntry.timestamp,
                     originalText = normalizedEntry.originalText,
                     originalRootUri = normalizedEntry.originalRootUri,
                     type = normalizedEntry.type
                 )
+                stored = updated
                 if (notifyListeners) {
                     updateLastEntry(updated)
                 }
-                clbDao.updateTimeIfUnpinned(it.id, normalizedEntry.timestamp)
-                updated
-            } ?: run {
+                clbDao.updateTimeIfUnpinned(existing.id, normalizedEntry.timestamp)
+            } else {
                 val insertedEntry = clbDb.withTransaction {
                     val rowId = clbDao.insert(normalizedEntry)
                     removeOutdated()
                     // new entry can be deleted immediately if clipboard limit == 0
                     clbDao.get(rowId) ?: normalizedEntry
                 }
+                stored = insertedEntry
                 if (notifyListeners) {
                     updateLastEntry(insertedEntry)
                 }
                 updateItemCount()
-                insertedEntry
             }
         } catch (exception: CancellationException) {
             throw exception
         } catch (exception: Exception) {
-            // The entry never reached the database. Publishing it anyway would put a row in the
-            // suggestion bar that history does not have, with id 0, so a later delete or clear
-            // could never match it.
+            // Only a failed find or insert leaves [stored] null: publishing an entry that never
+            // reached the database would put a row with id 0 in the suggestion bar, which a later
+            // delete or clear could never match.
             Timber.w(exception, "Failed to update clipboard database")
-            null
         }
+        return stored
     }
 
     /**
