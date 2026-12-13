@@ -11,12 +11,14 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.LruCache
 import android.view.Gravity
+import android.view.TouchDelegate
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -98,6 +100,16 @@ class ThemeFamilyCardUi(
             topMargin = ctx.dp(4)
             marginEnd = ctx.dp(4)
         })
+        // The dot stays 26dp, but it is the only way to rename/export/dissolve/delete a theme,
+        // so its touch target is expanded to 48dp. Done after layout because the delegate needs
+        // the real position of the button.
+        post {
+            val hit = Rect()
+            moreButton.getHitRect(hit)
+            val extra = ((ctx.dp(48) - hit.width()) / 2).coerceAtLeast(0)
+            hit.inset(-extra, -extra)
+            setTouchDelegate(TouchDelegate(hit, moreButton))
+        }
     }
 
     val card = MaterialCardView(ctx).apply {

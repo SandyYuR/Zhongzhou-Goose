@@ -12,6 +12,7 @@ import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.SettingsUiMotionPreferences
 import org.fcitx.fcitx5.android.data.prefs.SettingsUiMotionPreferences.Selection
@@ -90,8 +91,17 @@ class SettingsUiMotionFragment : PaddingPreferenceFragment() {
             setTitle(R.string.settings_ui_motion_reset)
             isIconSpaceReserved = false
             setOnPreferenceClickListener {
-                val defaults = Selection()
-                update(defaults, recreate = selection.predictiveBack != defaults.predictiveBack)
+                // Same confirmation as the appearance page: this resets several values at once
+                // and cannot be undone.
+                MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.settings_ui_motion_reset)
+                    .setMessage(R.string.settings_ui_motion_reset_message)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.settings_ui_motion_reset) { _, _ ->
+                        val defaults = Selection()
+                        update(defaults, recreate = selection.predictiveBack != defaults.predictiveBack)
+                    }
+                    .show()
                 true
             }
         })
