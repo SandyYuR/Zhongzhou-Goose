@@ -1,0 +1,383 @@
+{
+  "base": "76a84f9a2c7edd60b1c63f79e6bacc04b2b5cd42",
+  "head": "fa8bf2bfbc9c5c4a2b3ecdb6e1322dfd99fbf2e7",
+  "code_tree": "5f1a8588d6ecfc98b92fb0e184bb33737a9b4357",
+  "documentation_baseline": "76eeb5856a48d78899f0b7b73b27eeb63c14b6c6",
+  "state": "code-pushed",
+  "generated": "2026-12-13",
+  "timezone": "Asia/Shanghai",
+  "source": {
+    "pr": "https://github.com/fcitx5-android/fcitx5-android/pull/1005",
+    "head": "084f8094e4bc4539a36435b2c18712795f54e150",
+    "author": "ywpc05 <ywpc05@gmail.com>",
+    "github": "100pangci",
+    "attribution": "Original LGPL-2.1-or-later SPDX copyright headers retained; commit includes upstream PR, fixed source SHA and Co-authored-by trailer",
+    "adaptation": "交互与几何适配，保留现有偏好与每帧提交器"
+  },
+  "files": [
+    {
+      "path": "app/src/androidTest/java/org/fcitx/fcitx5/android/input/FloatingKeyboardDeviceTest.kt",
+      "deleted": false,
+      "bytes": 22191,
+      "sha256": "c2c25a1ecfffa73b8bf12921c1afba11bb524b8743ce9351a0d0e4252568c758",
+      "sha256_lf": "c2c25a1ecfffa73b8bf12921c1afba11bb524b8743ce9351a0d0e4252568c758"
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+      "deleted": false,
+      "bytes": 134725,
+      "sha256": "8058b8d327478cbc60a1da46a1bb72e7443dd3f25c0e157c07cc151e934a32fc",
+      "sha256_lf": "d9e8fc9d63c75a84bec10f7f87538da1f0483aa9c7679e27e8de600a801b151f"
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/FloatingMoveHandlePlacement.kt",
+      "deleted": true
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+      "deleted": false,
+      "bytes": 188219,
+      "sha256": "2a9597098b36de4e82f6146768b659057ac9fb218b54427943672bf3c5540173",
+      "sha256_lf": "2a9597098b36de4e82f6146768b659057ac9fb218b54427943672bf3c5540173"
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardChrome.kt",
+      "deleted": false,
+      "bytes": 9366,
+      "sha256": "e5acc51e6c2dea32abeaab170d730443cfecec157da6ab555c2b3790272a0e1c",
+      "sha256_lf": "e5acc51e6c2dea32abeaab170d730443cfecec157da6ab555c2b3790272a0e1c"
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardGeometry.kt",
+      "deleted": false,
+      "bytes": 3000,
+      "sha256": "1131c85128c47310a38cee7bebef3d5572fe19857e97a02926c5c5004b3b0695",
+      "sha256_lf": "1131c85128c47310a38cee7bebef3d5572fe19857e97a02926c5c5004b3b0695"
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/floating/FloatingResizeFrame.kt",
+      "deleted": false,
+      "bytes": 7930,
+      "sha256": "3a99dede1042bd5abba2901e9a218896ab8170b38b08bbb90ad231d8932a7807",
+      "sha256_lf": "3a99dede1042bd5abba2901e9a218896ab8170b38b08bbb90ad231d8932a7807"
+    },
+    {
+      "path": "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt",
+      "deleted": false,
+      "bytes": 15554,
+      "sha256": "104d9742e866dd940ab27a3205f7ef9872caded20c544e6f7e17a4e73b820d23",
+      "sha256_lf": "ca89b8b69f61484b58b17405c7fbec836098d1d0efd2377a9145d39b49d295df"
+    },
+    {
+      "path": "app/src/main/res/values/strings.xml",
+      "deleted": false,
+      "bytes": 130756,
+      "sha256": "79df47ebf23fbd879cc41d83794d980a598999559c5a34da1c6a7be8f8e8983b",
+      "sha256_lf": "d5ea82b13e904f1f7ffcab0ab5451fa78b5b2c35a03d6e39e781d475b850ed05"
+    },
+    {
+      "path": "app/src/test/java/org/fcitx/fcitx5/android/input/FloatingMoveHandlePlacementTest.kt",
+      "deleted": true
+    },
+    {
+      "path": "app/src/test/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardChromeTest.kt",
+      "deleted": false,
+      "bytes": 6956,
+      "sha256": "67e2f0dd0a7297069d63c65255fd0505f122af837aa456e4145499e610cdb3de",
+      "sha256_lf": "67e2f0dd0a7297069d63c65255fd0505f122af837aa456e4145499e610cdb3de"
+    },
+    {
+      "path": "app/src/test/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardGeometryTest.kt",
+      "deleted": false,
+      "bytes": 3238,
+      "sha256": "c297849c58133300787d256e0927b77547c1985e6b7e14ae7c7ec05ccc565b0a",
+      "sha256_lf": "c297849c58133300787d256e0927b77547c1985e6b7e14ae7c7ec05ccc565b0a"
+    },
+    {
+      "path": "app/src/test/java/org/fcitx/fcitx5/android/input/floating/InputViewFloatingTest.kt",
+      "deleted": false,
+      "bytes": 16466,
+      "sha256": "53f7dcd66225bd448d4206b0eba7b5da72e9be68e2b98e7f4b9cc76b42d89c7b",
+      "sha256_lf": "53f7dcd66225bd448d4206b0eba7b5da72e9be68e2b98e7f4b9cc76b42d89c7b"
+    }
+  ],
+  "sdk_lock": {
+    "schema_version": 1,
+    "repository": "SandyYuR/librime",
+    "tag": "android-sdk-20261211-1",
+    "asset": "rime-android-sdk.zip",
+    "sha256": "c42cdc2276715a50526de926d2259c84de714800221c8da6562d045d500c4da3",
+    "librime_commit": "a0d695cce223efb8ee21b8f14cf08fbbb507bcbe",
+    "upstream_commit": "7dc0efbcd7b920affda3f922822dd46cdbdc6b03",
+    "abis": [
+      "armeabi-v7a",
+      "arm64-v8a",
+      "x86",
+      "x86_64"
+    ]
+  },
+  "documentation": [
+    "features/keyboard/float-keyboard.md",
+    "features/keyboard/keyboard-modes.md",
+    "maintainer/implementation/correctness-contracts.md",
+    "maintainer/implementation/design-system.md",
+    "maintainer/changes/2026-12-13-floating-keyboard-controls.md"
+  ],
+  "validation": {
+    "apk_source_scope": "Built before commit from baseline 76a84f9a2c7edd60b1c63f79e6bacc04b2b5cd42 plus this patch. All 13 changed/deleted paths match the committed tree at fa8bf2bfbc9c5c4a2b3ecdb6e1322dfd99fbf2e7; APK version metadata retains the baseline.",
+    "jvm": {
+      "reports": 10,
+      "tests": 91,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "new_floating_tests": 38,
+    "existing_regressions": 53,
+    "apks": {
+      "arm64-v8a": {
+        "bytes": 26755449,
+        "sha256": "b1c0063bb25bfa2d83a67857eded319584b8bfa664f2bce6a171707b7361ed64",
+        "whitelist": "passed",
+        "link_audit": "passed",
+        "elf_build_id": "a2c3e0200618f58fdf90c25f511c4756bcdef5a2",
+        "file": "Zhongzhou-Goose-floating-reset-fixed-arm64-v8a-debug.apk"
+      },
+      "x86_64": {
+        "bytes": 26881718,
+        "sha256": "fb3e38d129e8d26eebe126ac539243b97db3e1e71f97a17b09467ff924a678aa",
+        "whitelist": "passed",
+        "link_audit": "passed",
+        "elf_build_id": "a3e4a3cd0a952af067573774fd105ff4b2db199d",
+        "file": "Zhongzhou-Goose-floating-reset-fixed-x86_64-debug.apk"
+      }
+    },
+    "application_id": "io.github.sandyyur.zhongzhougoose.debug",
+    "device": {
+      "status": "passed; same-signature adb install -r on the existing rime AVD",
+      "test_class": "org.fcitx.fcitx5.android.input.FloatingKeyboardDeviceTest",
+      "tests": 1,
+      "failures": 0,
+      "application_sha256": "fb3e38d129e8d26eebe126ac539243b97db3e1e71f97a17b09467ff924a678aa",
+      "scenarios": [
+        "grip movement preserves size",
+        "all four corners keep opposite corner fixed",
+        "portrait and landscape reset after brackets fade updates target and drawing without a corner touch",
+        "landscape default and reset share compact width based on screen short edge",
+        "outside touches pass through",
+        "hidden footer first gesture only reveals",
+        "cancel releases drag",
+        "translated keyboard commits to password editor",
+        "double tap docks",
+        "one hand exclusion",
+        "automatic landscape floating returns to portrait without persisting manual mode",
+        "system back cancel, complete, and floating IME reopen"
+      ],
+      "restore": "each run restores its affected preferences and rotation; final cleanup restores the 11 original task-backup keys and absent values, verified after process restart; unrelated preferences preserved except runtime PID; profile and clipboard untouched",
+      "restore_log": "logs/original-preferences-restoration.json",
+      "not_run": [
+        "local full frontend device suite; existing suite passed in remote CI",
+        "split-screen matrix",
+        "image theme matrix",
+        "CPU and frame-time comparison"
+      ],
+      "log": "logs/floating-device-final-run2.log"
+    },
+    "device_identity": "rime / emulator-5574 / AOSP API 35 x86_64",
+    "performance": "JVM layout/reuse assertions passed; device CPU/frame comparison not performed",
+    "regressions_before_fix": {
+      "jvm_landscape": "failed on API 28 and 35 with previous default width",
+      "jvm_transparent_drawing": "failed on API 23 and 35 with previous alpha guard",
+      "device_transparent_drawing": "failed against old product APK; screenshot shows old brackets after reset",
+      "failed_logs_retained": true
+    },
+    "remote_ci": {
+      "head": "fa8bf2bfbc9c5c4a2b3ecdb6e1322dfd99fbf2e7",
+      "status": "success",
+      "runs": [
+        {
+          "name": "Commit CI",
+          "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713",
+          "conclusion": "success",
+          "jobs": [
+            {
+              "name": "unit_test",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713/job/150865097957",
+              "junit": [
+                {
+                  "report_files": 4,
+                  "tests": 24,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                {
+                  "report_files": 481,
+                  "tests": 4034,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                }
+              ],
+              "log": "ci/49046404713-150865097957.log"
+            },
+            {
+              "name": "Build signed armeabi-v7a Release",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713/job/150865098095",
+              "junit": [],
+              "log": "ci/49046404713-150865098095.log"
+            },
+            {
+              "name": "Build signed arm64-v8a Release",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713/job/150865098097",
+              "junit": [],
+              "log": "ci/49046404713-150865098097.log"
+            },
+            {
+              "name": "Build signed x86_64 Release",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713/job/150865098174",
+              "junit": [],
+              "log": "ci/49046404713-150865098174.log"
+            },
+            {
+              "name": "Build signed x86 Release",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713/job/150865098175",
+              "junit": [],
+              "log": "ci/49046404713-150865098175.log"
+            },
+            {
+              "name": "nightly_release",
+              "conclusion": "skipped",
+              "reason": "push does not publish Nightly"
+            }
+          ]
+        },
+        {
+          "name": "Direct Rime CI",
+          "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046486687",
+          "conclusion": "success",
+          "jobs": [
+            {
+              "name": "prototype",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046486687/job/150865027044",
+              "junit": [
+                {
+                  "report_files": 2,
+                  "tests": 12,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                }
+              ],
+              "log": "ci/49046486687-150865027044.log"
+            },
+            {
+              "name": "android_smoke",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046486687/job/150865027237",
+              "junit": [
+                {
+                  "report_files": 1,
+                  "tests": 13,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                },
+                {
+                  "report_files": 1,
+                  "tests": 1,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                }
+              ],
+              "log": "ci/49046486687-150865027237.log"
+            },
+            {
+              "name": "Full frontend ARM64 APK",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046486687/job/150865027243",
+              "junit": [
+                {
+                  "report_files": 481,
+                  "tests": 4034,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                }
+              ],
+              "log": "ci/49046486687-150865027243.log"
+            },
+            {
+              "name": "Full frontend touch and engine tests",
+              "conclusion": "success",
+              "url": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046486687/job/150865027264",
+              "junit": [
+                {
+                  "report_files": 1,
+                  "tests": 71,
+                  "failures": 0,
+                  "errors": 0,
+                  "skipped": 0
+                }
+              ],
+              "log": "ci/49046486687-150865027264.log"
+            }
+          ]
+        }
+      ],
+      "limitations": [
+        "Existing full frontend device script covers its explicit test class list; the new FloatingKeyboardDeviceTest passed locally instead",
+        "API 35 ATD in remote CI disables animations; animated system back cancel and complete were checked locally",
+        "Existing Material settings UI workflow is disabled_manually and was not enabled or accepted as passed",
+        "No split-screen/image-theme matrix or CPU/frame-time comparison"
+      ]
+    }
+  },
+  "local_evidence": ".verify/floating-keyboard-20261213/",
+  "commits": [
+    {
+      "sha": "fa8bf2bfbc9c5c4a2b3ecdb6e1322dfd99fbf2e7",
+      "subject": "功能(浮动键盘): 加入底栏拖动与四角缩放并修复重置",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/FloatingKeyboardDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FloatingMoveHandlePlacement.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardChrome.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardGeometry.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/floating/FloatingResizeFrame.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/FloatingMoveHandlePlacementTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardChromeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/floating/FloatingKeyboardGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/floating/InputViewFloatingTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/float-keyboard.md",
+        "features/keyboard/keyboard-modes.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-floating-keyboard-controls.md"
+      ]
+    }
+  ],
+  "commit_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046404713",
+  "direct_rime_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046486687",
+  "ci_state": "success",
+  "attribution_rewrite": {
+    "old": "6080f3a76e0d66eaf3bc8a8d31ff3e83f18076b8",
+    "new": "fa8bf2bfbc9c5c4a2b3ecdb6e1322dfd99fbf2e7",
+    "tree_unchanged": true,
+    "reason": "Add verified upstream author, PR and fixed source SHA to commit message",
+    "old_ci": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49046024018",
+    "old_ci_state": "cancelled after replacement"
+  }
+}

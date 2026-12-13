@@ -10,7 +10,7 @@
 | 代码或文档 PR 会触发哪些检查 | [2026-12-10 CI 验证范围与运行记录](./2026-12-10-ci-workflows) · [提交映射](./commit-map-2026-12-10-ci-workflows.json) |
 | 键盘样式分组、光效调色盘与工具栏动画默认值 | [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up) · [提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json) |
 | 笔画筛选、主题与输入动效的合入范围 | [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects) · [提交映射](./commit-map-2026-12-10.json) |
-| 输入控制面堆栈 #96 的依赖、改动与验收 | [12 月 12 日变基复核](./2026-12-12-input-stack-rebase) · [12 月 11 日七层验收](./2026-12-11-input-stack) · [12 月 8 日分支对照](./2026-12-08-input-control-plane) |
+| 输入控制面堆栈 #96 的合入、改动与验收 | [12 月 13 日合入记录](./2026-12-13-input-stack-merge) · [12 月 12 日变基复核](./2026-12-12-input-stack-rebase) · [12 月 11 日七层验收](./2026-12-11-input-stack) · [12 月 8 日分支对照](./2026-12-08-input-control-plane) |
 | 待合入的主题、图标与字体同步 | [2026-12-08 Tigcitr 主题、图标与字体模块同步](./2026-12-08-icon-font-ui) |
 | PR #72 配套代码的最新对照 | [2026-12-08 双模皮肤与绑定字体](./2026-12-08-theme-bundles) |
 | 直连接入到 2026-10-30 的全部提交 | [2026-10-30 核对基线](./2026-10-30) · [直连版逐提交表](./direct-rime) · [继承与历史表](./inherited) |
@@ -21,7 +21,15 @@
 
 ### 2026-12
 
+- [2026-12-13 输入控制面堆栈 #96 合入记录](./2026-12-13-input-stack-merge)登记六个压缩提交、与合入前验证一致的内容树，以及默认分支 Commit CI。[合入提交映射](./commit-map-2026-12-13-input-stack-merge.json)
+
+- [2026-12-13 浮动键盘底栏与四角缩放](./2026-12-13-floating-keyboard-controls)记录上游参考与署名、现有位置记忆的适配与性能约束，以及验证范围。[提交映射与验证摘要](./commit-map-2026-12-13-floating-keyboard-controls.json)
+
+- [2026-12-13 JS 面板多行按钮与 2048 显示](./2026-12-13-js-button-labels)记录三行标签截断原因、原版脚本回归及本地验证范围。[来源与验证摘要](./commit-map-2026-12-13-js-button-labels.json)
+
 - [2026-12-12 输入控制面堆栈 #96 变基复核](./2026-12-12-input-stack-rebase)记录六个活跃 PR 的直接依赖、23 笔提交、接口适配和新 CI，主题目录修复已进入默认分支。[新旧提交映射](./commit-map-2026-12-12-input-stack-rebase.json)
+
+- [2026-12-12 Today 内置工具与插件面板下拉框](./2026-12-12-today-and-panel-select)记录脚本和图标来源、手机误展开复现及用户真机验收。[提交映射](./commit-map-2026-12-12-today-and-panel-select.json)
 
 - [2026-12-12 已选图标槽位缩略图](./2026-12-12-selected-icon-slot-preview)记录输入框缩略图、图标主题切换和清空输入的验证。[提交映射](./commit-map-2026-12-12-selected-icon-slot-preview.json)
 
