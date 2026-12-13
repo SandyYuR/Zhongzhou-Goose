@@ -194,7 +194,7 @@ object FcitxDaemon {
      * Create a connection
      */
     fun connect(name: String): FcitxConnection = lock.withLock {
-        if (name in clients)
+        if (clients.containsKey(name))
             return@withLock clients.getValue(name)
         if (engineMayRun()) {
             Timber.d("FcitxDaemon start fcitx")
@@ -209,7 +209,7 @@ object FcitxDaemon {
      * Dispose the connection
      */
     fun disconnect(name: String): Unit = lock.withLock {
-        if (name !in clients)
+        if (!clients.containsKey(name))
             return
         clients -= name
         if (clients.isEmpty() && engineMayRun()) {

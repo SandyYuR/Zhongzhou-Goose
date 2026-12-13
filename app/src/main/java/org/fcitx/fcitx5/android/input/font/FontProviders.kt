@@ -162,7 +162,6 @@ object FontProviders {
         if (sizeMap.isNotEmpty()) {
             fontSizeResultCache.computeIfAbsent(key) { ConcurrentHashMap() }[default] = resolved
         }
-        }
         return resolved
     }
 
