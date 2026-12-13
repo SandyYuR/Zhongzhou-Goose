@@ -100,15 +100,36 @@ class ThemeFamilyCardUi(
             topMargin = ctx.dp(4)
             marginEnd = ctx.dp(4)
         })
-        // The dot stays 26dp, but it is the only way to rename/export/dissolve/delete a theme,
-        // so its touch target is expanded to 48dp. Done after layout because the delegate needs
-        // the real position of the button.
-        post {
-            val hit = Rect()
-            moreButton.getHitRect(hit)
+    }
+
+    /**
+     * Expands the 26dp dot to a 48dp target.
+     *
+     * The delegate lives on [card], not on [previewFrame]: the dot sits 4dp inside the frame, so a
+     * delegate on the frame would be clipped to the frame's bounds and never reach 48dp. A
+     * TouchDelegate forwards to its target without checking visibility, so it is installed only
+     * while the button is shown and removed otherwise (batch delete hides the dot and the card
+     * itself must stay tappable there).
+     */
+    private var moreTouchDelegate: TouchDelegate? = null
+
+    private fun updateMoreTouchDelegate() {
+        if (!moreButton.isVisible) {
+            card.setTouchDelegate(null)
+            return
+        }
+        moreTouchDelegate?.let {
+            card.setTouchDelegate(it)
+            return
+        }
+        // After layout: the rectangle is the button's real position inside the card.
+        card.post {
+            if (!moreButton.isVisible || moreTouchDelegate != null) return@post
+            val hit = Rect(0, 0, moreButton.width, moreButton.height)
+            card.offsetDescendantRectToMyCoords(moreButton, hit)
             val extra = ((ctx.dp(48) - hit.width()) / 2).coerceAtLeast(0)
             hit.inset(-extra, -extra)
-            setTouchDelegate(TouchDelegate(hit, moreButton))
+            moreTouchDelegate = TouchDelegate(hit, moreButton).also { card.setTouchDelegate(it) }
         }
     }
 
@@ -181,6 +202,7 @@ class ThemeFamilyCardUi(
         root.isSelected = selected
         card.isEnabled = enabled
         moreButton.isVisible = showMore && !deletionMode
+        updateMoreTouchDelegate()
         selectionIndicator.isVisible = deletionMode && enabled
         selectionIndicator.isChecked = selected
         ViewCompat.setStateDescription(root, if (deletionMode && !enabled) {

@@ -46,6 +46,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
 import splitties.dimensions.dp
 import org.fcitx.fcitx5.android.utils.FileUtil
 import org.fcitx.fcitx5.android.utils.settingsColor
+import timber.log.Timber
 import splitties.views.backgroundColor
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.matchParent
@@ -583,7 +584,9 @@ class PopupEditorActivity : SettingsUiActivity() {
         // The write used to run on the main thread, was not atomic and had no error handling: an
         // unwritable directory crashed the page and a kill mid-write left a truncated preset.
         val written = withContext(Dispatchers.IO) {
-            runCatching { FileUtil.writeAtomically(file, content) }.isSuccess
+            runCatching { FileUtil.writeAtomically(file, content) }
+                .onFailure { Timber.w(it, "Failed to save popup preset %s", file.name) }
+                .isSuccess
         }
         if (!written) {
             showToast(getString(R.string.save_failed))

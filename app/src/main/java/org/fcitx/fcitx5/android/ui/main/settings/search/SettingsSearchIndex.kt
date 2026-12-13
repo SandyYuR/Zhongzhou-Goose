@@ -950,11 +950,6 @@ object SettingsSearchIndex {
             route = keyboard(CANDIDATE)
         ),
         SettingsSearchEntry(
-            R.string.candidates_padding, P_INPUT,
-            listOf("candidate padding", "候选项内边距", "候选间距", "候选边距"),
-            route = keyboard(CANDIDATE)
-        ),
-        SettingsSearchEntry(
             R.string.horizontal_candidate_overflow_scroll, P_INPUT,
             listOf("candidate scroll", "候选滚动", "长候选", "候选词过长", "横向滚动"),
             route = keyboard(CANDIDATE)
@@ -1073,6 +1068,12 @@ object SettingsSearchIndex {
         SettingsSearchEntry(
             R.string.candidates_window_padding, P_ANDROID,
             listOf("padding", "候选边距", "内边距"),
+            route = SettingsRoute.CandidatesWindow
+        ),
+        // 候选项内边距属于 AppPrefs.Candidates，由候选窗口页渲染，不在「键盘 · 候选栏样式」里。
+        SettingsSearchEntry(
+            R.string.candidates_padding, P_CANDIDATES,
+            listOf("candidate padding", "候选项内边距", "候选间距"),
             route = SettingsRoute.CandidatesWindow
         ),
         SettingsSearchEntry(

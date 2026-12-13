@@ -66,6 +66,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -118,6 +119,7 @@ import splitties.views.backgroundColor
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.wrapContent
+import timber.log.Timber
 import java.io.File
 
 /** The editor and assistant previews use the same metadata owner for split entries. */
@@ -3112,6 +3114,13 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         saveMenuItem?.isEnabled = false
         val saved = try {
             dataManager.saveToFileAsync(file)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // The snapshot and the acceptance run on the main thread and can throw. Without this
+            // the exception would escape the page and the save item would stay disabled.
+            Timber.w(error, "saveLayout failed for %s", file.name)
+            false
         } finally {
             saving = false
         }

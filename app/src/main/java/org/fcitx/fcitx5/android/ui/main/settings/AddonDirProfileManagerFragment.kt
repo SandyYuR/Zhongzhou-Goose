@@ -194,6 +194,7 @@ class AddonDirProfileManagerFragment : Fragment() {
             return
         }
         latestState = state
+        if (!isAdded) return
         if (state.error.isNotBlank()) {
             requireContext().toast(state.error)
         }
@@ -369,14 +370,17 @@ class AddonDirProfileManagerFragment : Fragment() {
             viewModel.fcitx.runOnReady {
                 setAddonSubConfig(args.addon, args.path, RawConfig(items.toTypedArray()))
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: FcitxDisconnectedException) {
             Timber.w("Skip rendering after disconnected action '$action': $e")
             showFailure()
             return
         } catch (e: Exception) {
-            // surface the failure instead of crashing on the follow-up render
-            requireContext().toast(e)
-            showFailure()
+            // Surface the failure instead of crashing on the follow-up render, then re-read the
+            // real state: one rejected action must not leave the page as a dead error row.
+            if (isAdded) requireContext().toast(e)
+            renderLatestState()
             return
         }
         renderLatestState()
