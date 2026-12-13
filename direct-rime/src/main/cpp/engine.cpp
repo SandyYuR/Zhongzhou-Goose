@@ -1364,33 +1364,60 @@ std::vector<std::string> Engine::prewarmAssets() {
     RimeConfig config{};
     if (!api_->schema_open(schema, &config)) return result;
     ScopeExit cleanup([&] { api_->config_close(&config); });
-    auto add = [&](const char* key, const char* directory, const char* extension) {
-        auto name = safe(api_->config_get_cstring(&config, key));
-        if (name.empty() || name == "." || name == ".." ||
-            name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") != std::string::npos)
-            return;
-        const auto path = directory + name + extension;
+    auto push = [&](const std::string& path) {
         if (std::find(result.begin(), result.end(), path) == result.end()) result.push_back(path);
+    };
+    auto add = [&](const std::string& key, const char* directory, const char* extension) {
+        const auto name = safe(api_->config_get_cstring(&config, key.c_str()));
+        if (!safeComponent(name)) return;
+        push(directory + name + extension);
     };
     // The language model dominates the footprint, so list it first: the frontend spends its
     // budget in this order and skips files it cannot cover.
     add("grammar/language", "", ".gram");
-    add("translator/dictionary", "build/", ".table.bin");
-    // The prism is consulted on every keystroke for syllable segmentation.
-    add("translator/prism", "build/", ".prism.bin");
-    // Schemas with several translators (abbrev/phrase/english/mixedcode/reverse in Wanxiang)
-    // keep their own dictionary and prism under the component instance namespace.
+    const bool prismsResolvable = RIME_API_AVAILABLE(api_, config_begin_map) &&
+        RIME_API_AVAILABLE(api_, config_begin_list) && RIME_API_AVAILABLE(api_, config_next) &&
+        RIME_API_AVAILABLE(api_, config_end) && RIME_API_AVAILABLE(api_, config_list_size);
+    // Dictionary and prism of one translator namespace. The prism candidates mirror
+    // DictionaryComponent::ResolvePrismName (see deploymentUsable): without a configured prism it
+    // is <dict>, or <dict>.<algebra key> when the dictionary has an algebra map; with one it is
+    // <prism> or the qualified <dict>.<prism>; translator/prisms names one per input type.
+    // Candidates that do not exist are left to the frontend, which skips them.
+    auto addTranslator = [&](const std::string& nameSpace) {
+        if (!safeComponent(nameSpace)) return;
+        const auto dict = safe(api_->config_get_cstring(&config, (nameSpace + "/dictionary").c_str()));
+        if (!safeComponent(dict)) return;
+        push("build/" + dict + ".table.bin");
+        PrismConfig prism;
+        if (!prismsResolvable || !prism.load(api_, &config, nameSpace) ||
+            (prism.name.empty() && prism.selections.empty())) {
+            push("build/" + dict + ".prism.bin");
+            std::vector<std::string> algebra;
+            if (prismsResolvable &&
+                readConfigMapKeys(api_, &config, "build/dictionaries/" + dict + "/algebra", algebra) &&
+                !algebra.empty() && safeComponent(algebra.front()))
+                push("build/" + dict + "." + algebra.front() + ".prism.bin");
+            return;
+        }
+        auto addPrism = [&](const std::string& name) {
+            if (!safeComponent(name)) return;
+            push("build/" + name + ".prism.bin");
+            if (safeComponent(dict + "." + name)) push("build/" + dict + "." + name + ".prism.bin");
+        };
+        if (!prism.name.empty()) addPrism(prism.name);
+        for (const auto& selection : prism.selections) addPrism(selection.name);
+    };
+    addTranslator("translator");
     if (RIME_API_AVAILABLE(api_, config_list_size)) {
         const auto translators = api_->config_list_size(&config, "engine/translators");
         for (size_t i = 0; i < translators; ++i) {
-            const auto instance = safe(api_->config_get_cstring(&config, ("engine/translators/@" + std::to_string(i)).c_str()));
-            if (instance.empty()) continue;
-            const auto component = instance.substr(0, instance.find('@'));
-            for (const auto& scope : {instance, component}) {
-                if (scope.empty()) continue;
-                add((scope + "/dictionary").c_str(), "build/", ".table.bin");
-                add((scope + "/prism").c_str(), "build/", ".prism.bin");
-            }
+            const auto spec = safe(api_->config_get_cstring(&config, ("engine/translators/@" + std::to_string(i)).c_str()));
+            // "component@namespace": the part after the first '@' is the config section the
+            // instance reads, the part before it is only the registered class. A bare component
+            // reads the default namespace, which addTranslator("translator") already covers.
+            const auto at = spec.find('@');
+            if (at == std::string::npos) continue;
+            addTranslator(spec.substr(at + 1));
         }
     }
     return result;
