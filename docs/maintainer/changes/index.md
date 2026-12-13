@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-13 PR #117 输入热路径、并发与数据正确性、设置与布局编辑交互](./2026-12-13-pr117-input-perf-and-editor-hardening)登记未合入 PR 分支的 24 个提交、改前改后表现、自查修复的 8 处问题、手工复核步骤与合入后的文档缺口。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
+
 - [2026-12-13 输入控制面堆栈 #96 合入记录](./2026-12-13-input-stack-merge)登记六个压缩提交、与合入前验证一致的内容树，以及默认分支 Commit CI。[合入提交映射](./commit-map-2026-12-13-input-stack-merge.json)
 
 - [2026-12-13 浮动键盘底栏与四角缩放](./2026-12-13-floating-keyboard-controls)记录上游参考与署名、现有位置记忆的适配与性能约束，以及验证范围。[提交映射与验证摘要](./commit-map-2026-12-13-floating-keyboard-controls.json)
