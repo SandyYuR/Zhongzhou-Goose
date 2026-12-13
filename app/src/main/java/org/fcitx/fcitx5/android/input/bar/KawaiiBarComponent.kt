@@ -444,7 +444,10 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
                 service.clearVoiceComposingText()
                 idleUi.hideVoiceStatus()
             }
-            refreshVoiceInputButton()
+            // The picker may have changed the enabled input methods or the preference, so drop
+            // the resolved subtype; the config file itself is untouched.
+            voiceSubtypeResolved = false
+            refreshVoiceInputButton(reloadFromFile = false)
         })
     }
 
