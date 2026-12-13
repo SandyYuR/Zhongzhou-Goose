@@ -6,15 +6,37 @@ package org.fcitx.fcitx5.android.ui.main.modified
 
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.EditTextPreference
 import androidx.preference.EditTextPreferenceDialogFragmentCompat
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.settings.EditTextIntPreference
 
 class MyEditTextPreferenceDialogFragment : EditTextPreferenceDialogFragmentCompat() {
     override fun onCreateDialog(savedInstanceState: Bundle?) =
-        materialDialog(::onCreateDialogView, ::onBindDialogView, ::onPrepareDialogBuilder).also {
-            it.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        materialDialog(::onCreateDialogView, ::onBindDialogView, ::onPrepareDialogBuilder).also { dialog ->
+            dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+            val pref = preference
+            if (pref is EditTextIntPreference) {
+                // The stock positive button dismisses the dialog before the preference can
+                // reject the value, so an empty or out-of-range number closed the dialog and
+                // silently changed nothing. Validate first and keep the dialog open.
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val edit = dialog.findViewById<EditText>(androidx.preference.R.id.edit)
+                        val value = edit?.text?.toString().orEmpty()
+                        if (!pref.acceptsText(value)) {
+                            edit?.error = getString(R.string.invalid_value)
+                            return@setOnClickListener
+                        }
+                        if (pref.callChangeListener(value)) {
+                            pref.text = value
+                        }
+                        dialog.dismiss()
+                    }
+                }
+            }
         }
 
     override fun onPrepareDialogBuilder(builder: AlertDialog.Builder) {
