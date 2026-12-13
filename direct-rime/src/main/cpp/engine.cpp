@@ -1369,10 +1369,30 @@ std::vector<std::string> Engine::prewarmAssets() {
         if (name.empty() || name == "." || name == ".." ||
             name.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") != std::string::npos)
             return;
-        result.push_back(directory + name + extension);
+        const auto path = directory + name + extension;
+        if (std::find(result.begin(), result.end(), path) == result.end()) result.push_back(path);
     };
-    add("translator/dictionary", "build/", ".table.bin");
+    // The language model dominates the footprint, so list it first: the frontend spends its
+    // budget in this order and skips files it cannot cover.
     add("grammar/language", "", ".gram");
+    add("translator/dictionary", "build/", ".table.bin");
+    // The prism is consulted on every keystroke for syllable segmentation.
+    add("translator/prism", "build/", ".prism.bin");
+    // Schemas with several translators (abbrev/phrase/english/mixedcode/reverse in Wanxiang)
+    // keep their own dictionary and prism under the component instance namespace.
+    if (RIME_API_AVAILABLE(api_, config_list_size)) {
+        const auto translators = api_->config_list_size(&config, "engine/translators");
+        for (size_t i = 0; i < translators; ++i) {
+            const auto instance = safe(api_->config_get_cstring(&config, ("engine/translators/@" + std::to_string(i)).c_str()));
+            if (instance.empty()) continue;
+            const auto component = instance.substr(0, instance.find('@'));
+            for (const auto& scope : {instance, component}) {
+                if (scope.empty()) continue;
+                add((scope + "/dictionary").c_str(), "build/", ".table.bin");
+                add((scope + "/prism").c_str(), "build/", ".prism.bin");
+            }
+        }
+    }
     return result;
 }
 
