@@ -233,7 +233,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             includeFontPadding = false
-            minimumHeight = dp(if (selected) 32 else 40)
+            minimumHeight = dp(48)
             if (selected) {
                 setPadding(0, 0, 0, 0)
                 background = null
@@ -320,7 +320,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     /** 勾选框右侧的状态说明：「已有独立的…」/「未单独设置…」。 */
     private val splitLayoutStatusLabel by lazy {
         TextView(this).apply {
-            textSize = 11f
+            textSize = 12f
             setTextColor(settingsColor(android.R.attr.textColorSecondary))
             setPadding(dp(8), 0, dp(4), 0)
         }
@@ -696,7 +696,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
         composingPreviewCheckBox.visibility = if (supportsCompositionPreview) View.VISIBLE else View.GONE
         createDedicatedButton.visibility = if (previewSubModeLabel != null && currentLayout?.let { resolveExistingSubModeKey(it) == null } == true && !editingSplit) View.VISIBLE else View.GONE
-        actionStrip.visibility = if (imeVisible) View.GONE else View.VISIBLE
+        // Undo/redo and the save state stay reachable while the soft keyboard is up: the whole
+        // strip used to disappear exactly when the user is editing a field.
+        addLayoutButton.visibility = if (imeVisible) View.GONE else View.VISIBLE
         exitBackCallback?.isEnabled = !stateLoaded || selectedKey != null || hasChanges()
     }
 
@@ -2684,7 +2686,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         // Row operations are explicit, separate from key properties.
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.layout_editor_row_settings) + " · " + (rowIndex + 1))
-            .setView(form)
+            .setView(android.widget.ScrollView(this).apply {
+                addView(form, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            })
             .setPositiveButton(R.string.layout_editor_done, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.text_keyboard_layout_add_key) { _, _ -> openKeyEditor(rowIndex, null) }
@@ -2853,10 +2857,18 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             container.addView(imeLabel)
             container.addView(imeSpinner)
 
-            // Auto-fill name when selecting
+            // Auto-fill the name from the picked input method, but never over a name the user
+            // typed: onItemSelected also fires for the initial layout and whenever the spinner is
+            // reopened, which used to wipe a hand-written name.
+            var lastAutoFilled: String? = null
             imeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    nameEdit.setText(availableImeNames[position])
+                    val candidate = availableImeNames[position]
+                    val current = nameEdit.text?.toString().orEmpty()
+                    if (current.isEmpty() || current == lastAutoFilled) {
+                        nameEdit.setText(candidate)
+                        lastAutoFilled = candidate
+                    }
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
@@ -3271,7 +3283,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.text_keyboard_layout_layout_height_override_title, layoutName))
-            .setView(container)
+            .setView(android.widget.ScrollView(this).apply {
+                addView(container, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -3446,6 +3460,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(0, dp(12), 0, dp(2))
         }
+        val keysHint = TextView(this).apply {
+            text = getString(R.string.text_keyboard_layout_aux_bar_keys_hint)
+            textSize = 12f
+            setTextColor(settingsColor(android.R.attr.textColorSecondary))
+            setPadding(0, 0, 0, dp(4))
+        }
         val keysRv = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@TextKeyboardLayoutEditorActivity, LinearLayoutManager.HORIZONTAL, false)
             itemAnimator = null
@@ -3472,6 +3492,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         })
         keysRv.adapter = auxBarDialogKeysAdapter
         container.addView(keysTitle)
+        container.addView(keysHint)
         container.addView(
             keysRv,
             LinearLayout.LayoutParams(
@@ -4770,7 +4791,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             val chip = TextView(activity).apply {
                 textSize = 14f
                 gravity = Gravity.CENTER
-                setPadding(activity.dp(10), activity.dp(8), activity.dp(10), activity.dp(8))
+                // 48dp tall: the chip is both the edit target and the long-press delete target.
+                minHeight = activity.dp(48)
+                setPadding(activity.dp(12), activity.dp(8), activity.dp(12), activity.dp(8))
             }
             val lp = RecyclerView.LayoutParams(
                 RecyclerView.LayoutParams.WRAP_CONTENT,
@@ -4792,6 +4815,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     cornerRadius = activity.dp(4).toFloat()
                 }
                 chip.setTextColor(activity.settingsColor(com.google.android.material.R.attr.colorOnPrimaryContainer))
+                chip.contentDescription = activity.getString(R.string.text_keyboard_layout_aux_bar_add_key)
                 chip.setOnClickListener { listener.onAddKeyClick() }
                 chip.setOnLongClickListener(null)
             } else {
@@ -4807,6 +4831,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     cornerRadius = activity.dp(4).toFloat()
                 }
                 chip.setTextColor(keyColors.foreground(key, theme))
+                chip.contentDescription = activity.getString(
+                    R.string.text_keyboard_layout_aux_bar_key_description,
+                    chip.text
+                )
                 chip.setOnClickListener { listener.onKeyClick(position) }
                 chip.setOnLongClickListener {
                     listener.onKeyLongClick(position)
