@@ -27,6 +27,7 @@ import android.widget.LinearLayout
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
@@ -185,6 +186,8 @@ class FontsetEditorActivity : SettingsUiActivity() {
         setSupportActionBar(toolbar)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setTitle(R.string.edit_fontset)
+        // Intercept back before any state loads, so an unsaved exit is always caught.
+        onBackPressedDispatcher.addCallback(this) { attemptExit() }
         editingSetName = savedInstanceState?.getString(STATE_SET_NAME)
             ?.takeIf { it.isNotBlank() && FontSets.fontSetExists(this, it) }
             ?: FontSets.activeEffectiveSetName(this)
@@ -234,7 +237,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         android.R.id.home -> {
-            finish()
+            attemptExit()
             true
         }
 
@@ -1024,6 +1027,25 @@ class FontsetEditorActivity : SettingsUiActivity() {
             .setPositiveButton(R.string.fontset_save_and_switch) { _, _ -> saveFontset { switchFontSet(target) } }
             .setNegativeButton(R.string.fontset_discard_and_switch) { _, _ -> switchFontSet(target) }
             .setNeutralButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * Leave the editor, asking first when the font set was edited but never saved.
+     *
+     * Both the toolbar home button and the system back gesture come through here: with
+     * predictive back enabled, an [android.app.Activity.onBackPressed] override is never called.
+     */
+    private fun attemptExit() {
+        if (buildSelectedConfig() == initialConfig) {
+            finish()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.unsaved_changes_title)
+            .setMessage(R.string.unsaved_changes_message)
+            .setPositiveButton(R.string.unsaved_changes_discard) { _, _ -> finish() }
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 

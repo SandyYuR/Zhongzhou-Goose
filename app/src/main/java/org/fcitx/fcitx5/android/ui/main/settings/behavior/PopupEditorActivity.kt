@@ -22,6 +22,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
+import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -146,6 +147,8 @@ class PopupEditorActivity : SettingsUiActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         supportActionBar?.setTitle(R.string.edit_popup_preset)
 
+        // Intercept back before any state loads, so an unsaved exit is always caught.
+        onBackPressedDispatcher.addCallback(this) { attemptExit() }
 
         loadState()
         draftState.read(savedInstanceState)?.let { payload ->
@@ -187,7 +190,7 @@ class PopupEditorActivity : SettingsUiActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
         android.R.id.home -> {
-            finish()
+            attemptExit()
             true
         }
         MENU_SAVE_ID -> {
@@ -756,6 +759,25 @@ class PopupEditorActivity : SettingsUiActivity() {
             menuItem.isEnabled = hasChanges()
             menuItem.title = getString(R.string.save)
         }
+    }
+
+    /**
+     * Leave the editor, asking first when the preset was edited but never saved.
+     *
+     * Both the toolbar home button and the system back gesture come through here: with
+     * predictive back enabled, an [android.app.Activity.onBackPressed] override is never called.
+     */
+    private fun attemptExit() {
+        if (!hasChanges()) {
+            finish()
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.unsaved_changes_title)
+            .setMessage(R.string.unsaved_changes_message)
+            .setPositiveButton(R.string.unsaved_changes_discard) { _, _ -> finish() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     /**

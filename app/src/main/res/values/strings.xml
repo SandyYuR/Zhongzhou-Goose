@@ -896,6 +896,9 @@
     <string name="cancel">取消</string>
     <string name="saved">已保存</string>
     <string name="save_failed">保存失败</string>
+    <string name="unsaved_changes_title">是否放弃未保存的修改？</string>
+    <string name="unsaved_changes_message">您有未保存的编辑。现在离开将会丢失它们。</string>
+    <string name="unsaved_changes_discard">放弃</string>
     <string name="text_keyboard_layout_add_layout">添加布局</string>
     <string name="text_keyboard_layout_add_row">添加行</string>
     <string name="text_keyboard_layout_add_key">添加按键</string>

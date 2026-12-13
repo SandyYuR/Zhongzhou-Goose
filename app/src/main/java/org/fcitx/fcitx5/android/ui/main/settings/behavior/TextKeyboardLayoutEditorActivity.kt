@@ -1381,6 +1381,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     /** True once loadState() has populated the entries; see onSaveInstanceState. */
     private var stateLoaded = false
 
+    /** True while a validated write is in flight; blocks a second save of the same file. */
+    private var saving = false
+
     /**
      * Adopt the incoming Bundle's draft reference synchronously, before the async loadState().
      *
@@ -1533,7 +1536,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private fun attemptExit() {
         if (!finishInlineEdit()) return
         if (selectedKey != null) { clearKeySelection(); return }
-        if (!hasChanges()) {
+        // While a profile switch is still reading its file, the in-memory entries are not user
+        // edits; prompting about them would be noise.
+        if (!stateLoaded || !hasChanges()) {
             finish()
             return
         }
@@ -3056,6 +3061,13 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     /** Suspend because validation, backup, serialization and the write happen on IO (see D7). */
     private suspend fun saveLayout(): Boolean {
+        // A profile switch clears [stateLoaded] while the new file is read on IO. In that window
+        // the in-memory entries belong to neither profile, so writing them would overwrite the
+        // target file with the previous profile's content.
+        if (!stateLoaded) return false
+        // A second tap while the first write is still running would validate, back up and write
+        // the same file twice.
+        if (saving) return false
         if (!finishInlineEdit()) return false
         val file = layoutFile ?: run {
             showToast(getString(R.string.cannot_resolve_text_keyboard_layout))
@@ -3084,7 +3096,14 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
 
         // 使用 dataManager 保存（IO 线程）
-        if (dataManager.saveToFileAsync(file)) {
+        saving = true
+        saveMenuItem?.isEnabled = false
+        val saved = try {
+            dataManager.saveToFileAsync(file)
+        } finally {
+            saving = false
+        }
+        if (saved) {
             // The saved file is now the source of truth; a draft of it is dead weight.
             if (!dataManager.hasChanges()) discardPendingDraft()
             showToast(getString(R.string.text_keyboard_layout_file_saved, file.name))
@@ -3702,6 +3721,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         // The reload replaces every entry from IO; until it finishes the in-memory layout is not
         // anyone's data, so a stop in that window must not snapshot it (see onSaveInstanceState).
         stateLoaded = false
+        // Take the save action off the menu for the duration of the read.
+        updateSaveButtonState()
         return lifecycleScope.launch {
             loadState()
             stateLoaded = true
@@ -4275,7 +4296,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     private fun updateSaveButtonState() {
         exitBackCallback?.isEnabled = !stateLoaded || selectedKey != null || hasChanges()
-        if (!stateLoaded) return
+        if (!stateLoaded) {
+            // Nothing in memory is a valid layout yet: offering "save" here would write a
+            // half-loaded file over the profile that is still being read.
+            saveMenuItem?.isEnabled = false
+            return
+        }
         invalidateLayoutAssistant()
         if (!restoringHistory && !inlineTransactionActive) {
             val document = LayoutDocument.capture(dataManager)
@@ -4289,7 +4315,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             historyModel.draftJson.clear()
         }
         saveMenuItem?.apply {
-            isEnabled = dirty
+            isEnabled = dirty && !saving
             title = getString(R.string.layout_editor_save)
         }
         saveStatus.setText(if (dirty) R.string.layout_editor_dirty else R.string.layout_editor_saved)
