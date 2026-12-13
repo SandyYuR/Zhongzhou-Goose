@@ -103,6 +103,26 @@ object LogSink {
             characters = tag.length.toLong() + message.length
         ) { writeEvent(level, tag, message, throwable, timestamp, tid) }
     }
+
+    /**
+     * Engine log record, written from the native owner thread that also processes keystrokes.
+     *
+     * Errors normally wait for room in the queue; here they wait for at most
+     * [ENGINE_LOG_MAX_WAIT_MS] and are dropped afterwards, because a stalled writer must not
+     * become an input stall.
+     */
+    fun logFromEngine(level: Char, tag: String, message: String) {
+        if (!initialized) return
+        val timestamp = System.currentTimeMillis()
+        val tid = android.os.Process.myTid()
+        pending.logBounded(
+            critical = level == 'E' || level == 'F',
+            characters = tag.length.toLong() + message.length,
+            maxWaitMillis = ENGINE_LOG_MAX_WAIT_MS
+        ) { writeEvent(level, tag, message, null, timestamp, tid) }
+    }
+
+    private const val ENGINE_LOG_MAX_WAIT_MS = 50L
     private fun writeEvent(level: Char, tag: String, message: String, throwable: Throwable?, timestamp: Long, tid: Int) {
         ensureWriter()
         for (line in formatLogLines(level, tag, message, throwable, timestamp, tid)) {
@@ -307,6 +327,11 @@ internal class LogSinkWriteQueue(
     private var scheduled = false
     private var accepting = true
 
+    private companion object {
+        /** Negative means "wait until there is room", the behaviour of barriers and errors. */
+        const val UNBOUNDED_WAIT = -1L
+    }
+
     init {
         require(capacity > 0 && maxCharacters > 0 && batchSize > 0)
     }
@@ -314,11 +339,26 @@ internal class LogSinkWriteQueue(
     fun log(critical: Boolean, characters: Long, action: () -> Unit): Boolean =
         enqueue(critical, characters, closing = false, action)
 
+    /**
+     * Critical payload that must never stall its caller for long.
+     *
+     * Waits at most [maxWaitMillis] for room and then drops, like a noncritical entry. Used by the
+     * engine log bridge, which runs on the native owner thread that also processes keystrokes.
+     */
+    fun logBounded(critical: Boolean, characters: Long, maxWaitMillis: Long, action: () -> Unit): Boolean =
+        enqueue(critical, characters, closing = false, action, maxWaitMillis)
+
     fun control(action: () -> Unit): Boolean = enqueue(true, 0, closing = false, action)
 
     fun close(action: () -> Unit): Boolean = enqueue(true, 0, closing = true, action)
 
-    private fun enqueue(critical: Boolean, characters: Long, closing: Boolean, action: () -> Unit): Boolean {
+    private fun enqueue(
+        critical: Boolean,
+        characters: Long,
+        closing: Boolean,
+        action: () -> Unit,
+        maxWaitMillis: Long = UNBOUNDED_WAIT
+    ): Boolean {
         require(characters >= 0)
         var interrupted = false
         try {
@@ -328,9 +368,16 @@ internal class LogSinkWriteQueue(
                     if (dropped < Long.MAX_VALUE) dropped++
                     return@synchronized false
                 }
+                var waited = 0L
                 while (queue.size >= capacity && accepting) {
+                    if (maxWaitMillis >= 0L && waited >= maxWaitMillis) {
+                        if (dropped < Long.MAX_VALUE) dropped++
+                        return@synchronized false
+                    }
                     try {
-                        lock.wait()
+                        val before = System.nanoTime()
+                        lock.wait(if (maxWaitMillis < 0L) 0L else maxOf(1L, maxWaitMillis - waited))
+                        waited += (System.nanoTime() - before) / 1_000_000L
                     } catch (_: InterruptedException) {
                         // An error or export/clear boundary must not disappear on cancellation.
                         interrupted = true
