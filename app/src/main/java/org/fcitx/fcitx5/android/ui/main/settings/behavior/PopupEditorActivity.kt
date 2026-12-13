@@ -44,6 +44,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.share.QrChunkCollector
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.share.QrScanOptions
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
 import splitties.dimensions.dp
+import org.fcitx.fcitx5.android.utils.FileUtil
 import org.fcitx.fcitx5.android.utils.settingsColor
 import splitties.views.backgroundColor
 import splitties.views.dsl.core.add
@@ -194,7 +195,7 @@ class PopupEditorActivity : SettingsUiActivity() {
             true
         }
         MENU_SAVE_ID -> {
-            savePopupPreset()
+            lifecycleScope.launch { savePopupPreset() }
             true
         }
         MENU_QR_EXPORT_ID -> {
@@ -565,7 +566,7 @@ class PopupEditorActivity : SettingsUiActivity() {
             .show()
     }
 
-    private fun savePopupPreset(): Boolean {
+    private suspend fun savePopupPreset(): Boolean {
         val file = popupFile ?: run {
             showToast(getString(R.string.cannot_resolve_popup_preset))
             return false
@@ -573,13 +574,21 @@ class PopupEditorActivity : SettingsUiActivity() {
         if (!hasChanges() && file.exists() && file.length() > 0) {
             return true
         }
-        file.parentFile?.mkdirs()
 
         val jsonElement = JsonObject(entries.toSortedMap().mapValues { (_, v) ->
             JsonArray(v.map { JsonPrimitive(it) })
         })
+        val content = LayoutJsonUtils.formatJsonCompact(jsonElement) + "\n"
 
-        file.writeText(LayoutJsonUtils.formatJsonCompact(jsonElement) + "\n")
+        // The write used to run on the main thread, was not atomic and had no error handling: an
+        // unwritable directory crashed the page and a kill mid-write left a truncated preset.
+        val written = withContext(Dispatchers.IO) {
+            runCatching { FileUtil.writeAtomically(file, content) }.isSuccess
+        }
+        if (!written) {
+            showToast(getString(R.string.save_failed))
+            return false
+        }
         ConfigProviders.ensureWatching()
         showToast(getString(R.string.popup_preset_saved_at))
         originalEntries = normalizedEntries()

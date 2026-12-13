@@ -290,7 +290,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
             this.text = text
             textSize = 12f
             gravity = android.view.Gravity.CENTER
-            minHeight = dp(40)
+            minHeight = dp(48)
             setPadding(dp(8), dp(6), dp(8), dp(6))
             setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurface))
             background = GradientDrawable().apply {
@@ -372,7 +372,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
                 text = FontSets.displaySetName(name) + if (name == globalName) " ✓" else ""
                 textSize = 13f
                 gravity = android.view.Gravity.CENTER
-                minHeight = dp(38)
+                minHeight = dp(48)
                 setPadding(dp(14), dp(6), dp(14), dp(6))
                 setTextColor(settingsColor(if (selected) com.google.android.material.R.attr.colorOnSecondaryContainer else com.google.android.material.R.attr.colorOnSurfaceVariant))
                 background = GradientDrawable().apply {
@@ -440,7 +440,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
         text = label
         textSize = 14f
         gravity = android.view.Gravity.CENTER
-        minHeight = dp(44)
+        minHeight = dp(48)
         setTextColor(settingsColor(androidx.appcompat.R.attr.colorPrimary))
         background = GradientDrawable().apply {
             cornerRadius = dp(12).toFloat()
