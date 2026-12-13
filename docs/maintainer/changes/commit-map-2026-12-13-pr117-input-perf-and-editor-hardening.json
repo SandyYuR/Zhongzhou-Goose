@@ -1,7 +1,7 @@
 {
   "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
-  "head": "cd93f3332c2ccbd364b85d23168fcdca62820c69",
-  "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
+  "head": "9d95869a6a181f0f79de9dba5b9dfa3e92088052",
+  "documentation_baseline": "f8bf2f6159dbac31a267bbef3e7d893bdb24e5e5",
   "state": "pr-open",
   "generated": "2026-12-13",
   "timezone": "Asia/Shanghai",
@@ -12,8 +12,8 @@
     "note": "代码仍在 PR 分支，未合入默认分支；本文只登记该分支的来源提交、验证范围与文档缺口。"
   },
   "validation": {
-    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49132272243",
-    "head": "cd93f3332c2ccbd364b85d23168fcdca62820c69",
+    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49137467037",
+    "head": "9d95869a6a181f0f79de9dba5b9dfa3e92088052",
     "status": "success",
     "jobs": [
       {
@@ -28,8 +28,8 @@
             "skipped": 0
           },
           {
-            "report_files": 485,
-            "tests": 4101,
+            "report_files": 484,
+            "tests": 4094,
             "failures": 0,
             "errors": 0,
             "skipped": 0
@@ -397,6 +397,32 @@
       "documentation": [
         "maintainer/implementation/direct-rime-architecture.md",
         "features/clipboard-sync.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "0e6993c708b3a76d7b12c47149f8cfbca008c34f",
+      "subject": "清理(主题): 删除改版前的皮肤列表页及其适配器与测试",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListFragment.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsUiPolishTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeKitFontFailureTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "9d95869a6a181f0f79de9dba5b9dfa3e92088052",
+      "subject": "修复(预热): 预热失败日志不再带异常对象",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeAssetPrewarmer.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
         "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
       ]
     }

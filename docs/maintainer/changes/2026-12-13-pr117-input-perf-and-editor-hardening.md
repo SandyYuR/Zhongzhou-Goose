@@ -2,7 +2,7 @@
 
 > **状态：** 代码在 PR 分支 [`fix/input-perf-and-editor-hardening-2026-12-13`](https://github.com/SandyYuR/Zhongzhou-Goose/pull/117)，**尚未合入默认分支**。本页只登记该分支的来源提交、行为变化、验证范围与文档缺口；现行功能页仍描述默认分支行为，合入后按[文档覆盖与缺口](#文档覆盖与缺口)更新。
 
-代码基线 `c7cb869`、分支头 `cd93f33`（24 个提交）、文档基线 `b564abfd`。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
+代码基线 `c7cb869`、分支头 `9d95869`（26 个提交）、文档基线 `b564abfd`。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
 
 本轮来自一次只读审阅（输入主链路、候选与键盘渲染、键盘布局编辑页、设置页、引擎与数据层），并对照历史性能记录逐条复核；只落地**不依赖设备对照即可判断正确性**的部分，渲染层结构性改动与需要维护者决策的项见[未包含](#未包含与原因)。
 
@@ -15,12 +15,12 @@
 | 候选与预编辑 | `2d098c8` | 一次按键让浮动候选窗的约束求解四次；候选-only 事件也重建预编辑 Spanned | 方向未变不再回写约束；面板对象与字体代次未变时跳过重建 |
 | 其它热路径 | `f0988b0` | 字号查询每次拼缓存键并加锁；展开候选 tab 适配器无条件 `notifyDataSetChanged`；每次按键新建 `ValueAnimator`；符号目录首次打开在主线程读资产；候选与状态区事件仍走带 trace 的分发；release 仍构造调试日志字符串 | 两级 `ConcurrentHashMap`；列表未变直接返回；每个键复用同一个动画器；服务启动后在 IO 线程预热符号目录；这两类事件只保留诊断记录；调试日志按开关包裹 |
 | 并发 | `4fa9dc0` | `FcitxDaemon.clients` 是普通 `LinkedHashMap`，后台线程增删时主线程裸读可抛 `ConcurrentModificationException`；`SubtypeManager` 清空后重填同一个 `HashMap`；`pagingMode` 与截图监听标志跨线程可见性未保证 | `ConcurrentHashMap`（写路径仍持锁）；构造新 Map 后整体发布并串行化系统调用；补 `@Volatile` |
-| 日志 | `8113439` `cd93f33` | 引擎日志在 `rime-main` 线程同步入队，队列满（256 条）时无限等待写线程，写线程卡磁盘会连带卡住输入 | 有界等待：单条最多 50 ms，一次停滞只等一次，冷却期内立即丢弃；丢弃汇总不再声称全部是非关键日志 |
+| 日志 | `8113439` `cd93f33` `9d95869` | 引擎日志在 `rime-main` 线程同步入队，队列满（256 条）时无限等待写线程，写线程卡磁盘会连带卡住输入；预热失败日志带异常对象，同样算关键记录 | 有界等待：单条最多 50 ms，一次停滞只等一次，冷却期内立即丢弃；丢弃汇总不再声称全部是非关键日志；预热失败日志只记类型与消息，回到非关键路径 |
 | 关机 | `f74b2f8` | 关机广播在主线程 `join` native 维护线程，部署或同步进行中可变成 ANR | `goAsync()` 保持广播待处理，后台线程收尾后 `finish()` |
 | 数据 | `76cce93` `cd93f33` | 偏好读取失败会 `setValue(defaultValue)`（纯读变成落盘写并触发全部监听器）；入库失败的剪贴板条目仍被发布为最近条目；`getExternalFilesDir(null)!!` 抛无意义 NPE；同步过滤器的大小上限乘法可溢出 | 读取失败只记一次日志并返回默认值；只有落库成功的条目才发布，行已落库但后续步骤失败时仍返回该条目；改为带文案的 `IOException`；饱和乘法 |
 | 设置页 | `8af5304` `726a21c` `62cf912` `ba425f2` `dc00190` `990d68d` | 引擎未就绪时设置页闪退；多选页低于下限的修改在离开时被静默丢弃；列表页打开再返回就重写引擎配置并改写子项名与布尔大小写；整数输入非法时对话框直接关闭；四项 twinInt 偏好搜不到；主题卡片 ⋮ 只有 26 dp；二级入口没有导航箭头；应用候选预设后回到顶部；Toast 与导入错误对话框展示整段堆栈 | 失败时显示「配置不可用」；当场拒绝低于下限的取消勾选；仅在确有变化时回传并保留原名与取值；非法输入显示错误并保持打开；补齐四条索引并修正覆盖测试盲区；触控区按可见性扩到 48 dp；二级入口补箭头；保留滚动位置；堆栈只写日志 |
 | 布局编辑页 | `818a571` `d48a97f` `a86be06` `0548587` `990d68d` | 切换方案的加载窗口内保存仍可用，可能把上一个方案的内容写进新文件；按钮自定义、弹出预设、字体集三个编辑页返回时静默丢弃修改；行设置与高度覆盖对话框不可滚动；软键盘弹出时整条操作条消失；拖拽手柄标签与行为不符；新建布局对话框覆盖手写名称；旋转丢失已输入的名称；弹出预设在主线程非原子写入 | 加载期间禁用保存、退出时不误弹提示；三个编辑页统一 `attemptExit()` 确认；对话框包滚动容器；只隐藏「添加布局」；标签改为「长按拖动整行」；仅在名称为空或仍是上次自动填充值时回填；旋转保留输入；弹出预设改 IO 线程原子写入并在失败时提示 |
-| 清理与回退 | `de86909` `94fc63c` `ec0ef06` | 无引用的 `ProgressFragment`；上一轮 CI 暴露的三处编译错误；两处与基线契约测试冲突的二次确认 | 删除；修正；回退（宏编辑器取消、动效页恢复默认保持原有即时行为） |
+| 清理与回退 | `de86909` `94fc63c` `ec0ef06` `0e6993c` | 无引用的 `ProgressFragment`；上一轮 CI 暴露的三处编译错误；两处与基线契约测试冲突的二次确认；改版前的皮肤列表页 `ThemeListFragment` 与 `ThemeListAdapter` | 删除；修正；回退（宏编辑器取消、动效页恢复默认保持原有即时行为）；删除皮肤列表页、适配器及只服务于它们的测试 |
 
 ## 影响与表现
 
@@ -79,12 +79,23 @@
 
 自查同时复核了两处此前列为「待修」的结论：引擎启动失败仍发布 READY 属既定设计（状态机不能停在 STARTING，真实就绪由 `started`、按键门控与「配置不可用」提示承担）；字体集编辑器主线程枚举两个目录的文件，量级不足以构成 ANR 风险。两者都不再列为缺口。
 
+## 第三轮：删除死代码与最后一条 owner 日志
+
+自查时把 `ThemeListFragment`／`ThemeListAdapter` 记为「被两个单测引用的死代码」。核对后确认它们是皮肤页改成家族卡片之前的网格页与适配器（`SettingsRoute.Theme` 指向 `ThemeFragment`，导航、XML 与其它生产代码都不再引用），并发现一个缺口：
+
+- 死页面的 `applyKit()` 会应用套装的图标主题与按键副字体；现页面的「使用配套布局」只调 `ThemeKits.applyLayout`（布局 profile 与操作键形状），`ThemeKits.Kit.iconTheme`／`keyAltFont` 已没有生产调用方。
+- 保护该行为的 `ThemeKitFontFailureTest`（反射调用 `applyKeyAltFont`，断言损坏的 `fontset.json` 不被重写）因此只在死代码上成立。
+
+维护者确认接受「套装不再切换图标主题与副字体」这一现状后，`0e6993c` 删除了皮肤列表页、适配器、`ThemeKitFontFailureTest`，以及 `SettingsUiPolishTest` 中依赖该适配器的 6 个用例（操作按钮行、Monet 标记、选中项身份）；`SimpleThemeListAdapter` 与 `ThemeThumbnailUi` 的用例保留。`ThemeKits.Kit` 的两个字段作为数据保留。
+
+`9d95869` 处理自查列出的最后一条 owner 线程关键日志：预热失败的 `Logx.d(…, e)` 跑在 `engineScope`（owner）上，带异常对象的记录在队列满时会无限等待写线程；改为只记类型与消息。
+
 ## 验证
 
 | 范围 | 结果 |
 | --- | --- |
 | 本地编译 | **未完成**：约 3.9 GB 内存、无 swap，`:app:compileFxDebugKotlin` 在 Kotlin 编译阶段 `OutOfMemoryError`；未在本地运行任何单测 |
-| PR CI（`cd93f33`） | 全部通过（[run 49132272243](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49132272243)）：JVM 单元测试 4101 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建含两个 instrumentation 探针编译、`lintFxDebug`、`tools/verify-direct-rime-apk.py` 与 `tools/audit-direct-rime-link.py` 通过；Direct Rime prototype、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 按工作流定义跳过（仅 `workflow_dispatch` 且 `scope=all` 时运行） |
+| PR CI（`9d95869`） | 全部通过（[run 49137467037](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49137467037)）：JVM 单元测试 4094 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建含两个 instrumentation 探针编译、`lintFxDebug`、`tools/verify-direct-rime-apk.py` 与 `tools/audit-direct-rime-link.py` 通过；Direct Rime prototype、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 按工作流定义跳过（仅 `workflow_dispatch` 且 `scope=all` 时运行） |
 | 未覆盖 | Release 四 ABI 构建与签名、真机性能对照（预热预算与新增预热文件尤其需要） |
 
 ## 如何复核
@@ -125,6 +136,7 @@
 | [键盘布局编辑器](/features/editor/layout-editor) | 切换方案的加载窗口内禁用保存；对话框可滚动；操作条在软键盘期间保留撤销/重做；辅助栏提示与 48 dp 触控目标 |
 | [弹出预设编辑器](/features/editor/popup-editor)、[字体集编辑器](/features/editor/fontset-editor) | 返回时的未保存确认；弹出预设保存改为原子写入 |
 | [宏键编辑器](/features/editor/macrokey-editor) | 取消与返回键保持即时放弃（基线契约测试锁定） |
+| [主题编辑器](/features/theme/theme-editor) | 旧的皮肤网格页已删除；「使用配套布局」只应用布局与操作键形状，不再切换套装图标主题与按键副字体 |
 | [工具栏](/features/kawaii-bar) | 按钮配置快照的失效点（文件监听、`onStartInput`、语音选择器返回） |
 | [符号面板](/features/symbol-panel) | 目录在服务启动后于 IO 线程预热 |
 | [候选窗口](/features/candidate-window) | 面板未变化时跳过重建与重复约束（行为不变，仅实现边界） |
@@ -135,6 +147,5 @@
 ## 未包含与原因
 
 1. **渲染层结构性改动**：浮动候选窗差量更新、候选字体 span 按字体代次刷新、按键特效每帧 shader 缓存、键盘视图树多趟遍历收敛、水波纹 `saveLayer` 收紧、`applyLayout` 早退前移、`reloadLayout` 文本缩放判重、横向候选多遍比较合并、引擎发布对象复用、统计会话判定缓存、触点命中边界失效点。历史记录显示这类候选/渲染层改动多次被撤回或证伪，必须按固定节拍探针做对照且不得删除不利样本才能判断收益；本轮环境无法执行设备测量。
-2. **需要维护者决策的项**：WebDAV 明文 HTTP 策略（自建服务常见 http://，收紧会打断现有用户）、`ThemeListFragment`/`ThemeListAdapter` 死代码（被两个单测引用）。
+2. **需要维护者决策的项**：WebDAV 明文 HTTP 策略（自建服务常见 http://，收紧会打断现有用户）。
 3. **两处与基线契约测试冲突的二次确认（已回退）**：宏编辑器取消/返回键的放弃确认（`MacroEditorDialogLayoutTest.cancelDoesNotReturnAnEditedMacro` 断言点击取消后立即关闭并回传 `RESULT_CANCELED`）、动效页「恢复默认动画」的确认（`SettingsUiMotionResetTest.resettingEnabledPreviewRecreatesTheHost` 断言点击后立即落盘并按需重建宿主）。若维护者希望改成确认，各只需恢复实现并同步更新对应测试。
-4. **owner 线程上的 `Logx.*(…, throwable)`**：仍走 `LogSink.log` 的无界关键路径，写线程卡住时理论上仍可拖住 owner；本轮只改了引擎日志桥接这一条热路径。
