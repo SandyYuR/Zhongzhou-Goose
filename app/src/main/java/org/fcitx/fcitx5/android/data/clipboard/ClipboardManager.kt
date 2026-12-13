@@ -199,7 +199,7 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
     private suspend fun insertOrUpdateEntry(
         entry: ClipboardEntry,
         notifyListeners: Boolean
-    ): ClipboardEntry {
+    ): ClipboardEntry? {
         val equivalentEntry = try {
             findEquivalentRecentMediaEntry(entry)
         } catch (exception: CancellationException) {
@@ -256,12 +256,14 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
                 updateItemCount()
                 insertedEntry
             }
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
-            Timber.w("Failed to update clipboard database: $exception")
-            if (notifyListeners) {
-                updateLastEntry(normalizedEntry)
-            }
-            normalizedEntry
+            // The entry never reached the database. Publishing it anyway would put a row in the
+            // suggestion bar that history does not have, with id 0, so a later delete or clear
+            // could never match it.
+            Timber.w(exception, "Failed to update clipboard database")
+            null
         }
     }
 
