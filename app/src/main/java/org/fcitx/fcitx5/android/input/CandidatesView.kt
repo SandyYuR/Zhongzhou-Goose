@@ -244,7 +244,18 @@ class CandidatesView(
         }
     }
 
+    /**
+     * Orientation the two roots were last constrained for.
+     *
+     * [androidx.constraintlayout.widget.ConstraintLayout.LayoutParams] rewrites request a layout
+     * unconditionally, and [updateUi] runs for both the panel and the candidate event of every
+     * keystroke, so the unchanged case used to re-solve the whole window four times per key.
+     */
+    private var appliedReversed: Boolean? = null
+
     private fun updatePreeditPosition(reversed: Boolean) {
+        if (appliedReversed == reversed) return
+        appliedReversed = reversed
         preeditUi.root.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topToTop = if (reversed) ConstraintLayout.LayoutParams.UNSET else ConstraintLayout.LayoutParams.PARENT_ID
             topToBottom = if (reversed) candidatesUi.root.id else ConstraintLayout.LayoutParams.UNSET
