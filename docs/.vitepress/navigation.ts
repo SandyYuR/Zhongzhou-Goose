@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-12 插件服务、文字处理模式与运行预算', link: '/maintainer/changes/2026-12-12-foxy-services-input-modes' },
+    { text: '最新 · 12-13 浮动键盘底栏与四角缩放', link: '/maintainer/changes/2026-12-13-floating-keyboard-controls' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '浮动键盘底栏与四角缩放 · 2026-12-13', link: '/maintainer/changes/2026-12-13-floating-keyboard-controls' },
       { text: 'JS 多行按钮与 2048 显示 · 2026-12-13', link: '/maintainer/changes/2026-12-13-js-button-labels' },
       { text: 'Today 工具与面板下拉框 · 2026-12-12', link: '/maintainer/changes/2026-12-12-today-and-panel-select' },
       { text: '已选图标槽位缩略图 · 2026-12-12', link: '/maintainer/changes/2026-12-12-selected-icon-slot-preview' },

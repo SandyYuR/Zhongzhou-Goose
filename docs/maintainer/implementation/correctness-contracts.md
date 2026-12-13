@@ -259,6 +259,10 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 | --- | --- |
 | 不在布局回调中同步重建视图树；自动形态不写手动偏好，切换后显式重建 | `input/keyboard/BaseKeyboard.kt`、`toggleFloatingMode(persist = false)` |
 | 工具栏尺寸统一换算，44 dp 足迹和 40 dp 最小宽度不随百分比变，候选字体/格子独立 | `input/bar/ToolbarMetrics.kt` |
+| 浮动移动与四角缩放沿既有帧回调合并；宽、高、位置一次提交，结束同步落地，分离时取消；缩放不走完整工具栏刷新，纯移动不请求键盘布局 | `InputView.commitPendingSize`、`applyFloatingGeometry`、`input/floating/` |
+| 浮动高度偏好继续表示内容区；48 dp 底栏单独计入卡片，横竖屏沿旧偏好独立记忆，不改变旧比例的分母；重置只写当前方向 | `InputView.resolveFloatingHeight`、`resetFloatingSize` |
+| 首次浮动和重置共用屏幕短边 80% 的默认宽度，再按最小值和可用窗口限制；角标几何变化即使透明也须失效绘制缓存，重显不得沿用旧路径 | `InputView.defaultFloatingWidthPx`、`FloatingResizeFrame.positionTo` |
+| 浮动触摸区域分别合并卡片、可见角标、预编辑与弹窗；仅手势期间临时覆盖窗口，隐藏外侧角区透传；按压预览继续复用已附着视图 | `getFloatingKeyboardRegion`、`FloatingResizeFrame`、`PopupComponent` |
 | API 30 以下只退化 `setRoundRect`；不能把 `setConvexPath` 当安全退路 | `input/bar/ContinuousCornerGeometry.applyCardOutline` |
 | 自定义版本判据用 `@ChecksSdkIntAtLeast(api = 30)`，分支让静态分析可识别 | 不使用 `@Suppress("NewApi")` 掩盖调用错误 |
 
@@ -468,7 +472,7 @@ AIDL 与 JS 复用会话和录音链路，密钥、主机授权、回调预算�
 | 候选序号角标、长候选滚动 | `input/candidates/CandidateIndexResolver`、`input/candidates/expanded/`;`CandidateIndexBadgeTest`/`CandidateOverflowTest`(androidTest) |
 | 工具栏 / Kawaii Bar 尺寸、图标与按钮间距 | `input/bar/ToolbarMetrics.kt`、`input/bar/ui/idle/`;`ToolbarMetricsTest`/`KawaiiBarRowMetricsTest`。✗ 让 `BUTTON_FOOTPRINT_DP` 跟着百分比缩放 |
 | 卡片圆角在 Android 10 崩溃(`path must be convex`) | `input/bar/ContinuousCornerGeometry.applyCardOutline`;真机墨迹测量见 `docs/maintainer/history/DIRECT_RIME_SCREEN_PERF_2026-10-17.md` |
-| 键盘形态/分体/浮动、浮动手柄位置 | `input/keyboard/BaseKeyboard.kt`、`input/FloatingMoveHandlePlacement.kt`、`input/keyboard/SplitRowWidthsTest.kt`。✗ 在布局回调里同步重建视图树 |
+| 键盘形态/分体/浮动、浮动手柄位置 | `input/keyboard/BaseKeyboard.kt`、`input/floating/`、`InputView`、`input/keyboard/SplitRowWidthsTest.kt`。✗ 在布局回调里同步重建视图树 |
 | 布局编辑器保存丢配置、子模式/分体条目错乱 | `ui/main/settings/behavior/utils/LayoutJsonUtils.kt`、`ui/main/settings/behavior/data/LayoutDraftStore.kt`;`LayoutJsonUtilsTest`/`SplitLayoutSaveJsonTest` |
 | 布局选择器(profile)行为 | `TextKeyboardLayoutProfileManagerActivity`/`TextKeyboardLayoutEditorActivity`;`KeyboardLayoutAdapterViewTest`(androidTest) |
 | 符号/表情/颜文字面板组名或导入异常 | `input/picker/SymbolCatalog.kt`、`SymbolPanelUi.kt`、`PickerWindow.kt`、`PickerWindowPreset.kt`;`SymbolCatalogParseTest` |
