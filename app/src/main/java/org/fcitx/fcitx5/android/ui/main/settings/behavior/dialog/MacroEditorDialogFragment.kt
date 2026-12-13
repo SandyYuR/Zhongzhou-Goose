@@ -16,7 +16,6 @@ import android.app.Dialog
 import android.os.Bundle
 import android.view.WindowManager
 import android.view.Gravity
-import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -527,19 +526,6 @@ class MacroEditorDialogFragment : DialogFragment() {
         container.addView(footer, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         val editorDialog = MaterialAlertDialogBuilder(requireContext()).setView(container).create()
         editorDialog.setCanceledOnTouchOutside(false)
-        // Back used to discard a multi-step macro without asking, while deleting a single step
-        // asks for confirmation.
-        editorDialog.setOnKeyListener { _, keyCode, event ->
-            if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP &&
-                hasChanges && !resultSent
-            ) {
-                confirmDiscard {
-                    sendResult(android.app.Activity.RESULT_CANCELED, null)
-                    dismiss()
-                }
-                true
-            } else false
-        }
         editorDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val eventType = requireArguments().getString(EXTRA_EVENT_TYPE)
             ?: getString(R.string.text_keyboard_layout_macro_tap_event)
@@ -613,24 +599,8 @@ class MacroEditorDialogFragment : DialogFragment() {
     }
 
     private fun cancelEditor() {
-        if (hasChanges && !resultSent) {
-            confirmDiscard {
-                sendResult(android.app.Activity.RESULT_CANCELED, null)
-                dismiss()
-            }
-            return
-        }
         sendResult(android.app.Activity.RESULT_CANCELED, null)
         dismiss()
-    }
-
-    private fun confirmDiscard(onDiscard: () -> Unit) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.unsaved_changes_title)
-            .setMessage(R.string.unsaved_changes_message)
-            .setPositiveButton(R.string.unsaved_changes_discard) { _, _ -> onDiscard() }
-            .setNegativeButton(R.string.cancel, null)
-            .show()
     }
 
     private fun sendResult(resultCode: Int, data: Intent?) {
