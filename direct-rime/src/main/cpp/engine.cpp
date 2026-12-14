@@ -104,6 +104,20 @@ bool safeComponent(const std::string& value) {
            value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") ==
                std::string::npos;
 }
+// A translator namespace is only a config path prefix, so it may be nested ("a/b"); each segment
+// still has to be a plain name. The values read under it are what reach the filesystem, and those
+// are checked with safeComponent on their own.
+bool safeConfigPath(const std::string& value) {
+    size_t start = 0;
+    while (true) {
+        const auto slash = value.find('/', start);
+        if (!safeComponent(slash == std::string::npos ? value.substr(start)
+                                                      : value.substr(start, slash - start)))
+            return false;
+        if (slash == std::string::npos) return true;
+        start = slash + 1;
+    }
+}
 int readConfigString(RimeApi* api, RimeConfig* config, const char* key, std::string& value) {
     char buffer[512]{};
     if (!api->config_get_string || !api->config_get_string(config, key, buffer, sizeof(buffer)))
@@ -1384,7 +1398,7 @@ std::vector<std::string> Engine::prewarmAssets() {
     // <prism> or the qualified <dict>.<prism>; translator/prisms names one per input type.
     // Candidates that do not exist are left to the frontend, which skips them.
     auto addTranslator = [&](const std::string& nameSpace) {
-        if (!safeComponent(nameSpace)) return;
+        if (!safeConfigPath(nameSpace)) return;
         const auto dict = safe(api_->config_get_cstring(&config, (nameSpace + "/dictionary").c_str()));
         if (!safeComponent(dict)) return;
         push("build/" + dict + ".table.bin");
