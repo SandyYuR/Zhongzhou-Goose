@@ -300,6 +300,52 @@ class AuxiliaryT9ModeTest {
         }
     }
 
+    @Test fun wanxiangCommandsKeepSymbolsUntilOrdinaryFilteringResumes() {
+        for (side in sides) for (mode in listOf(CandidateFilterMode.PINYIN, CandidateFilterMode.STROKE)) {
+            withKeyboard(side, customKeys(1), filterMode = mode) { keyboard ->
+                val rv = recycler(keyboard)
+                val state = StrokeFilterState(available = true, context = StrokeActionContext(72, 3))
+                keyboard.updateStrokeFilter(state, hasPreedit = true)
+                tabs(keyboard, 4)
+                assertTrue(rv.adapter is AuxBarAdapter)
+                keyboard.updateStrokeFilter(state, hasPreedit = true, wanxiangSymbolMode = true)
+                settle()
+                assertSymbolAdapter(keyboard)
+                assertFalse(keyboard.showsStrokeControls)
+                keyboard.updateAuxBarActions((1..6).map { AuxBarAction(it, "tab$it") })
+                settle()
+                assertSymbolAdapter(keyboard)
+                keyboard.updateStrokeFilter(state, hasPreedit = true, wanxiangSymbolMode = false)
+                settle()
+                assertTrue(rv.adapter is AuxBarAdapter)
+                assertEquals(if (mode == CandidateFilterMode.STROKE) 5 else 6, rv.adapter!!.itemCount)
+            }
+        }
+    }
+
+    @Test fun t9ListDoesNotPaintAFocusRectangleWhenReturningToSymbols() {
+        for (side in sides) withKeyboard(side, customKeys(1)) { keyboard ->
+            val rv = recycler(keyboard)
+            assertFalse(rv.getDefaultFocusHighlightEnabled())
+            tabs(keyboard, 12)
+            tabs(keyboard, 0)
+            assertSame(rv, recycler(keyboard))
+            assertFalse(rv.getDefaultFocusHighlightEnabled())
+            assertSymbolAdapter(keyboard)
+        }
+    }
+
+    @Test fun onlySingleOperatorsOfferACalculatorKeyAndKeepTheirOriginalLiteral() {
+        val symbols = listOf("+", "×", "÷", "V", "……", "++")
+        withKeyboard(sides.first(), customKeys(1), symbols = symbols) { keyboard ->
+            val calls = mutableListOf<KeyAction.CommitAction>()
+            keyboard.keyActionListener = KeyActionListener { action, _ -> calls += action as KeyAction.CommitAction }
+            symbols.indices.forEach { tap(keyboard, reveal(keyboard, it)) }
+            assertEquals(symbols, calls.map { it.text })
+            assertEquals(listOf('+', '*', '/', null, null, null), calls.map { it.calculatorKey })
+        }
+    }
+
     @Test fun symbolsAndSyllablesShareRecyclerSurfaceAndScrollbarButNotFunctionKeys() {
         for (side in sides) withKeyboard(side, customKeys(9)) { keyboard ->
             val rv = recycler(keyboard)
