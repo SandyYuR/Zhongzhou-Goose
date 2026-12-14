@@ -154,7 +154,7 @@ var foxy = {
       return defaultValue;
     },
     dialog: {
-      show: function (spec) { return spec; },
+      show: function (spec) { return {dialog: spec}; },
       update: function (spec) { return __n_appUi("update", JSON.stringify(spec)); },
       setValue: function (id, value) { return __n_appUi("setValue", JSON.stringify({id: id, value: value})); },
       setEnabled: function (id, enabled) { return __n_appUi("setEnabled", JSON.stringify({id: id, enabled: enabled})); },
@@ -262,7 +262,7 @@ var foxy = {
       onBinary: __hasAppApi, onError: __hasAppApi, onClose: __hasAppApi
     },
     http: {
-      request: __hasHttp, post: __hasVoiceApi, supportsConfiguredEndpoints: __hasHttp,
+      request: __hasHttp, aiEventStream: __hasHttp, post: __hasVoiceApi, supportsConfiguredEndpoints: __hasHttp,
       sessionCookies: __hasAppApi,
       stream: __hasAppApi, cancelStream: __hasAppApi, onChunk: __hasAppApi,
       onEnd: __hasAppApi, onError: __hasAppApi
