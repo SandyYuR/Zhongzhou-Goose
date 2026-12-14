@@ -2,7 +2,7 @@
 
 > **状态：** 代码在 PR 分支 [`fix/input-perf-and-editor-hardening-2026-12-13`](https://github.com/SandyYuR/Zhongzhou-Goose/pull/117)，**尚未合入默认分支**。本页只登记该分支的来源提交、行为变化、验证范围与文档缺口；现行功能页仍描述默认分支行为，合入后按[文档覆盖与缺口](#文档覆盖与缺口)更新。
 
-代码基线 `c7cb869`、分支头 `9d95869`（26 个提交）、文档基线 `b564abfd`。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
+代码基线 `c7cb869`、分支头 `5811920`（36 个提交）、文档基线 `b564abfd`。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
 
 本轮来自一次只读审阅（输入主链路、候选与键盘渲染、键盘布局编辑页、设置页、引擎与数据层），并对照历史性能记录逐条复核；只落地**不依赖设备对照即可判断正确性**的部分，渲染层结构性改动与需要维护者决策的项见[未包含](#未包含与原因)。
 
@@ -11,16 +11,20 @@
 | 主题 | 提交 | 改前 | 改后 |
 | --- | --- | --- | --- |
 | 工具栏 | `369e518` `5560784` | 每次切换输入法或子模式（每按一次 Shift）都重读并反序列化 `buttons_layout`，并向系统 IMMS 查询一次语音子类型 | 只在 `onStartInput`、语音选择器返回、偏好值变化时重读；其余复用已解析的快照 |
-| 预热 | `6bc9734` `c2836c8` | 只预热主词典 `build/<dict>.table.bin` 与语言模型 `<language>.gram` | 补上主翻译器棱镜与 `engine/translators` 各实例命名空间下的词典与棱镜；前端按体积降序；预算与单文件上限 512 MiB → 1 GiB |
-| 候选与预编辑 | `2d098c8` | 一次按键让浮动候选窗的约束求解四次；候选-only 事件也重建预编辑 Spanned | 方向未变不再回写约束；面板对象与字体代次未变时跳过重建 |
+| 预热 | `6bc9734` `c2836c8` `238c544` | 只预热主词典 `build/<dict>.table.bin` 与语言模型 `<language>.gram` | 补上主翻译器棱镜与 `engine/translators` 各实例命名空间下的词典与棱镜；前端按体积降序；预算与单文件上限 512 MiB → 1 GiB；命名空间按路径段校验 |
+| 候选与预编辑 | `2d098c8` `58a8bb7` | 一次按键让浮动候选窗的约束求解四次；候选-only 事件也重建预编辑 Spanned；视图重新接管事件后候选页为空 | 方向未变不再回写约束；面板对象与字体代次未变时跳过重建；重新接管事件时重放当前候选页 |
+| 输入队列 | `6dc2b24` `c4ed48a` | 文本处理退出后留着已消费的按键；候选翻页与重载配置直接 `launchOnReady`，可插进已入队的按键之间 | 退出捕获时清空已消费按键；翻页走按键队列，重载配置走服务队列 |
 | 其它热路径 | `f0988b0` | 字号查询每次拼缓存键并加锁；展开候选 tab 适配器无条件 `notifyDataSetChanged`；每次按键新建 `ValueAnimator`；符号目录首次打开在主线程读资产；候选与状态区事件仍走带 trace 的分发；release 仍构造调试日志字符串 | 两级 `ConcurrentHashMap`；列表未变直接返回；每个键复用同一个动画器；服务启动后在 IO 线程预热符号目录；这两类事件只保留诊断记录；调试日志按开关包裹 |
-| 并发 | `4fa9dc0` | `FcitxDaemon.clients` 是普通 `LinkedHashMap`，后台线程增删时主线程裸读可抛 `ConcurrentModificationException`；`SubtypeManager` 清空后重填同一个 `HashMap`；`pagingMode` 与截图监听标志跨线程可见性未保证 | `ConcurrentHashMap`（写路径仍持锁）；构造新 Map 后整体发布并串行化系统调用；补 `@Volatile` |
-| 日志 | `8113439` `cd93f33` `9d95869` | 引擎日志在 `rime-main` 线程同步入队，队列满（256 条）时无限等待写线程，写线程卡磁盘会连带卡住输入；预热失败日志带异常对象，同样算关键记录 | 有界等待：单条最多 50 ms，一次停滞只等一次，冷却期内立即丢弃；丢弃汇总不再声称全部是非关键日志；预热失败日志只记类型与消息，回到非关键路径 |
+| 并发 | `4fa9dc0` `3fb10fd` | `FcitxDaemon.clients` 是普通 `LinkedHashMap`，后台线程增删时主线程裸读可抛 `ConcurrentModificationException`；`SubtypeManager` 清空后重填同一个 `HashMap`；`pagingMode` 与截图监听标志跨线程可见性未保证 | `ConcurrentHashMap`（写路径仍持锁）；构造新 Map 后整体发布，系统调用交给独立单线程成对串行；补 `@Volatile` |
+| 日志 | `8113439` `cd93f33` `9d95869` `ef2dcee` | 引擎日志在 `rime-main` 线程同步入队，队列满（256 条）时无限等待写线程，写线程卡磁盘会连带卡住输入；预热失败日志带异常对象，同样算关键记录；冷却会被不等待的 I/W 记录误触发 | 有界等待：单条最多 50 ms，一次停滞只等一次，冷却期内立即丢弃，且只在 E/F 记录真的等超时后置位；丢弃汇总不再声称全部是非关键日志；预热失败日志只记类型与消息，回到非关键路径 |
+| 数据 | `76cce93` `cd93f33` `4fba6a5` | 偏好读取失败会 `setValue(defaultValue)`（纯读变成落盘写并触发全部监听器）；入库失败的剪贴板条目仍被发布为最近条目；`getExternalFilesDir(null)!!` 抛无意义 NPE；同步过滤器的大小上限乘法可溢出；通用方案更新会覆盖用户缩写词典；WebDAV 镜像与备份/恢复不互斥 | 读取失败只记一次日志并返回默认值；只有落库成功的条目才发布，行已落库但后续步骤失败时仍返回该条目；改为带文案的 `IOException`；饱和乘法；缩写词典列入硬保护；镜像阶段持有控制面租约 |
 | 关机 | `f74b2f8` | 关机广播在主线程 `join` native 维护线程，部署或同步进行中可变成 ANR | `goAsync()` 保持广播待处理，后台线程收尾后 `finish()` |
 | 数据 | `76cce93` `cd93f33` | 偏好读取失败会 `setValue(defaultValue)`（纯读变成落盘写并触发全部监听器）；入库失败的剪贴板条目仍被发布为最近条目；`getExternalFilesDir(null)!!` 抛无意义 NPE；同步过滤器的大小上限乘法可溢出 | 读取失败只记一次日志并返回默认值；只有落库成功的条目才发布，行已落库但后续步骤失败时仍返回该条目；改为带文案的 `IOException`；饱和乘法 |
 | 设置页 | `8af5304` `726a21c` `62cf912` `ba425f2` `dc00190` `990d68d` | 引擎未就绪时设置页闪退；多选页低于下限的修改在离开时被静默丢弃；列表页打开再返回就重写引擎配置并改写子项名与布尔大小写；整数输入非法时对话框直接关闭；四项 twinInt 偏好搜不到；主题卡片 ⋮ 只有 26 dp；二级入口没有导航箭头；应用候选预设后回到顶部；Toast 与导入错误对话框展示整段堆栈 | 失败时显示「配置不可用」；当场拒绝低于下限的取消勾选；仅在确有变化时回传并保留原名与取值；非法输入显示错误并保持打开；补齐四条索引并修正覆盖测试盲区；触控区按可见性扩到 48 dp；二级入口补箭头；保留滚动位置；堆栈只写日志 |
 | 布局编辑页 | `818a571` `d48a97f` `a86be06` `0548587` `990d68d` | 切换方案的加载窗口内保存仍可用，可能把上一个方案的内容写进新文件；按钮自定义、弹出预设、字体集三个编辑页返回时静默丢弃修改；行设置与高度覆盖对话框不可滚动；软键盘弹出时整条操作条消失；拖拽手柄标签与行为不符；新建布局对话框覆盖手写名称；旋转丢失已输入的名称；弹出预设在主线程非原子写入 | 加载期间禁用保存、退出时不误弹提示；三个编辑页统一 `attemptExit()` 确认；对话框包滚动容器；只隐藏「添加布局」；标签改为「长按拖动整行」；仅在名称为空或仍是上次自动填充值时回填；旋转保留输入；弹出预设改 IO 线程原子写入并在失败时提示 |
-| 清理与回退 | `de86909` `94fc63c` `ec0ef06` `0e6993c` | 无引用的 `ProgressFragment`；上一轮 CI 暴露的三处编译错误；两处与基线契约测试冲突的二次确认；改版前的皮肤列表页 `ThemeListFragment` 与 `ThemeListAdapter` | 删除；修正；回退（宏编辑器取消、动效页恢复默认保持原有即时行为）；删除皮肤列表页、适配器及只服务于它们的测试 |
+| 主题与字体集 | `ea8643e` | 导出选中的主题在系统文件选择器期间旋转后丢失；Monet 编辑器返回后的刷新用 Fragment 级作用域；二维码导入把取消当作失败，并在主线程写主题文件；字体集保存被取消时报失败，勾选后序号标签停在旧值 | 按名称保存并在重建时重新解析；改用视图作用域；取消照常抛出，保存走 IO 写入加主线程发布；追加范围刷新 |
+| 原生与构建 | `5811920` | 外部引擎探测不校验身份；`JNI_OnUnload` 留下日志回调引用；部署可用性把读不到大小的文件当成非空；构建脚本传 CMake 不读的参数，诊断模块 ABI 不校验 | 探测先校验身份；卸载时一并清理；四处改用 `nonEmptyResource`；删除无效参数，`buildABI` 与主构建一样校验 |
+| 清理与回退 | `de86909` `94fc63c` `ec0ef06` `0e6993c` `01c94e9` | 无引用的 `ProgressFragment`；上一轮 CI 暴露的三处编译错误；两处与基线契约测试冲突的二次确认；改版前的皮肤列表页 `ThemeListFragment` 与 `ThemeListAdapter`；只被该适配器使用的 `NewThemeEntryUi` 与随之无引用的 34 条字符串 | 删除；修正；回退（宏编辑器取消、动效页恢复默认保持原有即时行为）；删除皮肤列表页、适配器及只服务于它们的测试；删除死入口与 34 条字符串 |
 
 ## 影响与表现
 
@@ -33,8 +37,8 @@
 
 ### 并发、生命周期与日志
 
-- 连接表、子类型表与跨线程标志的可见性修复只影响并发正确性；`SubtypeManager.syncWith()` 现在串行化，代价是 owner 线程可能排在另一线程的 IMS 调用之后（有界，不会死锁）。
-- 引擎日志的有界等待把「写线程卡住」与「输入停顿」解耦；一次停滞只等一次，冷却期 1 秒内后续记录立即丢弃。导出与清空屏障保持不丢弃语义。`Logx.*(…, throwable)` 在 owner 线程上仍走无界关键路径，本轮未改。
+- 连接表、子类型表与跨线程标志的可见性修复只影响并发正确性；`SubtypeManager.syncWith()` 在调用线程上只发布新 Map，两次 IMMS 调用交给独立单线程按提交顺序成对执行：两对调用不会交错，调用方（可能是 owner）也不再等 binder。
+- 引擎日志的有界等待把「写线程卡住」与「输入停顿」解耦；一次停滞只等一次，冷却期 1 秒内后续记录立即丢弃，且冷却只在 E/F 记录真的等超时后置位（不等待就丢弃的 I/W 记录不会触发）。导出与清空屏障保持不丢弃语义。`Logx.*(…, throwable)` 在 owner 线程上仍走无界关键路径，本轮未改。
 - 关机广播不再阻塞主线程；`FcitxApplicationShutdownTest` 同步等待后台线程完成。
 
 ### 数据读写
@@ -90,12 +94,53 @@
 
 `9d95869` 处理自查列出的最后一条 owner 线程关键日志：预热失败的 `Logx.d(…, e)` 跑在 `engineScope`（owner）上，带异常对象的记录在队列满时会无限等待写线程；改为只记类型与消息。
 
+## 第四轮：修复审阅确认的其它问题
+
+合入前又做了一轮审阅（输入管线、引擎与数据、设置与主题、原生与构建），逐文件复核后确认并修复了 22 处问题，对应 `9d95869` 之后的 10 个提交。其中 5 处是本 PR 自己引入的，其余是这次审阅顺带确认的既有问题；4 处需要维护者或产品决策的项没有改，见[未包含](#未包含与原因)。
+
+### 本 PR 引入的问题
+
+| 问题 | 根因 | 修复 | 提交 |
+| --- | --- | --- | --- |
+| 引擎日志冷却被普通记录误触发 | 置位条件是「未入队且本次给了等待预算」；I/W 记录在队列满时不等待就丢弃，却同样置位，随后 1 秒内的 E/F 记录跳过 50 ms 有界等待 | 只在 E/F 记录用完预算仍未入队时置位 | `ef2dcee` |
+| 死入口与无引用字符串 | `NewThemeEntryUi` 只被已删除的 `ThemeListAdapter` 使用；它与旧列表页独占的 34 条字符串没有任何 `R.string`／`@string` 引用 | 删除文件与 34 条字符串 | `01c94e9` |
+| 子类型注册持锁跨 binder 调用 | `@Synchronized` 覆盖两次 IMMS 调用，owner 线程会等另一线程尚未发完的一对调用 | 调用线程只发布新 Map，成对调用交给独立单线程 | `3fb10fd` |
+| 多翻译器命名空间被整串拒绝 | 命名空间是配置路径前缀，可能带 `/`；`safeComponent` 只接受单段名称 | 逐段校验；落到文件名的词典与棱镜名仍各自过 `safeComponent` | `238c544` |
+
+### 输入管线
+
+| 问题 | 根因 | 修复 | 提交 |
+| --- | --- | --- | --- |
+| 文本处理退出后仍留着已消费的按键 | `detach()` 不清 `consumedKeys`；残留条目让 `needsOrderedKeys` 在整个会话里恒为真，并可能吞掉之后一个无关的 key-up | 拆除捕获时清空；预览阶段回车确认的那次会在 `detach` 之后重新登记自己的按键 | `6dc2b24` |
+| 候选翻页绕过有序队列 | 直接 `launchOnReady`，可插在已入队的按键与其结果之间，也不带入队前的 ticket | 走与候选选择相同的按键队列（新增 `postCandidatePaging`） | `c4ed48a` |
+| 重载配置绕过有序队列 | 同上，工具栏按钮与状态区入口都直接 `launchOnReady` | 改走服务队列，交付前同样复核会话 | `c4ed48a` |
+| 候选视图重新接管事件时候选消失 | `onStartHandleFcitxEvent()` 只重放输入面板；换肤重建、实体与虚拟键盘切换后，候选要等下一次按键才重新出现 | 发布状态已有的候选事件缓存改为可读（随帧之后单独发布），重放时与实时事件一样先核对输入会话 | `58a8bb7` |
+
+### 数据、设置与原生
+
+| 问题 | 根因 | 修复 | 提交 |
+| --- | --- | --- | --- |
+| 通用方案更新会覆盖用户缩写词典 | `RimeSchemePayload.resource()` 不保护 `wanxiang_abbrev.dict.yaml`（`WanxiangPayload.protected()` 保护它）；默认排除规则里也没有，已保存的旧任务同样漏掉 | 列入硬保护，排除规则怎么写都不会替换 | `4fba6a5` |
+| WebDAV 镜像与备份/恢复不互斥 | 镜像直接读写 Rime 同步目录，没有任何排除 | 镜像阶段持有控制面租约：备份或恢复进行中本次同步失败并提示，期间开始的备份/恢复等镜像结束 | `4fba6a5` |
+| 导出在文件选择器期间旋转后什么也不写出 | `onSaveInstanceState` 只保存预览明暗；`beingExported` 丢失后直接返回 | 按名称保存并在重建时重新解析 | `ea8643e` |
+| Monet 编辑器返回后的刷新可能触碰已销毁的视图 | 用的是 Fragment 级 `lifecycleScope` | 改用 `viewLifecycleOwner` 作用域 | `ea8643e` |
+| 二维码导入把取消当作失败 | `runCatching` 吞掉取消后，还去取已分离 fragment 的 context | 先取 context，取消照常抛出 | `ea8643e` |
+| 二维码导入在主线程写主题文件 | 直接调用同步的 `ThemeManager.saveTheme` | 新增 `ThemeManager.saveImportedTheme`：IO 写入、主线程发布、不可取消地成对完成 | `ea8643e` |
+| 字体集保存被取消时报「保存失败」 | `runCatching` 吞掉取消 | 取消照常抛出 | `ea8643e` |
+| 字体集勾选后序号标签停在旧值 | 只通知被移动的条目，位置不变的条目不重新绑定 | 追加 `notifyItemRangeChanged` 覆盖被挤动或补位的范围 | `ea8643e` |
+| 外部引擎探测不校验身份 | `probeExternalEngine` 没有 `configureExternalEngine` 的 `validIdentity` 检查 | 先校验，再把身份用作 memfd 与 dlopen 的名字 | `5811920` |
+| `JNI_OnUnload` 留下日志回调引用 | 只清理 `nativeLogClass` | 一并清掉 `persistLog` 与 `logVm` | `5811920` |
+| 部署可用性把读不到大小的文件当成非空 | `file_size` 失败时返回 `(uintmax_t)-1`，`== 0` 判不出来 | 四处改用 `nonEmptyResource` | `5811920` |
+| 构建脚本传 CMake 不读的参数 | `-DVERSION_NAME` 与 `-DPREBUILT_DIR` 没有读取方，SDK 根由 CMakeLists 固定 | 删除两个参数 | `5811920` |
+| 诊断模块的 ABI 列表不校验 | `buildABI` 原样交给 NDK | 与主构建一样校验取值 | `5811920` |
+
 ## 验证
 
 | 范围 | 结果 |
 | --- | --- |
 | 本地编译 | **未完成**：约 3.9 GB 内存、无 swap，`:app:compileFxDebugKotlin` 在 Kotlin 编译阶段 `OutOfMemoryError`；未在本地运行任何单测 |
-| PR CI（`9d95869`） | 全部通过（[run 49137467037](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49137467037)）：JVM 单元测试 4094 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建含两个 instrumentation 探针编译、`lintFxDebug`、`tools/verify-direct-rime-apk.py` 与 `tools/audit-direct-rime-link.py` 通过；Direct Rime prototype、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 按工作流定义跳过（仅 `workflow_dispatch` 且 `scope=all` 时运行） |
+| PR CI（`9d95869`，前 26 个提交） | 全部通过（[run 49137467037](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49137467037)）：JVM 单元测试 4094 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建含两个 instrumentation 探针编译、`lintFxDebug`、`tools/verify-direct-rime-apk.py` 与 `tools/audit-direct-rime-link.py` 通过；Direct Rime prototype、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 按工作流定义跳过（仅 `workflow_dispatch` 且 `scope=all` 时运行） |
+| PR CI（`5811920`，全部 36 个提交） | 全部通过（[run 49219583360](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49219583360)）：JVM 单元测试 4095 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建与上述门禁相同并通过；Direct Rime prototype（含诊断模块的原生编译）、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 同样跳过 |
 | 未覆盖 | Release 四 ABI 构建与签名、真机性能对照（预热预算与新增预热文件尤其需要） |
 
 ## 如何复核
@@ -124,6 +169,14 @@
 | 旋转保留 | 在新建/重命名布局输入页输入名称后旋转或切换深色模式 | 已输入的名称与复制来源保留 |
 | 弹出预设保存 | 在弹出预设页保存到不可写目录 | 提示「保存失败」并在日志中留下原因，不崩溃、不留半截文件 |
 | 剪贴板 | 复制内容后查看建议栏与历史 | 建议栏不出现历史里没有、id 为 0 的条目 |
+| 候选翻页 | 输入候选后点浮动候选窗的上一页/下一页 | 翻页与按键顺序一致；切到别的输入框后迟到的翻页不生效 |
+| 重载配置 | 连续输入时点工具栏或状态区的「重载配置」 | 重载排在已入队的按键之后执行，不出现按键丢在重载里的情况 |
+| 候选视图重放 | 输入候选后切换主题；在实体与虚拟键盘之间切换 | 候选页立即按当前候选显示，不等下一次按键 |
+| 文本处理按键 | 用文本处理服务输入一个字符后退出捕获，再继续输入 | 之后的按键不再走带屏障的有序路径，迟到的 key-up 不会被吞掉 |
+| 主题导出 | 在导出方式里选「仅主题」，在系统文件选择器里旋转屏幕后保存 | 文件被写出，内容与所选主题一致 |
+| 字体集序号 | 在字体集编辑器勾选三项后取消中间一项；再勾选未选中的第一项 | 其余已选项的序号立即连续，不停留在旧值 |
+| 方案更新保护 | 用通用方案更新任务更新带 `wanxiang_abbrev.dict.yaml` 的压缩包（排除规则留空） | 用户原有的缩写词典不被替换 |
+| WebDAV 与备份 | 备份进行中触发 WebDAV 同步；WebDAV 同步进行中开始备份 | 前者同步失败并提示「用户数据正在备份或恢复，请完成后重试」；后者备份等同步结束后开始 |
 
 关机广播、引擎日志有界等待、偏好读取失败与外部存储缺失属于难以手工构造的路径，由 `FcitxApplicationShutdownTest`、`LogSinkQueueTest`、`DirectRimeAssetPrewarmerTest` 与设置页相关 JVM 测试覆盖；设备侧仍需按[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN)复核。
 
@@ -141,7 +194,14 @@
 | [符号面板](/features/symbol-panel) | 目录在服务启动后于 IO 线程预热 |
 | [候选窗口](/features/candidate-window) | 面板未变化时跳过重建与重复约束（行为不变，仅实现边界） |
 | [剪贴板同步](/features/clipboard-sync)、[备份与恢复](/features/backup-restore) | 读取不再回写；只有落库成功的条目才发布；外部存储缺失时的可读错误 |
-| [正确性契约](/maintainer/implementation/correctness-contracts) | 引擎日志有界入队与冷却；预热清单覆盖的命名空间与棱镜候选；关机广播不再阻塞主线程 |
+| [方案更新](/features/rime-scheme-updates) | `wanxiang_abbrev.dict.yaml` 与 `user.yaml`、`installation.yaml` 一样是硬保护的用户词典，不随排除规则改变 |
+| [WebDAV 同步](/features/webdav-sync)、[备份与恢复](/features/backup-restore) | 镜像阶段持有控制面租约，与备份/恢复互斥；失败时提示可读原因 |
+| [候选窗口](/features/candidate-window) | 视图重新接管事件时重放当前候选页；翻页进入按键队列 |
+| [JS 语音输入](/features/voice-input-js) | 文本处理退出捕获时清空已消费的按键 |
+| [主题编辑器](/features/theme/theme-editor) | 导出在文件选择器期间旋转后仍写出；二维码导入的保存不在主线程 |
+| [字体集编辑器](/features/editor/fontset-editor) | 勾选或取消勾选后序号标签立即刷新 |
+| [正确性契约](/maintainer/implementation/correctness-contracts) | 引擎日志有界入队与冷却（只在 E/F 超时后置位）；预热清单覆盖的命名空间与棱镜候选，命名空间按路径段校验；关机广播不再阻塞主线程；子类型系统调用移出调用线程；翻页与重载配置进入有序队列 |
+| [Direct Rime 架构](/maintainer/implementation/direct-rime-architecture) | 探测先校验引擎身份；卸载时清理日志回调；部署可用性改用 `nonEmptyResource` |
 | [界面设计与共用组件](/maintainer/implementation/design-system) | 二级入口的导航箭头、48 dp 触控目标、错误行与加载态 |
 
 ## 未包含与原因
@@ -149,3 +209,7 @@
 1. **渲染层结构性改动**：浮动候选窗差量更新、候选字体 span 按字体代次刷新、按键特效每帧 shader 缓存、键盘视图树多趟遍历收敛、水波纹 `saveLayer` 收紧、`applyLayout` 早退前移、`reloadLayout` 文本缩放判重、横向候选多遍比较合并、引擎发布对象复用、统计会话判定缓存、触点命中边界失效点。历史记录显示这类候选/渲染层改动多次被撤回或证伪，必须按固定节拍探针做对照且不得删除不利样本才能判断收益；本轮环境无法执行设备测量。
 2. **需要维护者决策的项**：WebDAV 明文 HTTP 策略（自建服务常见 http://，收紧会打断现有用户）。
 3. **两处与基线契约测试冲突的二次确认（已回退）**：宏编辑器取消/返回键的放弃确认（`MacroEditorDialogLayoutTest.cancelDoesNotReturnAnEditedMacro` 断言点击取消后立即关闭并回传 `RESULT_CANCELED`）、动效页「恢复默认动画」的确认（`SettingsUiMotionResetTest.resettingEnabledPreviewRecreatesTheHost` 断言点击后立即落盘并按需重建宿主）。若维护者希望改成确认，各只需恢复实现并同步更新对应测试。
+4. **部署看门狗与自动回退**：`DirectRimeEngineOperations` 的 180 秒部署看门狗会终止慢部署，`RimeEngineStore` 随即自动回退到内置引擎；大词典在慢存储上可能正常超过 180 秒。放宽阈值，或区分「无进展」与「慢」，需要维护者决定。
+5. **剪贴板同步的凭据**：口令以明文存在默认 SharedPreferences，并在未配置时回落到硬编码的 `admin`／`admin123`；故障切换到另一个端点时还会把它再写一份到当前凭据键。改成加密存储涉及迁移与 Direct Boot 取舍，去掉默认口令会打断依赖服务端默认凭据的用户，两者都需要产品决策。
+6. **弹出预设编辑器导出**：导出时会先保存未保存的修改；是否改成「导出不保存」需要产品决策。
+7. **owner 线程上的 `Logx.*(…, throwable)`**：带异常对象的记录仍走无界关键路径，队列满时仍会等写线程；改为只记类型与消息会丢掉堆栈，是否接受需要维护者决定。

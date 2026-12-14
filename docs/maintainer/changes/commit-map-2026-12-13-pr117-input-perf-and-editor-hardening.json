@@ -1,9 +1,9 @@
 {
   "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
-  "head": "9d95869a6a181f0f79de9dba5b9dfa3e92088052",
+  "head": "581192006f54f7e162904d8b20b6c8290ac8a744",
   "documentation_baseline": "f8bf2f6159dbac31a267bbef3e7d893bdb24e5e5",
   "state": "pr-open",
-  "generated": "2026-12-13",
+  "generated": "2026-12-14",
   "timezone": "Asia/Shanghai",
   "source": {
     "pr": "https://github.com/SandyYuR/Zhongzhou-Goose/pull/117",
@@ -12,8 +12,8 @@
     "note": "代码仍在 PR 分支，未合入默认分支；本文只登记该分支的来源提交、验证范围与文档缺口。"
   },
   "validation": {
-    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49137467037",
-    "head": "9d95869a6a181f0f79de9dba5b9dfa3e92088052",
+    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49219583360",
+    "head": "581192006f54f7e162904d8b20b6c8290ac8a744",
     "status": "success",
     "jobs": [
       {
@@ -29,7 +29,7 @@
           },
           {
             "report_files": 484,
-            "tests": 4094,
+            "tests": 4095,
             "failures": 0,
             "errors": 0,
             "skipped": 0
@@ -423,6 +423,141 @@
       ],
       "documentation": [
         "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ef2dcee5e051f8dbef8d1a8e93b15cfcfe1a28a9",
+      "subject": "修复(日志): 引擎日志冷却只在有界等待真的超时后生效",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/LogSink.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "01c94e95300668cd674aa5d5c7cb654df5fa09fe",
+      "subject": "清理(主题): 删除死入口 NewThemeEntryUi 与随之无引用的 34 条字符串",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/NewThemeEntryUi.kt",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "3fb10fd91b4d9cc421e5619298542a9a56621321",
+      "subject": "修复(子类型): 注册子类型的系统调用移出调用线程并保持成对串行",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/SubtypeManager.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "238c544ac2b296d074ec6ed8e8d629d843c04f2d",
+      "subject": "修复(预热): 翻译器命名空间按路径段校验",
+      "files": [
+        "direct-rime/src/main/cpp/engine.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "6dc2b249d05e39b6b359c1936e7b871784ecf724",
+      "subject": "修复(文本处理): 退出捕获时清掉已消费的按键",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessing.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingCaptureOrderTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "c4ed48a3e2bebf6f9c0d2ac49963c9099b6858d3",
+      "subject": "修复(输入队列): 候选翻页与重载配置不再绕过有序队列",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/ButtonAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaWindow.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "features/kawaii-bar.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "58a8bb7f28d1950b983263f21a8df70f5120629f",
+      "subject": "修复(候选): 视图重新接管事件时重放当前候选页",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/InputEngineApi.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "4fba6a51db0b93667822e157e497cab6c7d0d344",
+      "subject": "修复(数据): 方案更新不再覆盖用户缩写词典，WebDAV 镜像与备份恢复互斥",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeSchemePayload.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeSchemePayloadTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "features/webdav-sync.md",
+        "features/backup-restore.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ea8643e3c802e32dade267b9bfde5d3e0dfc55d6",
+      "subject": "修复(主题/字体): 导出跨旋转保留、导入保存移出主线程、取消不再被当作失败",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "features/editor/fontset-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "581192006f54f7e162904d8b20b6c8290ac8a744",
+      "subject": "修复(原生/构建): 探测校验引擎身份、卸载清理日志回调、部署可用性不误判、清理无效 CMake 参数",
+      "files": [
+        "build-logic/convention/src/main/kotlin/NativeBaseConventionPlugin.kt",
+        "direct-rime/build.gradle.kts",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine-library.cpp",
+        "direct-rime/src/main/cpp/engine.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/direct-rime-architecture.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
         "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
       ]
     }
