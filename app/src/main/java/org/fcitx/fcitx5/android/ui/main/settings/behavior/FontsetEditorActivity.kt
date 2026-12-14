@@ -812,6 +812,8 @@ class FontsetEditorActivity : SettingsUiActivity() {
                             // 精确刷新受影响的 item
                             notifyItemRemoved(adapterPos)
                             notifyItemInserted(insertPos)
+                            // 被挤下去的那几项序号都变了，位置移动不会让它们重新绑定
+                            notifyItemRangeChanged(insertPos, adapterPos - insertPos + 1)
                         }
                     } else {
                         if (currentlySelected) {
@@ -821,6 +823,9 @@ class FontsetEditorActivity : SettingsUiActivity() {
                             // 精确刷新受影响的 item
                             notifyItemRemoved(adapterPos)
                             notifyItemInserted(allOrdered.size - 1)
+                            // 后面补位的各项序号都减一了
+                            val shifted = allOrdered.size - 1 - adapterPos
+                            if (shifted > 0) notifyItemRangeChanged(adapterPos, shifted)
                         }
                     }
                 }
@@ -987,31 +992,34 @@ class FontsetEditorActivity : SettingsUiActivity() {
         }
         saveMenuItem?.isEnabled = false
         lifecycleScope.launch {
-            runCatching { FontSets.saveFontSet(this@FontsetEditorActivity, editingSetName, saving) }
-                .onSuccess {
-                    fontSetConfig = saving
-                    initialConfig = saving
-                    initialFonts = selectedFonts.mapValues { it.value.toList() }
-                    initialSizes = selectedFontSizes.toMap()
-                    initialFaces = selectedFaces.toList()
-                    initialFacesEnabled = facesEnabled
-                    FontProviders.markNeedsRefresh()
-                    toast(getString(R.string.fontset_saved_at))
-                    refreshFontSetCard()
-                    refreshActionBarSubtitle()
-                    updateSaveButtonState()
-                    onSaved?.invoke()
+            try {
+                FontSets.saveFontSet(this@FontsetEditorActivity, editingSetName, saving)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // The activity went away mid-save: that is not a save failure to report.
+                throw e
+            } catch (error: Exception) {
+                updateSaveButtonState()
+                val message = when (error) {
+                    is java.io.IOException -> getString(R.string.fontset_save_failed_io_error)
+                    is SecurityException -> getString(R.string.fontset_save_failed_permission_error)
+                    else -> getString(R.string.fontset_save_failed_unknown_error, error.message.orEmpty())
                 }
-                .onFailure { error ->
-                    updateSaveButtonState()
-                    val message = when (error) {
-                        is java.io.IOException -> getString(R.string.fontset_save_failed_io_error)
-                        is SecurityException -> getString(R.string.fontset_save_failed_permission_error)
-                        else -> getString(R.string.fontset_save_failed_unknown_error, error.message.orEmpty())
-                    }
-                    toast(message)
-                    android.util.Log.e("FontsetEditor", "Failed to save fontset", error)
-                }
+                toast(message)
+                android.util.Log.e("FontsetEditor", "Failed to save fontset", error)
+                return@launch
+            }
+            fontSetConfig = saving
+            initialConfig = saving
+            initialFonts = selectedFonts.mapValues { it.value.toList() }
+            initialSizes = selectedFontSizes.toMap()
+            initialFaces = selectedFaces.toList()
+            initialFacesEnabled = facesEnabled
+            FontProviders.markNeedsRefresh()
+            toast(getString(R.string.fontset_saved_at))
+            refreshFontSetCard()
+            refreshActionBarSubtitle()
+            updateSaveButtonState()
+            onSaved?.invoke()
         }
     }
 

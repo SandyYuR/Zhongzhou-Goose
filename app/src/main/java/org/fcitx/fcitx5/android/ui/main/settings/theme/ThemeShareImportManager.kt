@@ -19,6 +19,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -226,18 +227,21 @@ class ThemeShareImportManager(
 
     private fun importFromQrLongImage(uri: Uri) {
         fragment.viewLifecycleOwner.lifecycleScope.launch {
-            runCatching {
-                withContext(Dispatchers.Default) { JsonFileQrShareManager.decodeQrChunksFromImage(fragment.requireContext(), uri) }
-            }.onSuccess { chunks ->
+            val ctx = fragment.requireContext()
+            try {
+                val chunks = withContext(Dispatchers.Default) {
+                    JsonFileQrShareManager.decodeQrChunksFromImage(ctx, uri)
+                }
                 if (chunks.isEmpty()) {
-                    fragment.requireContext().toast(fragment.getString(R.string.text_keyboard_layout_qr_import_no_chunk))
-                    return@onSuccess
+                    ctx.toast(fragment.getString(R.string.text_keyboard_layout_qr_import_no_chunk))
+                    return@launch
                 }
                 tryAssembleAndImport(chunks)
-            }.onFailure {
-                fragment.requireContext().toast(
-                    fragment.getString(R.string.text_keyboard_layout_qr_import_failed, it.localizedMessage ?: "")
-                )
+            } catch (e: CancellationException) {
+                // The view went away: neither a failure toast nor a context lookup on a detached fragment.
+                throw e
+            } catch (e: Exception) {
+                ctx.toast(fragment.getString(R.string.text_keyboard_layout_qr_import_failed, e.localizedMessage ?: ""))
             }
         }
     }
@@ -345,17 +349,23 @@ class ThemeShareImportManager(
                 .setTitle(R.string.theme_import_overwrite_title)
                 .setMessage(fragment.getString(R.string.theme_import_overwrite_message, theme.name))
                 .setPositiveButton(android.R.string.ok) { _, _ ->
-                    ThemeManager.saveTheme(themeToSave)
-                    onImported(false, themeToSave, migrated)
-                    fragment.requireContext().toast(R.string.theme_imported_from_qr)
+                    saveImportedTheme(themeToSave, migrated, newCreated = false)
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
             return
         }
-        ThemeManager.saveTheme(themeToSave)
-        onImported(true, themeToSave, migrated)
-        fragment.requireContext().toast(R.string.theme_imported_from_qr)
+        saveImportedTheme(themeToSave, migrated, newCreated = true)
+    }
+
+    /** Saving writes the theme file; keep that off the main thread like the ZIP import path. */
+    private fun saveImportedTheme(theme: Theme.Custom, migrated: Boolean, newCreated: Boolean) {
+        val ctx = fragment.requireContext()
+        fragment.viewLifecycleOwner.lifecycleScope.launch {
+            ThemeManager.saveImportedTheme(theme)
+            onImported(newCreated, theme, migrated)
+            ctx.toast(R.string.theme_imported_from_qr)
+        }
     }
 
     private fun importThemeZip(uri: Uri) {
