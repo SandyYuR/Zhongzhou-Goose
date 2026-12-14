@@ -119,13 +119,17 @@ object LogSink {
         if (!initialized) return
         val timestamp = System.currentTimeMillis()
         val tid = android.os.Process.myTid()
+        val critical = level == 'E' || level == 'F'
         val maxWait = if (System.nanoTime() < engineLogStallUntilNanos) 0L else ENGINE_LOG_MAX_WAIT_MS
         val accepted = pending.logBounded(
-            critical = level == 'E' || level == 'F',
+            critical = critical,
             characters = tag.length.toLong() + message.length,
             maxWaitMillis = maxWait
         ) { writeEvent(level, tag, message, null, timestamp, tid) }
-        if (!accepted && maxWait > 0L) {
+        // Only a record that was given a budget, waited for room and gave up proves the writer is
+        // stalled. Noncritical records are dropped on sight without waiting: arming the cooldown
+        // on them would take the bounded wait away from real errors for the whole window.
+        if (critical && !accepted && maxWait > 0L) {
             engineLogStallUntilNanos = System.nanoTime() + ENGINE_LOG_STALL_COOLDOWN_NANOS
         }
     }
