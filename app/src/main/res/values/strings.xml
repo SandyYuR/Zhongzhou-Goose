@@ -1364,6 +1364,10 @@
     <string name="js_voice_settings_summary">内置 JS 语音插件的密钥与识别选项</string>
     <string name="js_voice_settings_loading">正在读取插件设置…</string>
     <string name="js_voice_settings_failed">读取插件设置失败：%1$s</string>
+    <string name="js_slot_add">添加条目…</string>
+    <string name="js_slot_remove">删除所选条目</string>
+    <string name="js_slot_remove_confirm">确认删除「%1$s」？该条目的设置和密钥将一并清除。</string>
+    <string name="js_slot_name_required">请输入名称</string>
     <string name="js_voice_settings_empty">该插件没有可配置项</string>
     <string name="js_voice_secret_missing">尚未设置 %1$s，请在语音插件设置中填写</string>
     <string name="js_voice_secret_set">已设置</string>
@@ -1396,7 +1400,7 @@
     <string name="js_voice_import_failed_too_large">脚本过大（上限 256 KiB）</string>
     <string name="js_voice_import_failed_load">脚本无法运行：%1$s</string>
     <string name="js_voice_import_failed_no_plugin">没有找到 foxy.plugin.register() 调用</string>
-    <string name="js_voice_import_failed_no_asr">脚本没有声明支持的 voice.asr 或应用能力</string>
+    <string name="js_voice_import_failed_no_asr">脚本没有声明支持的语音、应用、服务或设置项</string>
     <string name="js_voice_import_failed_invalid_id">插件 ID %1$s 不是合法 ID</string>
     <string name="js_voice_import_failed_reserved_id">插件 ID %1$s 已被内置插件占用</string>
     <string name="js_voice_import_failed_no_hosts">脚本没有声明任何合法域名</string>

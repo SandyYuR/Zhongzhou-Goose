@@ -305,7 +305,7 @@ function __options(list) {
     var item = list[i];
     if (item === null || item === undefined) continue;
     if (typeof item === "object") {
-      out.push({ label: __str(item.label !== undefined ? item.label : item.value), value: __str(item.value) });
+      out.push({ label: __str(item.label !== undefined ? item.label : item.value), value: __str(item.value), labelKey: __str(item.labelKey) });
     } else {
       out.push({ label: __str(item), value: __str(item) });
     }
