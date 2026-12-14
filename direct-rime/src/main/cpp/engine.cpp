@@ -1263,8 +1263,9 @@ bool Engine::deploymentUsable() {
         schema.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-") != std::string::npos)
         return false;
     const auto compiled = build / (schema + ".schema.yaml");
-    if (!std::filesystem::is_regular_file(compiled, ec) ||
-        std::filesystem::file_size(compiled, ec) == 0) return false;
+    // nonEmptyResource also rejects a size query that failed: file_size reports an error as
+    // (uintmax_t)-1, which the old `== 0` test read as a non-empty file.
+    if (!nonEmptyResource(compiled)) return false;
     // A compiled schema YAML appears before its dictionaries finish compiling. EVO can write
     // it and then fail on the dictionary unit, so also require the active schema's main
     // dictionary table, mirroring what the first keystroke needs.
@@ -1278,8 +1279,7 @@ bool Engine::deploymentUsable() {
     if (!readConfigString(api_, &config, "translator/dictionary", dict) || !safeComponent(dict))
         return false;
     const auto table = build / (dict + ".table.bin");
-    if (!std::filesystem::is_regular_file(table, ec) ||
-        std::filesystem::file_size(table, ec) == 0) return false;
+    if (!nonEmptyResource(table)) return false;
     // The compiler writes the table before the prism. A failure in the prism stage leaves a
     // non-empty table behind, but Dictionary::Load needs both. Resolve the same resource name
     // DictionaryComponent uses: translator/prism, translator/prisms, the input_types group,
@@ -1316,8 +1316,7 @@ bool Engine::deploymentUsable() {
         }
         if (!safeComponent(prismName)) return false;
         const auto compiledPrism = build / (prismName + ".prism.bin");
-        return std::filesystem::is_regular_file(compiledPrism, ec) &&
-               std::filesystem::file_size(compiledPrism, ec) > 0;
+        return nonEmptyResource(compiledPrism);
     }
     // Older imported engines expose no map/list iteration. Keep the previous conservative
     // check there instead of treating every scheme as usable.
@@ -1333,8 +1332,7 @@ bool Engine::deploymentUsable() {
     if (resetType < 0) return false;
     if (resetType == 0 && appendType("input_types/enabled/@0") < 0) return false;
     const auto compiledPrism = build / (prism + ".prism.bin");
-    return std::filesystem::is_regular_file(compiledPrism, ec) &&
-           std::filesystem::file_size(compiledPrism, ec) > 0;
+    return nonEmptyResource(compiledPrism);
 }
 void Engine::acceptUsableDeployment() {
     if (!deployFailed_.load() || !deploymentUsable()) return;
