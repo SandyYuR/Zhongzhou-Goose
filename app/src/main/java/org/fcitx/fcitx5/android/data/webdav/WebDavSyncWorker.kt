@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import timber.log.Timber
 
 /**
@@ -70,6 +71,18 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                     preferences,
                     manual,
                     context.getString(R.string.webdav_sync_no_local_dir)
+                )
+            }
+
+            // The mirror reads and writes the Rime sync directory. A backup or restore already in
+            // progress fails this run; one that starts while the mirror runs waits for this lease.
+            val lease = try {
+                FcitxDaemon.controlPlaneLease()
+            } catch (e: Exception) {
+                return@coroutineScope reportFailure(
+                    preferences,
+                    manual,
+                    e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
                 )
             }
 
@@ -180,6 +193,7 @@ class WebDavSyncWorker(context: Context, parameters: WorkerParameters) :
                 }
                 Result.failure(workDataOf(OUT_ERROR to message))
             } finally {
+                lease.close()
                 progress.close()
                 pump.join()
             }
