@@ -12,7 +12,7 @@ docKind: reference
 
 本次宿主实现另接入 App `services.invoke`、提供方输入／输出 schema、`inputModes` 文字处理和 App／语音 WebSocket `sendWithSecret`。schema 限于顶层对象字段类型、`required` 与字符串 `maxLength`，不实现完整 JSON Schema；实际字段和作者示例见[插件间文字服务](/maintainer/implementation/js-voice-plugins#插件间文字服务)。App／原生文字服务采用 1.5 秒连续 JavaScript 与 180 秒异步总等待预算，语音服务调用仍为 20 秒；本次验证范围见[变更记录](/maintainer/changes/2026-12-12-foxy-services-input-modes)。
 
-已实现 App 注册、权限、结构化原生界面、编辑器、密钥别名、非流式 HTTP、SSE 流式 HTTP、按事件注册的 App WebSocket（含 `foxy.websocket.authorize()`），以及旧式平铺 `fields` / `buttons` 布局；中州鹅另提供 App 对话框里的 `app` 切换节点。键盘按钮使用本宿主的精确绑定，通用 App 选择器尚未实现；App 面板标题栏由宿主自动列出同一插件目录中其他已注册的 App 供切换，属于宿主控件，不进入插件的事件与取值。语音 WebSocket 仍可使用。
+中州鹅支持 App 注册和授权、原生面板、编辑器、密钥别名、HTTP、SSE、按事件注册的 App WebSocket（含 `foxy.websocket.authorize()`），以及旧式平铺 `fields` / `buttons`。面板标题栏可以切换 App，工具栏和宏编辑器可以选择已注册的 JS 工具。语音 WebSocket 仍可使用。
 
 Foxy 要求请求主机在静态 `hosts` 中声明。中州鹅的 App 扩展还允许从普通设置中的格式安全端点提取精确主机：HTTP／SSE 只从 HTTPS 设置取主机并继续使用 HTTPS；App WebSocket 可从 HTTPS 或 WSS 设置取主机，但实际连接仍只使用 WSS。两者首次使用时都逐域名授权；内置助手的 `hosts` 为空。这个扩展不等于给原版 Foxy 放开任意域名，语音接口仍按静态清单授权。
 
@@ -21,7 +21,7 @@ Foxy 要求请求主机在静态 `hosts` 中声明。中州鹅的 App 扩展还�
 中州鹅的插件设置页把普通服务参数、密钥和授权分组显示；条件可见与联动默认值仍按插件声明，密钥计数只表示当前显示字段的保存状态，不代表远端服务已验证。
 :::
 
-[安装与 AI 助手操作流程](./voice-input-js#ai-assistant) · <a href="../reference/js-plugin-README.md" download>下载原始英文 README</a>
+[安装与 AI 助手操作流程](./voice-input-js#ai-assistant) · <a href="../reference/js-plugin-README.md" download>下载早期英文 README 存档</a>
 
 Foxy 从 **设置 → JavaScript plugins** 导入一个自包含的 JavaScript 源文件。`plugins/` 里的文件是源码示例，不会随 Foxy APK 打包；把 JavaScript 文件分享到 Foxy 也能安装。声明了网络主机的插件，会在导入时请求用户批准。
 
@@ -89,6 +89,8 @@ configure(ui) {
 
 下拉选项可以是字符串，也可以是 `{label, value}` 对象。`allowCustom: true` 允许自定义值。`settings.description` 增加说明文字。`settings.visibleWhen` 支持 `{key, value}` 或 `{all: [{key, value}, ...]}`。
 
+仅声明有效设置项的插件也可导入。非自填选择框可给选项增加 `labelKey`，引用只在该选项下显示的普通文本字段。填写名称可添加或改名，确认删除后清理同一条件下的设置和密钥。详见[设置界面](/maintainer/implementation/js-voice-plugins#设置界面)。
+
 普通值以字符串传入，开关为 `"true"` 或 `"false"`。密钥由 Foxy 加密保存，不会出现在插件回调的 context 中。
 
 ## App 能力
@@ -131,7 +133,7 @@ foxy.app.register({
 {"type":"app","command":"js.rewrite"}
 ```
 
-同一个命令也可以在 Foxy 工具栏动作编辑器中选择。这是 Foxy 的外部调用入口；中州鹅键盘布局使用 `js_app:<pluginId>/<appId>` 精确绑定，App 对话框中的扩展节点见下文。每个 App 收到：
+中州鹅支持唯一匹配的 `js.<appId>`。在宏编辑器选择 **应用动作 → JS 工具** 会保存 `js_app:js:<plugin-id>/<app-id>` 精确绑定。要处理整个输入框，紧邻 JS 工具之前放置全选，授权通过后才执行全选。宏异步启动 App，宜将它放在最后。见[计算器手势示例](./voice-input-js#用键盘手势调用-js-工具)。每个 App 可读取以下上下文。
 
 - `context.event`：`"open"` 或上一个界面的按钮 ID。
 - `context.values`：按钮事件发生时的输入框、下拉框值。
@@ -140,9 +142,9 @@ foxy.app.register({
 - 为兼容旧插件，普通设置也作为 context 顶层别名传入。
 - 获得 `credentials.list` 权限后，`context.configuredSecrets` 包含已配置的密钥字段 ID；其中没有密钥值。
 
-处理器可以返回界面描述、`{dialog: spec}` 或 `{close: true}`。按钮回调会携带新事件和值再次调用 `onOpen`。宿主关闭 App 时会取消运行时，并清除临时编辑器组合文本。
+`foxy.ui.dialog.show(spec)` 返回 `{dialog: spec}`。处理器可直接返回界面描述。`{close: true}` 优先于界面内容，已授权的宏可直接上屏并结束。普通按钮回调返回 `{}` 可保留面板。`cancel` 和 `dismiss` 关闭会话并清理临时组合文本。
 
-> 这个示例展示注册与布局，不包含 AI 请求。联网需要声明 `network.request` 权限，并在相应按钮事件中调用 HTTP 接口。中州鹅还会把下拉框 ID 作为事件名回传；应显式处理这些事件，不能将所有未知事件都当作关闭。
+> 联网需要声明 `network.request` 并在相应事件中调用 HTTP 接口。下拉框只在对话框声明 `notifySelectChange: true` 时以控件 ID 触发事件。
 
 ### 声明式布局节点
 
@@ -155,18 +157,24 @@ foxy.app.register({
 | `text` | `text`、`size`、`muted`、`bold` |
 | `input` | `id`、`label`、`labelPlacement`、`placeholder`、`multiline`、`height`、`value`、`weight` |
 | `select` | `id`、`label`、`labelPlacement`、`options`、`value`、`height`、`weight` |
-| `button` | `id`、`label`、`style`（`outlined`、`filled`）、`weight` |
+| `button` | `id`、`label`、`style`（`outlined`、`filled`、`tonal`、`text`、`key`、`keyAccent`）、`weight` |
 | `spacer` | `height`、`weight` |
 
 下拉选项可以是字符串或 `{label, value}`。标签默认在控件左侧；`labelPlacement: "top"` 将标签放在上方。没有 `weight` 时，子项不会拉伸。界面的 `maxWidth`、`maxHeight` 是以 dp 为单位的边界。Foxy 保留旧版平铺 `fields` / `buttons` 格式以便兼容。
+
+`buttonStyle` 设置对话框默认按钮样式，单个 `style` 优先。`key`、`keyAccent` 和 `text` 适合紧凑的单行标签。普通按钮保留显式换行。选择 Foxy 的五种默认样式之一时，`row` 内按 `weight` 分配宽度的描边和实心文字键也采用 36 dp 最小高度。
+
+使用 `layout` 时，中州鹅额外添加的工具切换栏单独计高。脚本自己的标题和操作区计入 `maxHeight`。键盘上方空间不足时，面板仍可滚动。
+
+`select` 初始 `value` 按选项值匹配。默认 `values`、`setValue` 使用显示文字。声明 `selectValueMode: "value"` 后按稳定值读写，能区分同名选项，写入未知值时保留原选择。重绘沿用 ID 并省略 `value` 可保留仍有效的选择。
 
 对话框默认整体滚动；设置 `scrollable: false` 并把正文放入 `scroll` 节点，可将其他节点固定在滚动区外。每个 `text` 节点最多显示 8192 个 UTF-16 code units。中州鹅先为全部固定控件预留高度，再分配滚动区；权限提示与过矮窗口保留外层滚动，确保所有操作可达。
 
 中州鹅还支持 `input.readOnly: true`，用于允许选择和复制、但不接收键盘输入的结果框。
 
-中州鹅同样兼容旧式平铺格式：没有 `layout` 时按 Foxy 的字段规则把 `title`、`fields`（最多 12 个）和 `buttons`（最多 8 个）拼成纵向界面，字段缺省值取上一轮的 `values`。按钮保留原事件 ID，并按中州鹅的界面约定完整换行，使窄屏、大字号下全部操作可达。
+中州鹅支持旧式平铺格式。省略 `layout` 时按 Foxy 的字段规则把 `title`、`fields`（最多 12 个）和 `buttons`（最多 8 个）拼成纵向界面，字段缺省值取上一轮的 `values`，按钮保留事件 ID 和样式。
 
-中州鹅额外提供 App 对话框节点 `app`，接受 `command`（`js.<appId>`）、`label` 和 `style` 字段，渲染成切换 App 的按钮。它是本宿主的对话框扩展，Foxy 原始参考仅将 `type: "app"` 用于上面的键盘布局调用入口，未将它列为对话框节点。此扩展按 `command` 解析成唯一注册的 App；解析不到或同一 App ID 出现在多个插件里时，提示改用编辑按钮里的精确绑定。中州鹅键盘布局 JSON 仍使用 `js_app:<pluginId>/<appId>`，因为 App ID 只在插件内唯一。
+中州鹅还支持对话框节点 `app`，接受 `command`（`js.<appId>`）、`label` 和 `style`，渲染成切换 App 的按钮。短命令需要当前恰好一个注册项匹配。遇到同名 App，可在键盘宏编辑器选择完整身份。
 
 ### 增量更新界面
 
@@ -212,6 +220,8 @@ const aliases = foxy.credentials.list();
 `credentials.list()` 需要同名权限，只返回已配置的密钥 ID。未获批准时，`context.configuredSecrets` 为空。
 
 ## HTTP 请求
+
+当 `foxy.capabilities.http.aiEventStream` 为真时，可向 `foxy.http.request` 传入 `aiEventStream: true`。对成功的 `text/event-stream` 响应，宿主读完 `[DONE]` 或 `response.completed` 事件后返回包含终止事件的原正文。
 
 ```javascript
 const responseText = await foxy.http.request({

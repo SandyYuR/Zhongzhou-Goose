@@ -17,18 +17,18 @@ Older APKs need an update. See the [current host implementation](/maintainer/imp
 | --- | --- |
 | JS Apps | App registration, permissions, structured native layouts, editor APIs, credentials, non-streaming HTTP and SSE streaming are supported. The toolbar provides an AI assistant entry. |
 | Network authorization | App HTTP accepts HTTPS and derives configured hosts from safe HTTPS settings. App WebSocket connects with WSS, while its exact host may come from `hosts` or a safe configured HTTPS/WSS endpoint. Every host still needs separate approval before use. The built-in assistant has no default API addresses or static hosts. Voice transports still require declared hosts. |
-| Streaming and commands | App SSE (`foxy.http.stream`), App WebSocket with per-kind callbacks and `foxy.websocket.authorize()`, and legacy flat `fields` / `buttons` layouts are supported. Zhongzhou E additionally provides an `app` node inside App dialogs; keyboard buttons use its exact plugin/App binding. A generic App selector is not implemented; the App panel title bar is a host control that lists the other registered Apps from the same plugin directory for switching, outside the plugin's event and value namespace. The voice WebSocket transport is supported. |
+| Streaming and commands | Apps support SSE (`foxy.http.stream`), WebSocket callbacks and `foxy.websocket.authorize()`. Dialogs accept legacy flat `fields` / `buttons` and an `app` switch button. The toolbar and macro editors let users pick registered Apps. |
 | Controls | Floating panels keep keyboard input available. The host additionally supports `input.readOnly` for a selectable AI reply. |
 | Plugin services | Apps can request `services.invoke` and then confirm an exact provider/service/version. Provider input/output schemas and `inputModes` are supported; schemas validate declared top-level object fields, `required`, and string `maxLength`, not full JSON Schema. Toolbar modes capture text, process it, and present a result for confirmation. |
 | Secret WebSocket frames | App and voice transports support `sendWithSecret` with one complete JSON string placeholder, native credential substitution, and authorization checks before sending. |
 | Execution budgets | App callbacks and services invoked by Apps or native text processing have a 1.5-second continuous JavaScript budget and a 180-second asynchronous wall limit. Voice service calls retain their 20-second limit. |
 
-Button IDs and selector IDs are delivered to the plugin as events: a label such as “Confirm” has no built-in generate/insert behavior. Handle selector events explicitly to keep the panel open.
+Buttons send their IDs as events. To receive the ID of a select control when the user changes it, set `notifySelectChange: true` on the dialog. The handler decides what each event does.
 The maintained assistant shows **Send to AI** before generation and **Insert** after a reply is ready.
 The example links at the end point to this repository's adaptations. For exact schema rules and a complete service example, see the [host protocol](/maintainer/implementation/js-voice-plugins#插件间文字服务); the [current change record](/maintainer/changes/2026-12-12-foxy-services-input-modes) states the verification scope for these additions.
 :::
 
-[中文版](/features/voice-input-js-reference-zh-CN) · <a href="../reference/js-plugin-README.md" download>Download the supplied English README</a>
+[中文版](/features/voice-input-js-reference-zh-CN) · <a href="../reference/js-plugin-README.md" download>Download the earlier English README snapshot</a>
 
 
 Foxy imports one self-contained JavaScript source file from **Settings > JavaScript plugins**. Files under `plugins/` are source examples and are not bundled into the APK. Sharing a JavaScript file to Foxy also installs it. A plugin that declares network hosts asks the user to approve them during import.
@@ -93,6 +93,8 @@ Available declarations:
 
 Select options may be strings or `{label, value}` objects. `allowCustom: true` permits a custom value. `settings.description` adds supporting text. `settings.visibleWhen` supports `{key, value}` or `{all: [{key, value}, ...]}`. Ordinary values are passed as strings; switches are `"true"` or `"false"`. Secret values are encrypted by Foxy and never included in plugin callback context.
 
+A settings-only plugin must declare usable fields. A fixed select option can use `labelKey` to point to a unique text field with `visibleWhen: {key: selectKey, value: optionValue}`. Empty names hide unused slots. Users can add and rename entries. Confirming deletion clears fields and secrets with that exact condition.
+
 ## App Capabilities
 
 Each plugin can register one or more foreground apps. The App ID becomes its command: ID `llm_assistant` registers `js.llm_assistant`. IDs are global across installed plugins, so choose distinct IDs.
@@ -133,7 +135,7 @@ Invoke it from a Foxy keyboard layout:
 {"type":"app","command":"js.rewrite"}
 ```
 
-The same command can be selected in Foxy's toolbar action editor. This is Foxy's external invocation entry. Zhongzhou E keyboard layouts use the exact `js_app:<pluginId>/<appId>` binding; its App dialog extension is described below. Every App receives:
+Zhongzhou E resolves `js.<appId>` when exactly one App matches. Choosing a JS tool in the macro editor stores `js_app:js:<plugin-id>/<app-id>`. A Select All step immediately before the App runs after authorization. Place the App last because macros launch it asynchronously. See the [calculator gesture example](./keys/macro-key#_7-app-应用内动作). Every App receives the following context.
 
 - `context.event`: `"open"` or a button ID from the last dialog.
 - `context.values`: current input/select values for button events.
@@ -142,7 +144,7 @@ The same command can be selected in Foxy's toolbar action editor. This is Foxy's
 - Top-level aliases for ordinary settings, for compatibility.
 - `context.configuredSecrets`: configured secret field IDs only when `credentials.list` is granted. It never contains secret values.
 
-The handler may return a dialog description, `{dialog: spec}`, or `{close: true}`. Button callbacks invoke `onOpen` again with the new event and values. A host dismissal cancels the runtime and clears any temporary editor composition.
+`foxy.ui.dialog.show(spec)` returns `{dialog: spec}`. A handler can also return a dialog directly. `close: true` takes precedence over a dialog, so an authorized keyboard macro can replace a selection and finish without showing a panel. Returning `{}` on an ordinary button event keeps the panel open. `cancel` and `dismiss` end the session and clear temporary editor composition.
 
 ### Declarative Layout Nodes
 
@@ -155,16 +157,22 @@ The plugin owns the layout tree. Foxy renders these nodes with native controls s
 | `text` | `text`, `size`, `muted`, `bold` |
 | `input` | `id`, `label`, `labelPlacement`, `placeholder`, `multiline`, `height`, `value`, `weight` |
 | `select` | `id`, `label`, `labelPlacement`, `options`, `value`, `height`, `weight` |
-| `button` | `id`, `label`, `style` (`outlined` or `filled`), `weight` |
+| `button` | `id`, `label`, `style` (`outlined`, `filled`, `tonal`, `text`, `key`, `keyAccent`), `weight` |
 | `spacer` | `height`, `weight` |
 
 Select `options` may be strings or `{label, value}` objects. Labels are inline by default; set `labelPlacement: "top"` for stacked labels. Children do not stretch unless `weight` is provided. Dialog-level `maxWidth` and `maxHeight` are dp bounds.
 
+`buttonStyle` supplies the default for the dialog. A button’s own `style` takes precedence. `key`, `keyAccent` and `text` use compact single-line labels. Standard buttons preserve explicit line breaks. With any of Foxy’s five default styles, weighted `outlined` and `filled` text buttons in a `row` also use a minimum height of 36 dp.
+
+For dialogs with a `layout`, Zhongzhou Goose measures any extra tool switcher bar separately. The script’s own header and actions count toward `maxHeight`. The panel can scroll when space above the keyboard is limited.
+
+A select node’s initial `value` identifies an option. By default, `values` and `setValue` use display text. Set `selectValueMode: "value"` on the dialog to distinguish identical labels by stable value. An unknown value then leaves the selection intact. Reuse the ID and omit `value` on redraw to keep a valid selection.
+
 Dialogs scroll as a whole by default. Set `scrollable: false` and put the scrolling content inside a `scroll` node to keep other nodes fixed. Each text node displays up to 8192 characters. In 中州鹅, fixed controls are reserved before sizing the scroll area; short windows and permission prompts retain outer scrolling so every action remains reachable.
 
-Zhongzhou E also supports the old flat `fields` / `buttons` format: without `layout`, `title`, up to 12 `fields` and up to 8 `buttons` are composed into a vertical dialog using Foxy's field rules, and field values fall back to the previous `values`. Buttons retain their event IDs and wrap as whole actions under Zhongzhou E's UI rules so every operation remains reachable at narrow widths and large font scales.
+For legacy flat layouts, Zhongzhou E combines `title`, up to 12 `fields` and up to 8 `buttons` into a vertical dialog. Omitted field values fall back to the previous `values`. Buttons keep their event IDs and styles.
 
-Zhongzhou E additionally supports an `app` node inside App dialogs, with `command` (`js.<appId>`), `label`, and `style` fields. It renders a button that switches Apps. This is a Zhongzhou E dialog extension; the supplied Foxy reference only uses `type: "app"` for the keyboard invocation above and does not list it as a dialog node. The extension resolves its command to a single registered App; when nothing matches or two plugins register the same App ID, it asks the user to use an exact binding in the button editor. Zhongzhou E keyboard layout JSON still uses `js_app:<pluginId>/<appId>`, because App IDs are unique per plugin only.
+The Zhongzhou E dialog node `app` accepts `command` (`js.<appId>`), `label`, and `style`. It switches to the uniquely matching App. For keyboard actions with ambiguous App IDs, use the macro editor to bind the exact plugin and App.
 
 ### Incremental Dialog Updates
 
@@ -208,6 +216,8 @@ const aliases = foxy.credentials.list();
 `credentials.list()` requires `credentials.list` permission and returns only configured secret IDs, not values. Without the permission, `context.configuredSecrets` is empty.
 
 ## HTTP Requests
+
+When `foxy.capabilities.http.aiEventStream` is true, set `aiEventStream: true` on `foxy.http.request` to finish a successful `text/event-stream` response at a complete `[DONE]` or `response.completed` event. The returned body includes the terminating event.
 
 ```javascript
 const responseText = await foxy.http.request({
