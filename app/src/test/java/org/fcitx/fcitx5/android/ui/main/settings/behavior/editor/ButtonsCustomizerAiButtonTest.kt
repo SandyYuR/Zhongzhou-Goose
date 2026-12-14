@@ -12,6 +12,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.theme.IconTheme
+import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.input.bar.ui.ToolButton
 import org.fcitx.fcitx5.android.input.config.ButtonsLayoutConfig
 import org.fcitx.fcitx5.android.input.config.ConfigProvider
@@ -156,6 +158,17 @@ class ButtonsCustomizerAiButtonTest {
     @Test fun toolbarPlusOffersAiAndPersistsItAfterReopening() = addFromPlus(Section.KawaiiBar)
 
     @Test fun folderIconsFollowTheirLabelsWhenMovingAndExtractingMembers() {
+        // A theme slot wins over custom text. Exercise the text fallback independently of prior theme tests.
+        val previousTheme = IconThemeManager.activeTheme
+        try {
+            IconThemeManager.activeTheme = IconTheme("folder fallback")
+            checkFolderIcons()
+        } finally {
+            IconThemeManager.activeTheme = previousTheme
+        }
+    }
+
+    private fun checkFolderIcons() {
         val activity = open()
         val undo = ConfigurableButton("undo", label = "撤销")
         val app = ConfigurableButton(translationButtonId, label = "翻译", text = "译")
