@@ -340,14 +340,22 @@ abstract class BaseKeyboard(
     var strokeFilterState = org.fcitx.fcitx5.android.core.StrokeFilterState()
         private set
     private var strokeHasPreedit = false
+    private var wanxiangSymbolMode = false
+    private val keepT9Symbols: Boolean
+        get() = wanxiangSymbolMode && auxBarConfig?.let {
+            it.pinLastKey && (it.position == AuxBarPosition.Left || it.position == AuxBarPosition.Right)
+        } == true
     val showsStrokeControls: Boolean
-        get() = shouldShowStrokeFilter(candidateFilterMode, strokeFilterState, strokeHasPreedit)
+        get() = !keepT9Symbols && shouldShowStrokeFilter(candidateFilterMode, strokeFilterState, strokeHasPreedit)
 
     fun updateStrokeFilter(
         state: org.fcitx.fcitx5.android.core.StrokeFilterState,
-        hasPreedit: Boolean
+        hasPreedit: Boolean,
+        wanxiangSymbolMode: Boolean = false
     ) {
-        if (strokeFilterState == state && strokeHasPreedit == hasPreedit) return
+        if (strokeFilterState == state && strokeHasPreedit == hasPreedit &&
+            this.wanxiangSymbolMode == wanxiangSymbolMode) return
+        this.wanxiangSymbolMode = wanxiangSymbolMode
         strokeHasPreedit = hasPreedit
         if (strokeFilterState.context.inputSession != state.context.inputSession) {
             cancelStrokeGesture()
@@ -953,6 +961,11 @@ abstract class BaseKeyboard(
                         LinearLayoutManager.HORIZONTAL
                     }
                 }
+                // The system focus overlay covers the entire list, including the margins
+                // outside the T9 key face. Keep row press feedback and focus navigation.
+                if (isVertical && auxBarConfig.pinLastKey && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    setDefaultFocusHighlightEnabled(false)
+                }
                 isNestedScrollingEnabled = isVertical
                 overScrollMode = OVER_SCROLL_NEVER
                 // 系统滚动条会缩进到按钮内侧，改为自绘并贴靠最右边缘（超过 5 个音节才会出现）。
@@ -984,7 +997,10 @@ abstract class BaseKeyboard(
                 }
             }
             scrollableRv.adapter = scrollableAdapter
-            val symbolAdapter = AuxBarSymbolAdapter(theme, vMargin, hMargin, keyTextSize, ::commitText)
+            val symbolAdapter = AuxBarSymbolAdapter(theme, vMargin, hMargin, keyTextSize) { symbol ->
+                val action = KeyAction.CommitAction(symbol, t9CalculatorKey(symbol))
+                keyActionListener?.onKeyAction(action, KeyActionListener.Source.Keyboard)
+            }
             val keyAdapter = AuxBarKeyAdapter(
                 vertical = isVertical,
                 onItemRemoved = ::unregisterAuxBarKeyView,
@@ -1191,6 +1207,7 @@ abstract class BaseKeyboard(
         // Stroke mode replaces syllable tabs, not the layout's idle shortcut keys.
         // Never fall back to stale syllables when the real preedit just became empty.
         val filterActions = when {
+            keepT9Symbols -> emptyList()
             showsStrokeControls -> strokeAuxBarActions()
             candidateFilterMode == CandidateFilterMode.STROKE -> emptyList()
             else -> actions

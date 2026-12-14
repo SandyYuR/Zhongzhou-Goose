@@ -564,7 +564,8 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
     private fun applyAuxActions(actions: List<AuxBarAction>) {
         syncCandidateFilterSource()
         val current = currentKeyboard
-        current?.updateStrokeFilter(lastPanelData.stroke, hasPreedit = !preeditEmpty)
+        current?.updateStrokeFilter(lastPanelData.stroke, hasPreedit = !preeditEmpty,
+            wanxiangSymbolMode = lastPanelData.wanxiangSymbolMode)
         current?.updateAuxBarActions(actions)
         // Hidden KeyboardWindow still receives broadcasts; only expanded owns visible controls.
         if (!windowManager.isAttached(this)) return
@@ -881,11 +882,12 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
     override fun onInputPanelUpdate(data: FcitxEvent.InputPanelEvent.Data) {
         // Keep the raw panel data: onCandidateUpdate re-derives aux actions from it, and
         // must not block on the fcitx thread to fetch it.
-        val previousStroke = lastPanelData.stroke
+        val previousPanel = lastPanelData
         lastPanelData = data
         if (clearingStrokeContext != data.stroke.context) clearingStrokeContext = null
         val auxActions = parseAuxActions(data)
-        if (auxActions == lastAuxActions && previousStroke == data.stroke) return
+        if (auxActions == lastAuxActions && previousPanel.stroke == data.stroke &&
+            previousPanel.wanxiangSymbolMode == data.wanxiangSymbolMode) return
         lastAuxActions = auxActions
         applyAuxActions(auxActions)
     }

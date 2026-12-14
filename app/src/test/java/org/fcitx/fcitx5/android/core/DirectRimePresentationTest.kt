@@ -25,6 +25,7 @@ class DirectRimePresentationTest {
         highlighted: Int = 1,
         preview: String = "预览",
         tabsRevision: Long = 30,
+        wanxiangSymbolMode: Boolean = false,
     ) = Snapshot(
         generation,
         11,
@@ -46,7 +47,21 @@ class DirectRimePresentationTest {
         preview,
         labels,
         tabsRevision = tabsRevision,
+        wanxiangSymbolMode = wanxiangSymbolMode,
     )
+
+    @Test fun wanxiangSymbolModeSurvivesReuseAndInvalidatesIdenticalDisplay() {
+        val value = snapshot()
+        val marked = snapshot(wanxiangSymbolMode = true)
+        assertFalse(marked.isUnchangedRelease(value))
+        val reused = Snapshot.reusePresentation(marked, 12)
+        assertTrue(reused.isUnchangedRelease(marked))
+        val ordinary = DirectRimePresentation.inputPanel(value, "No", false, true, "", "", 0)
+        val command = DirectRimePresentation.inputPanel(reused, "No", false, true, "", "", 0)
+        assertTrue(command.wanxiangSymbolMode)
+        assertFalse(ordinary == command)
+        assertEquals(ordinary, command.copy(wanxiangSymbolMode = false))
+    }
 
     @Test fun mapsPreeditModesWithoutHoldingPresentationState() {
         val value = snapshot()

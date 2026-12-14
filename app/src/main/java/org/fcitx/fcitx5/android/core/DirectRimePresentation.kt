@@ -48,6 +48,7 @@ internal object DirectRimePresentation {
             tabs,
             statusHintId = if (snapshot.ready) statusHintId else 0,
             stroke = strokeState(snapshot, !directInput && bindingUsable),
+            wanxiangSymbolMode = !directInput && bindingUsable && snapshot.ready && snapshot.wanxiangSymbolMode,
         )
     }
 
