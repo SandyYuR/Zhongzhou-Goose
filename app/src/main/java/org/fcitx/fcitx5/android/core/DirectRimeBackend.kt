@@ -240,6 +240,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     override val statusAreaActionsCached get() = publicationState.statusAreaActionsCached
     override val clientPreeditCached get() = publicationState.clientPreeditCached
     override val inputPanelCached get() = publicationState.inputPanelCached
+    override val candidateEventCached get() = publicationState.lastCandidateEvent
 
     override fun frontendPublicationFrame() = publicationState.publicationFrame()
 

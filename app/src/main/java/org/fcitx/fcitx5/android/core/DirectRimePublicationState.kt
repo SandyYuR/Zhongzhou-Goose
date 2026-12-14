@@ -31,7 +31,10 @@ internal class DirectRimePublicationState(
     }
 
     private var publishedGeneration = Long.MIN_VALUE
-    private var candidateEventCached: FcitxEvent<*>? = null
+    // Written on the owner after the frame it belongs to; frontend readers replay it when a view
+    // starts handling events again.
+    @Volatile private var candidateEventCached: FcitxEvent<*>? = null
+    val lastCandidateEvent get() = candidateEventCached
     private val frameLock = Any()
     @Volatile var candidateVersion = 0L
         private set

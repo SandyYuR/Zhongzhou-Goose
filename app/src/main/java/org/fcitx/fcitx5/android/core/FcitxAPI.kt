@@ -37,6 +37,15 @@ interface FcitxImmediateState {
     val clientPreeditCached: FormattedText
 
     val inputPanelCached: FcitxEvent.InputPanelEvent.Data
+
+    /**
+     * Last candidate event published for the current binding, or null when none is live.
+     *
+     * Not part of the frame: it is published separately right after the frame it belongs to. A
+     * view that starts handling events replays the candidates from here instead of showing an
+     * empty list until the next keystroke.
+     */
+    val candidateEventCached: FcitxEvent<*>? get() = null
 }
 
 /**
