@@ -841,6 +841,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     fun postCandidateSelection(target: org.fcitx.fcitx5.android.core.CandidateSelectionTarget): Job =
         postCandidateSelection { selectCandidateIfCurrent(target.index, target.global, target.context) }
 
+    /** Page turns belong to the editor and key ticket captured before queueing them, like selections. */
+    fun postCandidatePaging(delta: Int): Job = postFcitxKeyJob("candidate-page") { offsetCandidatePage(delta) }
+
     /** A character pick belongs to the editor and key ticket captured before queueing it. */
     fun commitCandidateCharacter(character: String): Job {
         val token = editorSession.capture() ?: return Job().apply { complete() }

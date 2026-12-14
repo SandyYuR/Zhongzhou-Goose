@@ -178,14 +178,19 @@ class CandidatesView(
                 showCandidateActionMenu(target.index, text, view, global = target.global, expectedContext = target.context)
             }
         },
-        onPrevPage = { fcitx.launchOnReady { it.offsetCandidatePage(-1) } },
-        onNextPage = { fcitx.launchOnReady { it.offsetCandidatePage(1) } },
+        onPrevPage = { service.postCandidatePaging(-1) },
+        onNextPage = { service.postCandidatePaging(1) },
         highlightRadius = dp(highlightRadius).toFloat()
     )
 
     override fun onStartHandleFcitxEvent() {
-        val inputPanelData = fcitx.runImmediately { inputPanelCached }
+        val (inputPanelData, candidateEvent) = fcitx.runImmediately { inputPanelCached to candidateEventCached }
         handleFcitxEvent(FcitxEvent.InputPanelEvent(inputPanelData))
+        // The live stream drops events of other input sessions; a replayed page passes the same
+        // check before it is shown.
+        if (candidateEvent is FcitxEvent.PagedCandidateEvent &&
+            org.fcitx.fcitx5.android.daemon.FcitxDaemon.isCurrentInputSession(candidateEvent.inputSession)
+        ) handleFcitxEvent(candidateEvent)
     }
 
     override fun handleFcitxEvent(it: FcitxEvent<*>) {
