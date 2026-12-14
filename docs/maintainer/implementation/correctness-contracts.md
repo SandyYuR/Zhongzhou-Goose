@@ -273,6 +273,9 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 | --- | --- |
 | 不在布局回调中同步重建视图树；自动形态不写手动偏好，切换后显式重建 | `input/keyboard/BaseKeyboard.kt`、`toggleFloatingMode(persist = false)` |
 | 工具栏尺寸统一换算，44 dp 足迹和 40 dp 最小宽度不随百分比变，候选字体/格子独立 | `input/bar/ToolbarMetrics.kt` |
+| `kawaiiBarPosition` 缺省时均分，0–100 按整组按钮的剩余宽度偏移。溢出时从起点滚动，运行时和预览共用测量逻辑 | `ButtonsLayoutConfig`、`KawaiiBarRowMetrics`、`KawaiiBarRowLayout` |
+| 文件夹限一层。固定按钮独立显示，成员参与重复检查、密码框语音过滤和图标引用检查。首项隐藏时禁止将短按动作转交下一项 | `ButtonsConfig.kt`、`ButtonsCustomizerActivity`、`KawaiiBarComponent` |
+| 文件夹执行前校验当前输入会话和锚点，关闭后沿按钮和宏的既有执行路径分发。取消返回手势保留面板，完成返回优先收起面板 | `ToolbarFolderPopup`、`FcitxInputMethodService`、`StatusAreaWindow` |
 | 浮动移动与四角缩放沿既有帧回调合并；宽、高、位置一次提交，结束同步落地，分离时取消；缩放不走完整工具栏刷新，纯移动不请求键盘布局 | `InputView.commitPendingSize`、`applyFloatingGeometry`、`input/floating/` |
 | 浮动高度偏好继续表示内容区；48 dp 底栏单独计入卡片，横竖屏沿旧偏好独立记忆，不改变旧比例的分母；重置只写当前方向 | `InputView.resolveFloatingHeight`、`resetFloatingSize` |
 | 首次浮动和重置共用屏幕短边 80% 的默认宽度，再按最小值和可用窗口限制；角标几何变化即使透明也须失效绘制缓存，重显不得沿用旧路径 | `InputView.defaultFloatingWidthPx`、`FloatingResizeFrame.positionTo` |
