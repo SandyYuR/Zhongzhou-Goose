@@ -1,0 +1,137 @@
+{
+  "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
+  "head": "b498a2763b63473abefe9d7afaf0ec2ae4f34f39",
+  "code_tree": "9f108eb2d2aa65fc61e5c8cfb26c366c9984c0fa",
+  "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
+  "state": "local",
+  "generated": "2026-12-14",
+  "commits": [
+    {
+      "sha": "7f5e43d72622a958a21a5a4ceac0a8fd21a00da5",
+      "subject": "新增(JS设置): 支持可命名选项、关联字段清理和纯设置插件",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceFields.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceImporter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoicePrelude.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceSettingsStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/voice/JsVoicePluginSettingsFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppBundledProviderTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceFieldsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceImporterTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "features/voice-input-js-reference-zh-CN.md",
+        "features/voice-input-js-en.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "61203db1241a8be6510d3470861c142e36f776c9",
+      "subject": "新增(JS宿主): 对齐 Foxy 面板控件、对话框回调与事件流请求",
+      "files": [
+        "app/src/main/assets/bundled/js-apps/bilibili-translate.js",
+        "app/src/main/assets/bundled/js-apps/llm-assistant.js",
+        "app/src/main/assets/bundled/js-apps/youdao-free-translate.js",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppHttp.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppLegacyLayout.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppStreams.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceInvoker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoicePrelude.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonLabelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialogTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppHttpTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceCapabilitiesTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "features/voice-input-js-reference-zh-CN.md",
+        "features/voice-input-js-en.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "026abaa2c4cf35492e4dc15cd12c06d732e7b8a8",
+      "subject": "新增(键盘手势): 按授权调用 JS 工具并支持无弹窗选区回填",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/CustomActionExecutor.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/editing/TextEditingWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonBinding.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppEditor.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsApps.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/JsAppPicker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/MacroEditorDialogFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtils.kt",
+        "app/src/main/res/values/strings_js_apps.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppEditorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppShortcutIntegrationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/MacroAppActionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtilsTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "features/voice-input-js-reference-zh-CN.md",
+        "features/voice-input-js-en.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "features/keys/macro-key.md",
+        "features/editor/macrokey-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "e6e607c87ebb7cba9462fe5d10b653de8313888e",
+      "subject": "新增(工具栏): 支持文件夹面板、状态区编辑入口与按钮组定位",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/ButtonsBarUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/KawaiiBarRowLayout.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/idle/KawaiiBarRowMetrics.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ButtonsConfig.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/ToolbarFolderPopup.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaEntry.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaEntryUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/KeyboardPreviewUi.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/bar/ui/idle/KawaiiBarRowMetricsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/ButtonsLayoutConfigTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "b498a2763b63473abefe9d7afaf0ec2ae4f34f39",
+      "subject": "优化(按钮编辑): 支持拖放建组、图标排序、位置预览与草稿保护",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ButtonsCustomizerActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ToolbarButtonDrag.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ToolbarFolderEditor.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ToolbarPositionEditor.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/ButtonsCustomizerAiButtonTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    }
+  ]
+}

@@ -5,8 +5,7 @@ docKind: reference
 # Foxy JavaScript 插件接口参考（中文版）
 
 ::: info 来源与适用范围
-本文对应用户提供的新版 `js-plugin-README.md`，与[英文参考](./voice-input-js-en)同步，替换旧版仅介绍 `voice.asr` 的说明。
-以下正文描述 **Foxy** 的接口。中州鹅的实际支持范围见[宿主实现](/maintainer/implementation/js-voice-plugins#js-app-test-branch)。
+本文以 Foxy 的 `README.md`、`CAPABILITIES.zh-CN.md` 及示例插件为依据，与[英文参考](./voice-input-js-en)同步。键盘手势与新版对话框接口见 [12 月 14 日开发分支记录](/maintainer/changes/2026-12-14-foxy-dialog-gestures)。中州鹅的实际支持范围见[宿主实现](/maintainer/implementation/js-voice-plugins#js-app-test-branch)。
 
 中州鹅 AI 助手与 JS App 功能的合入版本见 [JS 插件](./voice-input-js)。
 

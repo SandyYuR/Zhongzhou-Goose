@@ -92,6 +92,10 @@
 
 ## 增量记录
 
+2026-12-14 本地工作树增加[工具栏文件夹和按钮位置](/features/kawaii-bar#按钮自定义)。`StatusAreaWindow` 提供铅笔入口，`ButtonsCustomizerActivity` 编辑草稿，`KawaiiBarRowMetrics` 计算位置，`ToolbarFolderPopup` 展开组内动作。[工具栏验证](./2026-12-14-foxy-dialog-gestures#工具栏首轮回归) · [样板末行和成员图标验证](./2026-12-14-foxy-dialog-gestures#样板末行和文件夹成员图标)
+
+2026-12-14 本地工作树增加[键盘宏调用 JS 工具](/features/voice-input-js#用键盘手势调用-js-工具)。`LayoutJsonUtils` 解析单键手势，`MacroEditorDialogFragment` 和 `JsAppPicker` 保存完整绑定，`JsApps` 核对授权与原编辑器后启动。面板、设置和网络分别见 `JsAppDialog`、`JsVoiceFields`、`JsAppHttp`。[协议与差异](../implementation/js-voice-plugins) · [验证记录](./2026-12-14-foxy-dialog-gestures)
+
 2026-12-08 皮肤 PR 增量：[PR #71](https://github.com/SandyYuR/Zhongzhou-Goose/pull/71) 在 `95d38c05b969143dc78498f2d164b008533f50ed` 提供双模包、按套管理、图标分类与绑定字体编辑，尚未合入默认分支。新增源码入口为 [ThemeBundleArchive](https://github.com/viui798/fcitx5-android/blob/95d38c05b969143dc78498f2d164b008533f50ed/app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchive.kt)、[ThemeFamily](https://github.com/viui798/fcitx5-android/blob/95d38c05b969143dc78498f2d164b008533f50ed/app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeFamily.kt)；用户页面、完整映射与验证边界见[本轮记录](./2026-12-08-theme-bundles)。
 
 按日期倒序；每段固定当时的默认分支提交与核对范围，不随现行代码改写。

@@ -2,7 +2,7 @@
 
 本页描述中州鹅当前宿主。安装与账号配置请先看[JS 插件使用指南](/features/voice-input-js)；Foxy 英文原文只作接口来源参考，差异以本页及源码为准。
 
-Foxy API 对齐的修正、固定源码与验证范围见[2026-11-15 配套 PR 审阅记录](../changes/2026-11-15-js-foxy-review)。本轮服务、文字处理与执行预算按当前工作树同步，尚未提交或发布；源码基线与待补验证见[2026-12-12 记录](../changes/2026-12-12-foxy-services-input-modes)。
+[2026-12-14 JS 工具与键盘手势](../changes/2026-12-14-foxy-dialog-gestures)记录本轮工作树的接口变动和设备验证。服务、文字处理与执行预算见[12 月 12 日记录](../changes/2026-12-12-foxy-services-input-modes)。早期 Foxy API 对齐见[11 月 15 日配套 PR 审阅记录](../changes/2026-11-15-js-foxy-review)。
 
 <span id="js-app-test-branch"></span>
 

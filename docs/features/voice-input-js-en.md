@@ -7,8 +7,7 @@ docKind: reference
 In the current 中州鹅 settings UI, ordinary service fields, credentials, and permissions appear in separate groups. Conditional visibility and dependent defaults still follow the plugin declaration. The credential count reports saved state for visible fields; it does not verify a remote service or expose credential values.
 
 ::: info Source and compatibility
-This is the updated **Foxy JavaScript Plugin Reference** supplied as `js-plugin-README.md`, replacing the older voice-only guide.
-It describes Foxy's API, rather than a promise that every API is implemented in 中州鹅.
+This reference draws on Foxy's `README.md`, `CAPABILITIES.zh-CN.md` and example plugins. The [December 14 development branch](/maintainer/changes/2026-12-14-foxy-dialog-gestures) adds keyboard gestures and the updated dialog APIs.
 
 The AI assistant and JS App support were merged into 中州鹅's default branch on November 5, 2026 (then `fx-rime-only`, now `Zhongzhou-Goose`).
 Older APKs need an update. See the [current host implementation](/maintainer/implementation/js-voice-plugins#js-app-test-branch) and [installation and AI workflow](/features/voice-input-js#ai-assistant).

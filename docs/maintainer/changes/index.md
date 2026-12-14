@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-14 JS 工具与键盘手势](./2026-12-14-foxy-dialog-gestures)记录 Foxy 新版面板、设置与网络接口，回车上划计算、便签、工具栏文件夹和按钮编辑的本地验证。[逐提交对照](./commit-map-2026-12-14.json)
+
 - [2026-12-13 PR #117 输入热路径、并发与数据正确性、设置与布局编辑交互](./2026-12-13-pr117-input-perf-and-editor-hardening)登记已压缩合入 `Zhongzhou-Goose`（`6f753ab9f`，内容树等同分支 `ee7491e`）的 37 个来源提交、自查修复、完整 CI 与四 ABI Release 验证结果、六组回归场景及待同步的文档缺口。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
 
 - [2026-12-13 输入控制面堆栈 #96 合入记录](./2026-12-13-input-stack-merge)登记六个压缩提交、与合入前验证一致的内容树，以及默认分支 Commit CI。[合入提交映射](./commit-map-2026-12-13-input-stack-merge.json)
