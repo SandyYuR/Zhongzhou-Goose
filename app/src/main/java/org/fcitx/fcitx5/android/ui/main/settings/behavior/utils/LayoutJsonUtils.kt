@@ -8,6 +8,7 @@ import android.util.Log
 import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.input.keyboard.*
 import org.fcitx.fcitx5.android.input.keyboard.AuxBarConfig
+import org.fcitx.fcitx5.android.input.voice.js.JsAppCommand
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs
 import org.fcitx.fcitx5.android.utils.ColorLiteral
@@ -417,8 +418,47 @@ object LayoutJsonUtils {
      * @return 解析后的 KeyJson，如果 type 缺失则返回 null
      */
     fun parseKeyJson(obj: JsonObject): KeyJson? {
-        return parseKeyJsonInternal(obj, allowComposeOverride = true)
+        return parseKeyJsonInternal(normalizeGestureKey(obj), allowComposeOverride = true)
     }
+
+    private val gestureSlots = listOf("tap", "longPress", "swipe", "swipeUp", "swipeDown")
+
+    // Import the gesture portion of a Foxy key into the same slots the layout editor saves.
+    private fun normalizeGestureKey(key: JsonObject, allowCompose: Boolean = true): JsonObject {
+        if ("ref" !in key && "composeOverride" !in key && gestureSlots.none { it in key }) return key
+        val fields = key.toMutableMap()
+        if ("type" !in key && (key["ref"] as? JsonPrimitive)?.contentOrNull == "rime.KP_Enter") {
+            fields["type"] = JsonPrimitive("ReturnKey")
+            (fields.remove("override") as? JsonObject)?.forEach { (name, value) -> fields.putIfAbsent(name, value) }
+            fields.remove("ref")
+        }
+        val swipe = fields["swipe"] as? JsonObject
+        if (swipe != null && ("up" in swipe || "down" in swipe)) {
+            fields.remove("swipe")
+            (swipe["up"] as? JsonObject)?.let { fields.putIfAbsent("swipeUp", it) }
+            (swipe["down"] as? JsonObject)?.let { fields.putIfAbsent("swipeDown", it) }
+        }
+        for (slot in gestureSlots) {
+            val action = fields[slot] as? JsonObject ?: continue
+            if (slot != "tap") (action["label"] as? JsonPrimitive)?.takeIf { it.isString }?.let {
+                fields.putIfAbsent("${slot}Label", it)
+            }
+            if (isCommandAction(action)) fields[slot] = macroActionToJson(parseMacroAction(action))
+        }
+        if (allowCompose) (fields["composeOverride"] as? JsonObject)?.let {
+            fields["composeOverride"] = normalizeGestureKey(it, allowCompose = false)
+        }
+        return JsonObject(fields)
+    }
+
+    private fun JsonObject.stringValue(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    private fun isCommandAction(action: JsonObject): Boolean = "actions" in action || "command" in action ||
+        (action["type"] as? JsonPrimitive)?.contentOrNull == "app" ||
+        (action["macro"] as? JsonArray)?.any { step ->
+            step is JsonObject && ("command" in step ||
+                (step.stringValue("type") == "app" && step.stringValue("id").isNullOrBlank()))
+        } == true
 
     private fun parseKeyJsonInternal(
         obj: JsonObject,
@@ -525,7 +565,16 @@ object LayoutJsonUtils {
             "tap" -> MacroStep.Tap(obj["keys"]?.jsonArray?.map { parseKeyRef(it.jsonObject) } ?: emptyList())
             "text" -> MacroStep.Text(obj["text"]?.jsonPrimitive?.content ?: "")
             "edit" -> MacroStep.Edit(obj["action"]?.jsonPrimitive?.content ?: "copy")
-            "app" -> MacroStep.AppAction(obj["id"]?.jsonPrimitive?.content ?: "theme")
+            "app" -> {
+                val id = obj.stringValue("id")
+                val command = obj.stringValue("command")
+                when {
+                    !id.isNullOrBlank() -> MacroStep.AppAction(id)
+                    command == "select_all" -> MacroStep.Edit("selectAll")
+                    command != null && JsAppCommand.parse(command) != null -> MacroStep.AppAction(command)
+                    else -> throw IllegalArgumentException("Missing or unsupported app command")
+                }
+            }
             "layer" -> MacroStep.LayerSwitch(
                 mode = parseLayerSwitchMode(obj["mode"]?.jsonPrimitive?.content),
                 target = obj["target"]?.jsonPrimitive?.content ?: ""
@@ -564,6 +613,16 @@ object LayoutJsonUtils {
      * @return 解析后的 MacroAction
      */
     fun parseMacroAction(obj: JsonObject): MacroAction {
+        if (isCommandAction(obj)) {
+            // A partially imported chain could select text even though its consumer is invalid.
+            return runCatching {
+                val steps = (obj["macro"] ?: obj["actions"])?.jsonArray ?: listOf(obj)
+                MacroAction(steps.map { parseMacroStep(it.jsonObject) })
+            }.getOrElse {
+                Log.w(TAG, "Ignoring invalid gesture action")
+                MacroAction(emptyList())
+            }
+        }
         // parseMacroStep/parseKeyRef throw on malformed input. This function is on the
         // runtime keyboard path (parseKeyJsonArray -> parseKeyJson -> here), so a single
         // bad step must not take down the whole layout: drop it and log instead.
@@ -628,7 +687,7 @@ object LayoutJsonUtils {
                     continue
                 }
 
-                val keyJson = rowElement
+                val keyJson = normalizeGestureKey(rowElement)
                 val keyMap = mutableMapOf<String, Any?>()
                 keyJson.entries.forEach { (key, value) ->
                     keyMap[key] = normalizeKeyValue(key, toAny(value))

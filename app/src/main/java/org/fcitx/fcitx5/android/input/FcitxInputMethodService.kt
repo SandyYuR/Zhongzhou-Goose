@@ -2663,6 +2663,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     override fun onFinishInputView(finishingInput: Boolean) {
         textProcessing.detach()
+        // A gesture may still be initializing its App before a window is attached.
+        jsAppDismiss?.invoke()
         inputView?.clearTypingEffects()
         statisticsStore?.endSession()
         Timber.d("onFinishInputView: finishingInput=$finishingInput")

@@ -85,6 +85,9 @@ import org.fcitx.fcitx5.android.utils.pressHighlightDrawable
 // Import Macro types
 import org.fcitx.fcitx5.android.input.keyboard.MacroAction
 import org.fcitx.fcitx5.android.input.keyboard.MacroStep
+import org.fcitx.fcitx5.android.input.action.isJsAppStep
+import org.fcitx.fcitx5.android.input.action.selectsForJsApp
+import org.fcitx.fcitx5.android.input.voice.js.JsApps
 import org.fcitx.fcitx5.android.input.keyboard.KeyRef
 import splitties.dimensions.dp
 import splitties.views.dsl.constraintlayout.above
@@ -3743,11 +3746,13 @@ abstract class BaseKeyboard(
                         }
                         is MacroStep.Edit -> {
                             Timber.v("executeMacro: Edit action=%s", step.action)
-                            executeEditAction(step.action)
+                            if (!macroAction.steps.selectsForJsApp(index)) executeEditAction(step.action)
                         }
                         is MacroStep.AppAction -> {
                             Timber.v("executeMacro: App action id=%s", step.id)
-                            executeAppAction(step.id)
+                            if (step.isJsAppStep()) {
+                                if (service != null) JsApps.openFromMacro(service, step.id, macroAction.steps.selectsForJsApp(index - 1))
+                            } else executeAppAction(step.id)
                         }
                         is MacroStep.Shortcut -> {
                             Timber.v("executeMacro: Shortcut modifiers=%d key=%s", step.modifiers.size, step.key)
