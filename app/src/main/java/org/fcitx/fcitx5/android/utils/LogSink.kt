@@ -15,6 +15,7 @@ import java.util.Locale
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.TimeUnit
 
 /**
  * 应用日志写入器，将日志异步写入文件
@@ -385,16 +386,22 @@ internal class LogSinkWriteQueue(
                     if (dropped < Long.MAX_VALUE) dropped++
                     return@synchronized false
                 }
-                var waited = 0L
+                val deadline = if (maxWaitMillis >= 0L) {
+                    System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(maxWaitMillis)
+                } else null
                 while (queue.size >= capacity && accepting) {
-                    if (maxWaitMillis >= 0L && waited >= maxWaitMillis) {
-                        if (dropped < Long.MAX_VALUE) dropped++
-                        return@synchronized false
-                    }
                     try {
-                        val before = System.nanoTime()
-                        lock.wait(if (maxWaitMillis < 0L) 0L else maxOf(1L, maxWaitMillis - waited))
-                        waited += (System.nanoTime() - before) / 1_000_000L
+                        if (deadline == null) {
+                            lock.wait()
+                        } else {
+                            // Charge interrupted waits and short wakeups to the same budget.
+                            val remaining = deadline - System.nanoTime()
+                            if (remaining <= 0L) {
+                                if (dropped < Long.MAX_VALUE) dropped++
+                                return@synchronized false
+                            }
+                            TimeUnit.NANOSECONDS.timedWait(lock, remaining)
+                        }
                     } catch (_: InterruptedException) {
                         // An error or export/clear boundary must not disappear on cancellation.
                         interrupted = true

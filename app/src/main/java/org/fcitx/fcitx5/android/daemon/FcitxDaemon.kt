@@ -191,6 +191,20 @@ object FcitxDaemon {
     }
 
     /**
+     * Start the engine under the same lock that admits the lease. Otherwise backup could start
+     * draining the lease first and prevent connect() from starting the engine we are waiting for.
+     */
+    internal fun connectForControlPlane(name: String): Pair<FcitxConnection, AutoCloseable> = lock.withLock {
+        val lease = controlPlaneLease()
+        try {
+            connect(name) to lease
+        } catch (error: Throwable) {
+            lease.close()
+            throw error
+        }
+    }
+
+    /**
      * Create a connection
      */
     fun connect(name: String): FcitxConnection = lock.withLock {

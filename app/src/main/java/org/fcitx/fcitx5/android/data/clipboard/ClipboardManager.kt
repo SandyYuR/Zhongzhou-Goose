@@ -252,12 +252,13 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
                 val insertedEntry = clbDb.withTransaction {
                     val rowId = clbDao.insert(normalizedEntry)
                     removeOutdated()
-                    // new entry can be deleted immediately if clipboard limit == 0
-                    clbDao.get(rowId) ?: normalizedEntry
+                    clbDao.getInsertedRow(rowId)
                 }
                 stored = insertedEntry
                 if (notifyListeners) {
-                    updateLastEntry(insertedEntry)
+                    // A zero limit trims the row inside this transaction. The screenshot watcher
+                    // still needs the staged URI, but a suggestion must refer to live history.
+                    if (insertedEntry.deleted) clearLastEntry() else updateLastEntry(insertedEntry)
                 }
                 updateItemCount()
             }

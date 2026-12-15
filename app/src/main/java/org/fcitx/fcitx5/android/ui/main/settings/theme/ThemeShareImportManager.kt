@@ -22,6 +22,7 @@ import com.journeyapps.barcodescanner.ScanOptions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -333,38 +334,43 @@ class ThemeShareImportManager(
         }
 
     private fun importDecodedTheme(theme: Theme.Custom, migrated: Boolean) {
+        val viewScope = fragment.viewLifecycleOwnerLiveData.value?.lifecycleScope ?: return
+        val ctx = fragment.context ?: return
         val existing = ThemeManager.getTheme(theme.name)
         if (existing != null && existing !is Theme.Custom) {
-            fragment.viewLifecycleOwner.lifecycleScope.launch {
-                fragment.requireContext().importErrorDialog(R.string.exception_theme_name_clash)
-            }
+            viewScope.launch { ctx.importErrorDialog(R.string.exception_theme_name_clash) }
             return
         }
         val importedName = ThemeManager.nonActiveImportName(theme.name)
         val themeToSave = theme.copy(name = importedName)
-        val existed = ThemeManager.getTheme(theme.name) as? Theme.Custom
-        if (existed != null && importedName == theme.name) {
-            MaterialAlertDialogBuilder(fragment.requireContext())
+        val overwrite = existing is Theme.Custom && importedName == theme.name
+        fun saveImportedTheme() {
+            viewScope.launch {
+                try {
+                    ThemeManager.saveImportedTheme(themeToSave)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    ensureActive()
+                    ctx.importErrorDialog(e)
+                    return@launch
+                }
+                // The write and publication finish together even if the original view is gone.
+                ensureActive()
+                onImported(!overwrite, themeToSave, migrated)
+                ctx.toast(R.string.theme_imported_from_qr)
+            }
+        }
+        if (overwrite) {
+            MaterialAlertDialogBuilder(ctx)
                 .setIconAttribute(android.R.attr.alertDialogIcon)
                 .setTitle(R.string.theme_import_overwrite_title)
                 .setMessage(fragment.getString(R.string.theme_import_overwrite_message, theme.name))
-                .setPositiveButton(android.R.string.ok) { _, _ ->
-                    saveImportedTheme(themeToSave, migrated, newCreated = false)
-                }
+                .setPositiveButton(android.R.string.ok) { _, _ -> saveImportedTheme() }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
-            return
-        }
-        saveImportedTheme(themeToSave, migrated, newCreated = true)
-    }
-
-    /** Saving writes the theme file; keep that off the main thread like the ZIP import path. */
-    private fun saveImportedTheme(theme: Theme.Custom, migrated: Boolean, newCreated: Boolean) {
-        val ctx = fragment.requireContext()
-        fragment.viewLifecycleOwner.lifecycleScope.launch {
-            ThemeManager.saveImportedTheme(theme)
-            onImported(newCreated, theme, migrated)
-            ctx.toast(R.string.theme_imported_from_qr)
+        } else {
+            saveImportedTheme()
         }
     }
 

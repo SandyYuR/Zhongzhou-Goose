@@ -21,7 +21,7 @@ private class ImmediateStateSnapshot(
     override val statusAreaActionsCached get() = frame.statusAreaActions
     override val clientPreeditCached get() = frame.clientPreedit
     override val inputPanelCached get() = frame.inputPanel
-    override val candidateEventCached get() = delegate.candidateEventCached
+    override val candidateEventCached get() = frame.candidateEvent
 }
 
 /** Expose the client API, retaining explicit forwarding for the presentation acknowledgement. */

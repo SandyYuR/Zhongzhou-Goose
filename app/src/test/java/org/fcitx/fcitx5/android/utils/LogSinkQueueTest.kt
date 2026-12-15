@@ -62,6 +62,34 @@ class LogSinkQueueTest {
     }
 
     @Test
+    fun interruptionsDoNotRestartTheBoundedWaitOrLoseTheInterruptFlag() {
+        val executor = ManualExecutor()
+        val drops = mutableListOf<Long>()
+        val queue = LogSinkWriteQueue(executor, capacity = 1, flush = {}, reportDropped = { drops.add(it) })
+        assertTrue(queue.log(false, 1) {})
+        val ready = CountDownLatch(1)
+        var accepted = true
+        var interrupted = false
+        val writer = Thread {
+            Thread.currentThread().interrupt()
+            ready.countDown()
+            accepted = queue.logBounded(true, 1, 100L) {}
+            interrupted = Thread.currentThread().isInterrupted
+        }.apply { isDaemon = true; start() }
+        assertTrue(ready.await(5, TimeUnit.SECONDS))
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(2)
+        while (writer.isAlive && System.nanoTime() < deadline) {
+            writer.interrupt()
+            writer.join(10)
+        }
+        assertFalse("writer still blocked after repeated interrupts", writer.isAlive)
+        assertFalse(accepted)
+        assertTrue(interrupted)
+        executor.runAll()
+        assertEquals(listOf(1L), drops)
+    }
+
+    @Test
     fun errorsWaitForRoomAndRemainInOrderWithoutTruncation() {
         val executor = ManualExecutor()
         val events = mutableListOf<String>()

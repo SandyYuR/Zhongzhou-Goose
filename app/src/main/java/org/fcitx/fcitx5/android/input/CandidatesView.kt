@@ -184,13 +184,11 @@ class CandidatesView(
     )
 
     override fun onStartHandleFcitxEvent() {
-        val (inputPanelData, candidateEvent) = fcitx.runImmediately { inputPanelCached to candidateEventCached }
-        handleFcitxEvent(FcitxEvent.InputPanelEvent(inputPanelData))
-        // The live stream drops events of other input sessions; a replayed page passes the same
-        // check before it is shown.
-        if (candidateEvent is FcitxEvent.PagedCandidateEvent &&
-            org.fcitx.fcitx5.android.daemon.FcitxDaemon.isCurrentInputSession(candidateEvent.inputSession)
-        ) handleFcitxEvent(candidateEvent)
+        val frame = captureDisplayFrame()
+        inputPanel = frame.inputPanel
+        paged = (frame.candidateEvent as? FcitxEvent.PagedCandidateEvent)?.data
+            ?: FcitxEvent.PagedCandidateEvent.Data.Empty
+        updateUi()
     }
 
     override fun handleFcitxEvent(it: FcitxEvent<*>) {

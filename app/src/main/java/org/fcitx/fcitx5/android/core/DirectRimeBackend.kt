@@ -568,7 +568,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             context.getString(R.string.direct_rime_ime_name))
     }
     private fun showUnavailable(message: String) {
-        events.offer(publicationState.showUnavailable(message))
+        events.offer(publicationState.showUnavailable(message, inputSession))
     }
 
     override suspend fun sendKey(sym: Int, states: UInt, code: Int, up: Boolean, timestamp: Int) {

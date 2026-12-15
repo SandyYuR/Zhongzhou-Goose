@@ -30,6 +30,7 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,6 +122,8 @@ class PopupEditorActivity : SettingsUiActivity() {
     private data class Draft(val file: String?, val baseline: Map<String, List<String>>, val entries: Map<String, List<String>>)
     private val draftState by lazy { org.fcitx.fcitx5.android.ui.main.settings.behavior.data.EditorDraftState(this, "popup") }
     private var saveMenuItem: MenuItem? = null
+    private var exportMenuItem: MenuItem? = null
+    private var savingEntries: Map<String, List<String>>? = null
     private var adapter: PopupAdapter? = null
     private val qrChunkCollector = QrChunkCollector()
 
@@ -180,8 +183,8 @@ class PopupEditorActivity : SettingsUiActivity() {
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         saveMenuItem = menu.add(Menu.NONE, MENU_SAVE_ID, Menu.NONE, "${getString(R.string.save)}")
         saveMenuItem?.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS or MenuItem.SHOW_AS_ACTION_WITH_TEXT)
-        menu.add(Menu.NONE, MENU_QR_EXPORT_ID, Menu.NONE, getString(R.string.text_keyboard_layout_qr_export))
-            .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
+        exportMenuItem = menu.add(Menu.NONE, MENU_QR_EXPORT_ID, Menu.NONE, getString(R.string.text_keyboard_layout_qr_export))
+        exportMenuItem?.setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.add(Menu.NONE, MENU_QR_IMPORT_SCAN_ID, Menu.NONE, getString(R.string.text_keyboard_layout_qr_import_scan))
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.add(Menu.NONE, MENU_QR_IMPORT_IMAGE_ID, Menu.NONE, getString(R.string.text_keyboard_layout_qr_import_image))
@@ -195,12 +198,8 @@ class PopupEditorActivity : SettingsUiActivity() {
             attemptExit()
             true
         }
-        MENU_SAVE_ID -> {
-            lifecycleScope.launch { savePopupPreset() }
-            true
-        }
-        MENU_QR_EXPORT_ID -> {
-            exportPopupAsQrLongImage()
+        MENU_SAVE_ID, MENU_QR_EXPORT_ID -> {
+            savePopupPreset(export = item.itemId == MENU_QR_EXPORT_ID)
             true
         }
         MENU_QR_IMPORT_SCAN_ID -> {
@@ -567,69 +566,72 @@ class PopupEditorActivity : SettingsUiActivity() {
             .show()
     }
 
-    private suspend fun savePopupPreset(): Boolean {
+    private fun savePopupPreset(export: Boolean) {
+        if (savingEntries != null) return
         val file = popupFile ?: run {
             showToast(getString(R.string.cannot_resolve_popup_preset))
-            return false
-        }
-        if (!hasChanges() && file.exists() && file.length() > 0) {
-            return true
+            return
         }
 
-        val jsonElement = JsonObject(entries.toSortedMap().mapValues { (_, v) ->
-            JsonArray(v.map { JsonPrimitive(it) })
-        })
-        val content = LayoutJsonUtils.formatJsonCompact(jsonElement) + "\n"
-
-        // The write used to run on the main thread, was not atomic and had no error handling: an
-        // unwritable directory crashed the page and a kill mid-write left a truncated preset.
-        val written = withContext(Dispatchers.IO) {
-            runCatching { FileUtil.writeAtomically(file, content) }
-                .onFailure { Timber.w(it, "Failed to save popup preset %s", file.name) }
-                .isSuccess
-        }
-        if (!written) {
-            showToast(getString(R.string.save_failed))
-            return false
-        }
-        ConfigProviders.ensureWatching()
-        showToast(getString(R.string.popup_preset_saved_at))
-        originalEntries = normalizedEntries()
+        // Editing can continue during IO. Only the snapshot that reaches disk becomes the baseline.
+        val snapshot = normalizedEntries()
+        val changed = snapshot != originalEntries
+        savingEntries = snapshot
         updateSaveButtonState()
-        return true
+        lifecycleScope.launch {
+            try {
+                val written = withContext(Dispatchers.IO) {
+                    if (!changed && file.isFile && file.length() > 0) return@withContext false
+                    val json = JsonObject(snapshot.mapValues { (_, values) ->
+                        JsonArray(values.map { JsonPrimitive(it) })
+                    })
+                    FileUtil.writeAtomically(file, LayoutJsonUtils.formatJsonCompact(json) + "\n")
+                    true
+                }
+                if (written) {
+                    originalEntries = snapshot
+                    ConfigProviders.ensureWatching()
+                    showToast(getString(R.string.popup_preset_saved_at))
+                }
+                if (export) exportPopupAsQrLongImage(file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Failed to save popup preset %s", file.name)
+                showToast(getString(R.string.save_failed))
+            } finally {
+                savingEntries = null
+                updateSaveButtonState()
+            }
+        }
     }
 
     private fun showToast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
-    private fun exportPopupAsQrLongImage() {
-        lifecycleScope.launch {
-            runCatching {
-                if (!savePopupPreset()) {
-                    throw IllegalStateException(getString(R.string.save_failed))
-                }
-                val file = popupFile ?: throw IllegalStateException(getString(R.string.cannot_resolve_popup_preset))
-                withContext(Dispatchers.Default) {
-                    JsonFileQrShareManager.encodeSavedJsonFileToLongImage(
-                        file = file,
-                        transferType = LayoutQrTransferCodec.TRANSFER_TYPE_POPUP,
-                        typeLabel = getString(R.string.qr_payload_type_popup),
-                        nameLabel = file.name
-                    )
-                }
-            }.onSuccess { (longImage, _) ->
-                val uri = JsonFileQrShareManager.saveLongImageToShareCache(this@PopupEditorActivity, longImage, "popup-preset-qr")
-                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                    type = "image/png"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                startActivity(Intent.createChooser(sendIntent, getString(R.string.text_keyboard_layout_qr_share_title)))
-                showToast(getString(R.string.text_keyboard_layout_qr_exported))
-            }.onFailure {
-                showToast(getString(R.string.text_keyboard_layout_qr_export_failed, it.localizedMessage ?: ""))
+    private suspend fun exportPopupAsQrLongImage(file: File) {
+        try {
+            val (longImage, _) = withContext(Dispatchers.Default) {
+                JsonFileQrShareManager.encodeSavedJsonFileToLongImage(
+                    file = file,
+                    transferType = LayoutQrTransferCodec.TRANSFER_TYPE_POPUP,
+                    typeLabel = getString(R.string.qr_payload_type_popup),
+                    nameLabel = file.name
+                )
             }
+            val uri = JsonFileQrShareManager.saveLongImageToShareCache(this, longImage, "popup-preset-qr")
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(sendIntent, getString(R.string.text_keyboard_layout_qr_share_title)))
+            showToast(getString(R.string.text_keyboard_layout_qr_exported))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            showToast(getString(R.string.text_keyboard_layout_qr_export_failed, e.localizedMessage ?: ""))
         }
     }
 
@@ -764,13 +766,15 @@ class PopupEditorActivity : SettingsUiActivity() {
     private fun normalizedEntries(): Map<String, List<String>> =
         entries.toSortedMap().mapValues { (_, value) -> value.toList() }
 
-    private fun hasChanges(): Boolean = normalizedEntries() != originalEntries
+    private fun hasChanges(): Boolean {
+        // Reverting to the old baseline during a write still leaves a draft if the write succeeds.
+        val pending = savingEntries
+        return (pending != null && pending != originalEntries) || normalizedEntries() != originalEntries
+    }
 
     private fun updateSaveButtonState() {
-        saveMenuItem?.let { menuItem ->
-            menuItem.isEnabled = hasChanges()
-            menuItem.title = getString(R.string.save)
-        }
+        saveMenuItem?.isEnabled = savingEntries == null && hasChanges()
+        exportMenuItem?.isEnabled = savingEntries == null
     }
 
     /**

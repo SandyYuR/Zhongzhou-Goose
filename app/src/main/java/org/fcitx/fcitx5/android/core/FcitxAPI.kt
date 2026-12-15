@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.SharedFlow
  * Snapshot state that is safe to read without dispatching to the fcitx owner thread.
  *
  * Implementations publish these values through thread-safe state. When backed by a frontend
- * publication frame, the four display caches below are captured from one frame by one immediate
+ * publication frame, the display caches below are captured from one frame by one immediate
  * read; event flow, input session/candidate contexts, input admission, and readiness deliberately
  * remain live lifecycle state rather than frozen frame data. This interface deliberately excludes
  * owner operations so an immediate read cannot hide a session or input mutation behind a
@@ -41,9 +41,8 @@ interface FcitxImmediateState {
     /**
      * Last candidate event published for the current binding, or null when none is live.
      *
-     * Not part of the frame: it is published separately right after the frame it belongs to. A
-     * view that starts handling events replays the candidates from here instead of showing an
-     * empty list until the next keystroke.
+     * Captured with [inputPanelCached]. Recheck the event's session and candidate context against
+     * the live engine before displaying the frame after a view switch.
      */
     val candidateEventCached: FcitxEvent<*>? get() = null
 }
