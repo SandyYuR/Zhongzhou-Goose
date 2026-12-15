@@ -103,6 +103,8 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 图片键帽的上、下滑副标签按点九图内容边距布局。源图内容标记和编译图的 `npTc` padding 会按拉伸段投影到显示尺寸；图片未标记内容区时，根据键面中心边缘的透明度估算可用范围。文字键和图标键沿用相同的边界约束及 `AutoScaleTextView` 等比缩放，触摸边界和手势方向仍由 `KeyView` 的原有定义决定。`ToolButton` 的文字激活态在普通与按压主题图片上保留强调色底。
 
+普通 PNG 键帽经 `ThemeSurfaceImage.ScaleMode.KEYCAP` 在首次绘制时按相邻行列像素差查找中段连续平坦区段，延迟生成内部 `NinePatch`：平坦区跨越中轴或仅单侧平坦时以单条承接伸长（保住大圆角及单侧斜笔），居中纹样两侧均平坦时拆分为上下/左右两条，无平坦区段时回退为连续中段；小尺寸按键按 `fitScale` 与 `patchScale` 取小值等比缩放圆角。真实 `.9.png`、编译 `npTc`、`preserveArt` 及候选/顶栏等非键帽槽位保持原绘制，且推断结果不注册 `isNinePatch` 或 `labelContent`。回归入口见 `NinePatchThemeTest`。
+
 悬浮候选窗使用 `CandidateSurfaceDrawable.kt` 的 `floatingWindowNinePatch` 与 `applyFloatingCandidateWindowStyle` 统一绘制：开启「悬浮候选使用点九图」时依次尝试 `PREEDIT`、`CANDIDATE`、`TOOL` 和 `FUNCTION` 槽位的 `.9.png`，并通过 `ThemeSurfaceImage.keyLabelPadding(..., useVisibleEdges = true)` 测量可见实体边缘叠加候选内边距；未启用或缺少点九图时回退为 `barColor` 填充、1dp 描边和 `elevation` 卡片阴影。`PreeditUi` 文字与 `CursorSpan` 统一采用 `theme.candidateTextColor`。主题页与主题编辑页的顶部悬浮候选预览共用同一样式辅助，以保证编辑即所得。
 
 `Theme` 的 `keyAltTextColor`、`keyIconColor`、`altKeyIconColor`、`accentKeyIconColor`、`spaceKeyTextColor` 和 `spaceKeyIconColor` 六个可选字段（及各自 `resolved*` 回退）经 `Theme.Monet.toCustom()`、`LayoutKeyColorResolver`、`KeyFaceIconLayer.resolveKeyFaceIconColor()` 和 `KeyView` 统一解析；普通贴图键（`ThemeSurface.LETTER`）遇到旧布局 `theme:altKeyTextColor` 时改用 `resolvedKeyAltTextColor`，与功能键底色解耦。
