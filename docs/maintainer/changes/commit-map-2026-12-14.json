@@ -1,9 +1,9 @@
 {
   "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
-  "head": "b498a2763b63473abefe9d7afaf0ec2ae4f34f39",
-  "code_tree": "9f108eb2d2aa65fc61e5c8cfb26c366c9984c0fa",
+  "head": "edb2ce570565c3e1d7c451e632523225c4e9210d",
+  "code_tree": "2680daef54352fef053946c7730cd0d18c1c750f",
   "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
-  "state": "local",
+  "state": "code-pushed",
   "generated": "2026-12-14",
   "commits": [
     {
@@ -128,6 +128,80 @@
       "documentation": [
         "features/kawaii-bar.md",
         "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "99596a98f3248725e3115cb414209b75b624a480",
+      "subject": "修复(工具栏测试): 隔离图标主题以稳定验证文件夹文字回退与排序",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/ButtonsCustomizerAiButtonTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "7e6e87c8776edab716d4005e06ef292bd56deed0",
+      "subject": "修复(配置助手): 保留长回复与中断片段并支持手动重试",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantHistory.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanel.kt",
+        "app/src/main/res/values/assistant_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantProtocolTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "e495c9a7193279975bbce31ea0849e5b2bea6a09",
+      "subject": "功能(布局助手): 按需查询 JS 插件、权限与服务并同步手势语法",
+      "files": [
+        "app/src/main/assets/assistants/layout/SKILL.md",
+        "app/src/main/assets/assistants/layout/references/actions.md",
+        "app/src/main/assets/assistants/layout/references/format.md",
+        "app/src/main/assets/assistants/layout/references/keys.md",
+        "app/src/main/assets/assistants/layout/references/sources.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json",
+        "app/src/main/assets/assistants/layout/system.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantWorkspace.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutPluginCapabilities.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantJsAppCatalogTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "features/keys/macro-key.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "edb2ce570565c3e1d7c451e632523225c4e9210d",
+      "subject": "功能(配置助手): 保存多组供应商模型连接并在两个助手间切换",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/ConfigurationAssistantsDeviceTest.kt",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/RimeAssistantUndoDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceSettingsStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantConfigStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanel.kt",
+        "app/src/main/res/values/assistant_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClientTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantConfigStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanelViewportTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
         "maintainer/implementation/correctness-contracts.md",
         "maintainer/implementation/design-system.md",
         "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
