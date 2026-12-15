@@ -21,7 +21,7 @@
 
 ### 2026-12
 
-- [2026-12-13 PR #117 输入热路径、并发与数据正确性、设置与布局编辑交互](./2026-12-13-pr117-input-perf-and-editor-hardening)登记截至 `ee7491e` 的 37 个提交、自查修复、验证范围、六组回归场景与合入后的文档缺口。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
+- [2026-12-13 PR #117 输入热路径、并发与数据正确性、设置与布局编辑交互](./2026-12-13-pr117-input-perf-and-editor-hardening)登记已压缩合入 `Zhongzhou-Goose`（`6f753ab9f`，内容树等同分支 `ee7491e`）的 37 个来源提交、自查修复、完整 CI 与四 ABI Release 验证结果、六组回归场景及待同步的文档缺口。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
 
 - [2026-12-13 输入控制面堆栈 #96 合入记录](./2026-12-13-input-stack-merge)登记六个压缩提交、与合入前验证一致的内容树，以及默认分支 Commit CI。[合入提交映射](./commit-map-2026-12-13-input-stack-merge.json)
 

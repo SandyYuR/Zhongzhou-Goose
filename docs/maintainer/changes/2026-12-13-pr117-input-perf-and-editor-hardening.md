@@ -1,6 +1,6 @@
 # 2026-12-13 PR #117 输入热路径、并发与数据正确性、设置与布局编辑交互
 
-> **状态：** 代码在 PR 分支 [`fix/input-perf-and-editor-hardening-2026-12-13`](https://github.com/SandyYuR/Zhongzhou-Goose/pull/117)，**尚未合入默认分支**。本页只登记该分支的来源提交、行为变化、验证范围与文档缺口；现行功能页仍描述默认分支行为，合入后按[文档覆盖与缺口](#文档覆盖与缺口)更新。
+> **状态：** 代码已由 [PR #117](https://github.com/SandyYuR/Zhongzhou-Goose/pull/117) 压缩合入默认分支 `Zhongzhou-Goose`，合入提交为 `6f753ab9fe481e3f3d999ab76430c624dc8b3b1e`（内容树 `0a4909531809ea290fdeaa4426a096adabcc05d9` 与 PR 分支 `ee7491e62` 一致）。本页登记该 PR 的 37 个来源提交、行为变化、验证范围与文档缺口；现行功能页将在后续按[文档覆盖与缺口](#文档覆盖与缺口)同步更新。
 
 代码基线 `c7cb869`，登记截至 `ee7491e`（37 个提交），文档基线 `b564abfd`。前四轮记录截至 `5811920`。第 37 个提交修复了审阅发现的六组边界问题，详见[回归验收目标](#回归验收目标)和[本地回归记录](#本地回归记录)。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
 
@@ -141,14 +141,16 @@
 
 ## 验证
 
-下表记录 PR 作者的本地编译环境及两次 CI 结果，验证范围截至 `5811920`。
+下表记录 PR 分支历次 CI 结果及合入前最终验证，验证范围覆盖全部 37 个提交（`ee7491e62`，与压缩合入 `6f753ab9f` 内容树一致）。
 
 | 范围 | 结果 |
 | --- | --- |
 | 本地编译 | **未完成**：约 3.9 GB 内存、无 swap，`:app:compileFxDebugKotlin` 在 Kotlin 编译阶段 `OutOfMemoryError`；未在本地运行任何单测 |
 | PR CI（`9d95869`，前 26 个提交） | 全部通过（[run 49137467037](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49137467037)）：JVM 单元测试 4094 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建含两个 instrumentation 探针编译、`lintFxDebug`、`tools/verify-direct-rime-apk.py` 与 `tools/audit-direct-rime-link.py` 通过；Direct Rime prototype、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 按工作流定义跳过（仅 `workflow_dispatch` 且 `scope=all` 时运行） |
 | PR CI（`5811920`，前 36 个提交） | 全部通过（[run 49219583360](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49219583360)）：JVM 单元测试 4095 项（另有构建约定 24 项），失败、错误、跳过均为 0；Debug APK 构建与上述门禁相同并通过；Direct Rime prototype（含诊断模块的原生编译）、android_smoke、完整前端触摸与引擎测试、Select checks and test tools 通过。`Full frontend ARM64 APK` 同样跳过 |
-| 未覆盖 | Release 四 ABI 构建与签名、真机性能对照（预热预算与新增预热文件尤其需要） |
+| PR CI（`ee7491e`，全部 37 个提交） | 全部通过（[run 49466022342](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49466022342)）：JVM 全量单元测试、Debug APK 构建（含两个探针编译、`lintFxDebug`、APK 白名单与链接审计）、Direct Rime prototype、android_smoke、API 35 完整前端触摸与引擎测试、Select checks and test tools 均通过。`Full frontend ARM64 APK` 按工作流定义跳过 |
+| Commit CI（`ee7491e`，手动 `workflow_dispatch`） | 全部通过（[run 49517306425](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49517306425)）：四 ABI 签名 Release（`arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64`）与 `unit_test` 均通过。`nightly_release` 按工作流定义跳过 |
+| 未覆盖 | 真机性能对照（预热预算与新增预热文件尤其需要）、真实 WebDAV 服务联调、截图复制上传完整链路、以及因工作流停用未运行的 `Material settings UI`（API 34/35/36 系统动画与预测性返回手势） |
 
 ## 回归验收目标
 
@@ -217,7 +219,7 @@
 
 ## 文档覆盖与缺口
 
-本轮**没有**改写现行功能页：代码尚未合入默认分支，功能页必须继续描述默认分支行为。合入后需要更新：
+本轮**没有**改写现行功能页，合入后按以下清单在后续文档变更中同步更新：
 
 | 页面 | 需要补充的行为 |
 | --- | --- |

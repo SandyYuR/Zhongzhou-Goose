@@ -2,14 +2,16 @@
   "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
   "head": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
   "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
-  "state": "pr-open",
+  "state": "merged",
   "generated": "2026-12-15",
   "timezone": "Asia/Shanghai",
   "source": {
     "pr": "https://github.com/SandyYuR/Zhongzhou-Goose/pull/117",
     "branch": "fix/input-perf-and-editor-hardening-2026-12-13",
     "base_branch": "Zhongzhou-Goose",
-    "note": "代码仍在 PR 分支，未合入默认分支；本文只登记该分支的来源提交、验证范围与文档缺口。"
+    "note": "代码已由 PR #117 压缩合入默认分支 Zhongzhou-Goose（6f753ab9f，内容树与分支 ee7491e62 一致）；本文件保留 37 个来源提交映射、最终验证结果与待同步文档缺口。",
+    "merged_commit": "6f753ab9fe481e3f3d999ab76430c624dc8b3b1e",
+    "merged_tree": "0a4909531809ea290fdeaa4426a096adabcc05d9"
   },
   "validation": {
     "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49466022342",
@@ -36,7 +38,70 @@
         "audit-direct-rime-link.py"
       ],
       "debug_apk_sha256": "267eab4a65ea7789e5df120b00bb10499cdf1f076cd6151b10cb93ef0b8c7758"
-    }
+    },
+    "status": "success",
+    "commit_ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49517306425",
+    "jobs": [
+      {
+        "name": "Select checks and test tools",
+        "conclusion": "success"
+      },
+      {
+        "name": "JVM unit tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Debug APK build",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / prototype",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / android_smoke",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / Full frontend touch and engine tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / Full frontend ARM64 APK",
+        "conclusion": "skipped",
+        "reason": "仅 workflow_dispatch 且 scope=all 时运行"
+      },
+      {
+        "name": "Commit CI / Build signed arm64-v8a Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / Build signed armeabi-v7a Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / Build signed x86 Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / Build signed x86_64 Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / unit_test",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / nightly_release",
+        "conclusion": "skipped",
+        "reason": "未启用 publish_release 且非默认分支推送"
+      }
+    ],
+    "not_covered": [
+      "真机性能对照（预热预算与新增预热文件尤其需要）",
+      "真实 WebDAV 服务端联调与截图复制上传完整链路",
+      "Material settings UI（API 34/35/36 系统动画与预测性返回手势，工作流当前手动停用）"
+    ]
   },
   "previous_validation": {
     "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49219583360",
