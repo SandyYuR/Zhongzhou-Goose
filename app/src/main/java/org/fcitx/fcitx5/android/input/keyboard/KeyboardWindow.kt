@@ -44,8 +44,8 @@ import org.fcitx.fcitx5.android.utils.LogTag
 import org.fcitx.fcitx5.android.utils.Logx
 import org.mechdancer.dependency.manager.must
 import splitties.views.dsl.core.add
-import splitties.views.dsl.core.frameLayout
 import splitties.views.dsl.core.lParams
+import splitties.views.dsl.core.matchParent
 
 class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWindow::class), EssentialWindow,
     InputBroadcastReceiver, NumericLayoutFallbackListener {
