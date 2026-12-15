@@ -50,6 +50,19 @@ internal object JsVoiceSettingsStore {
         }.apply()
     }
 
+    /** Publish related settings and an optional encrypted replacement in one preferences edit. */
+    fun update(pluginId: String, changes: Map<String, String?>, secretField: String? = null,
+        replacement: String? = null): Boolean {
+        val edit = prefs().edit()
+        if (secretField != null) {
+            val encrypted = if (replacement == null) null else JsVoiceSecretCrypto.encrypt(replacement) ?: return false
+            edit.putString(secretKey(pluginId, secretField), encrypted)
+        }
+        changes.forEach { (field, value) -> edit.putString(valueKey(pluginId, field), value) }
+        edit.apply()
+        return true
+    }
+
     /** Change the selection and slot contents in one preferences transaction. */
     fun saveSlot(pluginId: String, fields: List<JsVoiceField>, select: JsVoiceField, selected: String,
         name: String? = null, reset: List<JsVoiceField> = emptyList()) {

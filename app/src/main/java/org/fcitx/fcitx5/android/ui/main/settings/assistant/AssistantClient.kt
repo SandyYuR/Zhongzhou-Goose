@@ -37,7 +37,7 @@ internal class AssistantFailure(
 /** Protocol-only adapter; no mutation and no inherited JS capability or host grant. */
 internal class AssistantClient(
     private val client: OkHttpClient = JsAppHttp.CLIENT,
-    private val secret: () -> String? = AssistantConfigStore::secret,
+    private val secret: (AssistantConnection) -> String? = AssistantConfigStore::secret,
     private val authorized: (AssistantConnection) -> Boolean = AssistantConfigStore::authorized,
 ) {
     suspend fun complete(connection: AssistantConnection, system: String,
@@ -49,6 +49,16 @@ internal class AssistantClient(
                 val decoder = AssistantStreamDecoder(connection.protocol)
                 var lastPreview: String? = null
                 var lastPreviewTime: Long? = null
+                // Coalesce Markdown redraws, but flush the tail on completion or an interrupted stream.
+                suspend fun publishPreview(force: Boolean) {
+                    val now = System.nanoTime()
+                    if (!force && lastPreviewTime?.let { now - it < 80_000_000L } == true) return
+                    val preview = AssistantProtocol.messagePreview(decoder.text)
+                    if (preview == lastPreview) return
+                    onDelta(preview)
+                    lastPreview = preview
+                    lastPreviewTime = now
+                }
                 val streams = JsAppStreams(
                     scope = this,
                     checkUrl = { raw ->
@@ -56,7 +66,7 @@ internal class AssistantClient(
                         check(url == destination && authorized(connection)) { "Connection not authorized" }
                         url
                     },
-                    secret = { secret()?.takeIf(String::isNotBlank) ?: throw AssistantFailure("key") },
+                    secret = { secret(connection)?.takeIf(String::isNotBlank) ?: throw AssistantFailure("key") },
                     approve = { authorized(connection) },
                     authorizeSend = { check(it == destination && authorized(connection)) { "Connection not authorized" } },
                     client = client,
@@ -68,17 +78,7 @@ internal class AssistantClient(
                                 is StreamEvent.Chunk -> {
                                     if (!authorized(connection)) throw AssistantFailure("connection_changed")
                                     decoder.accept(event.event, event.data)
-                                    // Updating the UI rebuilds Markdown views on the main thread. Coalesce
-                                    // small deltas, but publish the final message before checking approval again.
-                                    val now = System.nanoTime()
-                                    if (decoder.completed || lastPreviewTime?.let { now - it >= 80_000_000L } != false) {
-                                        val preview = AssistantProtocol.messagePreview(decoder.text)
-                                        if (preview != lastPreview) {
-                                            onDelta(preview)
-                                            lastPreview = preview
-                                            lastPreviewTime = now
-                                        }
-                                    }
+                                    publishPreview(force = decoder.completed)
                                     if (!authorized(connection)) throw AssistantFailure("connection_changed")
                                     if (decoder.completed) result.complete(AssistantProtocol.reply(decoder.text))
                                 }
@@ -89,7 +89,7 @@ internal class AssistantClient(
                                 is StreamEvent.Failed -> {
                                     val code = Regex("^HTTP ([0-9]{3})$").matchEntire(event.message)
                                         ?.groupValues?.get(1)?.toIntOrNull()
-                                    result.completeExceptionally(AssistantFailure(if (code != null) "http" else "network", code))
+                                    throw AssistantFailure(if (code != null) "http" else "network", code)
                                 }
                             }
                         } catch (cancel: CancellationException) {
@@ -112,6 +112,10 @@ internal class AssistantClient(
                         put("body", AssistantProtocol.request(connection, system, messages).toString())
                     })
                     result.await()
+                } catch (failure: AssistantFailure) {
+                    if (failure.reason in setOf("network", "response_incomplete", "response_format", "response_limit") &&
+                        authorized(connection)) publishPreview(force = true)
+                    throw failure
                 } finally { streams.closeAll() }
             }
         }

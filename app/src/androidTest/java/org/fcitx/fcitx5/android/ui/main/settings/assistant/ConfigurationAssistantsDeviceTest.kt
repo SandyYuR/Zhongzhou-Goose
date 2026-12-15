@@ -91,7 +91,7 @@ class ConfigurationAssistantsDeviceTest {
     /** Replace only non-secret connection metadata, and restore it even after a failed fixture. */
     private fun isolateAssistantConnection(): () -> Unit {
         val owner = "configuration-assistants"
-        val names = listOf("endpoint", "model", "protocol", "revision", "approved")
+        val names = listOf("endpoint", "model", "protocol", "revision", "approved", "profiles")
         val original = names.associateWith { JsVoiceSettingsStore.value(owner, it) }
         val pendingDirectory = File(context.noBackupFilesDir, "assistant_pending")
         val pendingFiles = pendingDirectory.listFiles().orEmpty().associate { file ->
@@ -125,6 +125,7 @@ class ConfigurationAssistantsDeviceTest {
         try {
             pendingDirectory.listFiles().orEmpty().forEach { check(it.isFile && it.delete()) }
             check(history.edit().remove(AssistantHistoryCodec.key("layout")).remove(AssistantHistoryCodec.key("rime")).commit())
+            JsVoiceSettingsStore.setValue(owner, "profiles", null)
             JsVoiceSettingsStore.setValue(owner, "endpoint", "https://offline.invalid/v1")
             JsVoiceSettingsStore.setValue(owner, "model", "offline-device-fixture")
             JsVoiceSettingsStore.setValue(owner, "protocol", "chat")
@@ -694,10 +695,15 @@ class ConfigurationAssistantsDeviceTest {
             assertArrayEquals(bytes, file.readBytes())
 
             // An intentionally incomplete connection stops before any client/network request.
-            JsVoiceSettingsStore.setValue("configuration-assistants", "model", "")
             val request = "A local send-state check; no model request is allowed."
+            await("Undo did not finish") { main { !field<Boolean>(panel, "busy") } }
             main {
+                JsVoiceSettingsStore.setValue("configuration-assistants", "model", "")
                 field<TextInputEditText>(panel, "input").setText(request)
+                // A change from another panel must first refresh the displayed endpoint and retain the draft.
+                assertTrue(field<MaterialButton>(panel, "send").performClick())
+                assertEquals(request, field<TextInputEditText>(panel, "input").text.toString())
+                assertEquals(AssistantConfigStore.load(), field<AssistantConnection>(panel, "displayedConnection"))
                 assertTrue(field<MaterialButton>(panel, "send").performClick())
                 assertTrue(field<TextInputEditText>(panel, "input").text.isNullOrEmpty())
                 assertTrue(views(field<LinearLayout>(panel, "transcript")).filterIsInstance<TextView>()
@@ -789,6 +795,8 @@ class ConfigurationAssistantsDeviceTest {
                 assertEquals("Focusing a partly visible diff must preserve the vertical position", beforeTap, viewport.scrollY)
             }
 
+            // At the same coordinates a second DOWN inside Android's double-tap window selects a word.
+            SystemClock.sleep(ViewConfiguration.getDoubleTapTimeout().toLong() + 1)
             drag(upward = true)
             await("The conversation drag did not collapse its title") {
                 main { header.top == -header.totalScrollRange }
@@ -816,6 +824,82 @@ class ConfigurationAssistantsDeviceTest {
                     main { if (!opened.isFinishing && !opened.isDestroyed) opened.finish() }
                     instrumentation.waitForIdleSync()
                 }
+            } finally { restoreConnection() }
+        }
+    }
+
+    @Test fun savedModelPickerCreatesSwitchesAndRemovesOnlyTheSelectedConnection() {
+        val restoreConnection = isolateAssistantConnection()
+        val evidence = "assistant-models-" + UUID.randomUUID()
+        var page: RimeAssistantActivity? = null
+        try {
+            val opened = instrumentation.startActivitySync(Intent(context, RimeAssistantActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK or
+                    Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)) as RimeAssistantActivity
+            page = opened
+            await("Missing Rime panel") { main { field<AssistantPanel?>(opened, "panel") != null } }
+            val panel = field<AssistantPanel>(opened, "panel")
+            val summary = field<View>(panel, "summary")
+            val input = field<TextInputEditText>(panel, "input")
+            fun dialog() = field<androidx.appcompat.app.AlertDialog>(panel, "confirmation")
+            fun pick(index: Int) {
+                main {
+                    val list = dialog().listView
+                    assertTrue(list.performItemClick(list.getChildAt(index), index, list.adapter.getItemId(index)))
+                }
+                instrumentation.waitForIdleSync()
+            }
+            await("Model picker unavailable") { main { summary.isEnabled && actuallyVisible(summary) } }
+            main {
+                input.setText("保留草稿")
+                summary.performClick()
+            }
+            instrumentation.waitForIdleSync()
+            main { dialog().getButton(android.content.DialogInterface.BUTTON_NEUTRAL).performClick() }
+            instrumentation.waitForIdleSync()
+            main {
+                field<TextInputEditText>(panel, "provider").setText("备用服务")
+                field<TextInputEditText>(panel, "model").setText("layout-model-extended-context")
+                field<TextInputEditText>(panel, "endpoint").setText("https://second.invalid/v1")
+                assertTrue(field<TextInputEditText>(panel, "key").text.isNullOrEmpty())
+            }
+            awaitDraw(panel)
+            instrumentation.uiAutomation.waitForIdle(500, 5000)
+            saveScreenEvidence(evidence, "edit")
+            main { field<List<View>>(panel, "configActions").first().performClick() }
+            assertEquals("layout-model-extended-context", AssistantConfigStore.load().model)
+            assertFalse(AssistantConfigStore.hasKey())
+            main { summary.performClick() }
+            instrumentation.waitForIdleSync()
+            awaitDraw(dialog().listView)
+            instrumentation.uiAutomation.waitForIdle(500, 5000)
+            main {
+                val row = dialog().listView.getChildAt(0) as android.widget.CheckedTextView
+                assertTrue(row.lineCount >= 2)
+                assertEquals(row.text.length, row.layout.getLineEnd(row.lineCount - 1))
+                assertEquals(0, row.layout.getEllipsisCount(row.lineCount - 1))
+                assertTrue(row.height >= row.layout.height + row.compoundPaddingTop + row.compoundPaddingBottom)
+            }
+            saveScreenEvidence(evidence, "picker")
+            pick(1)
+            assertEquals("offline-device-fixture", AssistantConfigStore.load().model)
+            assertFalse(AssistantConfigStore.authorized(AssistantConfigStore.load()))
+            main { summary.performClick() }
+            instrumentation.waitForIdleSync()
+            pick(1)
+            main {
+                field<View>(panel, "configure").performClick()
+                field<View>(panel, "deleteProfile").performClick()
+            }
+            instrumentation.waitForIdleSync()
+            main { dialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick() }
+            instrumentation.waitForIdleSync()
+            assertEquals("offline-device-fixture", AssistantConfigStore.profiles().single().model)
+            assertEquals("保留草稿", main { input.text.toString() })
+        } finally {
+            try {
+                page?.let { main { it.finish() } }
+                instrumentation.waitForIdleSync()
             } finally { restoreConnection() }
         }
     }
