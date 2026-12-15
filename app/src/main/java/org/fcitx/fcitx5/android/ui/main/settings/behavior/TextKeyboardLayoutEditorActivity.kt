@@ -66,6 +66,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -120,6 +121,7 @@ import splitties.views.backgroundColor
 import splitties.views.dsl.core.add
 import splitties.views.dsl.core.matchParent
 import splitties.views.dsl.core.wrapContent
+import timber.log.Timber
 import java.io.File
 
 /** The editor and assistant previews use the same metadata owner for split entries. */
@@ -241,7 +243,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
             includeFontPadding = false
-            minimumHeight = dp(if (selected) 32 else 40)
+            minimumHeight = dp(48)
             if (selected) {
                 setPadding(0, 0, 0, 0)
                 background = null
@@ -328,7 +330,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     /** 勾选框右侧的状态说明：「已有独立的…」/「未单独设置…」。 */
     private val splitLayoutStatusLabel by lazy {
         TextView(this).apply {
-            textSize = 11f
+            textSize = 12f
             setTextColor(settingsColor(android.R.attr.textColorSecondary))
             setPadding(dp(8), 0, dp(4), 0)
         }
@@ -407,6 +409,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private var pendingAssistantUiState: Bundle? = null
     private val layoutAssistantPanelDelegate = lazy {
         AssistantPanel(this, lifecycleScope, layoutAssistantWorkspace, scrollingActions = true).also { panel ->
+            panel.showKeyboardPreview = { workspace.showProposalPreview(it) }
             pendingAssistantUiState?.let(panel::restoreUiState)
             pendingAssistantUiState = null
             panel.setDraftUndo(stateLoaded && hasChanges() && (editHistory.canUndo || inlineTransactionActive)) {
@@ -439,50 +442,37 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
     }
 
-    /** Both views use the regular native keyboard renderer with a detached, thread-local layout. */
-    private fun renderLayoutAssistantPreview(source: LayoutAssistantState, candidate: LayoutDocument): View =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            fun addPreview(title: Int, document: LayoutDocument) {
-                addView(TextView(this@TextKeyboardLayoutEditorActivity).apply {
-                    setText(title)
-                    textSize = 14f
-                    setTextColor(settingsColor(android.R.attr.textColorPrimary))
-                    setPadding(dp(4), dp(12), dp(4), dp(8))
-                }, LinearLayout.LayoutParams(matchParent, wrapContent))
-                val frame = FrameLayout(this@TextKeyboardLayoutEditorActivity)
-                addView(frame, LinearLayout.LayoutParams(matchParent, wrapContent))
-                val renderer = KeyboardPreviewManager(
-                    this@TextKeyboardLayoutEditorActivity,
-                    frame,
-                    document.entries,
-                    layoutHeightPercentOverrideProvider = { key ->
-                        resolveLayoutPreviewHeightPercent(
-                            key, source.orientation == "landscape",
-                            document.heights, document.landscapeHeights
-                        )
-                    },
-                    layoutAuxBarConfigProvider = { key ->
-                        document.auxConfigs[LayoutJsonUtils.auxBarOwnerKey(key)]
-                            ?: document.auxConfigs[LayoutJsonUtils.baseLayoutNameFromEntryKey(key)]
-                    },
-                    layoutAuxBarKeysProvider = { key ->
-                        document.auxKeys[LayoutJsonUtils.auxBarOwnerKey(key)].orEmpty().ifEmpty {
-                            document.auxKeys[LayoutJsonUtils.baseLayoutNameFromEntryKey(key)].orEmpty()
-                        }
-                    },
-                    subModeNameToIdProvider = { subModeManager.nameToIdMap },
-                    forcedVariantProvider = { if (source.target.split) LayoutVariant.Split else LayoutVariant.Docked },
-                    composingPreviewProvider = { source.composing },
+    private fun renderLayoutAssistantPreview(source: LayoutAssistantState, document: LayoutDocument): View {
+        val frame = FrameLayout(this)
+        val renderer = KeyboardPreviewManager(
+            this@TextKeyboardLayoutEditorActivity,
+            frame,
+            document.entries,
+            layoutHeightPercentOverrideProvider = { key ->
+                resolveLayoutPreviewHeightPercent(
+                    key, source.orientation == "landscape",
+                    document.heights, document.landscapeHeights
                 )
-                frame.tag = renderer
-                // The snapshot has just been rechecked on Main, so this label still resolves to its entry.
-                renderer.updatePreview(source.target.layout ?: LayoutJsonUtils.baseLayoutNameFromEntryKey(source.entryKey),
-                    resolvePreviewLabel(), fcitxConnection)
-            }
-            addPreview(R.string.layout_assistant_before, source.document)
-            addPreview(R.string.layout_assistant_after, candidate)
-        }
+            },
+            layoutAuxBarConfigProvider = { key ->
+                document.auxConfigs[LayoutJsonUtils.auxBarOwnerKey(key)]
+                    ?: document.auxConfigs[LayoutJsonUtils.baseLayoutNameFromEntryKey(key)]
+            },
+            layoutAuxBarKeysProvider = { key ->
+                document.auxKeys[LayoutJsonUtils.auxBarOwnerKey(key)].orEmpty().ifEmpty {
+                    document.auxKeys[LayoutJsonUtils.baseLayoutNameFromEntryKey(key)].orEmpty()
+                }
+            },
+            subModeNameToIdProvider = { subModeManager.nameToIdMap },
+            forcedVariantProvider = { if (source.target.split) LayoutVariant.Split else LayoutVariant.Docked },
+            composingPreviewProvider = { source.composing },
+        )
+        frame.tag = renderer
+        // The snapshot has just been rechecked on Main, so this label still resolves to its entry.
+        renderer.updatePreview(source.target.layout ?: LayoutJsonUtils.baseLayoutNameFromEntryKey(source.entryKey),
+            resolvePreviewLabel(), fcitxConnection)
+        return frame
+    }
 
     private var pendingWorkspaceScroll: IntArray? = null
     private var imeVisible = false
@@ -585,7 +575,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             addView(addLayoutButton)
         }
     }
-    private val workspace by lazy {
+    private val workspace: KeyboardEditorWorkspace by lazy {
         KeyboardEditorWorkspace(this, contextContainer, actionStrip, previewFrame, listContainer, viewTabs, layoutAssistantPanel,
             layoutAssistantPanel.scrollingHeaderHost)
     }
@@ -599,6 +589,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         rowsRecyclerView.visibility = if (editorPanel == EditorPanel.STRUCTURE) View.VISIBLE else View.GONE
         inspector.visibility = if (editorPanel == EditorPanel.KEY) View.VISIBLE else View.GONE
         canvasHint.visibility = if (selectedKey == null && editorPanel == EditorPanel.KEY) View.VISIBLE else View.GONE
+        canvasOverlay.visibility = if (editorPanel == EditorPanel.ASSISTANT) View.GONE else View.VISIBLE
         workspace.showAssistantPanel(editorPanel == EditorPanel.ASSISTANT)
         if (editorPanel == EditorPanel.ASSISTANT) layoutAssistantPanel.restorePendingProposal()
     }
@@ -704,7 +695,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
         composingPreviewCheckBox.visibility = if (supportsCompositionPreview) View.VISIBLE else View.GONE
         createDedicatedButton.visibility = if (previewSubModeLabel != null && currentLayout?.let { resolveExistingSubModeKey(it) == null } == true && !editingSplit) View.VISIBLE else View.GONE
-        actionStrip.visibility = if (imeVisible) View.GONE else View.VISIBLE
+        // Undo/redo and the save state stay reachable while the soft keyboard is up: the whole
+        // strip used to disappear exactly when the user is editing a field.
+        addLayoutButton.visibility = if (imeVisible) View.GONE else View.VISIBLE
         exitBackCallback?.isEnabled = !stateLoaded || selectedKey != null || hasChanges()
     }
 
@@ -1462,6 +1455,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     /** True once loadState() has populated the entries; see onSaveInstanceState. */
     private var stateLoaded = false
 
+    /** True while a validated write is in flight; blocks a second save of the same file. */
+    private var saving = false
+
     /**
      * Adopt the incoming Bundle's draft reference synchronously, before the async loadState().
      *
@@ -1614,7 +1610,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private fun attemptExit() {
         if (!finishInlineEdit()) return
         if (selectedKey != null) { clearKeySelection(); return }
-        if (!hasChanges()) {
+        // While a profile switch is still reading its file, the in-memory entries are not user
+        // edits; prompting about them would be noise.
+        if (!stateLoaded || !hasChanges()) {
             finish()
             return
         }
@@ -2790,7 +2788,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         // Row operations are explicit, separate from key properties.
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.layout_editor_row_settings) + " · " + (rowIndex + 1))
-            .setView(form)
+            .setView(android.widget.ScrollView(this).apply {
+                addView(form, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            })
             .setPositiveButton(R.string.layout_editor_done, null)
             .setNegativeButton(android.R.string.cancel, null)
             .setNeutralButton(R.string.text_keyboard_layout_add_key) { _, _ -> openKeyEditor(rowIndex, null) }
@@ -2959,10 +2959,18 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             container.addView(imeLabel)
             container.addView(imeSpinner)
 
-            // Auto-fill name when selecting
+            // Auto-fill the name from the picked input method, but never over a name the user
+            // typed: onItemSelected also fires for the initial layout and whenever the spinner is
+            // reopened, which used to wipe a hand-written name.
+            var lastAutoFilled: String? = null
             imeSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                    nameEdit.setText(availableImeNames[position])
+                    val candidate = availableImeNames[position]
+                    val current = nameEdit.text?.toString().orEmpty()
+                    if (current.isEmpty() || current == lastAutoFilled) {
+                        nameEdit.setText(candidate)
+                        lastAutoFilled = candidate
+                    }
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
             }
@@ -3167,6 +3175,13 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     /** Suspend because validation, backup, serialization and the write happen on IO (see D7). */
     private suspend fun saveLayout(): Boolean {
+        // A profile switch clears [stateLoaded] while the new file is read on IO. In that window
+        // the in-memory entries belong to neither profile, so writing them would overwrite the
+        // target file with the previous profile's content.
+        if (!stateLoaded) return false
+        // A second tap while the first write is still running would validate, back up and write
+        // the same file twice.
+        if (saving) return false
         if (!finishInlineEdit()) return false
         val file = layoutFile ?: run {
             showToast(getString(R.string.cannot_resolve_text_keyboard_layout))
@@ -3195,7 +3210,21 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
 
         // 使用 dataManager 保存（IO 线程）
-        if (dataManager.saveToFileAsync(file)) {
+        saving = true
+        saveMenuItem?.isEnabled = false
+        val saved = try {
+            dataManager.saveToFileAsync(file)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // The snapshot and the acceptance run on the main thread and can throw. Without this
+            // the exception would escape the page and the save item would stay disabled.
+            Timber.w(error, "saveLayout failed for %s", file.name)
+            false
+        } finally {
+            saving = false
+        }
+        if (saved) {
             // The saved file is now the source of truth; a draft of it is dead weight.
             if (!dataManager.hasChanges()) discardPendingDraft()
             showToast(getString(R.string.text_keyboard_layout_file_saved, file.name))
@@ -3363,7 +3392,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.text_keyboard_layout_layout_height_override_title, layoutName))
-            .setView(container)
+            .setView(android.widget.ScrollView(this).apply {
+                addView(container, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -3514,6 +3545,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             setTypeface(null, android.graphics.Typeface.BOLD)
             setPadding(0, dp(12), 0, dp(2))
         }
+        val keysHint = TextView(this).apply {
+            text = getString(R.string.text_keyboard_layout_aux_bar_keys_hint)
+            textSize = 12f
+            setTextColor(settingsColor(android.R.attr.textColorSecondary))
+            setPadding(0, 0, 0, dp(4))
+        }
         val keysRv = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@TextKeyboardLayoutEditorActivity, LinearLayoutManager.HORIZONTAL, false)
             itemAnimator = null
@@ -3543,6 +3580,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         })
         keysRv.adapter = auxBarDialogKeysAdapter
         container.addView(keysTitle)
+        container.addView(keysHint)
         container.addView(
             keysRv,
             LinearLayout.LayoutParams(
@@ -3852,6 +3890,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         // The reload replaces every entry from IO; until it finishes the in-memory layout is not
         // anyone's data, so a stop in that window must not snapshot it (see onSaveInstanceState).
         stateLoaded = false
+        // Take the save action off the menu for the duration of the read.
+        updateSaveButtonState()
         return lifecycleScope.launch {
             loadState()
             stateLoaded = true
@@ -4425,7 +4465,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     private fun updateSaveButtonState() {
         exitBackCallback?.isEnabled = !stateLoaded || selectedKey != null || hasChanges()
-        if (!stateLoaded) return
+        if (!stateLoaded) {
+            // Nothing in memory is a valid layout yet: offering "save" here would write a
+            // half-loaded file over the profile that is still being read.
+            saveMenuItem?.isEnabled = false
+            return
+        }
         invalidateLayoutAssistant()
         if (!restoringHistory && !inlineTransactionActive) {
             val document = LayoutDocument.capture(dataManager)
@@ -4439,7 +4484,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             historyModel.draftJson.clear()
         }
         saveMenuItem?.apply {
-            isEnabled = dirty
+            isEnabled = dirty && !saving
             title = getString(R.string.layout_editor_save)
         }
         saveStatus.setText(if (dirty) R.string.layout_editor_dirty else R.string.layout_editor_saved)
@@ -4940,6 +4985,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     cornerRadius = activity.dp(4).toFloat()
                 }
                 chip.setTextColor(activity.settingsColor(com.google.android.material.R.attr.colorOnPrimaryContainer))
+                chip.contentDescription = activity.getString(
+                    if (isSymbols) R.string.text_keyboard_layout_aux_bar_t9_symbols_title
+                    else R.string.text_keyboard_layout_aux_bar_add_key
+                )
                 chip.setOnClickListener {
                     if (!enabled) return@setOnClickListener
                     val current = holder.bindingAdapterPosition
@@ -4963,6 +5012,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     cornerRadius = activity.dp(4).toFloat()
                 }
                 chip.setTextColor(keyColors.foreground(key, theme))
+                chip.contentDescription = activity.getString(
+                    R.string.text_keyboard_layout_aux_bar_key_description,
+                    chip.text
+                )
                 chip.setOnClickListener {
                     if (enabled) keyIndex(holder)?.let { listener.onKeyClick(it) }
                 }
