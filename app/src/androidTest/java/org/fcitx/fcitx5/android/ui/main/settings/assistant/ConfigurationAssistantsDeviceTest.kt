@@ -765,9 +765,35 @@ class ConfigurationAssistantsDeviceTest {
             val horizontal = diff.parent as HorizontalScrollView
             val proposal = field<LinearLayout>(panel, "proposalView")
             val summary = main { proposal.getChildAt(0) }
-            await("The proposal did not finish its initial scroll") {
-                main { diff.height > viewport.height && viewport.scrollY == proposal.top }
+            val block = main { views(proposal).filterIsInstance<AssistantDiffBlock>().single() }
+            val toggle = main { views(block).filterIsInstance<TextView>().single {
+                it.text.toString() == opened.getString(R.string.assistant_expand_diff)
+            } }
+            awaitDraw(block)
+            val collapsed = main { block.height }
+            val evidence = "assistant-diff-" + UUID.randomUUID()
+            main {
+                assertTrue(collapsed in 1..(opened.resources.displayMetrics.heightPixels / 2 + 2))
+                viewport.scrollBy(0, screenRect(block).top - screenRect(viewport).top)
             }
+            instrumentation.waitForIdleSync()
+            saveScreenEvidence(evidence, "collapsed")
+            main { toggle.performClick() }
+            await("The entire proposal must be accessible after expansion") {
+                main { diff.height > viewport.height && block.height >= diff.height }
+            }
+            main { viewport.scrollBy(0, viewport.height) }
+            await("The collapse button must follow the diff") {
+                main { toggle.translationY > 0 && actuallyVisible(toggle) }
+            }
+            saveScreenEvidence(evidence, "expanded")
+            val buttonArea = main { screenRect(toggle) }
+            shell("input tap ${buttonArea.centerX()} ${buttonArea.centerY()}")
+            await("Collapsing should return to this diff") {
+                main { block.height == collapsed && actuallyVisible(toggle) }
+            }
+            main { toggle.performClick() }
+            awaitDraw(block)
             fun mixedContentPosition(): Int = main {
                 val top = screenRect(diff).top - screenRect(viewport).top
                 assertTrue("The explanation and diff must both be visible at scrollY=${viewport.scrollY}",
