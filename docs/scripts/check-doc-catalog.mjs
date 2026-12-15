@@ -53,16 +53,21 @@ for (const feature of review.feature_coverage) {
   assert(feature.source_files.length, `No source entry for ${feature.document}`)
 }
 let additionalCommits = 0
+const catalogSources = new Set(actual.entries.map(entry => entry.source))
 for (const name of readdirSync(join(docsRoot, 'maintainer/changes'))) {
-  if (!/^commit-map-\d{4}-\d{2}-\d{2}\.json$/.test(name) || name === 'commit-map-2026-10-30.json') continue
+  if (!/^commit-map-\d{4}-\d{2}-\d{2}(?:-.+)?\.json$/.test(name) || name === 'commit-map-2026-10-30.json') continue
   const mapping = JSON.parse(readFileSync(join(docsRoot, 'maintainer/changes', name), 'utf8'))
   assert(/^[a-f0-9]{40}$/.test(mapping.base) && /^[a-f0-9]{40}$/.test(mapping.head), `Invalid baseline in ${name}`)
   assert.equal(new Set(mapping.commits.map(row => row.sha)).size, mapping.commits.length, `Duplicate commits in ${name}`)
   assert.equal(mapping.commits.at(-1)?.sha, mapping.head, `Commit map does not reach its recorded head: ${name}`)
+  // Some historical maps also list the navigation source, their own download or the public JS reference.
+  const supportingFiles = new Set(['.vitepress/navigation.ts', `maintainer/changes/${name}`, 'public/reference/js-plugin-README.md'])
   for (const row of mapping.commits) {
-    assert(/^[a-f0-9]{40}$/.test(row.sha) && row.files.length && row.documentation.length, `Incomplete row in ${name}`)
+    assert(/^[a-f0-9]{40}$/.test(row.sha) && row.subject && row.files.length && row.documentation.length, `Incomplete row in ${name}`)
+    assert(row.documentation.some(document => catalogSources.has(document)), `No catalog page for ${row.sha} in ${name}`)
     for (const document of row.documentation) {
-      assert(actual.entries.some(entry => entry.source === document), `Missing current document in ${name}: ${document}`)
+      if (catalogSources.has(document)) continue
+      assert(supportingFiles.has(document) && existsSync(join(docsRoot, document)), `Missing current document in ${name}: ${document}`)
     }
   }
   additionalCommits += mapping.commits.length

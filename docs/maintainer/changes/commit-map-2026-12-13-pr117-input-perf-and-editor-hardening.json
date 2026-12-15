@@ -1,9 +1,9 @@
 {
   "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
-  "head": "581192006f54f7e162904d8b20b6c8290ac8a744",
-  "documentation_baseline": "f8bf2f6159dbac31a267bbef3e7d893bdb24e5e5",
+  "head": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
+  "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
   "state": "pr-open",
-  "generated": "2026-12-14",
+  "generated": "2026-12-15",
   "timezone": "Asia/Shanghai",
   "source": {
     "pr": "https://github.com/SandyYuR/Zhongzhou-Goose/pull/117",
@@ -12,6 +12,33 @@
     "note": "代码仍在 PR 分支，未合入默认分支；本文只登记该分支的来源提交、验证范围与文档缺口。"
   },
   "validation": {
+    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49466022342",
+    "head": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
+    "local": {
+      "patch_sha256": "fcd3c687056b833786bad23da27f15bceab171c077a1d33c415349c47bb2aa74",
+      "junit": {
+        "classes": 80,
+        "tests": 692,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint": {
+        "errors": 0,
+        "warnings": 652,
+        "warnings_on_changed_lines": 0
+      },
+      "abi": "x86_64",
+      "checks": [
+        "assembleFxDebug",
+        "compileFxDebugAndroidTestKotlin",
+        "verify-direct-rime-apk.py",
+        "audit-direct-rime-link.py"
+      ],
+      "debug_apk_sha256": "267eab4a65ea7789e5df120b00bb10499cdf1f076cd6151b10cb93ef0b8c7758"
+    }
+  },
+  "previous_validation": {
     "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49219583360",
     "head": "581192006f54f7e162904d8b20b6c8290ac8a744",
     "status": "success",
@@ -558,6 +585,50 @@
       "documentation": [
         "maintainer/implementation/direct-rime-architecture.md",
         "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
+      "subject": "修复(输入与数据): 校准候选重放、编辑保存、同步租约与日志等待边界",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/InputEngineApi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/db/ClipboardDao.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavRimeSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/LogSink.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/CandidateSelectionQueueTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePublicationContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePublicationStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputEngineApiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/ImmediateConnectionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardMediaIdentityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardUrlHistoryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindowLayoutNotificationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/StandaloneEditorDraftTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeLibraryUiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/utils/LogSinkQueueTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/popup-editor.md",
+        "features/theme/theme-editor.md",
+        "features/clipboard-sync.md",
+        "features/webdav-sync.md",
+        "features/backup-restore.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/direct-rime-architecture.md",
         "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
       ]
     }
