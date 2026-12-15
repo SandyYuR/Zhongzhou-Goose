@@ -9,6 +9,8 @@ import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.input.keyboard.*
 import org.fcitx.fcitx5.android.input.keyboard.AuxBarConfig
 import org.fcitx.fcitx5.android.input.voice.js.JsAppCommand
+import org.fcitx.fcitx5.android.input.action.ButtonAction
+import org.fcitx.fcitx5.android.input.popup.FOLDER_PREFIX
 import org.fcitx.fcitx5.android.core.FcitxKeyMapping
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs
 import org.fcitx.fcitx5.android.utils.ColorLiteral
@@ -440,6 +442,10 @@ object LayoutJsonUtils {
         }
         for (slot in gestureSlots) {
             val action = fields[slot] as? JsonObject ?: continue
+            if ("popupKey" in action) {
+                require(slot == "longPress" && action.size == 1)
+                continue
+            }
             if (slot != "tap") (action["label"] as? JsonPrimitive)?.takeIf { it.isString }?.let {
                 fields.putIfAbsent("${slot}Label", it)
             }
@@ -481,6 +487,11 @@ object LayoutJsonUtils {
         val independentColor = if (isComposeOverride) {
             obj["independentColor"]?.jsonPrimitive?.booleanOrNull
         } else null
+        val longPress = obj["longPress"] as? JsonObject
+        val popupKey = longPress?.stringValue("popupKey")
+        if (longPress != null && "popupKey" in longPress) {
+            require(!popupKey.isNullOrBlank() && longPress.size == 1 && type != "PlaceholderKey")
+        }
         return KeyJson(
             type = type,
             modifier = (obj["modifier"] as? JsonPrimitive)?.contentOrNull,
@@ -518,7 +529,8 @@ object LayoutJsonUtils {
             swipeUp = obj["swipeUp"]?.jsonObject?.let { parseMacroAction(it) },
             swipeDown = obj["swipeDown"]?.jsonObject?.let { parseMacroAction(it) },
             swipe = obj["swipe"]?.jsonObject?.let { parseMacroAction(it) },
-            longPress = obj["longPress"]?.jsonObject?.let { parseMacroAction(it) },
+            popupKey = popupKey,
+            longPress = longPress?.takeIf { popupKey == null }?.let { parseMacroAction(it) },
             independentColor = independentColor,
             iconSlot = obj["iconSlot"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() },
             composeOverride = composeOverride
@@ -571,6 +583,17 @@ object LayoutJsonUtils {
                 when {
                     !id.isNullOrBlank() -> MacroStep.AppAction(id)
                     command == "select_all" -> MacroStep.Edit("selectAll")
+                    command == "copy" || command == "cut" || command == "paste" -> MacroStep.Edit(command)
+                    command == "expand_toolbar" || command == "toggle_toolbar_container" -> {
+                        val container = obj.stringValue("container") ?: (obj["args"] as? JsonObject)?.stringValue("container")
+                        if (container == null && command == "expand_toolbar" && "container" !in obj && "args" !in obj) {
+                            MacroStep.AppAction("more")
+                        } else {
+                            require(!container.isNullOrBlank())
+                            MacroStep.AppAction(FOLDER_PREFIX + container)
+                        }
+                    }
+                    command != null && ButtonAction.fromId(command) != null -> MacroStep.AppAction(command)
                     command != null && JsAppCommand.parse(command) != null -> MacroStep.AppAction(command)
                     else -> throw IllegalArgumentException("Missing or unsupported app command")
                 }
@@ -1027,6 +1050,7 @@ object LayoutJsonUtils {
          val swipeDown: MacroAction? = null,
          val swipe: MacroAction? = null,  // 旧版单一划动宏
         val longPress: MacroAction? = null,  // MacroKey 使用
+        val popupKey: String? = null,
         val independentColor: Boolean? = null,
         val rowHeightPercent: Float? = null,
         /** 分体键盘的手动分界：本键之后把这一行断开（见 `KeyDef.splitAfter`）。 */
@@ -1254,6 +1278,7 @@ object LayoutJsonUtils {
             json["splitRowDisabled"] = true
         }
         keyDef.iconSlotOverride?.let { json["iconSlot"] = it }
+        keyDef.popupKey?.let { json["longPress"] = mapOf("popupKey" to it) }
 
         return json
     }
@@ -1611,6 +1636,7 @@ object LayoutJsonUtils {
             else -> SpaceKey() // Fallback
         }
         keyDef.rowHeightPercent = key.rowHeightPercent?.takeIf { it in 1f..100f }
+        keyDef.popupKey = key.popupKey
         keyDef.appearance.activeBackgroundColor = key.activeBackgroundColor
         keyDef.appearance.activeBackgroundColorMonet = key.activeBackgroundColorMonet
         keyDef.appearance.activeTextColor = key.activeTextColor

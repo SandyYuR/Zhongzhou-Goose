@@ -35,10 +35,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.data.BundledPresets
+import org.fcitx.fcitx5.android.input.popup.PopupProfiles
+import org.fcitx.fcitx5.android.input.popup.PopupButtonCatalog
+import org.fcitx.fcitx5.android.input.popup.PopupComponent
+import org.fcitx.fcitx5.android.input.popup.candidate
 import org.fcitx.fcitx5.android.input.config.ConfigProviders
 import org.fcitx.fcitx5.android.input.config.ConfigProvider
-import org.fcitx.fcitx5.android.input.popup.PopupPreset
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.share.JsonFileQrShareManager
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.share.LayoutQrTransferCodec
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.share.QrChunkCollector
@@ -92,6 +94,7 @@ class PopupEditorActivity : SettingsUiActivity() {
             orientation = LinearLayout.VERTICAL
             val pad = dp(16)
             setPadding(pad, pad, pad, pad)
+            addView(scopeButton)
             addView(addRowButton)
             addView(usageHint)
             addView(recyclerView, LinearLayout.LayoutParams(matchParent, 0, 1f))
@@ -116,14 +119,27 @@ class PopupEditorActivity : SettingsUiActivity() {
 
     private val popupFile: File? by lazy { provider.popupPresetFile() }
 
-    private val entries: MutableMap<String, MutableList<String>> = linkedMapOf()
-    private var originalEntries: Map<String, List<String>> = emptyMap()
+    private val entries = linkedMapOf<String, MutableList<JsonElement>>()
+    private lateinit var original: JsonObject
+    private lateinit var profiles: PopupProfiles
+    private val catalog = PopupButtonCatalog()
+    private var schema = "default"
+    private var shifted = false
+    private val scopeButton by lazy {
+        com.google.android.material.button.MaterialButton(this, null,
+            com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            setOnClickListener { chooseScope() }
+        }
+    }
+    private val picker by lazy { PopupCandidatePicker(this) }
+
     @kotlinx.serialization.Serializable
-    private data class Draft(val file: String?, val baseline: Map<String, List<String>>, val entries: Map<String, List<String>>)
+    private data class Draft(val file: String?, val baseline: JsonObject, val entries: JsonObject,
+                             val schema: String = "default", val shifted: Boolean = false)
     private val draftState by lazy { org.fcitx.fcitx5.android.ui.main.settings.behavior.data.EditorDraftState(this, "popup") }
     private var saveMenuItem: MenuItem? = null
     private var exportMenuItem: MenuItem? = null
-    private var savingEntries: Map<String, List<String>>? = null
+    private var savingEntries: JsonObject? = null
     private var adapter: PopupAdapter? = null
     private val qrChunkCollector = QrChunkCollector()
 
@@ -155,15 +171,20 @@ class PopupEditorActivity : SettingsUiActivity() {
         // Intercept back before any state loads, so an unsaved exit is always caught.
         onBackPressedDispatcher.addCallback(this) { attemptExit() }
 
-        loadState()
+        picker.register()
+        profiles = PopupProfiles.load()
+        original = profiles.document
         draftState.read(savedInstanceState)?.let { payload ->
             runCatching { kotlinx.serialization.json.Json.decodeFromString<Draft>(payload) }.onSuccess { draft ->
                 if (draft.file == popupFile?.canonicalPath) {
-                    originalEntries = draft.baseline
-                    entries.clear(); entries.putAll(draft.entries.mapValues { it.value.toMutableList() })
+                    profiles = PopupProfiles.validate(draft.entries)
+                    original = draft.baseline
+                    schema = draft.schema
+                    shifted = draft.shifted
                 }
             }.onFailure { android.util.Log.w("PopupEditor", "Unable to restore editor draft") }
         }
+        loadState()
         setupRecyclerView()
     }
 
@@ -171,7 +192,7 @@ class PopupEditorActivity : SettingsUiActivity() {
         super.onSaveInstanceState(outState)
         runCatching {
             draftState.save(outState, kotlinx.serialization.json.Json.encodeToString(
-                Draft(popupFile?.canonicalPath, originalEntries, entries)))
+                Draft(popupFile?.canonicalPath, original, document(), schema, shifted)))
         }.onFailure { draftState.retain(outState) }
     }
 
@@ -214,23 +235,67 @@ class PopupEditorActivity : SettingsUiActivity() {
     }
 
     private fun loadState() {
-        // User preset first; otherwise start from the same defaults the keyboard falls back to.
-        val snapshot = ConfigProviders.readPopupPreset<Map<String, List<String>>>()
-        val parsed: Map<String, List<String>> = snapshot?.value
-            ?: readDefaultPreset()
-        parsed.toSortedMap().forEach { (k, v) ->
-            entries[k] = v.toMutableList()
-        }
-        originalEntries = normalizedEntries()
+        entries.clear()
+        profiles.entries(schema, shifted).toSortedMap().forEach { (key, values) -> entries[key] = values.toMutableList() }
+        val state = getString(if (shifted) R.string.popup_shifted else R.string.popup_normal)
+        scopeButton.text = getString(R.string.popup_scope, profiles.selected, schema, state)
+        adapter?.notifyDataSetChanged()
+        updateSaveButtonState()
     }
 
-    private fun readDefaultPreset(): Map<String, List<String>> {
-        // Match the keyboard: asset entries win, and absent keys use the compiled table.
-        val compiled = PopupPreset.mapValues { (_, values) -> values.asList() }
-        val defaults = compiled + BundledPresets.readBundledPopupPreset().orEmpty()
-        return defaults.mapValues { (_, values) ->
-            values.map { it.trim() }.filter { it.isNotEmpty() }
+    private fun chooseScope() {
+        profiles = PopupProfiles(document())
+        val states = listOf(R.string.popup_profile, R.string.popup_schema,
+            if (shifted) R.string.popup_switch_normal else R.string.popup_switch_shifted)
+        MaterialAlertDialogBuilder(this).setTitle(scopeButton.text)
+            .setItems(states.map { getString(it) }.toTypedArray()) { _, index ->
+                when (index) {
+                    0 -> chooseName(true)
+                    1 -> chooseName(false)
+                    else -> {
+                        shifted = !shifted
+                        loadState()
+                    }
+                }
+            }.show()
+    }
+
+    private fun chooseName(profile: Boolean) {
+        val title = if (profile) R.string.popup_profile else R.string.popup_schema
+        val names = if (profile) profiles.profiles.keys.toList() else (listOf("default") + profiles.schemas.keys).distinct()
+        val current = if (profile) profiles.selected else schema
+        fun select(name: String) {
+            if (profile) {
+                val selected = profiles.profiles[name]?.jsonObject ?: profiles.active
+                profiles = PopupProfiles(profiles.select(name, selected))
+                schema = "default"
+                shifted = false
+            } else schema = name
+            loadState()
         }
+        val chooser = MaterialAlertDialogBuilder(this).setTitle(title)
+            .setSingleChoiceItems(names.toTypedArray(), names.indexOf(current)) { dialog, index ->
+                dialog.dismiss()
+                select(names[index])
+            }.setPositiveButton(if (profile) R.string.popup_duplicate else R.string.add) { _, _ ->
+                val edit = TextInputEditText(this).apply { setSingleLine() }
+                MaterialAlertDialogBuilder(this).setTitle(title).setView(edit)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        val name = edit.text.toString().trim()
+                        if (name in names) showToast(getString(R.string.popup_editor_key_exists, name))
+                        else if (name.isNotEmpty()) select(name)
+                    }.setNegativeButton(android.R.string.cancel, null).show()
+            }
+        if (profile && names.size > 1) {
+            chooser.setNeutralButton(R.string.popup_delete_profile) { _, _ ->
+                MaterialAlertDialogBuilder(this).setMessage(getString(R.string.popup_confirm_delete_profile, current))
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        profiles = PopupProfiles(profiles.removeSelected())
+                        select(profiles.selected)
+                    }.setNegativeButton(android.R.string.cancel, null).show()
+            }
+        }
+        chooser.show()
     }
 
     private fun setupRecyclerView() {
@@ -247,6 +312,12 @@ class PopupEditorActivity : SettingsUiActivity() {
     private fun openEditor(originalKey: String?) {
         val currentKey = originalKey.orEmpty()
         val values = entries[originalKey].orEmpty().toMutableList()
+
+        fun acceptCandidate(candidate: JsonElement): Boolean {
+            if (runCatching { profiles.candidate(candidate) }.isSuccess) return true
+            showToast(getString(R.string.popup_invalid_action))
+            return false
+        }
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -327,7 +398,7 @@ class PopupEditorActivity : SettingsUiActivity() {
             candidatesFlow.removeAllViews()
             values.forEachIndexed { index, value ->
                 val candidateChip = TextView(this@PopupEditorActivity).apply {
-                    text = value
+                    text = profiles.candidate(value).caption(this@PopupEditorActivity, catalog)
                     textSize = 14f
                     setPadding(dp(10), dp(5), dp(10), dp(5))
                     gravity = android.view.Gravity.CENTER
@@ -364,7 +435,7 @@ class PopupEditorActivity : SettingsUiActivity() {
                                     performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                                     MaterialAlertDialogBuilder(this@PopupEditorActivity)
                                         .setTitle(R.string.delete)
-                                        .setMessage(getString(R.string.popup_editor_delete_candidate_confirm, value))
+                                        .setMessage(getString(R.string.popup_editor_delete_candidate_confirm, text))
                                         .setPositiveButton(R.string.delete) { _, _ ->
                                             values.removeAt(index)
                                             buildCandidates()
@@ -390,22 +461,10 @@ class PopupEditorActivity : SettingsUiActivity() {
                     }
                     setOnClickListener {
                         if (longPressTriggered || candidatesFlow.isDragging) return@setOnClickListener
-                        TextInputEditText(this@PopupEditorActivity).apply {
-                            setText(value)
-                            setSelection(text?.length ?: 0)
-                        }.let { edit ->
-                            MaterialAlertDialogBuilder(this@PopupEditorActivity)
-                                .setTitle(R.string.edit)
-                                .setView(edit)
-                                .setPositiveButton(android.R.string.ok) { _, _ ->
-                                    val newValue = edit.text.toString().trim()
-                                    if (newValue.isNotEmpty()) {
-                                        values[index] = newValue
-                                        buildCandidates()
-                                    }
-                                }
-                                .setNegativeButton(android.R.string.cancel, null)
-                                .show()
+                        picker.edit(value) { replacement ->
+                            if (!acceptCandidate(replacement)) return@edit
+                            values[index] = replacement
+                            buildCandidates()
                         }
                     }
                 }
@@ -436,21 +495,10 @@ class PopupEditorActivity : SettingsUiActivity() {
                     setMargins(dp(4), dp(4), dp(4), dp(4))
                 }
                 setOnClickListener {
-                    TextInputEditText(this@PopupEditorActivity).apply {
-                        hint = getString(R.string.popup_editor_candidate_input_hint)
-                    }.let { edit ->
-                        MaterialAlertDialogBuilder(this@PopupEditorActivity)
-                            .setTitle(R.string.popup_editor_add_candidate)
-                            .setView(edit)
-                            .setPositiveButton(android.R.string.ok) { _, _ ->
-                                val newValue = edit.text.toString().trim()
-                                if (newValue.isNotEmpty()) {
-                                    values.add(newValue)
-                                    buildCandidates()
-                                }
-                            }
-                            .setNegativeButton(android.R.string.cancel, null)
-                            .show()
+                    picker.choose { newValue ->
+                        if (!acceptCandidate(newValue)) return@choose
+                        values.add(newValue)
+                        buildCandidates()
                     }
                 }
             }
@@ -475,14 +523,14 @@ class PopupEditorActivity : SettingsUiActivity() {
                 // 等待 Drag 动画完成后重建 UI
                 candidatesFlow.postDelayed({
                     // 根据 FlowLayout 中视图的最终顺序更新数据
-                    val newOrder = mutableListOf<String>()
+                    val newOrder = mutableListOf<JsonElement>()
                     for (i in 0 until candidatesFlow.childCount) {
                         val child = candidatesFlow.getChildAt(i)
                         if (child is TextView) {
                             // Skip the add button by tag, not by comparing its label: a candidate
                             // whose text happened to equal that label was dropped from the list.
                             if (child.tag == DraggableFlowLayout.TAG_NOT_DRAGGABLE) continue
-                            newOrder.add(child.text.toString())
+                            values.getOrNull(child.tag as? Int ?: continue)?.let(newOrder::add)
                         }
                     }
                     // 验证：新列表长度应该等于原列表长度，且内容相同（顺序可能不同）
@@ -499,7 +547,7 @@ class PopupEditorActivity : SettingsUiActivity() {
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(if (originalKey == null) R.string.add else R.string.edit)
-            .setView(container)
+            .setView(android.widget.ScrollView(this).apply { addView(container) })
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
@@ -507,7 +555,7 @@ class PopupEditorActivity : SettingsUiActivity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val newKey = currentKeyValue
-                if (newKey.isEmpty() || newKey == getString(R.string.popup_editor_key_input_hint)) {
+                if (newKey.isBlank() || newKey == getString(R.string.popup_editor_key_input_hint)) {
                     showToast(getString(R.string.popup_editor_key_empty))
                     return@setOnClickListener
                 }
@@ -574,22 +622,21 @@ class PopupEditorActivity : SettingsUiActivity() {
         }
 
         // Editing can continue during IO. Only the snapshot that reaches disk becomes the baseline.
-        val snapshot = normalizedEntries()
-        val changed = snapshot != originalEntries
+        val snapshot = document()
+        val changed = snapshot != original
         savingEntries = snapshot
         updateSaveButtonState()
         lifecycleScope.launch {
             try {
                 val written = withContext(Dispatchers.IO) {
                     if (!changed && file.isFile && file.length() > 0) return@withContext false
-                    val json = JsonObject(snapshot.mapValues { (_, values) ->
-                        JsonArray(values.map { JsonPrimitive(it) })
-                    })
-                    FileUtil.writeAtomically(file, LayoutJsonUtils.formatJsonCompact(json) + "\n")
+                    PopupProfiles.validate(snapshot)
+                    FileUtil.writeAtomically(file, LayoutJsonUtils.formatJsonCompact(snapshot) + "\n")
                     true
                 }
                 if (written) {
-                    originalEntries = snapshot
+                    original = snapshot
+                    PopupComponent.invalidatePopupPresetCache()
                     ConfigProviders.ensureWatching()
                     showToast(getString(R.string.popup_preset_saved_at))
                 }
@@ -718,25 +765,16 @@ class PopupEditorActivity : SettingsUiActivity() {
 
     private fun applyImportedPopupJson(json: String) {
         runCatching {
-            val parsed = Json.parseToJsonElement(json).jsonObject.mapValues { (_, v) ->
-                val arr = v.jsonArray
-                val values = arr.map { it.jsonPrimitive.contentOrNull?.trim() }
-                require(values.none { it == null }) { "Invalid popup entry payload" }
-                values.filterNotNull().filter { it.isNotEmpty() }
-            }
-            if (parsed.isEmpty() || parsed.values.none { it.isNotEmpty() }) {
-                throw IllegalArgumentException("No valid popup entries")
-            }
-            parsed
+            PopupProfiles.validate(Json.parseToJsonElement(json).jsonObject).also { require(it.names.isNotEmpty()) }
         }.onSuccess { parsed ->
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.text_keyboard_layout_qr_import_confirm_title)
-                .setMessage(getString(R.string.text_keyboard_layout_qr_import_confirm_message, parsed.size))
+                .setMessage(getString(R.string.text_keyboard_layout_qr_import_confirm_message, parsed.names.size))
                 .setPositiveButton(android.R.string.ok) { _, _ ->
-                    entries.clear()
-                    parsed.toSortedMap().forEach { (k, v) -> entries[k] = v.toMutableList() }
-                    adapter?.notifyDataSetChanged()
-                    updateSaveButtonState()
+                    profiles = parsed
+                    schema = "default"
+                    shifted = false
+                    loadState()
                     showToast(getString(R.string.text_keyboard_layout_qr_import_success))
                 }
                 .setNegativeButton(android.R.string.cancel, null)
@@ -763,13 +801,12 @@ class PopupEditorActivity : SettingsUiActivity() {
         }
     }
 
-    private fun normalizedEntries(): Map<String, List<String>> =
-        entries.toSortedMap().mapValues { (_, value) -> value.toList() }
+    private fun document() = profiles.replace(schema, shifted, entries)
 
     private fun hasChanges(): Boolean {
         // Reverting to the old baseline during a write still leaves a draft if the write succeeds.
         val pending = savingEntries
-        return (pending != null && pending != originalEntries) || normalizedEntries() != originalEntries
+        return (pending != null && pending != original) || document() != original
     }
 
     private fun updateSaveButtonState() {
@@ -887,12 +924,12 @@ class PopupEditorActivity : SettingsUiActivity() {
                 }
             }
 
-            fun bind(key: String, values: List<String>) {
+            fun bind(key: String, values: List<JsonElement>) {
                 keyBadge.text = key
                 candidatesFlow.removeAllViews()
                 values.forEach { value ->
                     val candidateChip = TextView(rowLayout.context).apply {
-                        text = value
+                        text = profiles.candidate(value).caption(this@PopupEditorActivity, catalog)
                         textSize = 14f
                         setPadding(dp(10), dp(5), dp(10), dp(5))
                         gravity = android.view.Gravity.CENTER

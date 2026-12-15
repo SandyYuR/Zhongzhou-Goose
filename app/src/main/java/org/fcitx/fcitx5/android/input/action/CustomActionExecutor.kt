@@ -141,7 +141,7 @@ fun executeMacroSteps(steps: List<MacroStep>, service: FcitxInputMethodService, 
                 if (step.id.isNotBlank()) hasOsLConsumingStep = true
                 if (step.isJsAppStep()) {
                     JsApps.openFromMacro(service, step.id, steps.selectsForJsApp(index - 1))
-                } else if (ButtonAction.fromId(step.id) != null) {
+                } else if (ButtonAction.fromId(step.id) != null || step.id.startsWith(org.fcitx.fcitx5.android.input.popup.FOLDER_PREFIX)) {
                     service.inputView?.executeButtonAction(step.id)
                 } else {
                     val route = ROUTE_MAP[step.id]

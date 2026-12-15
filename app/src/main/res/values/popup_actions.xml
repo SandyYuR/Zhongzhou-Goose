@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="popup_scope">%1$s · %2$s · %3$s ▾</string>
+    <string name="popup_profile">弹出菜单配置</string>
+    <string name="popup_duplicate">复制为新配置</string>
+    <string name="popup_delete_profile">删除当前配置</string>
+    <string name="popup_confirm_delete_profile">删除弹出菜单配置“%1$s”及其各方案的所有映射？保存后生效。</string>
+    <string name="popup_schema">Rime 方案 ID</string>
+    <string name="popup_normal">普通</string>
+    <string name="popup_shifted">Shift</string>
+    <string name="popup_switch_normal">编辑普通状态</string>
+    <string name="popup_switch_shifted">编辑 Shift 状态</string>
+    <string name="popup_text">字符或短语</string>
+    <string name="popup_app">应用动作</string>
+    <string name="popup_plugin">JS 工具</string>
+    <string name="popup_toolbar">工具栏与文件夹</string>
+    <string name="popup_open_toolbar">展开状态区</string>
+    <string name="popup_macro">组合动作</string>
+    <string name="popup_label">自定义标签（留空使用默认显示）</string>
+    <string name="popup_reselect">更换候选</string>
+    <string name="popup_invalid_action">请检查组合动作是否完整，或重新选择工具。</string>
+    <string name="popup_folder_label">文件夹 · %1$s</string>
+    <string name="popup_macro_label">宏</string>
+    <string name="popup_key_reference">长按菜单 · %1$s</string>
+    <string name="popup_key_default">跟随按键</string>
+    <string name="popup_key_title">选择长按菜单</string>
+    <string name="popup_replace_long_press">使用弹出菜单将替换此键的长按宏。</string>
+</resources>

@@ -858,6 +858,15 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
         }
     }
 
+    internal fun openFolder(id: String) {
+        val folder = org.fcitx.fcitx5.android.input.popup.toolbarButtons(isPasswordField)
+            .singleOrNull { it.isFolder && it.id == id } ?: return
+        val anchor = view.takeIf { it.isShown && it.height > 0 } ?: service.inputView ?: return
+        service.toolbarFolderPopup.show(anchor, theme, folder, asciiMode) { member, longPress ->
+            runFolderMember(member, anchor, longPress)
+        }
+    }
+
     private fun runFolderMember(member: ConfigurableButton, anchor: View, longPress: Boolean) {
         val action = ButtonAction.fromId(member.id)
         when {
