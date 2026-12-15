@@ -1,0 +1,33 @@
+{
+  "base": "edb2ce570565c3e1d7c451e632523225c4e9210d",
+  "head": "8af65c230379e1ed32832a0e9b70a40279330317",
+  "code_tree": "4ab689bfb6a0bf4376a9d906f28f5d429ec83d49",
+  "documentation_baseline": "2af3b7f9346c794d04f24c0840f0a8da62d3178f",
+  "generated": "2026-12-15",
+  "commits": [
+    {
+      "sha": "8af65c230379e1ed32832a0e9b70a40279330317",
+      "subject": "修复(符号面板): 校正内置标点、表情检索与颜文字并保留最近使用的肤色",
+      "files": [
+        "app/src/main/assets/bundled/symbols/emoji-search.json",
+        "app/src/main/assets/bundled/symbols/emoji.json",
+        "app/src/main/assets/bundled/symbols/kaomoji.json",
+        "app/src/main/assets/bundled/symbols/symbols.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerPolicy.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerSearch.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/EmojiModifier.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolCatalogParseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelStyleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/popup/EmojiModifierTest.kt"
+      ],
+      "documentation": [
+        "features/symbol-panel.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-15-symbol-catalog.md"
+      ]
+    }
+  ]
+}
