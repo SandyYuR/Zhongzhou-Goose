@@ -26,6 +26,15 @@ internal class AssistantHistory(context: Context, kind: String) {
 
     fun appendAssistant(text: String) = appendMessages(listOf(AssistantMessage("assistant", text)))
 
+    fun replaceExplanation(question: String, previous: String, text: String) = synchronized(AssistantHistory::class.java) {
+        val messages = read()
+        if (messages.takeLast(2) != listOf(AssistantMessage("user", question), AssistantMessage("assistant", previous))) {
+            throw AssistantFailure("stale")
+        }
+        val updated = messages.dropLast(1) + AssistantMessage("assistant", text)
+        preferences.edit().putString(key, AssistantHistoryCodec.encode(updated)).apply()
+    }
+
     private fun appendMessages(additions: List<AssistantMessage>) = synchronized(AssistantHistory::class.java) {
         FcitxDaemon.requireUserDataAvailable()
         preferences.edit().putString(key, AssistantHistoryCodec.encode(read() + additions)).apply()

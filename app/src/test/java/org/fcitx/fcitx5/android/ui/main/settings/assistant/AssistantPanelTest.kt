@@ -669,6 +669,21 @@ class AssistantPanelTest {
             assertEquals(View.GONE, button(panel, "apply").visibility)
             assertEquals(listOf("Change this fixture", "A readable explanation without modification JSON"),
                 AssistantHistory(appContext, "layout").read().map { it.text })
+            input(panel).setText("Next question")
+            AssistantPanelClientShadow.failure = AssistantFailure("response_token_limit")
+            button(panel, "retry").performClick()
+            idle()
+            assertEquals(View.VISIBLE, button(panel, "retry").visibility)
+            assertEquals("A readable explanation without modification JSON", AssistantHistory(appContext, "layout").read().last().text)
+            AssistantPanelClientShadow.failure = null
+            button(panel, "retry").performClick()
+            idle()
+            assertEquals(3, AssistantPanelClientShadow.calls)
+            assertEquals(1, AssistantPanelClientShadow.lastMessages.size)
+            assertEquals("Next question", input(panel).text.toString())
+            assertEquals(listOf("user", "assistant"), AssistantHistory(appContext, "layout").read().map { it.role })
+            assertEquals(1, state.proposed)
+            assertEquals(0, state.applied)
         }
     }
 

@@ -612,7 +612,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         if (!gate.current(ticket)) throw CancellationException("Superseded")
     }
 
-    private fun send(retryQuestion: String? = null) {
+    private fun send(retryQuestion: String? = null, previousExplanation: String? = null) {
         if (busy || closed) return
         if (displayedConnection != AssistantConfigStore.load()) {
             invalidateRequest()
@@ -624,17 +624,23 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         if (user.isEmpty()) { status.setText(R.string.assistant_request_empty); return }
         val messagesBeforeSend = history.read()
         val previousMessages = if (retryQuestion != null) {
-            if (messagesBeforeSend.lastOrNull() != AssistantMessage("user", user)) {
+            val lastTurn = listOfNotNull(AssistantMessage("user", user),
+                previousExplanation?.let { AssistantMessage("assistant", it) })
+            if (messagesBeforeSend.takeLast(lastTurn.size) != lastTurn) {
                 invalidateRequest()
                 renderHistory()
                 status.setText(R.string.assistant_error_stale)
                 return
             }
-            messagesBeforeSend.dropLast(1)
+            messagesBeforeSend.dropLast(lastTurn.size)
         } else {
             history.appendUser(user)
             input.setText("")
             messagesBeforeSend
+        }
+        fun recordReply(text: String) {
+            if (previousExplanation == null) history.appendAssistant(text)
+            else history.replaceExplanation(user, previousExplanation, text)
         }
         clearInterruption()
         renderHistory()
@@ -670,7 +676,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                 }
                 ensureCurrent(ticket, snapshot)
                 val system = workspace.systemPrompt() + "\n" + COMMON_PROMPT
-                val messages = previousMessages.toMutableList()
+                val messages = AssistantProtocol.conversationHistory(previousMessages).toMutableList()
                 messages += AssistantMessage("user", buildJsonObject {
                     put("request", user); put("target", snapshot.target); put("context", snapshot.context)
                 }.toString())
@@ -717,7 +723,13 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                     ensureCurrent(ticket, snapshot)
                     if (!pendingStore.isCurrentInMemory(recordToken)) throw AssistantFailure("stale")
                     if (!AssistantConfigStore.authorized(connection)) throw AssistantFailure("connection_changed")
-                    history.appendAssistant(message); renderHistory(); live.setMarkdown(""); live.visibility = GONE
+                    try {
+                        recordReply(message)
+                    } catch (failure: AssistantFailure) {
+                        if (proposal != null) pendingStore.clear(recordToken)
+                        throw failure
+                    }
+                    renderHistory(); live.setMarkdown(""); live.visibility = GONE
                     if (proposal != null) showProposal(Pending(snapshot, proposal, ticket, connection).apply { this.recordToken = recordToken })
                     else viewport.post { if (!closed && gate.current(ticket)) viewport.smoothScrollTo(0, transcript.bottom) }
                     status.setText(if (proposal != null) R.string.assistant_review else R.string.assistant_finished)
@@ -738,16 +750,16 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                     if (!gate.current(ticket)) return@launch
                     val current = canDisplay && pendingStore.isCurrentInMemory(checkNotNull(token)) &&
                         AssistantConfigStore.authorized(checkNotNull(connection))
-                    if (current && display != null) {
-                        history.appendAssistant(display)
-                        renderHistory()
+                    if (current && display != null && runCatching { recordReply(display) }.isFailure) {
+                        clearInterruption()
+                        showError(AssistantFailure("stale"))
+                        return@launch
                     }
-                    val retryable = current && display == null && failure?.reason in setOf(
-                        "network", "timeout", "http", "response_incomplete", "response_format", "response_limit", "response_provider"
-                    )
-                    if (retryable && live.visibility == VISIBLE && failure?.reason in setOf(
-                            "network", "timeout", "response_incomplete", "response_format", "response_limit"
-                        )) {
+                    if (current && display != null) renderHistory()
+                    val partialReasons = setOf("network", "timeout", "response_incomplete", "response_format",
+                        "response_limit", "response_token_limit")
+                    val retryable = current && failure?.reason in (partialReasons + setOf("http", "response_provider"))
+                    if (retryable && display == null && live.visibility == VISIBLE && failure?.reason in partialReasons) {
                         interrupted.visibility = VISIBLE
                     } else {
                         live.setMarkdown("")
@@ -755,10 +767,11 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                     }
                     if (retryable) {
                         retry.visibility = VISIBLE
-                        retry.setOnClickListener { if (gate.current(ticket)) send(user) }
+                        retry.setOnClickListener { if (gate.current(ticket)) send(user, display ?: previousExplanation) }
                         viewport.post { if (gate.current(ticket)) viewport.smoothScrollTo(0, retry.bottom) }
                     }
-                    showError(error)
+                    if (current && display != null) status.setText(R.string.assistant_explanation_only)
+                    else showError(error)
                 }
             } finally {
                 if (gate.current(ticket)) setBusy(false)
@@ -914,6 +927,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                 "timeout" -> ui.getString(R.string.assistant_error_timeout)
                 "read_limit" -> ui.getString(R.string.assistant_error_reads)
                 "response_incomplete" -> ui.getString(R.string.assistant_error_response_incomplete)
+                "response_token_limit" -> ui.getString(R.string.assistant_error_response_token_limit)
                 "response_limit" -> ui.getString(R.string.assistant_error_response_limit)
                 "response_format" -> ui.getString(R.string.assistant_error_response_format)
                 "response_provider" -> ui.getString(R.string.assistant_error_response_provider)
@@ -984,6 +998,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             Read: {"message":"why current evidence is needed", "read":[one or more workspace read requests]}.
             Propose: {"message":"explanation of the proposed changes", "operations":[one or more workspace operations]}.
             Omit the unused array fields; do not output empty arrays. Never combine read and operations.
+            Even follow-up questions and short confirmations must use the Explain JSON object. Keep message concise and omit copies of the patch or document from it.
             Use only the read and operation schemas and batch limits declared by this workspace. At most four read rounds are available.
             No extra top-level keys, JSON fences, or text outside the JSON object. The message string may contain concise Markdown.
             Every operation is a proposal, never an executed action. The user must inspect a preview and explicitly apply it.
