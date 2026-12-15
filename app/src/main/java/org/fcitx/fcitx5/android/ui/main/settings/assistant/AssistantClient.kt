@@ -47,6 +47,8 @@ internal class AssistantClient(
                 val destination = AssistantProtocol.endpoint(connection)
                 val result = CompletableDeferred<JsonObject>()
                 val decoder = AssistantStreamDecoder(connection.protocol)
+                var lastPreview: String? = null
+                var lastPreviewTime: Long? = null
                 val streams = JsAppStreams(
                     scope = this,
                     checkUrl = { raw ->
@@ -66,7 +68,17 @@ internal class AssistantClient(
                                 is StreamEvent.Chunk -> {
                                     if (!authorized(connection)) throw AssistantFailure("connection_changed")
                                     decoder.accept(event.event, event.data)
-                                    onDelta(AssistantProtocol.messagePreview(decoder.text))
+                                    // Updating the UI rebuilds Markdown views on the main thread. Coalesce
+                                    // small deltas, but publish the final message before checking approval again.
+                                    val now = System.nanoTime()
+                                    if (decoder.completed || lastPreviewTime?.let { now - it >= 80_000_000L } != false) {
+                                        val preview = AssistantProtocol.messagePreview(decoder.text)
+                                        if (preview != lastPreview) {
+                                            onDelta(preview)
+                                            lastPreview = preview
+                                            lastPreviewTime = now
+                                        }
+                                    }
                                     if (!authorized(connection)) throw AssistantFailure("connection_changed")
                                     if (decoder.completed) result.complete(AssistantProtocol.reply(decoder.text))
                                 }
@@ -165,6 +177,8 @@ internal object AssistantProtocol {
                 }
             }
             require(reply["read"]?.jsonArray.isNullOrEmpty() || reply["operations"]?.jsonArray.isNullOrEmpty())
+            if (message.content.isBlank() && reply["read"]?.jsonArray.isNullOrEmpty() &&
+                reply["operations"]?.jsonArray.isNullOrEmpty()) throw AssistantFailure("response_incomplete")
             return reply
         } catch (error: AssistantFailure) {
             throw error
@@ -284,10 +298,13 @@ internal class AssistantStreamDecoder(private val protocol: String) {
             "chat" -> reply["choices"]?.jsonArray?.firstOrNull()?.jsonObject?.let { choice ->
                 val finish = choice["finish_reason"]?.jsonPrimitive?.contentOrNull
                 stopReason(finish, setOf("stop"))
-                delta = AssistantProtocol.messageText(choice["delta"]?.jsonObject)
+                delta = AssistantProtocol.messageText(choice["delta"]?.takeUnless { it == JsonNull }?.jsonObject)
                 if (finish == "stop") {
                     // Some compatible gateways send the final message instead of delta.content.
-                    choice["message"]?.jsonObject?.let { finalText = AssistantProtocol.messageText(it) }
+                    choice["message"]?.takeUnless { it == JsonNull }?.jsonObject?.let {
+                        val message = AssistantProtocol.messageText(it)
+                        if (message.isNotEmpty()) finalText = message
+                    }
                     completed = true
                 }
             }

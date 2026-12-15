@@ -173,6 +173,26 @@ class AssistantProtocolTest {
         assertEquals(finalText, decoder.finish())
     }
 
+    @Test fun nullFieldsInChatStopFramesPreserveContentAndNeverMaskAnUnsuccessfulStop() {
+        val decoder = AssistantStreamDecoder("chat")
+        decoder.accept("message", """{"choices":[{"delta":{"content":"answer"}}]}""")
+        decoder.accept("message", """{"choices":[{"delta":null,"message":null,"finish_reason":"stop"}]}""")
+        assertEquals("answer", decoder.finish())
+        val truncated = AssistantStreamDecoder("chat")
+        assertEquals("response_incomplete", failure {
+            truncated.accept("message", """{"choices":[{"delta":null,"message":null,"finish_reason":"length"}]}""")
+        }.reason)
+        assertEquals("response_incomplete", failure { AssistantProtocol.reply("""{"message":" "}""") }.reason)
+    }
+
+    @Test fun finalTranscriptPreservesTheEntireAcceptedMessageAcrossTheFormerUtf16Boundary() {
+        val text = "中".repeat(16383) + "🧮" + "文".repeat(16383)
+        val reply = AssistantProtocol.reply(buildJsonObject { put("message", text) }.toString())
+        val message = AssistantMessage("assistant", reply.getValue("message").jsonPrimitive.content)
+        val stored = AssistantHistoryCodec.encode(listOf(message))
+        assertEquals(text, AssistantHistoryCodec.decode(stored).single().text)
+    }
+
     @Test fun anthropicRequiresASuccessfulStopReasonBeforeMessageStop() {
         val missing = AssistantStreamDecoder("anthropic")
         assertEquals("response_incomplete", failure { missing.accept("message_stop", "{\"type\":\"message_stop\"}") }.reason)

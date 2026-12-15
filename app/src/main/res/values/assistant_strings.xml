@@ -27,6 +27,8 @@
     <string name="assistant_request">描述想要的修改</string>
     <string name="assistant_request_empty">请先输入请求。</string>
     <string name="assistant_send">发送</string>
+    <string name="assistant_retry">重新发送上一条</string>
+    <string name="assistant_interrupted">回复未完成 · 以下片段仅供阅读</string>
     <string name="assistant_cancel">取消</string>
     <string name="assistant_apply">应用已审阅的修改</string>
     <string name="assistant_working">正在等待模型回复…</string>

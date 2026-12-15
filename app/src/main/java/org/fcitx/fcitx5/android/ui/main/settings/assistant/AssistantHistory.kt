@@ -40,7 +40,8 @@ internal class AssistantHistory(context: Context, kind: String) {
 internal object AssistantHistoryCodec {
     const val MAX_MESSAGES = 24
     const val MAX_CHARS = 64 * 1024
-    private const val MAX_ITEM = 16 * 1024
+    // The transcript is rebuilt from history when streaming finishes. Keep every accepted reply intact.
+    private const val MAX_ITEM = AssistantProtocol.MAX_MESSAGE
 
     fun key(kind: String): String {
         require(Regex("[a-z][a-z0-9_-]{0,31}").matches(kind))

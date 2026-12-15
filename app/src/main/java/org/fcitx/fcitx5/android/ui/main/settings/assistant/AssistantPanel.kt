@@ -74,6 +74,8 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private val configuration = LinearLayout(ui).apply { orientation = VERTICAL; visibility = GONE }
     private val transcript = LinearLayout(ui).apply { orientation = VERTICAL }
     private val live = AssistantMarkdownView(ui).apply { visibility = GONE }
+    private val interrupted = text(ui.getString(R.string.assistant_interrupted)).apply { visibility = GONE }
+    private val retry = EditorUi.button(ui, R.string.assistant_retry) {}.apply { visibility = GONE }
     private val status = text("").apply {
         accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         maxLines = 2
@@ -170,7 +172,11 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         configActions += listOf(save, remove, protocol, endpoint, model, key)
         configuration.addView(WrappingActionRow(ui).apply { addView(save); addView(remove) }, block())
         body.addView(EditorUi.card(ui, configuration), block())
-        body.addView(transcript, block()); body.addView(live, block()); body.addView(proposalView, block())
+        body.addView(transcript, block())
+        body.addView(interrupted, block())
+        body.addView(live, block())
+        body.addView(retry, block())
+        body.addView(proposalView, block())
         addView(viewport, LayoutParams(-1, 0, 1f))
         undoDraft = EditorUi.button(ui, R.string.layout_editor_undo) { undo() }.apply {
             visibility = GONE
@@ -477,13 +483,25 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         if (!gate.current(ticket)) throw CancellationException("Superseded")
     }
 
-    private fun send() {
+    private fun send(retryQuestion: String? = null) {
         if (busy || closed) return
-        val user = input.text.toString().trim()
+        val user = retryQuestion ?: input.text.toString().trim()
         if (user.isEmpty()) { status.setText(R.string.assistant_request_empty); return }
-        val previousMessages = history.read()
-        history.appendUser(user)
-        input.setText("")
+        val messagesBeforeSend = history.read()
+        val previousMessages = if (retryQuestion != null) {
+            if (messagesBeforeSend.lastOrNull() != AssistantMessage("user", user)) {
+                invalidateRequest()
+                renderHistory()
+                status.setText(R.string.assistant_error_stale)
+                return
+            }
+            messagesBeforeSend.dropLast(1)
+        } else {
+            history.appendUser(user)
+            input.setText("")
+            messagesBeforeSend
+        }
+        clearInterruption()
         renderHistory()
         val ticket = gate.begin()
         clearProposal(); live.setMarkdown(""); live.visibility = VISIBLE; status.setText(R.string.assistant_working)
@@ -546,6 +564,8 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
                         require(result.toString().length <= AssistantProtocol.MAX_RESPONSE)
                         messages += AssistantMessage("assistant", response.toString())
                         messages += AssistantMessage("user", buildJsonObject { put("read_result", result) }.toString())
+                        live.setMarkdown("")
+                        live.visibility = GONE
                         continue
                     }
                     val proposal = workspace.propose(response, snapshot)
@@ -572,18 +592,36 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
             } catch (error: Throwable) {
                 if (gate.current(ticket)) {
                     clearProposal()
-                    val display = (error as? AssistantFailure)?.displayText
+                    val failure = error as? AssistantFailure
+                    val display = failure?.displayText
                     val snapshot = activeSnapshot
                     val connection = activeConnection
                     val token = activeRecordToken
-                    val canDisplay = display != null && snapshot != null && connection != null && token != null &&
+                    val canDisplay = snapshot != null && connection != null && token != null &&
                         runCatching { pendingStore.isCurrent(token) && workspace.isCurrent(snapshot) }.getOrDefault(false)
                     if (!gate.current(ticket)) return@launch
-                    if (canDisplay && pendingStore.isCurrentInMemory(checkNotNull(token)) &&
-                        AssistantConfigStore.authorized(checkNotNull(connection))) {
-                        history.appendAssistant(checkNotNull(display)); renderHistory()
+                    val current = canDisplay && pendingStore.isCurrentInMemory(checkNotNull(token)) &&
+                        AssistantConfigStore.authorized(checkNotNull(connection))
+                    if (current && display != null) {
+                        history.appendAssistant(display)
+                        renderHistory()
                     }
-                    live.setMarkdown(""); live.visibility = GONE
+                    val retryable = current && display == null && failure?.reason in setOf(
+                        "network", "timeout", "http", "response_incomplete", "response_format", "response_limit", "response_provider"
+                    )
+                    if (retryable && live.visibility == VISIBLE && failure?.reason in setOf(
+                            "network", "timeout", "response_incomplete", "response_format", "response_limit"
+                        )) {
+                        interrupted.visibility = VISIBLE
+                    } else {
+                        live.setMarkdown("")
+                        live.visibility = GONE
+                    }
+                    if (retryable) {
+                        retry.visibility = VISIBLE
+                        retry.setOnClickListener { if (gate.current(ticket)) send(user) }
+                        viewport.post { if (gate.current(ticket)) viewport.smoothScrollTo(0, retry.bottom) }
+                    }
                     showError(error)
                 }
             } finally {
@@ -594,7 +632,7 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
 
     /** Rebuild an explicitly unconsumed proposal through the original read/propose validators. */
     fun restorePendingProposal() {
-        if (closed || busy || pending != null) return
+        if (closed || busy || pending != null || retry.visibility == VISIBLE) return
         val ticket = gate.begin()
         setBusy(true)
         job = scope.launch {
@@ -775,8 +813,15 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     /** Call whenever the owning editor switches target; the next request captures a fresh snapshot. */
     fun invalidateRequest() {
         gate.invalidate(); job?.cancel(); job = null; clearProposal()
+        clearInterruption()
         live.setMarkdown(""); live.visibility = GONE; applying = false
         setBusy(false)
+    }
+
+    private fun clearInterruption() {
+        retry.setOnClickListener(null)
+        retry.visibility = GONE
+        interrupted.visibility = GONE
     }
 
     /** The owning Activity/editor must close the panel before dropping its scope. */
