@@ -20,6 +20,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.view.Gravity
+import androidx.core.view.doOnNextLayout
 import androidx.core.widget.NestedScrollView
 import com.google.android.material.R as MaterialR
 import com.google.android.material.button.MaterialButton
@@ -59,6 +60,8 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
     private var editingConnection: AssistantConnection? = null
     private var displayedConnection: AssistantConnection? = null
     internal val scrollingHeaderHost = LinearLayout(ui).apply { orientation = VERTICAL }
+    internal var showKeyboardPreview: ((View?) -> Unit)? = null
+    private var previewButton: MaterialButton? = null
     private val body = LinearLayout(ui).apply { orientation = VERTICAL }
     private val viewport = object : NestedScrollView(ui) {
         override fun computeScrollDeltaToGetChildRectOnScreen(rect: Rect): Int {
@@ -509,6 +512,8 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
 
     private fun clearProposal() {
         availabilityRevision++; availabilityJob?.cancel(); availabilityJob = null
+        resetPreview()
+        previewButton = null
         pending = null
         proposalApply = null
         proposalView.removeAllViews(); proposalView.visibility = GONE
@@ -564,6 +569,11 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
 
     private fun updateProposalActions() {
         val value = pending?.takeIf { gate.current(it.ticket) && !closed }
+        previewButton?.let { button ->
+            if (value?.available != true) resetPreview()
+            button.visibility = if (value?.available == true) VISIBLE else GONE
+            button.isEnabled = !busy
+        }
         apply.visibility = if (value != null && !value.applied) VISIBLE else GONE
         apply.isEnabled = value != null && value.available && !value.applied && !busy
         proposalApply?.apply {
@@ -831,25 +841,45 @@ internal class AssistantPanel(context: Context, private val scope: CoroutineScop
         clearProposal(); pending = value
         require(value.proposal.diff.length <= 1024 * 1024)
         proposalView.addView(AssistantMarkdownView(ui).apply { setMarkdown(value.proposal.summary) }, block())
+        value.proposal.preview?.let { preview ->
+            previewButton = EditorUi.button(ui, R.string.layout_assistant_preview_changes, tonal = true) {
+                if (pending !== value || !value.available || busy || !gate.current(value.ticket)) return@button
+                val button = previewButton ?: return@button
+                if (button.isSelected) resetPreview() else {
+                    showKeyboardPreview?.invoke(preview)
+                    button.isSelected = true
+                    button.setText(R.string.layout_assistant_show_draft)
+                }
+            }
+            proposalView.addView(previewButton, block())
+        }
         proposalView.addView(AssistantMarkdownView(ui).apply {
             setDiff(value.proposal.diff, if (workspace.kind == "rime") "yaml" else "json")
         }, block())
-        value.proposal.preview?.let { preview ->
-            (preview.parent as? ViewGroup)?.removeView(preview)
-            proposalView.addView(preview, full())
-        }
         proposalApply = EditorUi.button(ui, R.string.assistant_reapply, tonal = true) {
             if (pending === value && value.applied) applyPending()
         }.apply { visibility = GONE }
         proposalView.addView(proposalApply, block())
         proposalView.visibility = VISIBLE
         updateProposalActions()
-        viewport.post { viewport.smoothScrollTo(0, proposalView.top) }
+        // Anchor once the reply has its new bounds. An ongoing smooth scroll can consume the
+        // first tap on the diff and move the reader after they start browsing.
+        proposalView.doOnNextLayout {
+            if (pending === value && gate.current(value.ticket)) viewport.scrollTo(0, it.top)
+        }
+    }
+
+    private fun resetPreview() {
+        val button = previewButton?.takeIf { it.isSelected } ?: return
+        showKeyboardPreview?.invoke(null)
+        button.isSelected = false
+        button.setText(R.string.layout_assistant_preview_changes)
     }
 
     private fun applyPending() {
         val value = pending ?: return
         if (busy || closed || !gate.current(value.ticket) || !value.available) return
+        resetPreview()
         applying = true; setBusy(true); status.setText(R.string.assistant_applying)
         job = scope.launch {
             try {
