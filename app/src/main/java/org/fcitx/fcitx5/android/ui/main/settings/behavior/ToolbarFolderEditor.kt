@@ -23,6 +23,21 @@ import org.fcitx.fcitx5.android.input.config.ConfigurableButton
 import org.fcitx.fcitx5.android.utils.settingsColor
 import splitties.dimensions.dp
 
+/** Use the same keyboard colors and icon resolution as the long-press and folder popups. */
+internal fun Context.toolbarIconPreview(sizeDp: Int): ToolButton {
+    val keyboardTheme = ThemeManager.activeTheme
+    return ToolButton(this, 0, keyboardTheme, barStyle = true).apply {
+        isEnabled = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ColorUtils.setAlphaComponent(keyboardTheme.barColor, 255))
+        }
+        applyToolbarScale(1f, sizeDp)
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { marginEnd = dp(8) }
+    }
+}
+
 internal fun Context.showToolbarFolderEditor(
     folder: ConfigurableButton,
     displayName: (ConfigurableButton) -> String,
@@ -30,7 +45,6 @@ internal fun Context.showToolbarFolderEditor(
 ) {
     val members = folder.members.toMutableList()
     val extracted = mutableListOf<ConfigurableButton>()
-    val keyboardTheme = ThemeManager.activeTheme
     val name = TextInputEditText(this).apply {
         setHint(R.string.toolbar_folder_name)
         setText(folder.label)
@@ -47,16 +61,7 @@ internal fun Context.showToolbarFolderEditor(
         members.forEachIndexed { index, member ->
             val label = displayName(member)
             val row = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-            row.addView(ToolButton(this, 0, keyboardTheme, barStyle = true).apply {
-                isEnabled = false
-                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(ColorUtils.setAlphaComponent(keyboardTheme.barColor, 255))
-                }
-                applyToolbarScale(1f, 40)
-                bindFolderMemberIcon(member)
-            }, LinearLayout.LayoutParams(dp(40), dp(40)).apply { marginEnd = dp(8) })
+            row.addView(toolbarIconPreview(40).apply { bindFolderMemberIcon(member) })
             row.addView(TextView(this).apply {
                 text = label
                 textSize = 14f

@@ -514,7 +514,7 @@
     <string name="reset_theme_colors" translatable="false">重置主题颜色</string>
     <string name="show_voice_input_button">显示语音输入按钮</string>
     <string name="edit_fontset">字体设定</string>
-    <string name="edit_popup_preset">弹出字符设定</string>
+    <string name="edit_popup_preset">长按弹出菜单</string>
     <string name="edit_buttons">编辑按钮</string>
     <string name="edit_buttons_summary">自定义 Kawaii Bar 和 Status Area 中的按钮</string>
     <string name="buttons_customizer_hint">点按编辑或移动，长按拖动排序。拖到另一个图标上停留，按提示松手建文件夹。</string>
@@ -575,18 +575,14 @@
     <string name="edit_button_unknown_action">未知动作: %s</string>
     <string name="delete_button_title">删除按钮</string>
     <string name="delete_button_confirm">删除此按钮？</string>
-    <string name="popup_editor_hint">点击条目可编辑，长按可删除。</string>
-    <string name="popup_editor_add_mapping">添加映射</string>
-    <string name="popup_editor_key">按键</string>
-    <string name="popup_editor_key_input_hint">请输入按键标签，例如：q</string>
-    <string name="popup_editor_values">弹出候选</string>
-    <string name="popup_editor_hint_click_edit_long_press_delete">点击编辑，长按删除，拖拽排序</string>
+    <string name="popup_editor_add_mapping">添加菜单</string>
+    <string name="popup_editor_key_input_hint">例如 q，或布局引用的菜单名</string>
     <string name="popup_editor_key_empty">按键不能为空</string>
     <string name="popup_editor_key_exists">按键已存在：%1$s</string>
-    <string name="popup_editor_delete_confirm">确认删除映射"%1$s"？</string>
+    <string name="popup_editor_delete_confirm">删除“%1$s”在当前范围的菜单？删除后将按默认规则查找候选。</string>
     <string name="popup_editor_delete_candidate_confirm">确认删除候选"%1$s"？</string>
     <string name="popup_editor_add_candidate">添加候选</string>
-    <string name="popup_editor_add_candidate_button">添加</string>
+    <string name="popup_editor_add_candidate_button">添加候选</string>
     <string name="popup_editor_candidate_input_hint">请输入候选值</string>
     <string name="cannot_resolve_popup_preset">无法定位弹出预设文件</string>
     <string name="popup_preset_saved_at">已保存</string>
