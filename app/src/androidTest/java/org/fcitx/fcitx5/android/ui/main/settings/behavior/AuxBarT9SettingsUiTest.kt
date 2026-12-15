@@ -36,7 +36,7 @@ import org.junit.Test
 import splitties.dimensions.dp
 import java.util.UUID
 
-/** Opt-in device regression tests: local source only; no install is required to add them. */
+/** Device regression tests for the auxiliary bar editor. */
 @SdkSuppress(minSdkVersion = 29)
 class AuxBarT9SettingsUiTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -78,10 +78,10 @@ class AuxBarT9SettingsUiTest {
     }
 
     private fun assertChipGeometry(page: TextKeyboardLayoutEditorActivity, item: TextView) {
+        // setSingleLine(true) makes TextView track minimum lines, not a pixel minimum.
         assertEquals(page.dp(48), item.layoutParams.height)
-        assertEquals(page.dp(48), item.minHeight)
         assertEquals(page.dp(48), item.measuredHeight)
-        assertEquals(item.measuredHeight, item.height)
+        assertEquals(page.dp(48), item.height)
         assertEquals(1, item.maxLines)
         assertEquals(TextUtils.TruncateAt.END, item.ellipsize)
         assertEquals(1, requireNotNull(item.layout).lineCount)
@@ -171,10 +171,10 @@ class AuxBarT9SettingsUiTest {
         val previous = prefs.getValue()
         val file = requireNotNull(UserConfigFiles.textKeyboardLayoutJson(profile))
         val fixture = LayoutDataManager(context).apply {
-            entries["rime"] = mutableListOf(mutableListOf(mutableMapOf("type" to "AlphabetKey", "main" to "a")))
+            entries["rime"] = mutableListOf(mutableListOf(mutableMapOf("type" to "AlphabetKey", "main" to "a", "alt" to "1")))
             if (configured) setLayoutAuxBarConfig("rime", AuxBarConfig(AuxBarPosition.Left, 15f, pinLastKey = true,
                 t9 = AuxBarT9Config(symbols = listOf("…", ":-)"))))
-            setLayoutAuxBarKeys("rime", listOf(mapOf("type" to "AlphabetKey", "main" to "legacy")))
+            if (configured) setLayoutAuxBarKeys("rime", listOf(mapOf("type" to "AlphabetKey", "main" to "legacy")))
         }.exportCurrentJsonCompact()
         file.parentFile!!.mkdirs(); file.writeText(fixture)
         var activity: TextKeyboardLayoutEditorActivity? = null
@@ -198,6 +198,31 @@ class AuxBarT9SettingsUiTest {
         } finally {
             onMain { activity?.finish(); prefs.setValue(previous) }
             file.delete()
+        }
+    }
+
+    @Test fun splitOnlyOwnerAcceptsSymbolAndColorResult() = exercise { page, manager ->
+        onMain {
+            val owner = "rime:schema"
+            val split = "$owner:__variant__:split"
+            manager.entries[split] = manager.entries.getValue("rime")
+            assertFalse(manager.entries.containsKey(owner))
+            manager.setLayoutAuxBarConfig(owner, AuxBarConfig(AuxBarPosition.Left, 15f, pinLastKey = true))
+            val result = android.os.Bundle().apply {
+                putString(AuxBarT9SymbolsDialog.PROFILE, field(page, "currentLayoutProfile") as String)
+                putString(AuxBarT9SymbolsDialog.ENTRY, owner)
+                putStringArrayList(AuxBarT9SymbolsDialog.SYMBOLS, arrayListOf("+"))
+                putInt(AuxBarT9SymbolsDialog.TEXT_COLOR, 0)
+            }
+            page.javaClass.getDeclaredField("pendingAuxBarSymbolsResult").apply {
+                isAccessible = true
+                set(page, result)
+            }
+            call(page, "applyPendingAuxBarSymbolsResult")
+            val saved = manager.getLayoutAuxBarT9Config(split)
+            assertEquals(listOf("+"), saved.symbols)
+            assertEquals(0, saved.textColor)
+            assertEquals(listOf("…", ":-)"), manager.getLayoutAuxBarT9Config("rime").symbols)
         }
     }
 
@@ -237,6 +262,8 @@ class AuxBarT9SettingsUiTest {
 
     @Test fun symbolCancelIsCleanAndConfirmSurvivesParentCommitFromAnUnconfiguredBar() = exercise(false) { page, manager ->
         onMain {
+            assertNull(manager.getLayoutAuxBarConfig("rime"))
+            assertTrue(manager.getLayoutAuxBarKeys("rime").isEmpty())
             call(page, "openAuxBarDialog")
             select("aux_bar_position", 2)
             (tagged("aux_bar_t9_switch") as MaterialSwitch).isChecked = true
@@ -257,6 +284,9 @@ class AuxBarT9SettingsUiTest {
         instrumentation.waitForIdleSync()
         onMain {
             assertNull(manager.getLayoutAuxBarConfig("rime"))
+            assertTrue(manager.getLayoutAuxBarKeys("rime").isEmpty())
+            // Without aux_bar, the file cannot contain keys. Stage an ordinary key before confirming symbols.
+            manager.setLayoutAuxBarKeys("rime", listOf(mapOf("type" to "AlphabetKey", "main" to "legacy")))
             chip(page, 0).performClick()
         }
         instrumentation.waitForIdleSync()
@@ -375,18 +405,24 @@ class AuxBarT9SettingsUiTest {
             assertRow(page, symbols = true, keys = listOf("one", "two", "three"))
             call(page, "applyAuxBarKeyEditorResult", saveKey("edited", 1), "rime", true)
             assertRow(page, symbols = true, keys = listOf("one", "edited", "three"))
+        }
+        // Let the intercepted editor launches deliver their cancellation callbacks first.
+        instrumentation.waitForIdleSync()
+        onMain {
             assertTrue(chip(page, 1).performLongClick())
         }
         instrumentation.waitForIdleSync()
         onMain {
-            val parent = root("aux_bar_t9_switch")
-            val confirmation = WindowInspector.getGlobalWindowViews().first {
-                it !== parent && it.findViewById<View>(android.R.id.button1)?.isShown == true
+            val message = page.getString(R.string.text_keyboard_layout_aux_bar_keys_delete_confirm)
+            val confirmation = WindowInspector.getGlobalWindowViews().single {
+                it.findViewById<TextView>(android.R.id.message)?.text?.toString() == message &&
+                    it.findViewById<View>(android.R.id.button1)?.isShown == true
             }
-            button(confirmation, android.R.id.button1)
+            assertTrue(button(confirmation, android.R.id.button1))
         }
         instrumentation.waitForIdleSync()
         onMain {
+            assertEquals(listOf("edited", "three"), manager.getLayoutAuxBarT9Config("rime").keys.map { it["main"] })
             assertRow(page, symbols = true, keys = listOf("edited", "three"))
             assertEquals(listOf("…", ":-)"), manager.getLayoutAuxBarT9Config("rime").symbols)
             assertEquals("legacy", manager.getLayoutAuxBarKeys("rime").single()["main"])
