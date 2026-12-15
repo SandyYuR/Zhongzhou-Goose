@@ -49,7 +49,7 @@
     <string name="assistant_applying">正在应用已审阅的修改…</string>
     <string name="assistant_cancelled">已取消，不会应用待确认的方案。</string>
     <string name="assistant_host_title">允许连接此模型服务？</string>
-    <string name="assistant_host_message">是否向 %1$s 发送请求？\n\n当前目标：%2$s\n\n服务会收到你的问题、近期对话、当前草稿或配置上下文，以及按需读取的参考内容。布局助手还可提供插件清单、工具授权状态和服务声明。\n\n两个助手共用此授权。修改或切换连接后需要重新确认。</string>
+    <string name="assistant_host_message">是否向 %1$s 发送请求？\n\n当前目标：%2$s\n\n服务会收到你的问题、近期对话、当前草稿或配置上下文，以及按需读取的参考内容。布局助手还可按需提供插件清单、工具授权状态、服务声明、长按菜单及短语、工具栏文件夹和键盘设置。\n\n两个助手共用此授权。修改或切换连接后需要重新确认。</string>
     <string name="assistant_host_allow">允许并发送</string>
     <string name="assistant_error_configuration">请检查 HTTPS 地址、协议和模型名称。地址不能包含用户名、密码、查询参数或片段。</string>
     <string name="assistant_error_key">保存的 API 密钥不存在或无法解密，请输入并保存新密钥。</string>

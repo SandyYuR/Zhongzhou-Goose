@@ -150,7 +150,9 @@ internal class LayoutAssistantWorkspace(
     private val currentJsApps: () -> LayoutAssistantJsAppCatalog = { LayoutAssistantJsAppCatalog.capture() },
 ) : AssistantWorkspace {
     override val kind = "layout"
-    private data class Bound(val snapshot: AssistantSnapshot, val state: LayoutAssistantState, val jsApps: LayoutAssistantJsAppCatalog, val epoch: Long)
+    private data class Bound(val snapshot: AssistantSnapshot, val state: LayoutAssistantState, val jsApps: LayoutAssistantJsAppCatalog, val epoch: Long) {
+        val menus = lazy { LayoutMenuCapabilities() }
+    }
     private var bound: Bound? = null
     private var proposalEpoch = 0L
     private var appliedTarget: LayoutAssistantState? = null
@@ -192,8 +194,10 @@ internal class LayoutAssistantWorkspace(
     }
 
     private suspend fun appsAreCurrent(value: Bound): Boolean {
-        val current = withContext(Dispatchers.IO) { currentJsApps() }
-        val matches = catalogIsCurrent(value) && current.isCurrent() && value.jsApps.actions == current.actions
+        val (current, menusCurrent) = withContext(Dispatchers.IO) {
+            currentJsApps() to (!value.menus.isInitialized() || value.menus.value.isCurrent())
+        }
+        val matches = menusCurrent && catalogIsCurrent(value) && current.isCurrent() && value.jsApps.actions == current.actions
         if (!matches && bound === value) revoke()
         return matches
     }
@@ -255,13 +259,14 @@ internal class LayoutAssistantWorkspace(
                 if (type == "context") {
                     require(req.keys == setOf("type")) { "context has no parameters" }
                     buildJsonObject { put("type", "context"); put("context", binding.snapshot.context) }
-                } else if (type in LayoutPluginCapabilities.types) {
+                } else if (type in LayoutPluginCapabilities.types || type in LayoutMenuCapabilities.types) {
                     val name = req["name"]?.let { value ->
                         (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: error("Invalid capability name")
                     }
-                    val result = LayoutPluginCapabilities.read(binding.jsApps, type, name)
+                    val result = if (type in LayoutMenuCapabilities.types) binding.menus.value.read(type, name)
+                        else LayoutPluginCapabilities.read(binding.jsApps, type, name)
                     remaining -= result.toString().length
-                    require(remaining >= 0) { "Plugin metadata exceeds the read budget. Request fewer entries." }
+                    require(remaining >= 0) { "Capability metadata exceeds the read budget. Request fewer entries." }
                     result
                 } else {
                     val name = (req["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: error("Missing document name")
@@ -299,9 +304,9 @@ internal class LayoutAssistantWorkspace(
         val operations = response["operations"] as? JsonArray
         require(response["operations"] == null || operations != null) { "operations must be an array" }
         if (operations.isNullOrEmpty()) return null
-        val result = withContext(Dispatchers.Default) {
+        val result = withContext(Dispatchers.IO) {
             LayoutAssistantPatch.apply(source.document, source.entryKey, operations, isTextEditingLayout = source.textEditing,
-                jsAppActionIds = binding.jsApps.actions.mapTo(mutableSetOf()) { it.id })
+                jsAppActionIds = binding.jsApps.actions.mapTo(mutableSetOf()) { it.id }, menus = { binding.menus.value.targets })
         }
         check(result.document != source.document) { context.getString(R.string.layout_assistant_no_changes) }
         val reviewDiff = withContext(Dispatchers.Default) {
