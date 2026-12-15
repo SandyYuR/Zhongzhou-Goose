@@ -2,6 +2,8 @@
 
 ## baseline
 
+长按菜单、文件夹及布局助手查询依据 `PopupProfiles`、`PopupCandidate`、`PopupComponent`、`TextKeyboard`、`LayoutJsonUtils`、`LayoutMenuCapabilities` 与 `LayoutAssistantPatch`。字段与回退顺序见 [弹出菜单配置](<special-layouts.md#popup-presets>)，自动化覆盖 `PopupProfilesTest`、`LayoutMenuCapabilitiesTest` 和 `LayoutAssistantPatchTest`。
+
 2026-12-15 增量核对了 `LayoutJsonUtils.normalizeGestureKey`、`parseMacroStep`、`JsAppCommand.resolve`、`JsAppButtonBinding`、`CustomActionExecutor`、`LayoutAssistantPatch.validateAction` 与布局助手宿主协议。手机导入兼容写法和 AI 提案允许的标准动作分别见 [JS 手势](<actions.md#js-gestures>)。
 
 本 skill 的初始核对基线（2026-12-03）：

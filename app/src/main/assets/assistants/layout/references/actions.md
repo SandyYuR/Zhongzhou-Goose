@@ -38,7 +38,7 @@ shortcut 的 Fcitx 修饰名：Ctrl_L/R、Alt_L/R、Shift_L/R、Meta_L/R、Super
 
 字段能被通用 parser 读取，不等于对应键型会消费它。
 
-| 键型 | 自定义 tap | swipeUp/Down | 自定义 longPress | 备注 |
+| 键型 | 自定义 tap | swipeUp/Down | 自定义长按宏 | 备注 |
 | --- | --- | --- | --- | --- |
 | MacroKey | 必须 | 支持 | 支持 | 标签分别配置；长按宏候选可与 popup 共存 |
 | StickyModifierKey | 不支持 | 支持 | 支持 | 内置点击负责锁存修饰 |
@@ -76,6 +76,19 @@ TO 的 Symbol、Emoji、Kaomoji 是内置选择窗口特殊目标，OSL 不走�
 设置入口：browse_user_data_dir、settings_global_options、settings_input_methods、settings_candidates_window、settings_clipboard、settings_symbol、settings_input_stats、settings_js_plugins、settings_scheme_updates、settings_data_backup、settings_advanced、settings_developer、settings_about、settings_license、edit_fontset。more 是历史兼容 ID，不能据此推导新的任意命令。动态 JS App 动作必须从当前编辑器/插件读取稳定 pluginId/appId，编码为 `js_app:js:<pluginId>/<appId>`，不编造下标或把显示名称当 ID。只使用当前上下文明确列出的 App 动作；纯语音来源不自动等同于 App 动作，插件/App 缺失时不回退到另一个工具。插件来源或源码改变后重新取上下文和确认，旧提案不能据旧 ID 或旧授权继续应用；是否可用和网络/模型授权以手机为准。([P9](<sources.md#p9>))
 
 示例 `{"type":"app","id":"clipboard"}` 是宏步骤，仍需包在某动作的 macro 数组里。不要把工具栏专用扩展 ID 自动当作键盘宏已支持动作。
+
+<a id="popup-keys"></a>
+## 长按菜单与工具栏入口
+
+普通键盘可给可交互按键指定 `longPress.popupKey`。先确认当前弹出配置里有对应键名，逐字保留大小写。例子中的 `tools` 需要事先存在。
+
+```json
+{"type":"AlphabetKey","main":"g","alt":"=","longPress":{"popupKey":"tools"}}
+```
+
+这个字段替代该键原来的长按动作和连发，保留点击。要恢复原行为，移除该引用。一个 `longPress` 只能包含 `popupKey` 或宏中的一种。占位键和文本编辑网格不可用。不要在按键上写 `popup` 数组。普通字母跟随键名时可直接改 [PopupPreset](<special-layouts.md#popup-presets>) 中的 `g`，无需给每个键都加引用。
+
+应用内布局助手先请求 `{"type":"popupKeys"}` 或 `{"type":"toolbarContainers"}`，再加 `name` 精确查询。绑定菜单用 `update_key` 的 `set.longPress`。直接打开已有文件夹用其 `actionId`，例如 `{"swipeUp":{"macro":[{"type":"app","id":"toolbar_folder:common"}]}}` 仅适用于支持上下滑的键且 `common` 存在时。展开状态区用 `id:"more"`。工具栏配置、菜单内容和键盘设置只读。目标缺失时让用户先在相应编辑器创建或选择已有目标，避免猜测 ID。
 
 <a id="js-gestures"></a>
 ## JS 工具与键盘手势
