@@ -9,6 +9,7 @@ import kotlinx.serialization.json.*
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.input.voice.js.JsAppButtonBinding
 import org.fcitx.fcitx5.android.input.voice.js.JsVoiceProviders
+import org.fcitx.fcitx5.android.input.voice.js.JsVoiceServices
 import org.fcitx.fcitx5.android.ui.main.settings.assistant.*
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutDocument
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutEditTarget
@@ -33,6 +34,7 @@ internal data class LayoutAssistantJsAppAction(
 /** Script reads and hashes run on IO. The catalog identity check never reads script contents. */
 internal class LayoutAssistantJsAppCatalog(
     val actions: List<LayoutAssistantJsAppAction>,
+    val plugins: List<JsVoiceProviders.Spec> = emptyList(),
     val isCurrent: () -> Boolean,
 ) {
     companion object {
@@ -40,6 +42,7 @@ internal class LayoutAssistantJsAppCatalog(
             providers: () -> List<JsVoiceProviders.Spec> = JsVoiceProviders::all,
             readScript: (JsVoiceProviders.Spec) -> String = JsVoiceProviders::readScript,
         ): LayoutAssistantJsAppCatalog {
+            val revision = JsVoiceServices.sourceRevision
             val specs = providers().toList()
             val actions = specs.flatMap { spec ->
                 val apps = spec.apps.mapNotNull { app -> JsAppButtonBinding.encode(spec.id, app.id)?.let { it to app } }
@@ -62,7 +65,9 @@ internal class LayoutAssistantJsAppCatalog(
             }.sortedBy { it.id }
             // An ambiguous catalog must never authorize a new binding.
             val unique = actions.groupBy { it.id }.filterValues { it.size == 1 }.values.map { it.single() }
-            return LayoutAssistantJsAppCatalog(unique) { specs == providers() }
+            return LayoutAssistantJsAppCatalog(unique, specs) {
+                revision == JsVoiceServices.sourceRevision && specs == providers()
+            }
         }
 
         private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
@@ -237,9 +242,8 @@ internal class LayoutAssistantWorkspace(
     }
 
     override suspend fun read(requests: JsonArray, snapshot: AssistantSnapshot): JsonObject {
-        withContext(Dispatchers.Main.immediate) { requireCurrent(snapshot) }
+        val binding = withContext(Dispatchers.Main.immediate) { requireCurrent(snapshot) }
         require(requests.size in 1..4) { "Expected 1–4 read requests" }
-        val capturedContext = withContext(Dispatchers.Main.immediate) { checked(snapshot).snapshot.context }
         val payload = withContext(Dispatchers.IO) {
             val documents = mapOf("skill" to "SKILL.md") + listOf("format", "keys", "actions", "configuration", "special-layouts", "troubleshooting", "verification", "sources").associateWith { "references/"+it+".md" }
             val examples = context.assets.list("assistants/layout/examples").orEmpty().filter { Regex("[A-Za-z0-9_.-]+[.]json").matches(it) }.toSet()
@@ -250,7 +254,15 @@ internal class LayoutAssistantWorkspace(
                 require(req.keys.all { it == "type" || it == "name" }) { "Unknown read field" }
                 if (type == "context") {
                     require(req.keys == setOf("type")) { "context has no parameters" }
-                    buildJsonObject { put("type", "context"); put("context", capturedContext) }
+                    buildJsonObject { put("type", "context"); put("context", binding.snapshot.context) }
+                } else if (type in LayoutPluginCapabilities.types) {
+                    val name = req["name"]?.let { value ->
+                        (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: error("Invalid capability name")
+                    }
+                    val result = LayoutPluginCapabilities.read(binding.jsApps, type, name)
+                    remaining -= result.toString().length
+                    require(remaining >= 0) { "Plugin metadata exceeds the read budget. Request fewer entries." }
+                    result
                 } else {
                     val name = (req["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: error("Missing document name")
                     val path = when (type) {

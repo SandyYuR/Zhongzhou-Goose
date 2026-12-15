@@ -41,6 +41,7 @@
 | swipeUpLabel / swipeDownLabel | 物理上下方向标签，不自动创建动作 |
 | longPressLabel | MacroKey 的长按宏候选/预览文字 |
 | tap / swipeUp / swipeDown / swipe / longPress | 动作对象；按[支持矩阵](<actions.md#slots>)使用 |
+| ref / override | 手机兼容导入时，仅省略 `type` 且 `ref` 为 `rime.KP_Enter` 才转换为 `ReturnKey` 并合并 `override`。详见 [JS 手势](<actions.md#js-gestures>) |
 | weight | 数字 0..1；省略/null 使用键型默认，0 为弹性，不是“隐藏” |
 | rowHeightPercent | 数字 1..100，可小数；同一行取最大有效值 |
 | splitAfter | 布尔；分体在该键之后断开，同一行最后有效标记胜出 |
