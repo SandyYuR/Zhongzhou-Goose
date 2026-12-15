@@ -1,13 +1,13 @@
 {
-  "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
-  "head": "edb2ce570565c3e1d7c451e632523225c4e9210d",
-  "code_tree": "2680daef54352fef053946c7730cd0d18c1c750f",
-  "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
+  "base": "a1801d21891a4b79046e7e2154cb368599daefe2",
+  "head": "1039fec001e2b05f5c85965d6f82a7a87c60b136",
+  "code_tree": "1987cfcb2e82bef2f35a9ff18a7949a3ce53c806",
+  "documentation_baseline": "f9cbbbcad51837feb5b73b8d472124dd0f0f72e9",
   "state": "code-pushed",
   "generated": "2026-12-14",
   "commits": [
     {
-      "sha": "7f5e43d72622a958a21a5a4ceac0a8fd21a00da5",
+      "sha": "16694c6eca6f9e6f287b700119ca1089d05401d8",
       "subject": "新增(JS设置): 支持可命名选项、关联字段清理和纯设置插件",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsVoiceFields.kt",
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "sha": "61203db1241a8be6510d3470861c142e36f776c9",
+      "sha": "596ab3e57c5dbd754335999d43605d3b1cfc6e65",
       "subject": "新增(JS宿主): 对齐 Foxy 面板控件、对话框回调与事件流请求",
       "files": [
         "app/src/main/assets/bundled/js-apps/bilibili-translate.js",
@@ -56,7 +56,7 @@
       ]
     },
     {
-      "sha": "026abaa2c4cf35492e4dc15cd12c06d732e7b8a8",
+      "sha": "a20979aaf4f977f1884a7ef081b41ab80140974f",
       "subject": "新增(键盘手势): 按授权调用 JS 工具并支持无弹窗选区回填",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
@@ -88,7 +88,7 @@
       ]
     },
     {
-      "sha": "e6e607c87ebb7cba9462fe5d10b653de8313888e",
+      "sha": "86b5b883abcca5fc033c263374ad06604e4c318e",
       "subject": "新增(工具栏): 支持文件夹面板、状态区编辑入口与按钮组定位",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
@@ -116,7 +116,7 @@
       ]
     },
     {
-      "sha": "b498a2763b63473abefe9d7afaf0ec2ae4f34f39",
+      "sha": "3a421162e6ca7f7d7e22e5a1c567b625e58362ad",
       "subject": "优化(按钮编辑): 支持拖放建组、图标排序、位置预览与草稿保护",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ButtonsCustomizerActivity.kt",
@@ -134,7 +134,7 @@
       ]
     },
     {
-      "sha": "99596a98f3248725e3115cb414209b75b624a480",
+      "sha": "559f05468c2015da448cba998e347fa9d1ddddeb",
       "subject": "修复(工具栏测试): 隔离图标主题以稳定验证文件夹文字回退与排序",
       "files": [
         "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/ButtonsCustomizerAiButtonTest.kt"
@@ -146,7 +146,7 @@
       ]
     },
     {
-      "sha": "7e6e87c8776edab716d4005e06ef292bd56deed0",
+      "sha": "a5a30fbf54cb43db20d3a3156b7e16aecb0d9974",
       "subject": "修复(配置助手): 保留长回复与中断片段并支持手动重试",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClient.kt",
@@ -164,7 +164,7 @@
       ]
     },
     {
-      "sha": "e495c9a7193279975bbce31ea0849e5b2bea6a09",
+      "sha": "10c53853a1f1c14b64634e5d9ce9f965491debb3",
       "subject": "功能(布局助手): 按需查询 JS 插件、权限与服务并同步手势语法",
       "files": [
         "app/src/main/assets/assistants/layout/SKILL.md",
@@ -186,7 +186,7 @@
       ]
     },
     {
-      "sha": "edb2ce570565c3e1d7c451e632523225c4e9210d",
+      "sha": "0a9739f6645b06777451d33999cd73692baff990",
       "subject": "功能(配置助手): 保存多组供应商模型连接并在两个助手间切换",
       "files": [
         "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/ConfigurationAssistantsDeviceTest.kt",
@@ -204,6 +204,195 @@
         "features/configuration-assistants.md",
         "maintainer/implementation/correctness-contracts.md",
         "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "055d1088382b6579b0cf895b027d146becc79036",
+      "subject": "优化(配置助手): 长差异默认预览半屏并支持阅读中随时收起",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/ConfigurationAssistantsDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantDiffBlock.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantMarkdownView.kt",
+        "app/src/main/res/values/assistant_strings.xml"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "c11052ad945647e3e747004b6a2a25e69f753d3e",
+      "subject": "功能(长按菜单): 支持混合动作、JS 工具、工具栏文件夹和方案分组配置",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/CustomActionExecutor.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyDef.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupCandidate.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupKeyboardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupProfiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/ShareReceiveManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupCandidatePicker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/KeyEditorForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/utils/LayoutJsonUtils.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webeditor/ImeWebEditorBridgeServer.kt",
+        "app/src/main/res/values/popup_actions.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/popup/PopupProfilesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/StandaloneEditorDraftTest.kt"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "features/editor/layout-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "ac9222e8274d46585e6eb69b5438e75d5ae2e8b8",
+      "subject": "功能(布局助手): 按需读取菜单和工具栏并校验提案绑定目标",
+      "files": [
+        "app/src/main/assets/assistants/layout/system.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantPatch.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantWorkspace.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutMenuCapabilities.kt",
+        "app/src/main/res/values/assistant_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantMarkdownViewTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantPatchTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutMenuCapabilitiesTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "features/editor/layout-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "132f058730bf0aa5b47e7365ce78e80238047a22",
+      "subject": "文档(布局技能): 同步长按菜单、混合候选和工具栏引用规则",
+      "files": [
+        "app/src/main/assets/assistants/layout/SKILL.md",
+        "app/src/main/assets/assistants/layout/references/actions.md",
+        "app/src/main/assets/assistants/layout/references/sources.md",
+        "app/src/main/assets/assistants/layout/references/special-layouts.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "3659bef0b517dfe21d2437cef89229f4f37492bf",
+      "subject": "修复(配置助手): 保留完整回复与多轮说明并区分中断和输出上限",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantHistory.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanel.kt",
+        "app/src/main/res/values/assistant_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantProtocolTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "43392d71950a01f50e5dd8eb5f1faa9be703d2b5",
+      "subject": "文档(布局技能): 示例说明数字行相对高度和连续修改规则",
+      "files": [
+        "app/src/main/assets/assistants/layout/references/keys.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json",
+        "app/src/main/assets/assistants/layout/system.md"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/configuration-assistants.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "4d34e470d06150898b9c35c6596b83271665f2e2",
+      "subject": "优化(长按菜单): 分开配置与方案，支持搜索、图标预览和拖动排序",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ToolbarFolderEditor.kt",
+        "app/src/main/res/values/popup_actions.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "maintainer/implementation/design-system.md",
+        "features/qr-share-import.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "5de3a8d3a05c5cfed8fe3e015fbeaa248b56cca0",
+      "subject": "修复(长按菜单): 保存时复制候选列表以隔离后续编辑",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/popup/PopupProfiles.kt",
+        "app/src/main/res/values/popup_actions.xml"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "748e5c6233f2108c0531d2153ea298200223e178",
+      "subject": "修复(设置导航测试): 验证横向主题列表滑动和系统返回手势",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/SettingsNavigationGesturesTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "d1522955eef3c0251cd5b026a80789297d1fc4af",
+      "subject": "优化(布局助手): 固定顶部键盘并支持在草稿与提案之间切换预览",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/ConfigurationAssistantsDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorWorkspace.kt",
+        "app/src/main/res/values/layout_assistant_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantViewportTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorWorkspaceTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "features/editor/layout-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
+      ]
+    },
+    {
+      "sha": "1039fec001e2b05f5c85965d6f82a7a87c60b136",
+      "subject": "文档(布局助手): 明确多轮回复格式、顶部预览与长按菜单编辑边界",
+      "files": [
+        "app/src/main/assets/assistants/layout/references/special-layouts.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json",
+        "app/src/main/assets/assistants/layout/system.md"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "features/editor/layout-editor.md",
+        "features/editor/popup-editor.md",
         "maintainer/changes/2026-12-14-foxy-dialog-gestures.md"
       ]
     }
