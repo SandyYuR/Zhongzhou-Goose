@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-13 PR #117 输入热路径、并发与数据正确性、设置与布局编辑交互](./2026-12-13-pr117-input-perf-and-editor-hardening)登记已压缩合入 `Zhongzhou-Goose`（`6f753ab9f`，内容树等同分支 `ee7491e`）的 37 个来源提交、自查修复、完整 CI 与四 ABI Release 验证结果、六组回归场景及待同步的文档缺口。[提交映射与验证摘要](./commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json)
+
 - [2026-12-13 输入控制面堆栈 #96 合入记录](./2026-12-13-input-stack-merge)登记六个压缩提交、与合入前验证一致的内容树，以及默认分支 Commit CI。[合入提交映射](./commit-map-2026-12-13-input-stack-merge.json)
 
 - [2026-12-13 浮动键盘底栏与四角缩放](./2026-12-13-floating-keyboard-controls)记录上游参考与署名、现有位置记忆的适配与性能约束，以及验证范围。[提交映射与验证摘要](./commit-map-2026-12-13-floating-keyboard-controls.json)
@@ -143,6 +145,6 @@
 ## 记录约定
 
 - 每轮核对新增一篇 `YYYY-MM-DD-*.md`，写明代码事实源、文档基线和查证边界；在本页与维护侧栏“代码与文档对照”登记。
-- 逐提交核对同时提交 `commit-map-YYYY-MM-DD.json`：`base`、`head` 为完整 SHA，`commits` 按时间顺序到 `head` 结束，每行含 `sha`、`subject`、`files` 与 `documentation`（文档源文件路径）。`docs/scripts/check-doc-catalog.mjs` 会校验 SHA 格式、去重、末行等于 `head`，以及每个文档路径都是现行页面。
+- 逐提交核对同时提交 `commit-map-YYYY-MM-DD.json`，同日多份可用 `commit-map-YYYY-MM-DD-主题.json`。`base`、`head` 为完整 SHA，`commits` 按时间顺序到 `head` 结束，每行含 `sha`、`subject`、`files` 与 `documentation`（文档源文件路径）。`docs/scripts/check-doc-catalog.mjs` 会校验 SHA 格式、去重、末行等于 `head`，并要求每条提交至少对应一个目录正文页。历史映射附列的导航源码、本份 JSON 和 JS 插件公开参考文件也会检查是否存在。
 - 对照页记录的提交后来被改写或未留在默认分支时，在页首加引用块：`> **后续更正：** 现行代码为 <sha>，差异……`；已合入的分支记录用“后续复核”。原文与验证结论不改。
 - 新增或改名现行功能页时同步[覆盖表](./feature-coverage)；文档迁移规则见[维护约定](/maintainer/documentation)。

@@ -109,6 +109,7 @@ const maintenance = [
     { text: '对照索引', link: '/maintainer/changes/' },
     { text: '最新 · 12-13 浮动键盘底栏与四角缩放', link: '/maintainer/changes/2026-12-13-floating-keyboard-controls' },
     { text: '2026-12', collapsed: true, items: [
+      { text: 'PR #117 输入热路径与编辑器加固 · 2026-12-13', link: '/maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening' },
       { text: '输入控制面堆栈 #96 合入记录 · 2026-12-13', link: '/maintainer/changes/2026-12-13-input-stack-merge' },
       { text: '浮动键盘底栏与四角缩放 · 2026-12-13', link: '/maintainer/changes/2026-12-13-floating-keyboard-controls' },
       { text: 'JS 多行按钮与 2048 显示 · 2026-12-13', link: '/maintainer/changes/2026-12-13-js-button-labels' },

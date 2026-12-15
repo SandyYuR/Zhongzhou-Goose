@@ -1,0 +1,701 @@
+{
+  "base": "c7cb869ff9e6496fb505635f466c033c916cdc0f",
+  "head": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
+  "documentation_baseline": "b564abfd101047e03025b6c9e8642e1b6c512002",
+  "state": "merged",
+  "generated": "2026-12-15",
+  "timezone": "Asia/Shanghai",
+  "source": {
+    "pr": "https://github.com/SandyYuR/Zhongzhou-Goose/pull/117",
+    "branch": "fix/input-perf-and-editor-hardening-2026-12-13",
+    "base_branch": "Zhongzhou-Goose",
+    "note": "代码已由 PR #117 压缩合入默认分支 Zhongzhou-Goose（6f753ab9f，内容树与分支 ee7491e62 一致）；本文件保留 37 个来源提交映射、最终验证结果与待同步文档缺口。",
+    "merged_commit": "6f753ab9fe481e3f3d999ab76430c624dc8b3b1e",
+    "merged_tree": "0a4909531809ea290fdeaa4426a096adabcc05d9"
+  },
+  "validation": {
+    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49466022342",
+    "head": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
+    "local": {
+      "patch_sha256": "fcd3c687056b833786bad23da27f15bceab171c077a1d33c415349c47bb2aa74",
+      "junit": {
+        "classes": 80,
+        "tests": 692,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "lint": {
+        "errors": 0,
+        "warnings": 652,
+        "warnings_on_changed_lines": 0
+      },
+      "abi": "x86_64",
+      "checks": [
+        "assembleFxDebug",
+        "compileFxDebugAndroidTestKotlin",
+        "verify-direct-rime-apk.py",
+        "audit-direct-rime-link.py"
+      ],
+      "debug_apk_sha256": "267eab4a65ea7789e5df120b00bb10499cdf1f076cd6151b10cb93ef0b8c7758"
+    },
+    "status": "success",
+    "commit_ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49517306425",
+    "jobs": [
+      {
+        "name": "Select checks and test tools",
+        "conclusion": "success"
+      },
+      {
+        "name": "JVM unit tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Debug APK build",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / prototype",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / android_smoke",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / Full frontend touch and engine tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / Full frontend ARM64 APK",
+        "conclusion": "skipped",
+        "reason": "仅 workflow_dispatch 且 scope=all 时运行"
+      },
+      {
+        "name": "Commit CI / Build signed arm64-v8a Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / Build signed armeabi-v7a Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / Build signed x86 Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / Build signed x86_64 Release",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / unit_test",
+        "conclusion": "success"
+      },
+      {
+        "name": "Commit CI / nightly_release",
+        "conclusion": "skipped",
+        "reason": "未启用 publish_release 且非默认分支推送"
+      }
+    ],
+    "not_covered": [
+      "真机性能对照（预热预算与新增预热文件尤其需要）",
+      "真实 WebDAV 服务端联调与截图复制上传完整链路",
+      "Material settings UI（API 34/35/36 系统动画与预测性返回手势，工作流当前手动停用）"
+    ]
+  },
+  "previous_validation": {
+    "ci_run": "https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/49219583360",
+    "head": "581192006f54f7e162904d8b20b6c8290ac8a744",
+    "status": "success",
+    "jobs": [
+      {
+        "name": "JVM unit tests",
+        "conclusion": "success",
+        "junit": [
+          {
+            "report_files": 4,
+            "tests": 24,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          },
+          {
+            "report_files": 484,
+            "tests": 4095,
+            "failures": 0,
+            "errors": 0,
+            "skipped": 0
+          }
+        ]
+      },
+      {
+        "name": "Debug APK build",
+        "conclusion": "success",
+        "note": "assembleFxDebug、两个 instrumentation 探针的 compileFxDebugAndroidTestKotlin、lintFxDebug、tools/verify-direct-rime-apk.py 与 tools/audit-direct-rime-link.py"
+      },
+      {
+        "name": "Direct Rime / prototype",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / android_smoke",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / Full frontend touch and engine tests",
+        "conclusion": "success"
+      },
+      {
+        "name": "Select checks and test tools",
+        "conclusion": "success"
+      },
+      {
+        "name": "Direct Rime / Full frontend ARM64 APK",
+        "conclusion": "skipped",
+        "reason": "仅 workflow_dispatch 且 scope=all 时运行"
+      }
+    ],
+    "local": "未完成本地编译（约 3.9 GB 内存、无 swap，Kotlin 编译阶段 OutOfMemoryError），未在本地运行单测",
+    "not_covered": [
+      "Release 四 ABI 构建与签名",
+      "真机性能对照（预热预算与新增预热文件尤其需要）"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "369e5180a08837138cd1fdafbcb07fbb06a18dc7",
+      "subject": "优化(工具栏): 切换输入法时复用按钮配置快照",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "6bc9734fec932ca4496e35ed8f02c54c3507296c",
+      "subject": "优化(预热): 补齐棱镜与多翻译器词典并按体积优先",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeAssetPrewarmer.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeAssetPrewarmerTest.kt",
+        "direct-rime/src/main/cpp/engine.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/direct-rime-architecture.md",
+        "maintainer/perf/p0-baseline.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "818a571ac449939cefd90de7758fc7f28600441b",
+      "subject": "修复(编辑器): 加载窗口禁用保存并统一未保存提示",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ButtonsCustomizerActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/editor/popup-editor.md",
+        "features/editor/fontset-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "8af53040c7e81f4658f726f800e31b62989eec11",
+      "subject": "修复(设置): 引擎配置页失败不再闪退且不展示堆栈",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/FcitxPreferenceFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/ErrorDialog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/Toast.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "2d098c821eabcb292de18dcbb942ec9a3f2d06f6",
+      "subject": "优化(候选): 面板未变化时跳过重建与重复约束",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "5560784af42614a997bfe4dce77ab7c2104c5519",
+      "subject": "修复(工具栏): 语音选择器返回后重新解析语音子类型",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "features/voice-input.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "4fa9dc051ad1facab3ae6f6d41e689fa2a77c9b0",
+      "subject": "修复(并发): 连接表、子类型与跨线程标志的可见性",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/ScreenshotClipboardWatcher.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/SubtypeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "76cce9380cda12addf2265263ee31dab8f28e425",
+      "subject": "修复(数据): 读取不再回写、不发布未落库条目、外部存储判空",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/SyncFilterPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/UserDataBackupManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/UserDataManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/ManagedPreference.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/PreferenceScreenFactory.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md",
+        "features/backup-restore.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "8113439777f5a992713c45296a904d72e8ab0a77",
+      "subject": "修复(日志): 引擎日志不再阻塞 native owner 线程",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeEngineLog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/LogSink.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/utils/LogSinkQueueTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/direct-rime-architecture.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "f74b2f812bc5cbcc38bdbdbd34de24ac19606757",
+      "subject": "修复(关机): 关机广播不再在主线程阻塞停引擎",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/FcitxApplication.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/FcitxApplicationShutdownTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "726a21c0c86a0d39c61f037348734d3829f19ac5",
+      "subject": "修复(设置): 用户目录管理页补加载态并处理外部存储缺失",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/AddonDirProfileManagerFragment.kt"
+      ],
+      "documentation": [
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/user-data-restore.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "62cf912b3a0392c2e28fa3f1c25422656c85dffa",
+      "subject": "修复(设置): 列表页不再无条件回写，整数输入非法时保持对话框",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/modified/MyEditTextPreferenceDialogFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/EditTextIntPreference.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/ListFragment.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ba425f26b2badd3ac24ed2bb10331d705d881ce2",
+      "subject": "修复(搜索): 补齐 twinInt 偏好索引并修正覆盖测试盲区",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndexCoverageTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "dc00190e808f6829460e0f9bbf83460fad06a640",
+      "subject": "修复(设置): 触控目标、跳转箭头、滚动位置与文案一致性",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainViewModel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/AdvancedSettingsFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/CandidatesSettingsFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/ClipboardSettingsFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardSettingsFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/SettingsUiMotionFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyCardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/PreferenceScreen.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values/strings_settings_customization.xml"
+      ],
+      "documentation": [
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "d48a97f5152000403a9cb3e9d09d9f548601ceaa",
+      "subject": "修复(编辑器): 取消确认、对话框滚动、操作条与手柄语义、旋转保留输入",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/adapter/KeyboardLayoutAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/LayoutNameInputActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/MacroEditorDialogFragment.kt",
+        "app/src/main/res/values/layout_editor_strings.xml",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/editor/macrokey-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "a86be06caef9ab0050b25d3989e885ee7b851cae",
+      "subject": "修复(编辑器): 弹出预设保存移出主线程并统一触控目标",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt"
+      ],
+      "documentation": [
+        "features/editor/popup-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "f0988b020c6e597685f670d130386296563a8f20",
+      "subject": "优化(输入): 去掉热路径上确定可省的工作",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/expanded/CandidateTabActionsAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontProviders.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyJellyEffect.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolCatalog.kt"
+      ],
+      "documentation": [
+        "features/symbol-panel.md",
+        "features/candidate-window.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "0548587026c331648378830121cd8755537cc304",
+      "subject": "修复(编辑器): 去掉与既有资源重名的辅助栏提示字符串",
+      "files": [
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "de869099cf3bfc0ecf4a44d631e406e824a0e78e",
+      "subject": "清理(设置): 删除无引用的 ProgressFragment",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/ProgressFragment.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "94fc63c33e4ac43889c81f881acb3954767c5e59",
+      "subject": "修复(编译): 修正字号缓存大括号、连接表 contains 语义与对话框输入框获取",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontProviders.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/modified/MyEditTextPreferenceDialogFragment.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ec0ef06748bcae2991385e9bf8b306c30fc3c6bd",
+      "subject": "回退(编辑器/设置): 撤销与既有契约测试冲突的两处二次确认",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/MacroEditorDialogFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/SettingsUiMotionFragment.kt",
+        "app/src/main/res/values/strings_settings_customization.xml"
+      ],
+      "documentation": [
+        "features/editor/macrokey-editor.md",
+        "features/theme/settings-appearance.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "c2836c81507a01c16513fb8ec3f97bb5cb875f19",
+      "subject": "修复(预热): 按组件命名空间解析多翻译器并补全棱镜候选",
+      "files": [
+        "direct-rime/src/main/cpp/engine.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/direct-rime-architecture.md",
+        "maintainer/perf/p0-baseline.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "990d68db8a80eb28c8a9f0d5b31baccaae9ba660",
+      "subject": "修复(设置/编辑器): 搜索跳转目标、主题卡片触控代理与异常路径",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/AddonDirProfileManagerFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFamilyCardUi.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/design-system.md",
+        "features/editor/layout-editor.md",
+        "features/editor/popup-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "cd93f3332c2ccbd364b85d23168fcdca62820c69",
+      "subject": "修复(日志/剪贴板): 引擎日志突发不再逐条等待，入库后失败不再谎报未存储",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/LogSink.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/direct-rime-architecture.md",
+        "features/clipboard-sync.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "0e6993c708b3a76d7b12c47149f8cfbca008c34f",
+      "subject": "清理(主题): 删除改版前的皮肤列表页及其适配器与测试",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeListFragment.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsUiPolishTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeKitFontFailureTest.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "9d95869a6a181f0f79de9dba5b9dfa3e92088052",
+      "subject": "修复(预热): 预热失败日志不再带异常对象",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeAssetPrewarmer.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ef2dcee5e051f8dbef8d1a8e93b15cfcfe1a28a9",
+      "subject": "修复(日志): 引擎日志冷却只在有界等待真的超时后生效",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/LogSink.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "01c94e95300668cd674aa5d5c7cb654df5fa09fe",
+      "subject": "清理(主题): 删除死入口 NewThemeEntryUi 与随之无引用的 34 条字符串",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/NewThemeEntryUi.kt",
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "3fb10fd91b4d9cc421e5619298542a9a56621321",
+      "subject": "修复(子类型): 注册子类型的系统调用移出调用线程并保持成对串行",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/SubtypeManager.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "238c544ac2b296d074ec6ed8e8d629d843c04f2d",
+      "subject": "修复(预热): 翻译器命名空间按路径段校验",
+      "files": [
+        "direct-rime/src/main/cpp/engine.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "6dc2b249d05e39b6b359c1936e7b871784ecf724",
+      "subject": "修复(文本处理): 退出捕获时清掉已消费的按键",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessing.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessingCaptureOrderTest.kt"
+      ],
+      "documentation": [
+        "features/voice-input-js.md",
+        "maintainer/implementation/js-voice-plugins.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "c4ed48a3e2bebf6f9c0d2ac49963c9099b6858d3",
+      "subject": "修复(输入队列): 候选翻页与重载配置不再绕过有序队列",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/ButtonAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaWindow.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "features/kawaii-bar.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "58a8bb7f28d1950b983263f21a8df70f5120629f",
+      "subject": "修复(候选): 视图重新接管事件时重放当前候选页",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/InputEngineApi.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "4fba6a51db0b93667822e157e497cab6c7d0d344",
+      "subject": "修复(数据): 方案更新不再覆盖用户缩写词典，WebDAV 镜像与备份恢复互斥",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeSchemePayload.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeSchemePayloadTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "features/webdav-sync.md",
+        "features/backup-restore.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ea8643e3c802e32dade267b9bfde5d3e0dfc55d6",
+      "subject": "修复(主题/字体): 导出跨旋转保留、导入保存移出主线程、取消不再被当作失败",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt"
+      ],
+      "documentation": [
+        "features/theme/theme-editor.md",
+        "features/editor/fontset-editor.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "581192006f54f7e162904d8b20b6c8290ac8a744",
+      "subject": "修复(原生/构建): 探测校验引擎身份、卸载清理日志回调、部署可用性不误判、清理无效 CMake 参数",
+      "files": [
+        "build-logic/convention/src/main/kotlin/NativeBaseConventionPlugin.kt",
+        "direct-rime/build.gradle.kts",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine-library.cpp",
+        "direct-rime/src/main/cpp/engine.cpp"
+      ],
+      "documentation": [
+        "maintainer/implementation/direct-rime-architecture.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    },
+    {
+      "sha": "ee7491e62e4e9623cf1f47b9e3ac3939b54aa811",
+      "subject": "修复(输入与数据): 校准候选重放、编辑保存、同步租约与日志等待边界",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePublicationState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/InputEngineApi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/db/ClipboardDao.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavRimeSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/BaseInputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/PopupEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeShareImportManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/LogSink.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/CandidateSelectionQueueTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePublicationContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePublicationStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputEngineApiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/ImmediateConnectionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardMediaIdentityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardUrlHistoryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindowLayoutNotificationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/StandaloneEditorDraftTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeLibraryUiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/utils/LogSinkQueueTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/editor/popup-editor.md",
+        "features/theme/theme-editor.md",
+        "features/clipboard-sync.md",
+        "features/webdav-sync.md",
+        "features/backup-restore.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/direct-rime-architecture.md",
+        "maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening.md"
+      ]
+    }
+  ]
+}
