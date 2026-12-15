@@ -54,7 +54,8 @@ internal class PopupProfiles(val document: JsonObject) {
         val changed = previous.toMutableMap()
         for (key in previous.keys + entries.keys) {
             val old = previous[key]
-            val items = entries[key]?.let(::JsonArray)
+            // JsonArray retains its list. The editor can keep mutating it during an async save.
+            val items = entries[key]?.let { JsonArray(it.toList()) }
             val states = when (old) {
                 is JsonObject -> old.toMutableMap()
                 null -> mutableMapOf()

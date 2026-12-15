@@ -18,7 +18,6 @@
     <string name="popup_editor_remove_mapping">删除菜单 %1$s</string>
     <string name="popup_editor_remove_candidate">删除候选 %1$s</string>
     <string name="popup_editor_unsaved">放弃未保存的菜单更改？</string>
-    <string name="popup_editor_saving">正在保存菜单，请稍候</string>
     <string name="popup_profile">弹出菜单配置</string>
     <string name="popup_duplicate">复制为新配置</string>
     <string name="popup_delete_profile">删除当前配置</string>
