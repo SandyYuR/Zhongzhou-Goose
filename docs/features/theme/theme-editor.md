@@ -195,7 +195,9 @@
 
 ## 内置主题
 
-首次启动时，应用会自动安装「水彩」「普蓝」「焦糖」「森林集·write」「长日将烬」「isGboard」「WeChat Dark/WeChat Light」「Braun Minimal Dark/Light」「GitHub Dark Dim」「Sage Journey」等社区主题。内置主题文件被删除后，下次启动会按原名补装。「焦糖」将 Caramel Dawn 和 Caramel Ember 收入同一张双模卡片。升级时，使用旧版原装主题的选择分别迁到「焦糖·浅色」和「焦糖·深色」。用户改过的旧文件和对应选择会保留。
+首次启动时，应用会自动安装「水彩」「普蓝」「焦糖」「森林集·write」「长日将烬」「isGboard」「WeChat」「Braun Minimal」「GitHub Dark Dim」「Sage Journey」等社区主题。当前内置主题文件被删除后，下次启动会按原名补装。
+
+新增的 Braun Minimal 和 WeChat `.tgskin` 双模皮肤包，与已有的焦糖双模包一样，均将浅色与深色配色归在同一家族卡片。选择卡片后，按跟随系统或固定亮暗的设置使用对应版本，也可整包导出和分享。焦糖包包含「焦糖·浅色」和「焦糖·深色」两种配色。升级会保留用户数据目录中已有的 Caramel Dawn、Caramel Ember 等旧主题文件及其选择；旧主题文件仍在时，继续使用原选择。
 
 ## 入口
 

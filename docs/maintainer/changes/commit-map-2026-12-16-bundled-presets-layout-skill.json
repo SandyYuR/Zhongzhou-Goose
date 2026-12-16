@@ -1,0 +1,53 @@
+{
+  "base": "d024eac8c86a571bcc755ed42c1330c662329f86",
+  "head": "0aa7859c9546256bc268ee8c3ee166ec735ed2d9",
+  "code_tree": "cda6f3cd414541f63a06f81a9b950b3d7160634b",
+  "documentation_baseline": "d54f9bb649271fb88ee910bfb8d7a363f51768ff",
+  "generated": "2026-12-16",
+  "commits": [
+    {
+      "sha": "0aa7859c9546256bc268ee8c3ee166ec735ed2d9",
+      "subject": "更新(内置资源): 合并亮暗主题并同步布局助手指引",
+      "files": [
+        ".gitattributes",
+        "app/src/main/assets/assistants/layout/SKILL.md",
+        "app/src/main/assets/assistants/layout/references/configuration.md",
+        "app/src/main/assets/assistants/layout/references/format.md",
+        "app/src/main/assets/assistants/layout/references/keys.md",
+        "app/src/main/assets/assistants/layout/references/sources.md",
+        "app/src/main/assets/assistants/layout/references/verification.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json",
+        "app/src/main/assets/assistants/layout/system.md",
+        "app/src/main/assets/bundled/icon_themes/无题.json",
+        "app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.Z-新万象9键+26键.json",
+        "app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.九键布局.json",
+        "app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.行之-26键.json",
+        "app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.行之-万象九键v2.json",
+        "app/src/main/assets/bundled/skins/braun-minimal.tgskin",
+        "app/src/main/assets/bundled/skins/wechat.tgskin",
+        "app/src/main/assets/bundled/themes/WeChat Dark.json",
+        "app/src/main/assets/bundled/themes/braun-minimal-dark.json",
+        "app/src/main/assets/bundled/themes/braun-minimal-light.json",
+        "app/src/main/assets/bundled/themes/wechat-light.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/BundledPresetsUpgradeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/BundledThemeLayoutTest.kt",
+        "app/src/test/resources/bundled/retired-layouts/retired-nine-key-layout.json.gz",
+        "app/src/test/resources/bundled/retired-layouts/retired-untitled-icon-theme.json.gz",
+        "app/src/test/resources/bundled/retired-layouts/retired-zhixing-26-key-layout.json.gz",
+        "app/src/test/resources/bundled/retired-layouts/retired-zhixing-wanxiang-nine-key-v2.json.gz"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "features/theme/theme-editor.md",
+        "features/theme/icon-themes.md",
+        "features/configuration-assistants.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-16-bundled-presets-layout-skill.md",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md"
+      ]
+    }
+  ]
+}

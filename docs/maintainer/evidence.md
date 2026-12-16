@@ -548,6 +548,8 @@
 - <a href="./changes/commit-map-2026-12-10-ci-workflows.json" download>commit-map-2026-12-10-ci-workflows.json</a>
 - <a href="./changes/commit-map-2026-12-10.json" download>commit-map-2026-12-10.json</a>
 - <a href="./changes/commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json" download>commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json</a>
+- <a href="./changes/commit-map-2026-12-16-pr119-t9-aux-bar.json" download>commit-map-2026-12-16-pr119-t9-aux-bar.json</a>
+- <a href="./changes/commit-map-2026-12-16-bundled-presets-layout-skill.json" download>commit-map-2026-12-16-bundled-presets-layout-skill.json</a>
 
 :::
 
