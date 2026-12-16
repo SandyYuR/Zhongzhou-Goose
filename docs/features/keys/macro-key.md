@@ -161,6 +161,44 @@ modifier 键 + 主键的组合，比手写 `down`/`up` 简单且自动处理释�
 
 触发中州鹅内置的应用级动作，`id` 为动作标识。常见用法：打开特定设置页、切换主题、触发字体集等。具体 id 列表以 [MacroKey 编辑器](/features/editor/macrokey-editor) 中可选项为准。
 
+要用回车键上划计算整个输入框，可在布局的一行中放入这个按键对象。先[导入计算器并选择上屏方式](/features/voice-input-js#用键盘手势调用-js-工具)。
+
+```json
+{
+  "type": "ReturnKey",
+  "swipeUpLabel": "计算",
+  "swipeUp": {
+    "macro": [
+      {"type": "edit", "action": "selectAll"},
+      {"type": "app", "id": "js_app:js:xingzhi-calculator/xingzhi_calculator"}
+    ]
+  }
+}
+```
+
+编辑器和键盘都会检查宏中的 `app` 步骤。目标 `id` 缺失、空白或类型有误且没有可识别的 `command` 时，整条动作失效，避免单独执行前面的全选。
+
+也可读取 Foxy 回车键示例中的 `ref` 和 `override.swipe`。`up`、`down` 的 `label` 和 `actions` 分别对应中州鹅的方向标签与宏。已有中州鹅方向字段优先。这部分兼容范围是单键手势，布局外层仍采用中州鹅结构。
+
+```json
+{
+  "ref": "rime.KP_Enter",
+  "override": {
+    "swipe": {
+      "up": {
+        "label": "计算",
+        "actions": [
+          {"type": "app", "command": "select_all"},
+          {"type": "app", "command": "js.xingzhi_calculator"}
+        ]
+      }
+    }
+  }
+}
+```
+
+短命令 `js.<appId>` 需要当前目录中恰好一个匹配项。同名时，在 **应用动作 → JS 工具** 重新选择完整身份。布局可以省略 `popup: false`，是否显示面板取决于授权和脚本返回值。密码框会阻止调用。宏异步启动插件，后续步骤不会等待插件完成，宜把 JS 工具放在最后。
+
 本版给「应用操作」新增了两个动作，可把方案切换挂到任意按键上：
 
 - **切换系统输入法**：弹出 Android 输入法选择器（与工具栏语言按钮长按同效果）；
