@@ -1,12 +1,12 @@
 {
   "base": "d024eac8c86a571bcc755ed42c1330c662329f86",
-  "head": "0aa7859c9546256bc268ee8c3ee166ec735ed2d9",
-  "code_tree": "cda6f3cd414541f63a06f81a9b950b3d7160634b",
+  "head": "bb40a7307e31f5e56c8a402f24b168129d399104",
+  "code_tree": "ec9406166f97b2ef36c6249543ac64935bfe017b",
   "documentation_baseline": "d54f9bb649271fb88ee910bfb8d7a363f51768ff",
   "generated": "2026-12-16",
   "commits": [
     {
-      "sha": "0aa7859c9546256bc268ee8c3ee166ec735ed2d9",
+      "sha": "bb40a7307e31f5e56c8a402f24b168129d399104",
       "subject": "更新(内置资源): 合并亮暗主题并同步布局助手指引",
       "files": [
         ".gitattributes",
@@ -31,6 +31,7 @@
         "app/src/main/assets/bundled/themes/wechat-light.json",
         "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/data/BundledPresetsUpgradeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/LegacyThemeFilenameTest.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeBundleArchiveTest.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/BundledThemeLayoutTest.kt",
         "app/src/test/resources/bundled/retired-layouts/retired-nine-key-layout.json.gz",
@@ -49,5 +50,14 @@
         "maintainer/changes/index.md"
       ]
     }
-  ]
+  ],
+  "rewritten_from": {
+    "sha": "0aa7859c9546256bc268ee8c3ee166ec735ed2d9",
+    "code_tree": "cda6f3cd414541f63a06f81a9b950b3d7160634b",
+    "parent": "d024eac8c86a571bcc755ed42c1330c662329f86",
+    "changed_files": [
+      "app/src/test/java/org/fcitx/fcitx5/android/data/theme/LegacyThemeFilenameTest.kt"
+    ],
+    "reason": "修正真实 tgskin 主题名称的测试期望，生产源码与资源内容不变，版本提交计数保持一致"
+  }
 }
