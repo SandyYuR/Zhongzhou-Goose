@@ -110,7 +110,11 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 音节标签另用 `CandidateTabActionTarget` 保存 generation、`tabsRevision` 与发布列表中的索引。native 比较整组有效 label／span，任一变化都会推进 `tabsRevision`，因此文字相同但跨度变化也必须刷新点击目标。`CandidateAction`、`AuxBarAction`、键盘辅助条、回退辅助条与展开／固定 tabs 都保留该目标，经 `postCandidateTabAction` 进入原有服务队列，并在进入 owner 前后复查；不从最新快照给旧标签重新生成目标。JNI 展示复用与 `Snapshot.isUnchangedRelease` 同样核对 `tabsRevision`。
 
-九键完整音节栏的展示与选中后的候选筛选分别处理。自 SDK `android-sdk-20261120-1`（librime `7c61add0…`）起，音节栏只对九键数字输入显示：当前音节（跳过方案分隔符后）为字母时不生成音节栏，确认前缀后剩余的数字音节仍显示。`UseLiteralTabLabels` 仅在方案存在 `derive/fuzz`、跳过真实前导分隔符后的当前位置为数字且存在反向字母映射时启用字面过滤；没有 `derive/fuzz` 的方案保持原有音节栏和选中行为，包括既有补全与简拼标签。启用时，完整音节栏只显示本音节拼写能匹配当前输入边的 label；模糊派生、简拼、补全或纠错可让候选进入图中，不能据此把其他音节名放进完整音节栏。例如用户九键规则下 `9826` 显示 `zuan:4`，不显示经模糊规则得到的 `zhuan`／`zhuang`；`94826` 显示 `zhuan:5`，`948264` 的 `zhuang:6` 边不再提供派生的 `zuan` 标签。展示投影按原 algebra 顺序保留普通变换和删除语义，也保留 `NormalizeT9TabLabel` 前后相同的 normal、非 correction 派生编码分支，例如万象的“小写派生大写，再将大写映射为数字”。不能把全部 `derive` 都视为音变而跳过，否则会丢掉这条九键编码路径。匹配沿真实 delimiter、canonicalizer 和 prism 边界处理，不用 `isalnum` 猜测分隔符；非数字输入、单键简拼和原始按键标签沿原路径处理。自 SDK `android-sdk-20261125-3`（librime `8c92891f…`）起，音节栏按占用按键数降序排列、同跨度按标签字母序；只重排音节标签，简拼与原始按键标签仍在末尾，标签子集不变。
+内置 EVO 的拼音选择绑定原码、光标和显示修订。选择后可继续筛选当前音节之后的编码。预编辑着色由引擎 UTF-8 选区映射到 Android 文本区间。
+
+`PreeditUi` 先放置光标并追加笔画提示。`PreeditTextView` 在键盘和浮动窗口内把 `UnderlineSpan` 换成本地标记，按 `Layout` 的选区路径逐行裁剪，字形下沿预留 0.5 dp 间距，线宽 1 dp。行间和末行都预留空间，切换选区时高度稳定。传给编辑器的 `FormattedText` 保留 Android 下划线。`PreeditLayoutTest` 核对明暗配色、下伸笔画、选区边界及多行像素，`PreeditStrokeDisplayTest` 核对光标和笔画后缀。
+
+以下为中州韵定制 SDK 的兼容行为。九键完整音节栏的展示与选中后的候选筛选分别处理。自 SDK `android-sdk-20261120-1`（librime `7c61add0…`）起，音节栏只对九键数字输入显示：当前音节（跳过方案分隔符后）为字母时不生成音节栏，确认前缀后剩余的数字音节仍显示。`UseLiteralTabLabels` 仅在方案存在 `derive/fuzz`、跳过真实前导分隔符后的当前位置为数字且存在反向字母映射时启用字面过滤；没有 `derive/fuzz` 的方案保持原有音节栏和选中行为，包括既有补全与简拼标签。启用时，完整音节栏只显示本音节拼写能匹配当前输入边的 label；模糊派生、简拼、补全或纠错可让候选进入图中，不能据此把其他音节名放进完整音节栏。例如用户九键规则下 `9826` 显示 `zuan:4`，不显示经模糊规则得到的 `zhuan`／`zhuang`；`94826` 显示 `zhuan:5`，`948264` 的 `zhuang:6` 边不再提供派生的 `zuan` 标签。展示投影按原 algebra 顺序保留普通变换和删除语义，也保留 `NormalizeT9TabLabel` 前后相同的 normal、非 correction 派生编码分支，例如万象的“小写派生大写，再将大写映射为数字”。不能把全部 `derive` 都视为音变而跳过，否则会丢掉这条九键编码路径。匹配沿真实 delimiter、canonicalizer 和 prism 边界处理，不用 `isalnum` 猜测分隔符；非数字输入、单键简拼和原始按键标签沿原路径处理。自 SDK `android-sdk-20261125-3`（librime `8c92891f…`）起，音节栏按占用按键数降序排列、同跨度按标签字母序；只重排音节标签，简拼与原始按键标签仍在末尾，标签子集不变。
 
 引擎侧选中完整音节后的候选筛选仍由 librime 的 `ScriptSyllabifier::ApplyTabConstraints` 处理。模糊关联从原始带调音节按部署顺序重放完整 `speller/algebra`，由实际命中的 `derive`／`fuzz` 建立来源；普通变换只沿已有模糊分支传播，删除规则移除该分支。最终分支须对应实际 prism 中所选输入边的拼写 key，并保留分隔符、canonicalize 与补全边的匹配规则，不能仅凭数字重码或无视前后规则建立关联。选中实际展示的 `zuan:4` 后，方案可达的“转／专／装”和“转速／专属”模糊候选仍应保留；收窄音节栏不等于删除这些候选。字面过滤域内，标签生成、直接比较和派生标签比较共用 `NormalizeT9TabLabel`，在原有去调和大小写处理外统一 `ü/Ü → v`，避免 `lü` 与 `lv` 重复成栏并在选中后拆分同组声调候选；非适用输入继续使用原比较规则，不全局修改 `StripTones`。`xform/^n$/en/` 本身不建立 `n → en` 模糊关系，单键简拼的首字母约束保持。`android-sdk-20261125-3` 起，所选标签本身是模糊拼写时（如九键 `7436` 上的 `shen`），按方案模糊投影从该标签派生的音节保留，例如 `sheng` 及其“生”不再被完整音节约束删除；不按边类型 `kFuzzySpelling` 粗放保留所有同跨度边。测试的模糊集合按实际规则方向和当前输入图定义，不凭无向“等价类”补出方案未写的反向规则。
 
@@ -220,6 +224,8 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 ### EVO 输入类型
 
+内置槽的 EVO 能力取自 `Native.selectBuiltin()` 对实际链接引擎的识别。支持 `get_settings` 的引擎在展开方案行时读取运行时设置。写入前校验工作目录、引擎标识和部署修订，应用后读回实际值。方案切换按稳定的方案 ID 发给引擎，确认切换结果后更新前端。空格键进度只属于本次请求与编辑器代次。
+
 输入类型从当前方案 `input_types/options` 读取；`*.custom.yaml` 的 patch 按 Rime 的键排序与整组替换语义应用：平铺 `input_types/enabled` 只改该子键，整组 `input_types` 会替换整个组，因此需重述 `options`。`enabled` 缺失视为全部声明选项；可选菜单取有效声明、合并后的 `enabled` 与 native 已部署且棱镜文件可用的选项交集。当前类型优先取这个交集中的运行时选项，其次为有效 `reset`，最后为首个可用项；选项按 `label` 显示。只有 EVO 引擎且已部署配置确实由 `translator/prisms: input_types` 消费这些选项时可编辑，非 EVO 保持能力说明。普通 `set_option`／`get_option` 的布尔值不构成编码已切换的证明。
 
 读取与写入均通过唯一 owner 的 `DirectRimeInputTypeOperations` 和 native API，UI 不自行读写配置或保存第二份运行态。写入命令携带读取时的 profile、canonical 目录与引擎身份，设置偏好不绑定编辑器 generation；正常弹窗焦点或输入框变化不应使同一配置管理操作失效。维护、取消或这些配置目标变化仍拒绝旧命令。管理用 native 选择传入无编辑器限制的代次，局部捕获输入 generation 只决定是否刷新当前输入展示，不作为保存成功的条件。只改对应方案 `*.custom.yaml` 的 `input_types/reset`，保留 `enabled`、`options`、注释、键序、换行和其他键；使用原子写并做结构化校验。当前 schema 即时切换运行选项并检查互斥结果，非活动 schema 在下次激活时应用；不为设置创建虚假的编辑器会话，也不因切换触发部署。运行态拒绝、异常、取消或目标失效时恢复原文件完整字节；本次新建的文件撤回，不遗留半次选择。停止、重启及部署清除 native 暂存选择，再从当前有效 `reset` 恢复；部署后不沿用旧棱镜列表。回归 `RimeInputTypesRepositoryTest`、`DirectRimeInputTypeOperationsTest`、native 输入类型契约、`PluginSettingsUiTest`、`SettingsEntryNavigationTest`、`SettingsSearchIndexCoverageTest` 与设备方案行实际切换。
@@ -269,6 +275,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 用户词典枚举通过 `UserDictManager::GetUserDictList` 精确跳过恢复专用的 `.temp` 名称，不扩大到全部隐藏词典。每次整批同步在枚举前通过数据库自身的删除操作回收旧 `.temp`；锁定或删除失败须终止同步。单个快照恢复在打开临时库前安装清理守卫；打开或合并失败均须尝试清理，最终清理失败也须传播失败。下一次恢复必须先确认旧数据已清空，不能把两个词典的记录混入同一临时库。数据库实现不认识的文件只记录路径并保留，不能递归删除。状态栏入口用 `activateStatusAreaAction` 接住同步／部署异常并显示提示；底层 `save()` 仍传播失败，不能让备份把失败当成功。
 
 ## 键盘形态与渲染
+
+`KeyboardWindow` 在重新挂载、开始输入和收到图标变更通知时比较 `IconThemeManager.iconRevision`。修订改变后刷新缓存按键，再应用当前回车动作图标。同名主题修改也能更新，重复选择同一内容时复用原图标。`DirectRimeFrontendTest.retainedKeyboardRefreshesIconThemeAfterPicker` 覆盖切到符号盘、返回键盘、退格键像素及继续触摸输入。[图标主题](../../features/theme/icon-themes)
 
 | 约束 | 实现入口 |
 | --- | --- |
@@ -344,6 +352,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 快捷键沿 `sendSimulatedKeyEvent` 派发修饰键 Down、目标键 Down/Up，再在 `finally` 中逆序释放修饰键；`releaseMacroKey` 在编辑器失效时只平衡内部计数，不向旧编辑器补发 Up。字面逗号/句号与命名键均使用统一物理键映射，符号必需的 Shift 必须保留并去重；布局把字母写成大写名称不能自动增加快捷键 Shift。仅粘滞 Shift 加字母走虚拟大写字母通道，`TextKeyboard.onStickyShiftLetter` 只消费 `CapsState.Once`，保留 Lock，并只在当前编辑器内配对投递。
 
 大小写需要改变独立字母 Tap 的派发时，`BaseKeyboard` 在登记按压之前检查编辑器类型及已按住的键。符合普通文本框条件时，使用解析后的字母 keysym 和虚拟修饰状态，按当前会话成对派发 Down/Up。物理路径的隐式 Shift 只作为字母事件的 meta state 随两次事件传递。显式 Shift 与 Ctrl 等修饰键保留物理派发和释放语义。`NumericMacroDeliveryTest` 验证大写字母的成对事件，以及 CapsLock 下的 Ctrl+A 仍到达编辑器。
+
+虚拟大小写状态由 `FcitxInputMethodService` 的 `virtualCapsState` 单一持有，键盘挂载时读取并同步。`KeyboardLanguageModeTracker` 只在真实的 Rime 中英文状态切换时返回变化，以子模式图标的 `fcitx-rime:` 前缀区分真实方案与启动占位符；切换时复位一次大写与锁定大写并清除宏触发的大小写锁定，不修改物理 Caps Lock 状态。一次大写状态在键盘布局切换、解绑或重建后保留。`KeyboardInputLifecycleTrackerTest` 与 `TextKeyboard` 挂载路径守护这些边界。
 
 物理 Fcitx Tap 和显式 Down 沿用本页的瞬时释放、焦点清理与幂等规则。多步宏、带修饰键的动作、非主点击和专用编辑器继续适用各自的语义。同编辑器 restart 保留编辑器 token，仍受引擎输入代次检查约束。分类提交及第一阶段设备验证见[应用侧性能复核](../changes/2026-12-06-app-perf-review)。
 
@@ -441,6 +451,10 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 
 ## 万象方案更新与配置编辑
 
+EVO 资源目录以工作目录及部署修订为身份，后台任务只向同一修订交付。启停及挂载请求同时校验目录、方案和当前资源声明。普通部署在停机期只对确有来源的生成 YAML 做必要的失效处理，显式干净部署校验目标并拒绝带有仅编译方案的目录。资源管理界面和附加词库更新共用恢复事务，在标记提交前读取实际部署配置验证挂载结果。EVO 附加词库以原始字节安装，旧队列中的任务保留创建时的挂载选择。
+
+EVO 方案和主词库可分别勾选，复用同一次分支归档下载并按所选内容提取。校验条目的展开长度和 CRC，DLM 校验文件头，再将可安装资源交给同一工作目录的安装与部署事务。高级设置保存前重新解析即将写入的 YAML，核对选中键和值。EVO 模型优先从 CNB 发布地址下载，失败时回退 GitHub LTS；两来源使用不同下载键和检查点，不能跨来源续传或混用验证器。
+
 本节记录万象更新与配置编辑的实现边界，应用源码入口见[现行功能覆盖表](/maintainer/changes/feature-coverage)。2026-11-07 的上游对照固定到 [Android 更新器源码树 `533962986f5fbbcb03f61be314f3d7268fa983b8`](https://github.com/amzxyz/rime-wanxiang-data/tree/533962986f5fbbcb03f61be314f3d7268fa983b8/apps/android/wanxiang-updater)。
 
 应用采用 Kotlin 与现有 librime 实现下载、表单与配置编辑，不打包上游 Python 或 Compose 运行时。与独立更新器的区别是：目标固定为当前 Rime 工作目录，省略更新器自身升级及目标目录集管理；应用文件后调用本项目的真实 Rime 部署，保留维护门控与失败恢复。
@@ -450,6 +464,7 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 - `WanxiangUpdateWorker` 先准备暂存资源，`DirectRimeBackend` 在维护入口核对 profile 与规范路径后应用；不能把独立更新器的文件复制当作本项目部署完成。`WanxiangProtection` 在暂存及安装前检查保护规则；Pro 附加词库的辅助码字表在加工和安装时复核，不能混用中途变化的字表。
 - `WanxiangDownloadProgress` 只计算有可靠总量的当前文件百分比，不能用资源项数估算字节进度。`OperationStatusView` 的百分比参数只在工作态生效，旧调用仍使用不定进度；下一文件、等待重试、解压和安装阶段清除上次的百分比。Worker 在元数据及响应头等待前发布当前资源名，进入后续阶段前等待最后一次异步进度写入完成，通知与页面使用相同阶段。
 - 下载缓存命中也要发布已验证完成的字节进度。系统因网络约束停止任务时保留分片和已验证资源；仅明确 `CANCELLED` 或不可重试失败清理下载缓存。暂存解压目录始终清理，恢复任务重新准备文件，再交给原事务安装。
+- 断点续传只在已保存字节位于有效范围且不大于记录总大小时采用；未校验的完整分片只重新请求末字节，验证器或总大小变化时清理分片并抛出可重试的 `RestartAssetDownload`。同源瞬时中断在重试预算内先重试同一来源，再切换备用来源；后台任务最多重试五次。Android 12 及以上前台提升被暂时拒绝时保留分片，空间不足单独抛出 `DownloadSpaceException` 并保留可复用内容。失败任务仅在目标与选择签名完全一致时把其下载目录迁给新任务。相关跨度由 `ResumableAssetDownloadTest`、`WanxiangUpdateWorkerTest` 覆盖。
 - `ResumableAssetDownload` 对 HTTP 404 在首次请求后最多重试三次，耗尽后抛出不可重试的 `MissingAssetDownload`。重试只清理分片及网络校验状态，保留 MediaStore 发布 URI，避免私有副本损坏后恢复时重复发布。万象跳过缺失资源并记录名称与地址；共用下载器的 APK／自定义更新 Worker 则终止任务，不能再触发整项 Worker 重试。其他错误不能作为缺失资源吞掉；跳过后准备阶段没有可安装文件时返回失败。
 - `WanxiangUpdateResult` 将完整结果原子写入私有任务目录：`completed` 保存成功／无变更结果及跳过清单，`failure.json` 保存终止失败的原因及此前跳过的资源。WorkManager Data 仅放有界摘要，200 个合法附加词库同时缺失也不能因 10 KiB 上限把已安装更新变成失败。`WanxiangSkippedAsset` 保留组件、文件名、真实仓库来源和内部下载诊断；页面只显示仓库资源不可用及跳过的组件，不把 404 堆栈、长链接或更换下载源要求展示给用户。附加词库始终归属 GitHub，不能因主下载源选择 CNB 而误归因。页面在 IO 线程加载结果并拒绝旧任务的迟到结果；`NO_CHANGES` 和失败态同样保留简短清单，无可部署资源的失败态显示“本次未部署”，只有实际部署成功才提示其余内容已部署。兼容旧 `1`／`no-changes` 完成标记，损坏标记不能导致再次安装。对应 Worker、Activity、Result 测试守护这些行为。
 - 两次保护过滤均可能清空暂存文件。`NO_CHANGES` 结果与完成标记保留此区别，页面显示未写入／未部署，进程恢复不能把它改成部署成功。`WanxiangDictionaryConverter.lite` 使用上游固定声调字符映射，保留 `ê` 等无关字符；不能用 NFD 归一化后一律删除组合标记替代该映射。
@@ -480,6 +495,14 @@ Robolectric 页面及候选队列测试统一使用 `FcitxDaemonTestShadow`，�
 - 页面复用 MD3 色板、卡片、输入框和折行操作行。路径默认折叠，主要操作固定；小窗口改为可滚动布局。编辑草稿跨旋转和文件选择保留，非法规则和路径不能保存。
 
 JVM与组件渲染不能代替设备上的文件提供方、真实网络续传及实际方案部署验收；现有 Windows 环境的符号链接用例仍受权限限制。
+
+## 构建资源挂载
+
+`RimeResourceImports` 从部署后的 `build` 配置识别资源类型和名称。清理失效挂载前会复查当前工作目录、部署代次及同名资源的所有声明。只有编译结果的方案也参与复查。读取失败时保留原挂载，待方案可完整读取后再判断。
+
+用户在资源库确认解除后，清单与旧补丁列表中的对应引用经 `RimeProfileUpdateInstaller` 一起提交，部署失败则恢复。工作区原本已因残留补丁处于部分方案降级时，允许逐项解除失效挂载或删除未引用文件，直至失效补丁全部清完后恢复完整部署。其他挂载和导入文件都保留。辅助码还原前核对现用文件与导入内容，原备份缺失或现用文件有外部改动时拒绝覆盖。单独删除文件时检查源配置、编译结果及残留补丁中的引用。`RimeResourceImportsTest` 覆盖回滚、仅有编译结果、保留其他挂载及辅助码冲突。
+
+批量导入一次最多 128 个文件，仅辅助码限制一个，替换现有资源时保持单选；文件名重复（忽略大小写）会在暂存前拒绝。整批请求写入单个 payload 与 manifest，并一次挂载、统一部署；请求上限为 64 KiB，旧单文件请求与 `input` 路径继续兼容。任一文件缺失、为空、超过 512 MiB 或存在未受管理的同名文件时整批失败，不留下部分挂载。[词库管理](/features/rime-enhancements#词库管理与重新部署)
 
 ## 语音与网络
 

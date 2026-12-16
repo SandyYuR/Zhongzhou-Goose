@@ -51,7 +51,7 @@
 
 ## 提交对照的登记方式
 
-每轮代码核对新增 `maintainer/changes/YYYY-MM-DD-*.md`，并登记到[对照索引](/maintainer/changes/)与侧栏“代码与文档对照”的对应月份。逐提交核对同时提交 `commit-map-YYYY-MM-DD.json`，格式与校验规则见[对照索引的记录约定](/maintainer/changes/#记录约定)；`check-doc-catalog.mjs` 会检查每个提交都映射到现行文档。对照页记录的提交后来被改写或已合入时，只在页首加“后续更正／后续复核”引用块。
+每轮代码核对新增 `maintainer/changes/YYYY-MM-DD-*.md`，并登记到[对照索引](/maintainer/changes/)与侧栏“代码与文档对照”的对应月份。逐提交核对同时提交 `commit-map-YYYY-MM-DD.json` 或 `commit-map-YYYY-MM-DD-主题.json`。同日多轮核对可用主题区分。`check-doc-catalog.mjs` 会检查每个提交至少对应一篇目录收录的页面，字段与校验规则见[对照索引的记录约定](/maintainer/changes/#记录约定)。对照页记录的提交后来被改写或已合入时，只在页首加“后续更正／后续复核”引用块。
 
 ## 新页面与导航
 

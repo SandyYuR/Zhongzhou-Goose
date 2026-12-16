@@ -69,7 +69,7 @@ Windows 解包和插件准备安全复制内部链接内容，不要求开启开
 
 所选 `BUILD_ABI` / `-PbuildABI` 必须包含在开发 SDK 中。Gradle 校验并复制声明文件；缺少 ABI、来源标记、摘要不符或链接越界都会失败。带 `localRimeSdkDir` 的任何 Release 任务在执行前被拒绝。
 
-下次普通构建不传此参数，Gradle 会按 `native/rime-sdk.lock.json` 恢复固定的发行 SDK。开发 SDK 不覆盖正式版本锁和下载缓存。
+需要测试发行引擎时，Windows 使用 `-PreleaseEvoSdkDir=<目录>` 指向 Linux 生成的 SDK，并用 `-PevoSourceLock=<目录>/evo-release.lock.json` 传入对应的源码清单。Debug 验证本地开发引擎时单独使用 `-PlocalRimeSdkDir`。[发行 SDK 构建](engine-update.md#内置-evo-与发布来源)
 
 ## 发行与验证边界
 
