@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-15 内置符号表核对', link: '/maintainer/changes/2026-12-15-symbol-catalog' },
+    { text: '最新 · 12-16 设置页转场与返回手势', link: '/maintainer/changes/2026-12-16-settings-motion' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '设置页转场与返回手势 · 2026-12-16', link: '/maintainer/changes/2026-12-16-settings-motion' },
       { text: '内置符号表核对 · 2026-12-15', link: '/maintainer/changes/2026-12-15-symbol-catalog' },
       { text: 'JS 工具与键盘手势 · 2026-12-14', link: '/maintainer/changes/2026-12-14-foxy-dialog-gestures' },
       { text: 'PR #117 输入热路径与编辑器加固 · 2026-12-13', link: '/maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening' },

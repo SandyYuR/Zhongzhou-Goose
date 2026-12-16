@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-16 设置页转场与返回手势调整见[MD3 共享轴默认样式、全屏视差选项与模拟器验证](./2026-12-16-settings-motion)。对应实现集中于代码分支的 SettingsPageMotion.kt、SettingsUiMotionPreferences.kt、SettingsPage.kt 与动画设置页。此条记录工作树尚未提交。
+
 [长按弹出菜单](/features/editor/popup-editor)由 `PopupProfiles` 解析当前配置和方案，`PopupEditorActivity` 编辑候选及排序。[布局助手](/features/configuration-assistants)通过 `LayoutAssistantWorkspace` 查询插件、菜单和工具栏，`KeyboardEditorWorkspace` 在顶部切换草稿与提案预览。两位助手共用 `AssistantDiffBlock` 和 `AssistantPanel`。[变基与回归记录](./2026-12-14-foxy-dialog-gestures#布局与长按菜单回归)
 
 [PR #120](https://github.com/SandyYuR/Zhongzhou-Goose/pull/120) 增加[工具栏文件夹和按钮位置](/features/kawaii-bar#按钮自定义)。`StatusAreaWindow` 提供铅笔入口，`ButtonsCustomizerActivity` 编辑草稿，`KawaiiBarRowMetrics` 计算位置，`ToolbarFolderPopup` 展开组内动作。[工具栏验证](./2026-12-14-foxy-dialog-gestures#工具栏首轮回归) · [样板末行和成员图标验证](./2026-12-14-foxy-dialog-gestures#样板末行和文件夹成员图标)

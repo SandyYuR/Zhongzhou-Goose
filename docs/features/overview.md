@@ -38,7 +38,7 @@
 | 键盘主题 | 自定义颜色、图片、圆角、磨砂与字体；内置水彩、普蓝成套主题可一并换上布局、图标与副字体；随机主题可复制为自定义主题 | [主题编辑器](/features/theme/theme-editor) · [Monet](/features/theme/monet) · [磨砂](/features/theme/frosted-blur) |
 | 图标主题 | 替换按键、工具栏、数字键盘、文本编辑栏与系统按钮图标，可导入导出和二维码分享 | [图标主题](/features/theme/icon-themes) |
 | 设置界面外观 | 明暗、纯黑、Monet、手动配色，Android 11+ 可跟随键盘取色；修改即时生效 | [设置外观](/features/theme/settings-appearance) |
-| 页面动画与返回 | 独立前进/返回样式、350/500/650 ms；Android 14+ 提供预测性返回，默认关闭，保留已有选择 | [动画设置](/features/theme/settings-appearance#动画与返回手势) |
+| 页面动画与返回 | MD3 共享轴为默认，也可选全屏横/纵向推拉；200/300/450 ms；Android 14+ 提供预测性返回，默认关闭 | [动画设置](/features/theme/settings-appearance#动画与返回手势) |
 | Kawaii Bar | 自定义按钮、宏与图标，调整工具栏大小；语音按钮参与排列，收起键盘按钮独立保留 | [工具栏](/features/kawaii-bar) |
 | 符号、表情、颜文字 | 左侧分组栏或 Gboard 式底部栏，最近使用记录，三类数据支持自定义 JSON | [符号面板](/features/symbol-panel) |
 
