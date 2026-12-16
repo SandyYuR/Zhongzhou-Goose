@@ -46,3 +46,9 @@
 在 `rime` 模拟器（AOSP API 35 x86_64、ICU 75.1）上以独立进程加载本轮 x86_64 APK 的资源与 `EmojiModifier`，使用 `/system/etc/fonts.xml` 中的预装字体。通过 `TextRunShaper` 检查整串排版，100 个中文标点和 1,234 个颜文字均未出现缺字。其余符号中有 16 键缺字形，涉及数学、货币、箭头、手势、角标、技术、字母变体与图腾组。
 
 设备的表情过滤通过 1,906 键。系统 ICU 的 RGI 集合外有 34 键，包括较新的表情和 9 个装饰字符。323 个可选肤色的表情共 1,615 个变体，逐个核对默认肤色、重新选色和恢复原文均通过。键面点击及提交动作由 Robolectric 覆盖，设备上的实际触摸和编辑器上屏待验证。
+
+## 自定义数据源切换与删除修复（2026-12-16）
+
+从 PR #120 拆出符号面板提交，直接推进至默认分支 `Zhongzhou-Goose`（基线 `6acaefe24dcd5f9c5907332680c54231eeddc417`，提交 `f95b7687a` 与 `e49adc127`）。修复 `SymbolSettingsFragment` 弹窗同时调用 `setSingleChoiceItems` 与 `setMessage` 导致单选列表被隐藏的问题，将目录提示移至 `listView` 不可选页脚，并在选择列表中为自定义文件补充带二次确认的删除按钮（删除当前选用项自动切回内置数据）与一键 **恢复默认** 按钮。
+
+运行 `SymbolSettingsFragmentTest`、`SymbolCatalogParseTest` 与 `SymbolCatalogNameTest`，3 份 JUnit 报告共 25 个用例全部通过（0 失败、0 错误、0 跳过）。

@@ -1,12 +1,12 @@
 {
-  "base": "edb2ce570565c3e1d7c451e632523225c4e9210d",
-  "head": "8af65c230379e1ed32832a0e9b70a40279330317",
-  "code_tree": "4ab689bfb6a0bf4376a9d906f28f5d429ec83d49",
-  "documentation_baseline": "2af3b7f9346c794d04f24c0840f0a8da62d3178f",
-  "generated": "2026-12-15",
+  "base": "6acaefe24dcd5f9c5907332680c54231eeddc417",
+  "head": "e49adc1271ae5f06ac2d2c75f9572e395967f86a",
+  "code_tree": "7bbf5f9d1041e12227e9071ea352d291bd91a35c",
+  "documentation_baseline": "75befb4fef130cf4b01979839fdfba4bc072b972",
+  "generated": "2026-12-16",
   "commits": [
     {
-      "sha": "8af65c230379e1ed32832a0e9b70a40279330317",
+      "sha": "f95b7687aa3dfa40329b5838ca63c8304c04cea1",
       "subject": "修复(符号面板): 校正内置标点、表情检索与颜文字并保留最近使用的肤色",
       "files": [
         "app/src/main/assets/bundled/symbols/emoji-search.json",
@@ -26,6 +26,19 @@
       "documentation": [
         "features/symbol-panel.md",
         "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-15-symbol-catalog.md"
+      ]
+    },
+    {
+      "sha": "e49adc1271ae5f06ac2d2c75f9572e395967f86a",
+      "subject": "修复(符号设置): 修复自定义数据源选择列表被隐藏并支持恢复默认与删除",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/SymbolSettingsFragment.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/SymbolSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "features/symbol-panel.md",
         "maintainer/changes/2026-12-15-symbol-catalog.md"
       ]
     }
