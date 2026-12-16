@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-17 每次打开键盘默认中文](./2026-12-17-start-in-chinese-mode)记录中州韵引擎设置新增默认关闭的启动中文开关、会话重置与 `user.yaml` 写回边界；来源与门禁见[提交映射](./commit-map-2026-12-17-start-in-chinese-mode.json)。
+
 - [2026-12-16 内置资源与布局 skill 收尾](./2026-12-16-bundled-presets-layout-skill)记录 Braun Minimal、WeChat 双模包、新装布局与图标调整、旧文件选择保留及应用内置 skill 同步；来源与门禁见[提交映射](./commit-map-2026-12-16-bundled-presets-layout-skill.json)。
 
 - [2026-12-16 PR #119 T9 辅助栏配置与助手边界](./2026-12-16-pr119-t9-aux-bar)记录独立符号与功能键配置、万象输入行为、布局导入兼容和助手元数据范围；来源与门禁见[提交映射](./commit-map-2026-12-16-pr119-t9-aux-bar.json)。

@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-16 内置资源与布局 skill', link: '/maintainer/changes/2026-12-16-bundled-presets-layout-skill' },
+    { text: '最新 · 12-17 每次打开键盘默认中文', link: '/maintainer/changes/2026-12-17-start-in-chinese-mode' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '每次打开键盘默认中文 · 2026-12-17', link: '/maintainer/changes/2026-12-17-start-in-chinese-mode' },
       { text: '内置资源与布局 skill 收尾 · 2026-12-16', link: '/maintainer/changes/2026-12-16-bundled-presets-layout-skill' },
       { text: 'PR #119 T9 辅助栏与助手边界 · 2026-12-16', link: '/maintainer/changes/2026-12-16-pr119-t9-aux-bar' },
       { text: '设置页转场与返回手势 · 2026-12-16', link: '/maintainer/changes/2026-12-16-settings-motion' },

@@ -503,7 +503,7 @@
 
 说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui) · [2026-12-13 PR #117](/maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening)
 
-::: details 原始文件（41 个）
+::: details 原始文件（42 个）
 
 - <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
@@ -550,6 +550,7 @@
 - <a href="./changes/commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json" download>commit-map-2026-12-13-pr117-input-perf-and-editor-hardening.json</a>
 - <a href="./changes/commit-map-2026-12-16-pr119-t9-aux-bar.json" download>commit-map-2026-12-16-pr119-t9-aux-bar.json</a>
 - <a href="./changes/commit-map-2026-12-16-bundled-presets-layout-skill.json" download>commit-map-2026-12-16-bundled-presets-layout-skill.json</a>
+- <a href="./changes/commit-map-2026-12-17-start-in-chinese-mode.json" download>commit-map-2026-12-17-start-in-chinese-mode.json</a>
 
 :::
 
