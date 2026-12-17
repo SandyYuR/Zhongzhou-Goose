@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-18 的 [PR #95 设置反馈与返回手势](./2026-12-18-pr95-settings-feedback)覆盖 `WanxiangUpdateActivity`、`SchemeSettingsList`、`GenericMultiSelectFragment` 和 `SettingsPageMotion`。[万象更新](/features/rime-scheme-updates#万象方案更新与高级设置) · [方案设置](/features/rime-enhancements#输入类型-evo-方案) · [动画速度](/features/theme/settings-appearance#动画与返回手势) · [提交映射](./commit-map-2026-12-18-pr95-settings-feedback.json)
+
 2026-12-17 的 [PR #95 方案设置与万象更新](./2026-12-17-pr95-scheme-settings)覆盖 `MainFragment`、`GenericMultiSelectFragment`、`SchemeSettingsList`、`SchemaKeyboardBindings`、`InputMethodConfigFragment` 和 `WanxiangUpdateForm`。[方案卡片](/features/rime-enhancements#输入类型-evo-方案) · [更新选项](/features/rime-scheme-updates#万象-evo-组合更新) · [提交映射](./commit-map-2026-12-17-pr95-scheme-settings.json)
 
 2026-12-17 PR #95 的引擎来源、资源安装、部署与万象移植归并到[EVO 引擎、万象资源与构建](./2026-12-17-pr95-evo-wanxiang)；预编辑、图标、更新页与 CI 验证归并到[预编辑、外观、更新页与 CI](./2026-12-17-pr95-input-ci)。逐提交来源见[合并提交映射](./commit-map-2026-12-17-pr95.json)。关键源码入口包括[解析脚本](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b51adbccf5df8090aac761af3ac61ec08c509b2d/tools/resolve_evo_sources.py)、[资源更新事务](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c7acba0a9643d8c752fe3b5c83433354d2836c05/app/src/main/java/org/fcitx/fcitx5/android/data/RimeProfileUpdateInstaller.kt)与[更新页源码](https://github.com/SandyYuR/Zhongzhou-Goose/blob/9bb17a5a81a44b9524c69e46ad06868cf1c911ec/app/src/main/java/org/fcitx/fcitx5/android/ui/main/update/UpdateCheckActivity.kt)。相关用户页：[方案更新](../../features/rime-scheme-updates) · [词库管理](../../features/rime-enhancements#词库管理与重新部署) · [预编辑](../../features/rime-enhancements#编辑器内预编辑) · [图标主题](../../features/theme/icon-themes) · [更新检查器](/features/update-checker#选择安装包)

@@ -230,6 +230,8 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 写入 `runtime-setting` 前，`DirectRimeInputTypeOperations` 校验工作目录、引擎身份、部署修订及可选值。应用后回读该方案各组，刷新当前输入的候选展示。部署修订变化时，列表重新加载，旧卡片的异步结果失效。只有引擎返回的运行时设置组为空时，才查询下述旧式输入类型。回归见 `SchemeSettingsFeedbackTest`、`DirectRimeFrontendTest.candidatePageSizeChangesWithoutRedeployment` 和 `DirectRimeFrontendTest.evoSchemeCardSavesCandidatePageSize`。
 
+运行时设置通过页面已有连接写入，按方案 ID 和组 ID 阻止重复提交。写入和回读期间，进度显示在当前组内，其他组可以操作。全部回读结束后恢复方案启停。启停会切换已部署方案集合，沿用部署进度对话框。
+
 `SchemaKeyboardBindings` 按 `schema_id` 绑定已有布局文件，跨工作目录复用同一 ID 的绑定。编辑器成功重命名或删除文件后，`replaceProfile` 更新或移除所有引用该套装的绑定。解析失败或文件缺失时，`TextKeyboard` 回退到全局套装。选择「跟随全局」会解除该项绑定。中英文切换沿用所属方案的套装，密码专用布局、首次解锁前的设备保护存储快照和预览覆盖分别走各自的解析路径。
 
 方案切换按稳定的方案 ID 发给引擎，确认切换结果后更新前端。空格键进度只属于本次请求与编辑器代次。
