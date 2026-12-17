@@ -45,7 +45,7 @@
 | DOWN 必须有兜底 UP；focus 不覆盖显式 inactive binding | `focus` / `deactivate`、`KeyboardInputLifecycleTrackerTest` |
 | 临时线程优先级必须恢复；提升失败不拒键 | `core/InteractiveThreadPriority.kt` |
 
-普通文本框仅在引擎已启动、方案列表为空，且输入绑定的拒绝原因为 `NoSession`（门控状态 2）时，才可绕过不存在的 Rime 会话，将按键 DOWN/UP 直送编辑器。该路径保持原有 ticket、代次、队列与维护屏障，不进入 Rime 组字，也不提供中文候选或方案标点转换；有方案但会话不可用时仍拒绝输入。维护、过期绑定和部署失败等其他门控拒绝同样继续拒键。密码/直接输入绑定另按既有策略通过同一门控转发 DOWN/UP：密码框是否进入 Rime 由「中州韵引擎 → 中州韵引擎设置 → 允许在密码框中使用输入法」决定；开启后仍保留 `noLearning`、统计排除与语音按钮过滤，敏感会话隔离不取消。`Native.beginInput` 内的会话创建、方案/开关恢复与首次状态发布都属于同步绑定阶段，保持交互线程优先级，失败时也必须恢复原优先级。回归入口为 `InputBindingStartupTest.aWorkspaceWithoutASchemaStillTypesEnglishDirectly`、`ordinaryAndSensitiveRimeEditorsStillRequireASchema` 与 `directInputCannotBypassMaintenanceOrAStaleBinding`。
+普通文本框仅在引擎已启动、方案列表为空，且输入绑定的拒绝原因为 `NoSession`（门控状态 2）时，才可绕过不存在的 Rime 会话，将按键 DOWN/UP 直送编辑器。该路径保持原有 ticket、代次、队列与维护屏障，不进入 Rime 组字，也不提供中文候选或方案标点转换；有方案但会话不可用时仍拒绝输入。维护、过期绑定和部署失败等其他门控拒绝同样继续拒键。密码/直接输入绑定另按既有策略通过同一门控转发 DOWN/UP：密码框是否进入 Rime 由「日常调整 → 输入与候选 → 允许在密码框中使用输入法」决定；开启后仍保留 `noLearning`、统计排除与语音按钮过滤，敏感会话隔离不取消。`Native.beginInput` 内的会话创建、方案/开关恢复与首次状态发布都属于同步绑定阶段，保持交互线程优先级，失败时也必须恢复原优先级。回归入口为 `InputBindingStartupTest.aWorkspaceWithoutASchemaStillTypesEnglishDirectly`、`ordinaryAndSensitiveRimeEditorsStillRequireASchema` 与 `directInputCannotBypassMaintenanceOrAStaleBinding`。
 
 新会话的方案与 `ascii_mode` 直接采用 `Native.beginInput` 返回的快照，不能用上一编辑器发布的状态再次调用 `select_schema` 或 `set_option`。方案的 `reset`、已保存的开关值和 `switcher/fix_schema_list_order` 均由 librime 决定；临时西文状态不能由前端回放到下一应用。普通可学习编辑器默认经「使用单一 Rime 会话」跨应用复用仍有效的 live native session；复用前总是清空 composition，因此显式中英文状态、当前方案和会话内开关保留，临时 inline ASCII 随 composition 结束。关闭该设置后退回仅同应用复用。部署、同步、维护或停止使旧会话失效后，新会话才重新应用上述 reset／恢复规则。真实引擎回归入口是 `DirectRimeFrontendTest.newSessionsRespectRimeAsciiReset`、`newSessionsRespectRimeSchemaOrder`、`newSessionsKeepRimeSavedAscii`、`newSessionsKeepRimeRecentSchema`、`newApplicationDoesNotInheritInlineAscii` 与 `singleSessionPreferenceControlsCrossApplicationReuse`。
 可选设置「每次打开键盘默认中文」开启时，Kotlin 经 `Native.beginInput` 传入 `resetAscii`，native 在会话绑定和方案／已保存开关恢复完成后、读取最终快照前检查 `ascii_mode` 并切回中文：普通会话走 `Engine::setOption`，命中 `switcher/save_options` 时同步将 `var/option/ascii_mode: false` 写入 `user.yaml`；敏感会话（`noLearning=true`）只调用底层 `set_option` 重置当前会话，不写用户配置。默认关闭，不改变方案 `reset`、单会话复用或菜单记忆规则。native 契约入口为 `engine_test.cpp` 的 `testStartInChineseResetsRestoredAscii`，JVM 入口为 `InputBindingStartupTest.startInChineseModeResetsReusedAndRestoredAscii`。
@@ -224,7 +224,15 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 ### EVO 输入类型
 
-内置槽的 EVO 能力取自 `Native.selectBuiltin()` 对实际链接引擎的识别。支持 `get_settings` 的引擎在展开方案行时读取运行时设置。写入前校验工作目录、引擎标识和部署修订，应用后读回实际值。方案切换按稳定的方案 ID 发给引擎，确认切换结果后更新前端。空格键进度只属于本次请求与编辑器代次。
+内置槽的 EVO 能力取自 `Native.selectBuiltin()` 对实际链接引擎的识别。`Engine::schemaSelection` 在原有的首列 `0`（未启用）、`1`（已启用）之外，按 EVO 部署结果中明确列出的 `failed_schemas` 标出 `2`（已启用且部署失败）和 `3`（未启用且部署失败）。`SchemeSettingsList` 允许取消已启用的失败项，计算可用方案下限时排除失败项。勾选变更携带 `Target` 交给 `schema-selector`，以 `1` 和 `0` 编码启用状态。部署后从引擎重新加载列表。
+
+打开「输入方案」时，`GenericMultiSelectFragment` 先获取方案列表和当前方案。展开已启用的卡片后，按方案 ID 读取 `runtime-settings/<id>`。`SchemeSettingsList` 优先展示 `input_types`、`page_size`、`aux_types`、`fuzzy_types`，其他组沿用引擎顺序。单选、多选和只读状态依据各组声明。候选数量由方案给出可选值，分页由引擎处理。
+
+写入 `runtime-setting` 前，`DirectRimeInputTypeOperations` 校验工作目录、引擎身份、部署修订及可选值。应用后回读该方案各组，刷新当前输入的候选展示。部署修订变化时，列表重新加载，旧卡片的异步结果失效。只有引擎返回的运行时设置组为空时，才查询下述旧式输入类型。回归见 `SchemeSettingsFeedbackTest`、`DirectRimeFrontendTest.candidatePageSizeChangesWithoutRedeployment` 和 `DirectRimeFrontendTest.evoSchemeCardSavesCandidatePageSize`。
+
+`SchemaKeyboardBindings` 按 `schema_id` 绑定已有布局文件，跨工作目录复用同一 ID 的绑定。编辑器成功重命名或删除文件后，`replaceProfile` 更新或移除所有引用该套装的绑定。解析失败或文件缺失时，`TextKeyboard` 回退到全局套装。选择「跟随全局」会解除该项绑定。中英文切换沿用所属方案的套装，密码专用布局、首次解锁前的设备保护存储快照和预览覆盖分别走各自的解析路径。
+
+方案切换按稳定的方案 ID 发给引擎，确认切换结果后更新前端。空格键进度只属于本次请求与编辑器代次。
 
 输入类型从当前方案 `input_types/options` 读取；`*.custom.yaml` 的 patch 按 Rime 的键排序与整组替换语义应用：平铺 `input_types/enabled` 只改该子键，整组 `input_types` 会替换整个组，因此需重述 `options`。`enabled` 缺失视为全部声明选项；可选菜单取有效声明、合并后的 `enabled` 与 native 已部署且棱镜文件可用的选项交集。当前类型优先取这个交集中的运行时选项，其次为有效 `reset`，最后为首个可用项；选项按 `label` 显示。只有 EVO 引擎且已部署配置确实由 `translator/prisms: input_types` 消费这些选项时可编辑，非 EVO 保持能力说明。普通 `set_option`／`get_option` 的布尔值不构成编码已切换的证明。
 
@@ -367,7 +375,9 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 应用自带界面使用简体中文。`res/values` 提供默认文案，APK 的应用语言配置只登记 `zh-CN`。Application、设置 Activity 和 IME 固定实际窗口资源的语言和从左到右的排版方向。IME 在初始化窗口和收到系统配置更新时重新应用语言，保留存储上下文和显示配置。单独切换系统语言时保留当前输入会话。
 
-「中州韵引擎设置」的选项标题和预编辑显示项由应用资源提供，配置继续保存 `No`、`ComposingText` 和 `CommitPreview`。方案名称由已安装方案提供。键盘工具栏和无方案时的「中州韵」使用应用资源，表情分类与 JS 插件宿主统一接收 `zh-CN`。
+`MainFragment` 首栏提供输入方案、词库管理、数据管理、方案更新和引擎变体。`SettingsRoute.rimeData` 打开数据管理页，旧的 `InputMethodConfig` 路由默认打开完整引擎设置页。数据管理页的重新部署、同步用户词典和干净部署共用 `MainViewModel` 的进行中状态。干净部署先读取 `clean-deploy-target`，确认后由 owner 再次核对目标。
+
+「输入与候选」通过 `MainViewModel.requestPreeditMode` 从引擎读取预编辑配置，经 `setImConfig` 保存并回读确认，`rime.conf` 中仍使用 `No`、`ComposingText` 和 `CommitPreview`。单一会话、默认中文和密码框开关沿用原有偏好键。方案名称由已安装方案提供。键盘工具栏和无方案时的「中州韵」使用应用资源，表情分类与 JS 插件宿主统一接收 `zh-CN`。
 
 界面规范与共用组件见[界面设计](./design-system)。AI 面板与设置页通过同一主题入口取色；窗口重新分配标题、正文和操作区时不能重建输入连接或丢掉草稿。授权提示期间隐藏原操作区，关闭后不得重新绑定已失效的编辑器。
 
@@ -459,7 +469,8 @@ EVO 方案和主词库可分别勾选，复用同一次分支归档下载并按�
 
 应用采用 Kotlin 与现有 librime 实现下载、表单与配置编辑，不打包上游 Python 或 Compose 运行时。与独立更新器的区别是：目标固定为当前 Rime 工作目录，省略更新器自身升级及目标目录集管理；应用文件后调用本项目的真实 Rime 部署，保留维护门控与失败恢复。
 
-- `WanxiangSelection.packages` 是更新范围的事实源。附加词库只属于 `ALL`、`DICTIONARY`、`EXTRA`；`SCHEME` 和 `MODEL` 即使仍保存先前勾选项也不能下载它们。全量包含模型，界面必须明确提示；`EXTRA` 至少选一项。
+- `WanxiangUpdates.selection` 在缺少有效偏好时默认选用 EVO，勾选方案与词库，DLM 可选，开启下载后自动挂载。已保存的版本和选项按原值读取。`WanxiangSelection.scheme` 的序列化默认值仍为 `BASE`，旧版省略该字段的偏好和排队任务按 Base 解码。`jobSelection` 使用该任务保存的选择。
+- `WanxiangSelection.packages` 决定实际下载范围。EVO 使用 `evoComponents` 独立组合方案、词库与模型，附加词库也可单独下载。Base、Pro、Lite、Pure 按 `scope` 取包，仅 `ALL`、`DICTIONARY` 和 `EXTRA` 包含已勾选的附加词库。全量包含模型，`EXTRA` 至少选一项。
 - `WanxiangExtraDictionaries` 先按 JSON 解析上游清单。遇到相邻条目间缺少逗号的已知格式时，补充分隔符并重试。两条路径都校验清单大小、条目数量、ID、名称和重复项。刷新成功后，将通过校验的 `id` 和 `name` 以规范 JSON 原子写入缓存。
 - `WanxiangUpdateWorker` 先准备暂存资源，`DirectRimeBackend` 在维护入口核对 profile 与规范路径后应用；不能把独立更新器的文件复制当作本项目部署完成。`WanxiangProtection` 在暂存及安装前检查保护规则；Pro 附加词库的辅助码字表在加工和安装时复核，不能混用中途变化的字表。
 - `WanxiangDownloadProgress` 只计算有可靠总量的当前文件百分比，不能用资源项数估算字节进度。`OperationStatusView` 的百分比参数只在工作态生效，旧调用仍使用不定进度；下一文件、等待重试、解压和安装阶段清除上次的百分比。Worker 在元数据及响应头等待前发布当前资源名，进入后续阶段前等待最后一次异步进度写入完成，通知与页面使用相同阶段。

@@ -554,7 +554,9 @@
 
 :::
 
-::: details PR #95 提交映射（合并 1 个）
+::: details PR #95 提交映射
+
+- <a href="./changes/commit-map-2026-12-17-pr95-scheme-settings.json" download>commit-map-2026-12-17-pr95-scheme-settings.json</a>
 
 - <a href="./changes/commit-map-2026-12-17-pr95.json" download>commit-map-2026-12-17-pr95.json</a>
 
