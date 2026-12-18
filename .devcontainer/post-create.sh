@@ -26,7 +26,7 @@ fi
 
 # The repository entry point initializes only native/rime-prelude and verifies
 # the SDK selected by native/rime-sdk.lock.json. Preparation failures propagate.
-bash "${REPO_ROOT}/prepare_personal_build.sh"
+BUILD_ABI="${BUILD_ABI:-arm64-v8a}" bash "${REPO_ROOT}/prepare_personal_build.sh"
 
 echo "=== 中州鹅 Codespace ready ==="
 echo ""

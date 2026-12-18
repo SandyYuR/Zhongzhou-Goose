@@ -547,12 +547,12 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
 
     private fun requestAssetPrewarm() {
         if (directBootMode) return
-        assetPrewarmer.request {
+        assetPrewarmer.request { active ->
             val value = snapshot
             if (!started || maintenance || value?.ready != true || value.generation != inputSession ||
                 value.ascii || value.preedit.isNotEmpty() || forwardsKeysDirectly() ||
                 flags.flags and CapabilityFlag.PasswordOrSensitive.flag != 0UL) null
-            else DirectRimeAssetPrewarmer.Assets(config.user, shared, Native.prewarmAssets())
+            else DirectRimeAssetPrewarmer.Assets(config.user, shared, Native.prewarmAssets(active))
         }
     }
 
@@ -734,8 +734,11 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         }.toTypedArray()
     }
     override suspend fun getCandidateActions(idx: Int): Array<CandidateAction> {
-        val sequence = if (idx < 0) emptyList<CandidateAction>() else onOwner {
-            DirectRimeCandidateSequence.actions(sequenceKeys(), configuredEvoFamily)
+        if (idx < 0) return emptyArray()
+        val sequence = onOwner {
+            if (started && !maintenance && Native.candidateEditAvailable())
+                DirectRimeCandidateSequence.nativeActions()
+            else DirectRimeCandidateSequence.actions(sequenceKeys(), configuredEvoFamily)
         }
         // EVO auto_delete already deletes this selected candidate's automatic learning.
         val forget = if (sequence.any { it.id == DirectRimeCandidateSequence.Operation.AutoDelete.id })
@@ -761,8 +764,9 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         if (DirectRimeCandidateSequence.operation(actionIdx) == null) return false
         // The schema's key is read on the owner after admission, so a stale target never reaches JNI.
         return performAction(if (global) 15 else 14, idx, expected, value = {
-            DirectRimeCandidateSequence.keyArgument(sequenceKeys(), actionIdx, configuredEvoFamily)
-        })?.ready == true
+            if (Native.candidateEditAvailable()) DirectRimeCandidateSequence.nativeArgument(actionIdx)
+            else DirectRimeCandidateSequence.keyArgument(sequenceKeys(), actionIdx, configuredEvoFamily)
+        })?.let { it.ready && it.handled } == true
     }
 
     /** Owner only. Native validates Wanxiang Lua or the configured EVO editor's declared bindings. */
@@ -815,7 +819,8 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     override suspend fun triggerCandidateListTabAction(id: Int) { performAction(if (id == -1) 7 else 4, id) }
     override suspend fun triggerCandidateListTabActionIfCurrent(target: CandidateTabActionTarget): Boolean =
         target.id >= -1 &&
-            performAction(if (target.id == -1) 7 else 4, target.id, tabContext = target.context)?.ready == true
+            performAction(if (target.id == -1) 7 else 4, target.id, tabContext = target.context)
+                ?.let { it.ready && it.handled } == true
 
     override suspend fun availableIme() = arrayOf(inputMethodEntryCached)
     override suspend fun enabledIme() = availableIme()
