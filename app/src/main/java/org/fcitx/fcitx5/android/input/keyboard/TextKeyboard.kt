@@ -184,11 +184,11 @@ class TextKeyboard private constructor(
         }
 
         @Synchronized
-        fun clearCapsStateOnAll() {
+        internal fun syncCapsStateOnAll(state: CapsState, refreshUnchanged: Boolean = false) {
             val living = attachedKeyboards.mapNotNull { it.get() }
             attachedKeyboards.removeAll { it.get() == null }
-            living.forEach { keyboard ->
-                keyboard.clearLocalCapsState()
+            living.filter { !it.isPreview }.forEach { keyboard ->
+                keyboard.syncLocalCapsState(state, refreshUnchanged)
             }
         }
 
@@ -1907,7 +1907,7 @@ class TextKeyboard private constructor(
 
     override fun onAttach() {
         ensureSpecialKeyViewsInitialized()
-        capsState = if (getService()?.isVirtualShiftLockOn() == true) CapsState.Lock else CapsState.None
+        if (!isPreview) capsState = getService()?.getVirtualCapsState() ?: CapsState.None
         updateCapsButtonIcon()
         updateAlphabetKeys()
         applyLanguageKeyAsciiMode(force = true)
@@ -2129,7 +2129,6 @@ class TextKeyboard private constructor(
     }
 
     private fun switchCapsState(lock: Boolean = false) {
-        val oldCapsState = capsState
         capsState =
             if (lock) {
                 when (capsState) {
@@ -2142,11 +2141,8 @@ class TextKeyboard private constructor(
                     else -> CapsState.None
                 }
             }
-        val oldLocked = oldCapsState == CapsState.Lock
-        val newLocked = capsState == CapsState.Lock
-        if (oldLocked != newLocked) {
-            getService()?.setVirtualShiftLockState(newLocked)
-        }
+        // Both one-shot Shift and lock survive detaching/reusing a keyboard layout.
+        if (!isPreview) getService()?.setVirtualCapsState(capsState)
         refreshCapsPresentation()
     }
 
@@ -2155,9 +2151,9 @@ class TextKeyboard private constructor(
         updateAlphabetKeys()
     }
 
-    private fun clearLocalCapsState() {
-        if (capsState == CapsState.None) return
-        capsState = CapsState.None
+    private fun syncLocalCapsState(state: CapsState, refreshUnchanged: Boolean) {
+        if (capsState == state && !refreshUnchanged) return
+        capsState = state
         refreshCapsPresentation()
     }
 

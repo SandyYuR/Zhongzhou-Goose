@@ -2,7 +2,9 @@
 package org.fcitx.fcitx5.android.core
 
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.BitmapDrawable
 import android.os.SystemClock
 import android.text.InputType
 import android.view.MotionEvent
@@ -14,6 +16,7 @@ import android.view.inspector.WindowInspector
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.ListView
 import android.widget.RadioButton
 import android.widget.TextView
@@ -24,6 +27,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.collect
 import org.fcitx.fcitx5.android.BuildConfig
+import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.directrime.Native
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.engine.RimeEngineSelection
@@ -31,6 +35,8 @@ import org.fcitx.fcitx5.android.core.engine.RimeEngineStore
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.WanxiangYaml
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.theme.IconTheme
+import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.input.InputView
 import org.fcitx.fcitx5.android.input.candidates.CandidateViewHolder
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
@@ -38,11 +44,15 @@ import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateV
 import org.fcitx.fcitx5.android.input.keyboard.AuxBarKeyAdapter
 import org.fcitx.fcitx5.android.input.keyboard.KeyAction
 import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
+import org.fcitx.fcitx5.android.input.keyboard.KeyView
+import org.fcitx.fcitx5.android.input.keyboard.KeyboardWindow
 import org.fcitx.fcitx5.android.input.keyboard.NumberKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.NumericLayoutResolver
 import org.fcitx.fcitx5.android.input.keyboard.MacroKey
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
+import org.fcitx.fcitx5.android.input.picker.PickerWindow
+import org.fcitx.fcitx5.android.input.wm.InputWindowManager
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.manager.SubModeManager
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeImportActivity
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity
@@ -1445,6 +1455,10 @@ end
         keyboardTouchScenario(false, layout = TouchLayout.Punctuation)
     }
 
+    @Test fun retainedKeyboardRefreshesIconThemeAfterPicker(): Unit = runBlocking {
+        keyboardTouchScenario(false, layout = TouchLayout.IconTheme)
+    }
+
     @Test fun originalKeyboardCanTypeUsingTouch(): Unit = runBlocking { keyboardTouchScenario(false) }
 
     @Test fun immediateTypingAndCandidateTapAfterRebind(): Unit = runBlocking { keyboardTouchScenario(true) }
@@ -2009,7 +2023,51 @@ end
         }
     }
 
-    private enum class TouchLayout { Default, Punctuation, LetterMacros, WanxiangNumber, WanxiangNine }
+    private suspend fun verifyIconThemeAfterPicker(input: InputView) {
+        val prefs = FcitxApplication.getInstance().directBootAwareContext.getSharedPreferences("icon_theme", 0)
+        val savedName = prefs.getString("active_icon_theme", null)
+        val original = IconThemeManager.activeTheme
+        fun icons(color: String) = IconTheme(name = "retained-keyboard", icons = mapOf(
+            "keys.backspace" to """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="$color"/></svg>"""
+        ))
+        fun backspace(): ImageView = input.allViews.filterIsInstance<KeyView>()
+            .first { it.isShown && it.themedIconSlot == "keys.backspace" }
+            .allViews.filterIsInstance<ImageView>().first { it.isShown }
+        fun centerPixel(): Int {
+            val bitmap = (backspace().drawable as BitmapDrawable).bitmap
+            return bitmap.getPixel(bitmap.width / 2, bitmap.height / 2)
+        }
+        try {
+            withContext(Dispatchers.Main) {
+                val manager = InputView::class.java.getDeclaredField("windowManager").apply { isAccessible = true }
+                    .get(input) as InputWindowManager
+                val window = manager.currentWindowOrNull() as KeyboardWindow
+                val retained = window.currentKeyboard
+                IconThemeManager.selectTheme(icons("#FF0000"))
+                assertEquals(Color.RED, centerPixel())
+                val originalDrawable = backspace().drawable
+                manager.attachWindow(PickerWindow.Key.Symbol)
+                manager.attachWindow(KeyboardWindow)
+                assertSame("An unchanged theme must reuse its icon", originalDrawable, backspace().drawable)
+                manager.attachWindow(PickerWindow.Key.Symbol)
+                assertTrue(manager.currentWindowOrNull() is PickerWindow)
+                IconThemeManager.selectTheme(icons("#0000FF"))
+                manager.attachWindow(KeyboardWindow)
+                assertSame(window, manager.currentWindowOrNull())
+                assertSame(retained, window.currentKeyboard)
+                assertEquals("A same-name edit made in the picker must reach the retained keys", Color.BLUE, centerPixel())
+            }
+            instrumentation.waitForIdleSync()
+            shell("screencap -p /data/local/tmp/direct-frontend-icon-return.png")
+        } finally {
+            withContext(Dispatchers.Main) {
+                IconThemeManager.selectTheme(original)
+                prefs.edit().putString("active_icon_theme", savedName).apply()
+            }
+        }
+    }
+
+    private enum class TouchLayout { Default, Punctuation, LetterMacros, WanxiangNumber, WanxiangNine, IconTheme }
 
     private suspend fun keyboardTouchScenario(immediate: Boolean, layout: TouchLayout = TouchLayout.Default) {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
@@ -2182,6 +2240,13 @@ end
                 return
             }
             await("Keyboard must be visible before mode switching") { key("n") != null }
+            if (layout == TouchLayout.IconTheme) {
+                await("The icon test must bind its editor") { androidBinding(editor) != null }
+                verifyIconThemeAfterPicker(requireNotNull(androidBinding(editor)?.service?.inputView))
+                tap("n")
+                expectPreedit("n")
+                return
+            }
             if (layout == TouchLayout.WanxiangNumber) {
                 await("Numeric preset test must bind its editor") { androidBinding(editor) != null }
                 val input = requireNotNull(androidBinding(editor)?.service?.inputView)

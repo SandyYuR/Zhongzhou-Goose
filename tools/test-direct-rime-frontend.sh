@@ -13,7 +13,7 @@ frontend_test_classes=(
   org.fcitx.fcitx5.android.input.candidates.CandidateRenderingTest
   org.fcitx.fcitx5.android.input.candidates.CandidateIndexBadgeTest
   org.fcitx.fcitx5.android.input.candidates.CandidateOverflowTest
-  'org.fcitx.fcitx5.android.input.preedit.PreeditLayoutTest#confirmedPreeditUsesSubtleThemeTintWithoutChangingLayout'
+  org.fcitx.fcitx5.android.input.preedit.PreeditLayoutTest
   org.fcitx.fcitx5.android.input.keyboard.StrokeFilterBarTouchTest
 )
 printf -v frontend_test_filter '%s,' "${frontend_test_classes[@]}"
@@ -37,7 +37,7 @@ if [ "$test_result" -ne 0 ]; then
   adb shell run-as "$debug_package" cat files/direct-rime-touch-failure.json > "$report_dir/rebind-failure.json" 2>/dev/null || true
   adb pull /data/local/tmp/direct-rime-touch-failure.png "$report_dir/rebind-failure.png" 2>/dev/null || true
 fi
-for name in settings rime-settings themes keyboard-settings layout-editor keyboard wanxiang-number commit failure; do
+for name in settings rime-settings themes keyboard-settings layout-editor keyboard icon-return wanxiang-number commit failure; do
   adb pull "/data/local/tmp/direct-frontend-$name.png" "$report_dir/$name.png" 2>/dev/null || true
 done
 exit "$test_result"

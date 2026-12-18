@@ -65,7 +65,14 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
         InputViewTaskDispatcher(ownerService, owningInputView) { ownerService.inputView }
     }
 
+    private var appliedIconRevision = IconThemeManager.iconRevision
     private val iconThemeListener = IconThemeManager.OnIconThemeChangeListener {
+        refreshIconThemeIfNeeded()
+    }
+
+    private fun refreshIconThemeIfNeeded() {
+        val revision = IconThemeManager.iconRevision
+        if (!::keyboardView.isInitialized || revision == appliedIconRevision) return
         returnKeyDrawable.onIconThemeChanged()
         refreshCurrentKeyboard()
         // refreshCurrentKeyboard() 会复用未变的行，行里的 KeyView 仍带着上一套图标的位图；
@@ -75,6 +82,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
         // refreshIconTheme() 又会把回车键按构造时的默认槽位重画，覆盖掉上面刚装好的
         // 搜索／发送／完成等动作图标；最后再交还一次当前动作的覆盖图。
         reapplyReturnKeyDrawable()
+        appliedIconRevision = revision
     }
 
     init {
@@ -787,6 +795,7 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
     }
 
     override fun onStartInput(info: EditorInfo, capFlags: CapabilityFlags, restarting: Boolean) {
+        refreshIconThemeIfNeeded()
         val passwordLockdown = capFlags.has(CapabilityFlag.Password) &&
             !AppPrefs.getInstance().keyboard.allowImeInPasswordFields.getValue()
         keepPickerOnRestart = restarting && !passwordLockdown && currentKeyboardName.isNotEmpty() &&
@@ -972,6 +981,8 @@ class KeyboardWindow : InputWindow.SimpleInputWindow<KeyboardWindow>(KeyboardWin
             }
             it.onAttach()
         }
+        // 符号盘等窗口打开期间键盘仍缓存着旧行，但图标主题监听已移除。
+        refreshIconThemeIfNeeded()
         applyPendingFontRefresh()
         viewTasks.post { applyPendingFontRefresh() }
         applyAuxActions(lastAuxActions)

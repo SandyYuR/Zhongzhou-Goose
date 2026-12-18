@@ -112,6 +112,7 @@ import org.fcitx.fcitx5.android.input.voice.js.JsAppInputConnection
 import org.fcitx.fcitx5.android.input.voice.js.JsTextProcessingController
 import org.fcitx.fcitx5.android.input.cursor.CursorTracker
 import org.fcitx.fcitx5.android.input.keyboard.SpaceLongPressBehavior
+import org.fcitx.fcitx5.android.input.keyboard.KeyboardLanguageModeTracker
 import org.fcitx.fcitx5.android.input.keyboard.StickyModifierController
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.picker.SymbolCatalogs
@@ -1000,6 +1001,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         Logx.i(LogTag.ColdStart, "service.onCreate begin")
         Locales.pinSimplifiedChinese(resources)
         fcitx = FcitxDaemon.connect(javaClass.name)
+        keyboardLanguageModeTracker.onInputMethodUpdate(fcitx.runImmediately { inputMethodEntryCached })
         startFcitxJobQueue()
         lifecycleScope.launch {
             // runImmediately throws FcitxDisconnectedException once this service's connection is
@@ -1204,6 +1206,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 handleDeleteSurrounding(before, after)
             }
             is FcitxEvent.IMChangeEvent -> {
+                if (keyboardLanguageModeTracker.onInputMethodUpdate(event.data)) {
+                    resetVirtualCaseForLanguageSwitch()
+                }
                 // Rime schema/ascii changes keep the same Android IME subtype.
                 // Update space key label in "Always" floating mode
                 inputView?.updateSpaceLabelOnFloatingMode()
@@ -1880,11 +1885,12 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private var simulatedAltRightPressedCount = 0
     private var simulatedCapsLockPressedFromMacro = false
     private var simulatedCapsLockOnByMacroTap = false
-    private var virtualShiftLockOn = false
+    private val keyboardLanguageModeTracker = KeyboardLanguageModeTracker()
+    private var virtualCapsState = TextKeyboard.CapsState.None
 
     public fun isSimulatedCapsLockOn(): Boolean = simulatedCapsLockOn
     public fun isSimulatedCapsLockOnByMacroTap(): Boolean = simulatedCapsLockOnByMacroTap
-    public fun isVirtualShiftLockOn(): Boolean = virtualShiftLockOn
+    internal fun getVirtualCapsState(): TextKeyboard.CapsState = virtualCapsState
 
     public fun setVirtualCapsLockState(enabled: Boolean) {
         if (simulatedCapsLockOn == enabled) return
@@ -1895,17 +1901,31 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         TextKeyboard.refreshCapsPresentationOnAll()
     }
 
-    public fun setVirtualShiftLockState(enabled: Boolean) {
-        if (virtualShiftLockOn == enabled) return
-        virtualShiftLockOn = enabled
-        TextKeyboard.refreshCapsPresentationOnAll()
+    internal fun setVirtualCapsState(state: TextKeyboard.CapsState) {
+        if (virtualCapsState == state) return
+        virtualCapsState = state
+        TextKeyboard.syncCapsStateOnAll(state)
+    }
+
+    private fun resetVirtualCaseForLanguageSwitch() {
+        virtualCapsState = TextKeyboard.CapsState.None
+        // Clear virtual/macro lock only, never the state of a physical Caps Lock key.
+        val macroLock = simulatedCapsLockOnByMacroTap
+        if (macroLock) {
+            simulatedCapsLockOn = false
+            simulatedCapsLockOnByMacroTap = false
+        }
+        if (simulatedCapsLockPressedFromMacro) {
+            simulatedCapsLockPressed = false
+            simulatedCapsLockPressedFromMacro = false
+        }
+        TextKeyboard.syncCapsStateOnAll(virtualCapsState, refreshUnchanged = macroLock)
     }
 
     private fun onHardwareTypingModeEnter(event: KeyEvent) {
         if (event.keyCode == KeyEvent.KEYCODE_CAPS_LOCK) return
         if (event.unicodeChar == 0) return
-        TextKeyboard.clearCapsStateOnAll()
-        setVirtualShiftLockState(false)
+        setVirtualCapsState(TextKeyboard.CapsState.None)
         setVirtualCapsLockState(event.isCapsLockOn)
     }
 
@@ -1998,7 +2018,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         val modifiers = if (allowCaseLocks) meta and KeyEvent.META_CAPS_LOCK_ON.inv() else meta
         return inputType and textEditorMask == InputType.TYPE_CLASS_TEXT &&
             !macroInput.hasPressedKeys && !stickyModifiers.hasActiveModifiers &&
-            (allowCaseLocks || !virtualShiftLockOn) && modifiers == 0
+            (allowCaseLocks || virtualCapsState == TextKeyboard.CapsState.None) && modifiers == 0
     }
 
     /** Match the built-in keypad for plain KP digit taps in number/phone editors. */

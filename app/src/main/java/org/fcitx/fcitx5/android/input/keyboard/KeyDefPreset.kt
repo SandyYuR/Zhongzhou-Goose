@@ -113,7 +113,8 @@ class SymbolKey(
     popup ?: arrayOf(
         Popup.Preview(symbol),
         Popup.Keyboard.Preset(symbol)
-    )
+    ),
+    iconSlot = "keys.period".takeIf { symbol == DEFAULT_PERIOD_KEY || symbol == "。" }
 )
 
 /**
@@ -263,10 +264,8 @@ class LayoutSwitchKey(
     /**
      * 主题图标槽位（`?123` 用 `keys.numpad`，切符号用 `keys.symbols`）。
      *
-     * 一律走 [Appearance.AltText] 而不是 [Appearance.Text]：只有 AltText 那条视图
-     * （[org.fcitx.fcitx5.android.input.keyboard.AltTextKeyView]）带图标层。没有划动标签时
-     * altText 为空，布局模式判定为 Hidden，主字符照旧上下居中——与 AltText 之外的写法
-     * 视觉完全一致，只是多了一层"有图标就显示图标"的能力。
+     * 未指定槽位时，只有键面与切换目标都符合预设才自动匹配。空目标会返回上次
+     * 使用的面板，不能仅凭 `?123` 标签判断它是数字盘。
      */
     iconSlot: String? = null
 ) : KeyDef(
@@ -322,7 +321,11 @@ class LayoutSwitchKey(
         )
        )
     ),
-    iconSlot = iconSlot
+    iconSlot = iconSlot ?: when {
+        displayText == "符号" && to == PickerWindow.Key.Symbol.name -> "keys.symbols"
+        (displayText == "123" || displayText == "?123") && to == NumberKeyboard.Name -> "keys.numpad"
+        else -> null
+    }
 )
 
 class BackspaceKey(

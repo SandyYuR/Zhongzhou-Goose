@@ -84,6 +84,7 @@ class TextKeyboardLabelsTest {
             val keys = keyboard.allViews.filterIsInstance<TextKeyView>().toList()
             assertEquals(listOf(letter, "固定 B", "。", "Decorative A"),
                 keys.map { it.mainText.text.toString() })
+            assertEquals("keys.period", keys[2].themedIconSlot)
             assertEquals(listOf("!", "@", "▴"),
                 keys.filterIsInstance<AltTextKeyView>().map { it.altText.text.toString() })
         }
