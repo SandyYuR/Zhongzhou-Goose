@@ -136,9 +136,9 @@ bash .devcontainer/test.sh           # 全量 JVM 与严格 JUnit 校验
 
 长会话下不能依赖会话销毁触发 librime auto-save。前端 action 6/8 写入后立即冲刷 `user.yaml`；librime 内部 Switcher 绕过前端入口时，owner 在 key/action 返回后比较内存值和已落盘缓存，只冲刷实际变化的 `save_options`。写入失败保留待写项并在后续输入或绑定时重试；序列化只走公开 Rime Config API，成功重写会规范化 YAML，不承诺保留注释或原键序。
 
-Direct Boot 启动时，应用设置使用 `directBootAwareContext`，引擎只在 DE 内部文件目录建立独立空 profile，不访问受凭据保护的外部方案目录。已解锁进程通过 `DirectBootLayoutSync` 将当前选中布局同步为固定的 DE 快照，首次解锁前由 `ConfigProvider` 读取；不在锁屏阶段扫描外部布局目录。缺失、解析失败或没有可用按键时，密码布局沿回退链继续选择，最终使用内置 QWERTY。字体、图标及日常中文方案仍待解锁后的进程重启恢复；旧 CE 资产清理也只在解锁后执行。
+Direct Boot 启动时，应用设置使用 `directBootAwareContext`，引擎只在 DE 内部文件目录建立独立空 profile，不访问受凭据保护的外部方案目录。已解锁进程通过 `DirectBootLayoutSync` 将当前选中布局与 `PopupPreset.json` 分别同步为固定的 DE 快照，首次解锁前由 `ConfigProvider` 读取；不在锁屏阶段扫描外部布局目录或解析自定义文件图标。缺失、解析失败或没有可用按键时，密码布局沿回退链继续选择，最终使用内置 QWERTY；弹出预设无效或缺失时回退内置默认。锁屏阶段仅保留内置 JS 插件清单，不扫描导入目录，`JsApps` 入口与配置页以及非 JS 宏应用动作（`addon_list`、`edit_buttons`、`split_keyboard_calibration`、`web_editor_bridge`）均在解锁前拦截并提示，不启动未声明 `directBootAware` 的设置页或桥接服务。字体、图标及日常中文方案仍待解锁后的进程重启恢复；旧 CE 资产清理也只在解锁后执行。
 
-同步监听所选 Profile 和目录事件，目录暂不可用时保留完整快照并退避重试，删除或无效 JSON 则清理快照；写入使用内容比较和原子替换。解锁接收器通过退出进程切回正常 CE 初始化，不把 DE 默认设置反写到 CE。`DirectBootStartupTest`、`DirectBootLayoutStoreTest`、`DirectBootLayoutSyncTest` 覆盖初始化、存储与同步；这些测试不能写成真机冷重启已验收。
+同步监听所选 Profile 和目录事件，两个目标独立捕获异常互不阻塞；目录暂不可用时保留完整快照并退避重试，删除或无效 JSON（含 `PopupProfiles.validate` 失败）则清理对应快照；写入使用内容比较和原子替换。解锁接收器通过退出进程切回正常 CE 初始化，不把 DE 默认设置反写到 CE。`DirectBootStartupTest`、`DirectBootLayoutStoreTest`、`DirectBootLayoutSyncTest` 覆盖初始化、存储、同步与锁屏动作拦截；这些测试不能写成真机冷重启已验收。
 
 历史问题与修正过程见[响应性记录](history/DIRECT_RIME_RESPONSIVENESS_2026-10-18.md)、[候选点选](history/DIRECT_RIME_CANDIDATE_TAP_2026-10-18.md)和[后续输入回归](audit/direct-rime-2026-10-25/index.md)。
 
