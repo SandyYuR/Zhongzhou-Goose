@@ -32,6 +32,9 @@ def build_versions(path):
         if match is None:
             raise ValueError(f"Cannot read {name} from {path}")
         versions[name] = match[1]
+    minor_match = re.search(r"^\s*const val compileSdkMinor\s*=\s*(\d+)", source, re.MULTILINE)
+    if minor_match is not None:
+        versions["compileSdkMinor"] = minor_match[1]
     return versions
 
 
@@ -44,14 +47,16 @@ def package_property(directory, key):
     return match[1]
 
 
-def platform_api_version(compile_sdk):
+def platform_api_version(compile_sdk, compile_sdk_minor=None):
     """Platform package fragment AGP and sdkmanager expect for a compile SDK.
 
     API 36 and older ship major-only platform packages (android-36); API 37 and
-    later ship minor-versioned names only (android-37.0), which is also the
-    target hash AGP derives for compileSdk = 37.
+    later ship minor-versioned names (android-37.0, android-37.1, ...), which
+    is also the target hash AGP derives for compileSdk (+ optional compileSdkMinor).
     """
     major = int(compile_sdk)
+    if compile_sdk_minor is not None:
+        return f"{major}.{int(compile_sdk_minor)}"
     return f"{major}.0" if major >= 37 else str(major)
 
 
@@ -120,7 +125,7 @@ def check_toolchain(versions_file):
     build_tools = sdk / "build-tools" / versions["defaultBuildTools"]
     ndk = sdk / "ndk" / versions["defaultNDK"]
     cmake = sdk / "cmake" / versions["defaultCMake"]
-    platform_api = platform_api_version(versions["compileSdk"])
+    platform_api = platform_api_version(versions["compileSdk"], versions.get("compileSdkMinor"))
     android = sdk / "platforms" / f"android-{platform_api}"
     for label, directory, key, expected in (
         ("Command-line tools", cmdline_tools, "Pkg.Revision", CMDLINE_TOOLS_REVISION),

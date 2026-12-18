@@ -4,7 +4,7 @@ plugins {
 
 android {
     namespace = "org.fcitx.directrime"
-    compileSdk = 36
+    compileSdk = 37
     ndkVersion = providers.gradleProperty("ndkVersion").getOrElse("28.0.13004108")
     defaultConfig {
         applicationId = "io.github.sandyyur.zhongzhougoose.lab"
