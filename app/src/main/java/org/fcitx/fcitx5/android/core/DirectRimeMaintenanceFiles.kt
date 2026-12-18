@@ -169,8 +169,6 @@ internal object DirectRimeMaintenanceFiles {
         val mount = if (selection.scheme == WanxiangSelection.Scheme.EVO && selection.autoMountExtras == true)
             RimeResourceImports.prepareWanxiangExtras(directConfig.user, shared, payload, selection.extraDictionaries, protection)
             else null
-        return PreparedRimeInstall(directConfig.user, payload,
-            if (mount == null) RimeInstallPolicy.WANXIANG_UPDATE else RimeInstallPolicy.CUSTOM_UPDATE,
-            extraMount = mount)
+        return PreparedRimeInstall(directConfig.user, payload, RimeInstallPolicy.WANXIANG_UPDATE, extraMount = mount)
     }
 }

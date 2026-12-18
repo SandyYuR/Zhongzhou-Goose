@@ -453,6 +453,9 @@ class DirectRimeFrontendTest {
             File(update, "selection.json").writeText(Json.encodeToString(WanxiangSelection(
                 scheme = WanxiangSelection.Scheme.EVO, evoComponents = emptyList(),
                 extraDictionaries = listOf("probe_extra"), autoMountExtras = true)))
+            File(update, "payload/wanxiang_abbrev.dict.yaml").apply {
+                check(parentFile!!.mkdirs()); writeText("---\nname: wanxiang_abbrev\n...\n")
+            }
             File(update, "payload/dicts/$file").apply { check(parentFile!!.mkdirs()); writeBytes(bytes) }
             connection.runOnReady {
                 suspend fun catalog() = Json.decodeFromString<RimeResourceImports.Catalog>(
@@ -466,6 +469,7 @@ class DirectRimeFrontendTest {
                 val mounted = catalog()
                 assertTrue(mounted.schemes.single { it.id == "direct_smoke" }.resources.any { it.symbol == "\$wanxiang" })
                 assertTrue(mounted.manifest.bindings.single { it.file == file }.enabled)
+                assertTrue(File(directory, "wanxiang_abbrev.dict.yaml").isFile)
                 assertArrayEquals(bytes, File(directory, "dicts/$file").readBytes())
                 assertTrue("The downloaded word must be usable after deployment", "挂载回归" in candidatesForProbe())
                 val target = RimeResourceImports.Target(profile, directory.path, "direct_smoke", "\$wanxiang",

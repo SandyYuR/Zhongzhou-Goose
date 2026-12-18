@@ -15,9 +15,13 @@ internal object WanxiangUpdateTransaction {
     @Serializable internal data class Entry(val path: String, val existed: Boolean)
     @Serializable internal data class Journal(val entries: List<Entry>, val committed: Boolean = false, val settings: Boolean = false, val overrides: Boolean = false, val generic: Boolean = false)
 
-    private fun allowed(path: String, settings: Boolean, overrides: Boolean = false, generic: Boolean = false) =
-        if (generic) !settings && RimeSchemePayload.resource(path)
-        else if (settings) WanxiangAdvancedFiles.writable(path) else WanxiangPayload.resource(path, overrides)
+    private fun allowed(path: String, settings: Boolean, overrides: Boolean = false, generic: Boolean = false) = when {
+        generic && overrides -> !settings && (WanxiangPayload.resource(path, allowOverrides = true) ||
+            (path.startsWith("${RimeResourceImports.DIRECTORY}/") && RimeSchemePayload.resource(path)))
+        generic -> !settings && RimeSchemePayload.resource(path)
+        settings -> !overrides && WanxiangAdvancedFiles.writable(path)
+        else -> WanxiangPayload.resource(path, overrides)
+    }
 
     private fun transaction(root: File) = WanxiangPayload.child(root, DIRECTORY)
     private fun copy(source: File, target: File) {
@@ -92,8 +96,8 @@ internal object WanxiangUpdateTransaction {
         require(root.isDirectory && payload.isDirectory)
         val files = payload.walkTopDown().filter { it.isFile }.map { file ->
             val path = file.relativeTo(payload).invariantSeparatorsPath
-            require(allowed(path, settings, overrides, generic))
-            require(WanxiangPayload.child(payload.canonicalFile, path) == file.absoluteFile)
+            require(allowed(path, settings, overrides, generic)) { "Invalid update resource: $path" }
+            require(WanxiangPayload.child(payload.canonicalFile, path) == file.absoluteFile) { "Update path mismatch: $path" }
             path to file
         }.toList()
         require(resourceDeletions.isEmpty() || (generic && !settings && !overrides && assistantUndo == null))

@@ -39,7 +39,8 @@ internal object RimeProfileUpdateInstaller {
                 activate = { restart(); validate() },
                 deactivate = stop,
                 settings = plan.policy == RimeInstallPolicy.SETTINGS,
-                generic = plan.policy == RimeInstallPolicy.CUSTOM_UPDATE || plan.policy == RimeInstallPolicy.RESOURCE_IMPORT,
+                generic = plan.policy == RimeInstallPolicy.CUSTOM_UPDATE || plan.policy == RimeInstallPolicy.RESOURCE_IMPORT ||
+                    (plan.policy == RimeInstallPolicy.WANXIANG_UPDATE && plan.extraMount != null),
                 resourceDeletions = plan.deletions,
                 overrides = plan.policy == RimeInstallPolicy.WANXIANG_UPDATE,
                 validateAfterRecovery = plan.validateAfterRecovery,

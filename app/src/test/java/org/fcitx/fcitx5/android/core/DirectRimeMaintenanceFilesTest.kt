@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ContextWrapper
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.data.RimeInstallPolicy
+import org.fcitx.fcitx5.android.data.RimeProfileUpdateInstaller
 import org.fcitx.fcitx5.android.data.RimeSchemeTask
 import org.fcitx.fcitx5.android.data.WanxiangAdvancedFiles
 import org.fcitx.fcitx5.android.ui.main.rimeupdate.RimeSchemeRequest
@@ -153,6 +154,40 @@ class DirectRimeMaintenanceFilesTest {
             assertEquals(enabled == true, File(plan.payload, "resource_imports/manifest.json").isFile)
             assertEquals(true, File(plan.payload, "dicts/yixue.dict.yaml").isFile)
         }
+    }
+
+    @Test fun evoFreshInstallWithAutoMountedExtrasInstallsTemplateAbbrevAndRecoversInterruptions() {
+        val context = context()
+        val config = DirectRimeConfig(context).apply { load() }
+        val id = UUID.randomUUID()
+        val job = WanxiangUpdates.directory(context, id).apply { mkdirs() }
+        File(job, "selection.json").writeText(Json.encodeToString(WanxiangSelection(
+            scheme = WanxiangSelection.Scheme.EVO,
+            evoComponents = WanxiangSelection.EVO_COMPONENTS,
+            extraDictionaries = listOf("shici"),
+            autoMountExtras = true,
+        )))
+        File(job, "payload/wanxiang.schema.yaml").apply {
+            parentFile!!.mkdirs()
+            writeText("schema: {schema_id: wanxiang}\nbuild: {\$wanxiang: {type: dictionary}}\n")
+        }
+        File(job, "payload/wanxiang_abbrev.dict.yaml").writeText("---\nname: wanxiang_abbrev\n...\n")
+        File(job, "payload/dicts/shici.dict.yaml").apply {
+            parentFile!!.mkdirs()
+            writeText("---\nname: shici\n...\n明月\tmíng yuè\t10\n")
+        }
+        val plan = requireNotNull(DirectRimeMaintenanceFiles.prepareWanxiangUpdate(context, config,
+            RawConfig(arrayOf(RawConfig("Profile", config.current), RawConfig("Path", config.user.canonicalPath),
+                RawConfig("RequestId", id.toString())))))
+        assertEquals(RimeInstallPolicy.WANXIANG_UPDATE, plan.policy)
+        assertNotNull(plan.extraMount)
+        var restarted = false
+        RimeProfileUpdateInstaller.install(plan, stop = {}, restart = { restarted = true })
+        assertEquals(true, restarted)
+        assertEquals("---\nname: wanxiang_abbrev\n...\n", File(config.user, "wanxiang_abbrev.dict.yaml").readText())
+        assertEquals(true, File(config.user, "dicts/shici.dict.yaml").isFile)
+        assertEquals(true, File(config.user, "wanxiang.custom.yaml").readText().contains("dicts/shici"))
+        assertEquals(true, File(config.user, "resource_imports/manifest.json").isFile)
     }
 
 
