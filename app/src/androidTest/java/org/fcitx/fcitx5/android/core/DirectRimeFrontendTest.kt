@@ -14,6 +14,8 @@ import android.view.inspector.WindowInspector
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.RadioButton
+import android.widget.TextView
+import androidx.core.view.allViews
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.*
@@ -31,6 +33,11 @@ import org.fcitx.fcitx5.android.input.InputView
 import org.fcitx.fcitx5.android.input.candidates.CandidateViewHolder
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
 import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateViewAdapter
+import org.fcitx.fcitx5.android.input.keyboard.AuxBarKeyAdapter
+import org.fcitx.fcitx5.android.input.keyboard.KeyAction
+import org.fcitx.fcitx5.android.input.keyboard.KeyActionListener
+import org.fcitx.fcitx5.android.input.keyboard.NumberKeyboard
+import org.fcitx.fcitx5.android.input.keyboard.NumericLayoutResolver
 import org.fcitx.fcitx5.android.input.keyboard.MacroKey
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
@@ -123,7 +130,9 @@ class DirectRimeFrontendTest {
             if (testName.methodName == "replayPerformanceWorkload" && heavyAlgebraFixture) writeHeavyAlgebraFixture(directory)
             if (testName.methodName == "schemaSwitchPreferencesSurviveNewSessionsAndRestart") writeSavedOptionsFixture(directory)
             if (testName.methodName == "preeditCursorUsesRawCoordinates") writeCursorFixture(directory)
-            if (testName.methodName == "symbolKeysAndPopupsUseRimePunctuation") writePunctuationFixture(directory)
+            if (testName.methodName in setOf("symbolKeysAndPopupsUseRimePunctuation", "wanxiangNumberPadUsesLiveRimePunctuation")) {
+                writePunctuationFixture(directory)
+            }
             if (testName.methodName in setOf("newSessionsKeepRimeSavedAscii", "modeMenuRemembersBothDirections")) {
                 val schema = File(directory, "direct_smoke.schema.yaml")
                 val text = schema.readText().replace("\r\n", "\n")
@@ -142,6 +151,10 @@ class DirectRimeFrontendTest {
             default.writeText(default.readText().replace("- schema: direct_smoke", "- schema: direct_smoke\n  - schema: second"))
             if (testName.methodName == "newSessionsRespectRimeSchemaOrder") {
                 default.appendText("\nswitcher:\n  fix_schema_list_order: true\n")
+            }
+            if (testName.methodName == "wanxiangNineKeySeparatesAndSwipesOnTheRealKeyboard") {
+                writeWanxiangNineKeyFixture(directory)
+                default.writeText(default.readText().replace("schema: direct_smoke", "schema: wanxiang_9key"))
             }
             if (testName.methodName == "wanxiangAdvancedReadsPreserveDeployedFilesAndChineseInput") {
                 File(directory, "wanxiang.schema.yaml").writeText(File(directory, "direct_smoke.schema.yaml").readText()
@@ -1146,6 +1159,41 @@ end
         }
     }
 
+    /** Exercise the upstream binding in isolation. The translator exposes Rime's actual raw
+     * input as a candidate so assertions do not depend on a dictionary or a preedit style. */
+    private fun writeWanxiangNineKeyFixture(directory: File) {
+        val modules = File(directory, "lua/wanxiang").apply { check(isDirectory || mkdirs()) }
+        for (name in listOf("wanxiang.lua", "key_binder.lua")) {
+            instrumentation.context.assets.open("wanxiang-key-test/$name").use { input ->
+                File(modules, name).outputStream().use { output -> input.copyTo(output) }
+            }
+        }
+        File(directory, "lua/nine_key_raw.lua").writeText("""
+            return function(input, seg, env)
+                if seg:has_tag("abc") then
+                    yield(Candidate("raw", seg.start, seg._end, "raw:" .. env.engine.context.input, ""))
+                end
+            end
+        """.trimIndent())
+        File(directory, "wanxiang_9key.schema.yaml").writeText("""
+            schema: {schema_id: wanxiang_9key, name: 万象九键回归, version: '1'}
+            switches: [{name: ascii_mode, reset: 0}]
+            engine:
+              processors: [lua_processor@*wanxiang.key_binder, speller, punctuator, selector, navigator, express_editor]
+              segmentors: [abc_segmentor, punct_segmentor, fallback_segmentor]
+              translators: [punct_translator, lua_translator@*nine_key_raw]
+            speller:
+              alphabet: '987654320'
+              initials: '987654320'
+              delimiter: " '"
+            key_binder:
+              bindings: [{accept: 1, send_sequence: '{apostrophe}'}]
+            punctuator:
+              half_shape: {"1": ["1", "@", ".", "/", ":", "_", "-", "#"]}
+              full_shape: {"1": ["１", "＠", "．", "／", "：", "＿", "－", "＃"]}
+        """.trimIndent())
+    }
+
     private fun writePunctuationFixture(directory: File) {
         val schema = File(directory, "direct_smoke.schema.yaml")
         val text = schema.readText().replace("\r\n", "\n")
@@ -1159,13 +1207,22 @@ end
 
             punctuator:
               half_shape:
+                "+": { commit: "加" }
                 ".": { commit: "。" }
                 ",": { commit: "，" }
             """.trimIndent() + "\n")
     }
 
+    @Test fun wanxiangNineKeySeparatesAndSwipesOnTheRealKeyboard(): Unit = runBlocking {
+        keyboardTouchScenario(false, layout = TouchLayout.WanxiangNine)
+    }
+
+    @Test fun wanxiangNumberPadUsesLiveRimePunctuation(): Unit = runBlocking {
+        keyboardTouchScenario(false, layout = TouchLayout.WanxiangNumber)
+    }
+
     @Test fun symbolKeysAndPopupsUseRimePunctuation(): Unit = runBlocking {
-        keyboardTouchScenario(false, punctuation = true)
+        keyboardTouchScenario(false, layout = TouchLayout.Punctuation)
     }
 
     @Test fun originalKeyboardCanTypeUsingTouch(): Unit = runBlocking { keyboardTouchScenario(false) }
@@ -1173,7 +1230,7 @@ end
     @Test fun immediateTypingAndCandidateTapAfterRebind(): Unit = runBlocking { keyboardTouchScenario(true) }
 
     @Test fun letterMacroTouchesComposeAndCommitOnce(): Unit = runBlocking {
-        keyboardTouchScenario(false, macroLetters = true)
+        keyboardTouchScenario(false, layout = TouchLayout.LetterMacros)
     }
 
     @Test fun statusAreaModeMenuFollowsTouchSwitches(): Unit = runBlocking {
@@ -1687,16 +1744,60 @@ end
         }
     }
 
-    private suspend fun keyboardTouchScenario(
-        immediate: Boolean,
-        punctuation: Boolean = false,
-        macroLetters: Boolean = false,
-    ) {
+    private suspend fun verifyNineKeyGestures(editor: EditText, tap: (String) -> Unit, separator: () -> Rect) {
+        suspend fun expectWord(word: String) = withTimeout(10_000) {
+            while (connection.runOnReady { getCandidates(0, 16).none { it.text == word } }) delay(40)
+        }
+        connection.runOnReady { reset(); setRimeOption("ascii_mode", false); setRimeOption("full_shape", false) }
+        tap("分词")
+        expectWord("@")
+        tap("分词")
+        connection.runOnReady { sendKey("space") }
+        assertEquals("@", withTimeout(10_000) { commits.receive() })
+        tap("ABC")
+        expectWord("raw:2")
+        tap("分词")
+        expectWord("raw:2'")
+        tap("DEF")
+        expectWord("raw:2'3")
+        connection.runOnReady { reset() }
+        val rect = separator()
+        val down = SystemClock.uptimeMillis()
+        fun pointer(action: Int, dy: Float) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                rect.exactCenterX(), rect.exactCenterY() + dy, 0)
+            event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+            try { assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true)) }
+            finally { event.recycle() }
+        }
+        val distance = 48f * context.resources.displayMetrics.density
+        pointer(MotionEvent.ACTION_DOWN, 0f)
+        try {
+            SystemClock.sleep(30)
+            pointer(MotionEvent.ACTION_MOVE, distance / 2)
+            pointer(MotionEvent.ACTION_MOVE, distance)
+            pointer(MotionEvent.ACTION_UP, distance)
+        } catch (error: Throwable) {
+            runCatching { pointer(MotionEvent.ACTION_CANCEL, distance) }
+                .exceptionOrNull()?.let(error::addSuppressed)
+            throw error
+        }
+        await("Swiping the separator must insert one literal digit into the Android editor") {
+            var text = ""
+            instrumentation.runOnMainSync { text = editor.text.toString() }
+            text == "@1"
+        }
+    }
+
+    private enum class TouchLayout { Default, Punctuation, LetterMacros, WanxiangNumber, WanxiangNine }
+
+    private suspend fun keyboardTouchScenario(immediate: Boolean, layout: TouchLayout = TouchLayout.Default) {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
         val previous = shell("settings get secure default_input_method")
         val enabled = component in shell("ime list -s")
         val prefs = AppPrefs.getInstance()
         val oldFloating = prefs.candidates.mode.getValue()
+        val oldNumeric = prefs.keyboard.numericLayoutOverride.getValue()
         val oldLayout = prefs.keyboard.textKeyboardLayoutProfile.getValue()
         var activity: RimeImportActivity? = null
         var hintView: InputView? = null
@@ -1738,7 +1839,12 @@ end
             shell("settings put secure show_ime_with_hard_keyboard 1")
             instrumentation.runOnMainSync {
                 prefs.candidates.mode.setValue(FloatingCandidatesMode.Disabled)
-                prefs.keyboard.textKeyboardLayoutProfile.setValue(if (macroLetters) "水彩" else "default")
+                if (layout == TouchLayout.WanxiangNumber) prefs.keyboard.numericLayoutOverride.setValue(NumericLayoutResolver.WANXIANG)
+                prefs.keyboard.textKeyboardLayoutProfile.setValue(when (layout) {
+                    TouchLayout.LetterMacros -> "水彩"
+                    TouchLayout.WanxiangNine -> "万象EVO九键与14键"
+                    else -> "default"
+                })
             }
             shell("ime enable $component"); shell("ime set $component")
             val beforeShowBinding = if (immediate) androidBinding() else null
@@ -1850,8 +1956,51 @@ end
                         "ime=${connection.runImmediately { inputMethodEntryCached }}", e)
                 }
             }
+            if (layout == TouchLayout.WanxiangNine) {
+                await("The real nine-key schema and keyboard must be active") { key("分词") != null && androidBinding(editor) != null }
+                verifyNineKeyGestures(editor, { tap(it) }, { requireNotNull(key("分词")) })
+                return
+            }
             await("Keyboard must be visible before mode switching") { key("n") != null }
-            if (macroLetters) {
+            if (layout == TouchLayout.WanxiangNumber) {
+                await("Numeric preset test must bind its editor") { androidBinding(editor) != null }
+                val input = requireNotNull(androidBinding(editor)?.service?.inputView)
+                instrumentation.runOnMainSync {
+                    val keyboard = input.allViews.filterIsInstance<TextKeyboard>().first { it.isShown }
+                    requireNotNull(keyboard.keyActionListener).onKeyAction(
+                        KeyAction.LayoutSwitchAction(NumberKeyboard.Name), KeyActionListener.Source.Keyboard)
+                }
+                await("The global preset must open from the default text layout") { key("%", input) != null }
+                connection.runOnReady { setRimeOption("ascii_mode", false); sendKey('n') }
+                expectPreedit("n")
+                await("Operators must remain on screen during composition") { key("+", input) != null }
+                var measurements = ""
+                await("Four complete operator rows must fit the compact keyboard") {
+                    var ready = false
+                    instrumentation.runOnMainSync {
+                        val rv = input.allViews.filterIsInstance<RecyclerView>().firstOrNull { it.isShown && it.adapter is AuxBarKeyAdapter }
+                        val rows = (0..3).mapNotNull { rv?.findViewHolderForAdapterPosition(it)?.itemView }
+                        ready = rows.size == 4 && rows.all { row ->
+                            val rect = Rect()
+                            row.height > 0 && row.getLocalVisibleRect(rect) && rect.height() >= row.height - 1
+                        }
+                        measurements = "viewport=${rv?.height}, rows=${rows.map { it.top to it.bottom }}"
+                    }
+                    ready
+                }
+                android.util.Log.i("WanxiangNumberTest", measurements)
+                shell("screencap -p /data/local/tmp/direct-frontend-wanxiang-number.png")
+                connection.runOnReady { reset() }
+                tap("+")
+                assertEquals("加", withTimeout(10_000) { commits.receive() })
+                await("Tapping the operator must deliver the scheme's punctuation to the editor") {
+                    var text = ""
+                    instrumentation.runOnMainSync { text = editor.text.toString() }
+                    text == "加"
+                }
+                return
+            }
+            if (layout == TouchLayout.LetterMacros) {
                 await("The letter macro keyboard must bind its actual editor") { androidBinding(editor) != null }
                 val binding = requireNotNull(androidBinding(editor))
                 instrumentation.runOnMainSync {
@@ -1874,7 +2023,7 @@ end
                 assertNull("A candidate from letter macros must commit exactly once", withTimeoutOrNull(250) { commits.receive() })
                 return
             }
-            if (punctuation) {
+            if (layout == TouchLayout.Punctuation) {
                 await("Punctuation test must bind its actual editor") { androidBinding(editor) != null }
                 val symbolLabel = tapFirstStable(listOf(".", "。"))
                 await("The SymbolKey must let Rime convert period to Chinese punctuation") {
@@ -2178,6 +2327,10 @@ end
             activity?.let { instrumentation.runOnMainSync { it.finish() } }
             instrumentation.runOnMainSync {
                 prefs.candidates.mode.setValue(oldFloating)
+                if (layout == TouchLayout.WanxiangNumber) {
+                    TextKeyboard.releaseManualNumericLayout()
+                    prefs.keyboard.numericLayoutOverride.setValue(oldNumeric)
+                }
                 prefs.keyboard.textKeyboardLayoutProfile.setValue(oldLayout)
             }
             if (previous.isNotBlank() && previous != "null") shell("ime set $previous")

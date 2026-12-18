@@ -156,6 +156,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     // before entering the owner).
     @Volatile
     private var pagingMode = 1
+    private var codeChoicePresentation: Pair<Boolean, Boolean>? = null
     private var schemas = emptyList<Pair<String, String>>()
     private var schemaConfigurationRevision = SystemClock.elapsedRealtimeNanos()
     private var optionRows = emptyList<List<String>>()
@@ -422,6 +423,14 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         val details = interactivePriority.run {
             val before = Native.sessionStats()
             val beginAt = SystemClock.elapsedRealtimeNanos()
+            if (!directBootMode && AppPrefs.isInitialized()) {
+                val presentation = AppPrefs.getInstance().candidates
+                val requested = presentation.codeChoiceReadable.getValue() to presentation.codeChoiceSecondLayer.getValue()
+                if (requested != codeChoicePresentation) {
+                    Native.setCodeChoicePresentation(requested.first, requested.second)
+                    codeChoicePresentation = requested
+                }
+            }
             val result = Native.beginInput(
                 generation, program, noLearning, useSingleRimeSession(), startInChineseMode()
             )
@@ -942,6 +951,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
 
     /** Native option revisions are local to an Engine slot and can collide across identities. */
     private fun resetEngineSlotPresentationCaches() {
+        codeChoicePresentation = null
         optionRows = emptyList()
         optionsRevision = Long.MIN_VALUE
         inputMethodEntryCache.clear()

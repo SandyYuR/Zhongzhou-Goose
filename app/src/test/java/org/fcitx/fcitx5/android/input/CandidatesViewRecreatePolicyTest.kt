@@ -44,6 +44,8 @@ class CandidatesViewRecreatePolicyTest {
     @Test
     fun dynamicallyHandledKeysDoNotRequireRecreation() {
         listOf(
+            "code_choice_readable",
+            "code_choice_second_layer",
             "show_candidates_window",
             "physical_keyboard_horizontal_candidate_bar"
         ).forEach { key ->

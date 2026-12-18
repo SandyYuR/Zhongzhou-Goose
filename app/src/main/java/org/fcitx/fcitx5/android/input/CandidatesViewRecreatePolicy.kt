@@ -25,6 +25,9 @@ internal object CandidatesViewRecreatePolicy {
     )
 
     private val dynamicallyHandledKeys = setOf(
+        // DirectRimeBackend reads the code-choice settings when binding the editor.
+        "code_choice_readable",
+        "code_choice_second_layer",
         "show_candidates_window",
         "physical_keyboard_horizontal_candidate_bar"
     )
