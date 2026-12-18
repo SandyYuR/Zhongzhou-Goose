@@ -100,7 +100,7 @@ class WanxiangSettingsUiTest {
                     checkbox(activity, R.string.wanxiang_evo_component_model).isChecked = true
                     assertEquals(WanxiangSelection.EVO_COMPONENTS, form(activity).selection().evoComponents)
                 }
-                capture("updater-${mode(dark)}-all")
+                captureUpdater("updater-${mode(dark)}-all")
                 onMain {
                     spinner(activity, R.string.wanxiang_scheme).setSelection(WanxiangSelection.Scheme.PRO.ordinal)
                 }
@@ -122,7 +122,7 @@ class WanxiangSettingsUiTest {
                     assertVisibleAction(activity, form(activity).update)
                     assertFalse(ancestors(form(activity).update).any { it is ScrollView })
                 }
-                capture("updater-${mode(dark)}-model")
+                captureUpdater("updater-${mode(dark)}-model")
                 onMain { back(activity).performClick() }
                 await("Toolbar back should close the update page") { activity.isFinishing }
             }
@@ -435,6 +435,12 @@ class WanxiangSettingsUiTest {
             try { instrumentation.sendPointerSync(event) } finally { event.recycle() }
         }
         instrumentation.waitForIdleSync()
+    }
+
+    // The connected test runner can remove the app's external files before CI pulls reports.
+    private fun captureUpdater(name: String) {
+        instrumentation.waitForIdleSync()
+        shell("screencap -p /data/local/tmp/direct-frontend-$name.png")
     }
 
     private fun capture(name: String) {
