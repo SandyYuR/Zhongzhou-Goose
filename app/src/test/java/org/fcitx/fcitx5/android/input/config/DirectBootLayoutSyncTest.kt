@@ -381,6 +381,7 @@ class DirectBootLayoutSyncTest {
 
         val staged = write("PopupPreset.json.tmp", secondPopup)
         DirectoryFileObserverShadow.emit(config, FileObserver.CLOSE_WRITE, staged.name)
+        // Negative assertion: a temp-file event must not publish the staged content.
         Thread.sleep(100)
         assertEquals(firstPopup, popupDestination.readText())
 

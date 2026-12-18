@@ -60,7 +60,7 @@ internal class DirectBootLayoutSync(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Timber.w(e, "Failed to sync Direct Boot keyboard layout")
+                    Timber.w(e, "Failed to sync Direct Boot snapshots")
                     false
                 }
                 retryMillis = if (synced) null

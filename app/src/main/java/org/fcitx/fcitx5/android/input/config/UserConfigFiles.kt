@@ -21,6 +21,7 @@ object UserConfigFiles {
     private const val TEXT_KEYBOARD_LAYOUT_DEFAULT_FILE_NAME = "TextKeyboardLayout.json"
     private const val TEXT_KEYBOARD_LAYOUT_PREFIX = "TextKeyboardLayout."
     private const val JSON_SUFFIX = ".json"
+    private const val DIRECT_BOOT_SNAPSHOT_DIR = "direct_boot_keyboard"
     private const val KEY_SOUND_DIR_NAME = "key_sounds"
 
     /**
@@ -89,14 +90,14 @@ object UserConfigFiles {
     fun directBootTextKeyboardLayoutJson(): File? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
         return File(appContext.createDeviceProtectedStorageContext().filesDir,
-            "direct_boot_keyboard/TextKeyboardLayout.json")
+            "$DIRECT_BOOT_SNAPSHOT_DIR/TextKeyboardLayout.json")
     }
 
     /** One snapshot of popup presets; Direct Boot reads it without touching external storage. */
     fun directBootPopupPresetJson(): File? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
         return File(appContext.createDeviceProtectedStorageContext().filesDir,
-            "direct_boot_keyboard/$POPUP_PRESET_FILE_NAME")
+            "$DIRECT_BOOT_SNAPSHOT_DIR/$POPUP_PRESET_FILE_NAME")
     }
 
     fun textKeyboardLayoutJson(): File? = textKeyboardLayoutJson(DEFAULT_TEXT_KEYBOARD_LAYOUT_PROFILE)

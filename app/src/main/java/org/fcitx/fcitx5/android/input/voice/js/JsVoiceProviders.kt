@@ -54,6 +54,7 @@ internal object JsVoiceProviders {
     private var cachedById: Map<String, Spec> = emptyMap()
     private var cachedDirectBoot: Boolean? = null
     private var installedRevision = -1L
+    private var installedDirectBoot: Boolean? = null
 
     /** 本对象注册进注册表的 id。删除插件时只回收自己注册的那些，不动别的进程内 provider。 */
     private val registeredIds = LinkedHashSet<String>()
@@ -189,11 +190,12 @@ internal object JsVoiceProviders {
         return bundled.map { replacements[it.id] ?: it } + imported.filter { it.id !in bundledIds }
     }
 
-    fun all(): List<Spec> = synchronized(lock) {
-        val directBoot = isDirectBootMode()
+    fun all(): List<Spec> = synchronized(lock) { allLocked(isDirectBootMode()) }
+
+    private fun allLocked(directBoot: Boolean): List<Spec> {
         val existing = cached
-        if (existing != null && cachedDirectBoot == directBoot) return@synchronized existing
-        buildSpecs(directBoot).also {
+        if (existing != null && cachedDirectBoot == directBoot) return existing
+        return buildSpecs(directBoot).also {
             cached = it
             cachedById = it.associateBy(Spec::id)
             cachedDirectBoot = directBoot
@@ -230,8 +232,10 @@ internal object JsVoiceProviders {
      */
     @Synchronized
     fun install() {
-        if (installedRevision == VoiceInputProviderRegistry.revision) return
-        val specs = all()
+        val directBoot = isDirectBootMode()
+        if (installedRevision == VoiceInputProviderRegistry.revision &&
+            installedDirectBoot == directBoot) return
+        val specs = synchronized(lock) { allLocked(directBoot) }
         val ids = specs.filter { it.hasVoice }.map { it.id }.toSet()
         if (registeredIds.any { it !in ids }) {
             (registeredIds - ids).forEach { VoiceInputProviderRegistry.unregister(it) }
@@ -256,6 +260,7 @@ internal object JsVoiceProviders {
             registeredIds += spec.id
         }
         installedRevision = VoiceInputProviderRegistry.revision
+        installedDirectBoot = directBoot
     }
 
     /**
@@ -269,6 +274,7 @@ internal object JsVoiceProviders {
         registeredIds.forEach { VoiceInputProviderRegistry.unregister(it) }
         registeredIds.clear()
         installedRevision = -1L
+        installedDirectBoot = null
         synchronized(lock) {
             cached = null
             cachedDirectBoot = null

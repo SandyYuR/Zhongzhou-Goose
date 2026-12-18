@@ -7,7 +7,7 @@ import org.fcitx.fcitx5.android.utils.FileUtil
 import java.io.File
 import java.io.IOException
 
-/** Only active keyboard snapshots are mirrored. All calls run on the sync worker, never in a getter. */
+/** Mirrors the active keyboard layout and popup preset snapshots. All calls run on the sync worker, never in a getter. */
 internal class DirectBootLayoutStore(
     private val destination: File,
     private val validator: (JsonObject) -> Boolean = { true }

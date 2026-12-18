@@ -68,11 +68,13 @@ internal object JsApps {
     }
 
     fun configure(context: Context) {
+        if (isDirectBootMode()) { context.toast(R.string.js_app_direct_boot); return }
         val spec = preferred()?.first ?: return
         configure(context, spec.id)
     }
 
     fun configure(context: Context, pluginId: String) {
+        if (isDirectBootMode()) { context.toast(R.string.js_app_direct_boot); return }
         val intent = if (JsVoiceProviders.specOf(pluginId) != null) {
             JsVoicePluginSettingsActivity.intent(context, pluginId)
         } else {
@@ -86,7 +88,7 @@ internal object JsApps {
         runCatching { FcitxApplication.getInstance().isDirectBootMode }.getOrDefault(false)
 
     fun toggle(service: FcitxInputMethodService) {
-        if (isDirectBootMode()) { service.toast(R.string.js_app_password); return }
+        if (isDirectBootMode()) { service.toast(R.string.js_app_direct_boot); return }
         val (spec, app) = preferred() ?: run { service.toast(R.string.js_app_none); return }
         toggleTarget(service, spec.id, app.id, R.string.js_app_password)
     }
@@ -112,7 +114,7 @@ internal object JsApps {
 
     fun openFromMacro(service: FcitxInputMethodService, id: String, selectAll: Boolean) {
         if (isDirectBootMode()) {
-            service.toast(R.string.js_app_shortcut_password)
+            service.toast(R.string.js_app_direct_boot)
             return
         }
         val exact = JsAppButtonBinding.decode(id)
@@ -128,7 +130,7 @@ internal object JsApps {
     private fun openTarget(service: FcitxInputMethodService, pluginId: String, appId: String,
         passwordMessage: Int, selectAll: Boolean = false, fromMacro: Boolean = false) {
         if (isDirectBootMode()) {
-            service.toast(passwordMessage)
+            service.toast(R.string.js_app_direct_boot)
             return
         }
         val spec = JsVoiceProviders.specOf(pluginId)
@@ -143,7 +145,7 @@ internal object JsApps {
 
     private fun prepare(service: FcitxInputMethodService, passwordMessage: Int): Boolean {
         if (isDirectBootMode()) {
-            service.toast(passwordMessage); return false
+            service.toast(R.string.js_app_direct_boot); return false
         }
         // No plugin editor access from password fields, even after a previous grant.
         val type = service.currentInputEditorInfo?.inputType ?: return false

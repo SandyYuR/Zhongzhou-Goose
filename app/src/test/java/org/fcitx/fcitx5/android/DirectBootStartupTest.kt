@@ -30,6 +30,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.config.ButtonIconFile
+import org.fcitx.fcitx5.android.input.config.ConfigProviders
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.input.config.DefaultConfigProvider
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardContent
@@ -41,6 +42,7 @@ import org.fcitx.fcitx5.android.input.popup.PopupButtonCatalog
 import org.fcitx.fcitx5.android.input.popup.PopupComponent
 import org.fcitx.fcitx5.android.input.popup.PopupProfiles
 import org.fcitx.fcitx5.android.input.popup.candidate
+import org.fcitx.fcitx5.android.input.voice.js.JsApps
 import org.fcitx.fcitx5.android.testing.hostDatabaseContext
 import org.fcitx.fcitx5.android.utils.AppUtil
 import org.junit.After
@@ -53,6 +55,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
+import org.robolectric.shadows.ShadowToast
 import org.robolectric.util.ReflectionHelpers
 import org.robolectric.util.ReflectionHelpers.ClassParameter
 import java.io.File
@@ -387,6 +390,43 @@ class DirectBootStartupTest {
         startApplication(StorageContext(base, access))
         val profiles = PopupProfiles.load()
         assertFalse(profiles.resolve("a", "", false, "a").isNullOrEmpty())
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
+    }
+
+    @Test fun popupPresetListenerWatchesDeviceSnapshotWithoutCredentialOrExternalStorage() {
+        val base = RuntimeEnvironment.getApplication()
+        File(base.createDeviceProtectedStorageContext().filesDir,
+            "direct_boot_keyboard/PopupPreset.json").apply {
+            parentFile!!.mkdirs()
+            writeText("""{"a":["@","#"]}""")
+        }
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        startApplication(StorageContext(base, access))
+        val listener: () -> Unit = {}
+        ConfigProviders.addPopupPresetListener(listener)
+        try {
+            val profiles = PopupProfiles.load()
+            assertEquals(listOf("@", "#"), profiles.resolve("a", "", false, "a")!!.map { profiles.candidate(it).label })
+        } finally {
+            ConfigProviders.removePopupPresetListener(listener)
+            // Drop the watcher opened for the device-protected snapshot directory.
+            ConfigProviders.provider = ConfigProviders.provider
+        }
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
+    }
+
+    @Test fun directBootBlocksJsAppConfigurationWithoutStartingCredentialActivity() {
+        val base = RuntimeEnvironment.getApplication()
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        val app = startApplication(StorageContext(base, access))
+        assertTrue(app.isDirectBootMode)
+        JsApps.configure(app)
+        assertNull(shadowOf(app).nextStartedActivity)
+        assertEquals(app.getString(R.string.js_app_direct_boot), ShadowToast.getTextOfLatestToast())
         assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
         assertEquals(0, access.externalReads)
     }

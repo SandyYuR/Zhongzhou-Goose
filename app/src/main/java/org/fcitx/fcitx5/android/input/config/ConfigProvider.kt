@@ -161,6 +161,11 @@ object ConfigProviders {
     }
 
     @Synchronized
+    fun removePopupPresetListener(listener: () -> Unit) {
+        popupPresetListeners.remove(listener)
+    }
+
+    @Synchronized
     fun addFontsetListener(listener: () -> Unit) {
         fontsetListeners.add(listener)
         ensureWatching()
