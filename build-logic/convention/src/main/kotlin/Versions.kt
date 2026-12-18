@@ -8,9 +8,9 @@ import org.gradle.api.JavaVersion
 object Versions {
 
     val java = JavaVersion.VERSION_17
-    const val compileSdk = 36
+    const val compileSdk = 37
     const val minSdk = 23
-    const val targetSdk = 36
+    const val targetSdk = 37
 
     const val defaultCMake = "3.31.6"
     const val defaultNDK = "28.0.13004108"

@@ -2,7 +2,7 @@ FROM mcr.microsoft.com/devcontainers/base:ubuntu-22.04
 
 # API 37 platforms are only published under minor-versioned package names
 # (platforms;android-37.0); AGP resolves compileSdk = 37 to the android-37.0 target hash.
-ARG ANDROID_PLATFORM_VERSION=36
+ARG ANDROID_PLATFORM_VERSION=37.0
 ARG ANDROID_BUILD_TOOLS=36.1.0
 ARG ANDROID_NDK_VERSION=28.0.13004108
 ARG ANDROID_CMAKE_VERSION=3.31.6
