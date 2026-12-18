@@ -173,7 +173,16 @@ object BundledPresets {
 
     private val iconThemeAssets = listOf(
         "谷歌.json",
-        "长日将烬.json"
+        "无题.json",
+        "长日将烬.json",
+        "松影线稿.json",
+        "松影线稿·文楷版.json",
+        "林间手札.json",
+        "林间手札·文楷版.json",
+        "苔色漫游.json",
+        "苔色漫游·文楷版.json",
+        "秋林拾色.json",
+        "秋林拾色·文楷版.json"
     )
 
     /**
@@ -280,10 +289,7 @@ object BundledPresets {
         }
 
         // 图标主题：安装到 icon_themes/
-        val iconThemeDir = File(extDir, "icon_themes").apply { mkdirs() }
-        iconThemeAssets.forEach { name ->
-            installAsset("bundled/icon_themes/$name", File(iconThemeDir, name)).let { installedCount += it }
-        }
+        installedCount += installIconThemes(File(extDir, "icon_themes"))
 
         // 字体：安装到 fonts/（「字体设定」与成套主题的按键副字体都从这里取）
         val fontDir = UserConfigFiles.fontsDir() ?: File(extDir, "fonts").apply { mkdirs() }
@@ -294,6 +300,27 @@ object BundledPresets {
         if (installedCount > 0) {
             Timber.i("Bundled presets installed %d file(s)", installedCount)
         }
+    }
+
+    internal fun installIconThemes(directory: File, load: (String) -> ByteArray? = ::readAsset): Int =
+        iconThemeAssets.sumOf { name ->
+            val path = "bundled/icon_themes/$name"
+            val file = File(directory, name)
+            // 没有登记过可升级原件的主题只需补缺，避免每次启动都解压整套 SVG。
+            if (file.isFile && path !in assetSizes) 0 else installAsset(path, file, load(path))
+        }
+
+    private fun retireCaramelOriginals(themeDir: File): Int = synchronized(ThemeFilesManager) {
+        val originals = renamedCaramelThemes.keys.map { File(themeDir, "$it.json") }.filter { file ->
+            val path = "bundled/themes/${file.name}"
+            knownOriginalDigest(path, file, assetSizes[path]) != null
+        }
+        if (originals.isEmpty()) return@synchronized 0
+        // A pre-existing definition can have the expected filename but fail to load.
+        val installed = ThemeFilesManager.listThemes()
+        if (installed.none { it.name == CARAMEL_LIGHT && !it.isDark } ||
+            installed.none { it.name == CARAMEL_DARK && it.isDark }) return@synchronized 0
+        originals.count { it.delete() }
     }
 
     private fun installSkinBundle(extDir: File, archive: String, targets: Map<String, String>): Int = runCatching {
