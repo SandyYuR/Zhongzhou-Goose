@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.ui.main.wanxiang
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -55,7 +56,6 @@ class WanxiangUpdateActivity : SettingsUiActivity() {
         }
         form.update.setOnClickListener { startUpdate() }
         form.retryDirectory.setOnClickListener { refreshTarget() }
-        form.onAdvanced = { startActivity(android.content.Intent(this, WanxiangAdvancedActivity::class.java)) }
         form.onProtection = ::editProtection
         form.onToken = ::editToken
         form.onGithubCheck = {
@@ -148,7 +148,7 @@ class WanxiangUpdateActivity : SettingsUiActivity() {
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == android.R.id.home) { onBackPressedDispatcher.onBackPressed(); return true }
         if (item.itemId == ADVANCED_MENU) {
-            form.onAdvanced()
+            startActivity(Intent(this, WanxiangAdvancedActivity::class.java))
             return true
         }
         return super.onOptionsItemSelected(item)

@@ -40,7 +40,7 @@ internal object WanxiangUpdates {
     suspend fun enqueue(context: Context, selection: WanxiangSelection, target: WanxiangTarget) = commands.withLock {
         withContext(Dispatchers.IO) {
             org.fcitx.fcitx5.android.data.RimeUpdateCoordinator.requireOtherIdle(context, WORK)
-            require(selection.packages().isNotEmpty()) { "请先选择附加词库" }
+            require(selection.packages().isNotEmpty()) { "请至少选择一个更新项目" }
             val manager = WorkManager.getInstance(context)
             val old = manager.getWorkInfosForUniqueWork(WORK).get()
             if (old.any { !it.state.isFinished }) return@withContext
@@ -73,5 +73,8 @@ internal object WanxiangUpdates {
     }
     fun selection(context: Context): WanxiangSelection = runCatching {
         Json.decodeFromString<WanxiangSelection>(preferences(context).getString("selection", "")!!).also { it.packages() }
-    }.getOrDefault(WanxiangSelection())
+    }.getOrElse {
+        WanxiangSelection(scheme = WanxiangSelection.Scheme.EVO,
+            evoComponents = WanxiangSelection.DEFAULT_EVO_COMPONENTS, autoMountExtras = true)
+    }
 }

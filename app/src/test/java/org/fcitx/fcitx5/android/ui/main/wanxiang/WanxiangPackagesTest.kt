@@ -30,6 +30,11 @@ class WanxiangPackagesTest {
         assertEquals(scheme.url, dictionary.url)
         assertEquals(WanxiangSelection.EVO_MODEL_URL, model.url)
         assertEquals("wanxiang-lts-zh-hans.dlm", model.name)
+        assertEquals("https://cnb.cool/amzxyz/rime-wanxiang/-/releases/download/model/wanxiang-lts-zh-hans.dlm", model.url)
+        assertEquals(listOf(WanxiangSelection.EVO_MODEL_URL, WanxiangSelection.EVO_MODEL_FALLBACK_URL),
+            model.downloadSources().map { it.url })
+        assertEquals(listOf("MODEL:CNB", "MODEL"), model.downloadSources().map { it.downloadKey() })
+        assertTrue(scheme.fallbackUrl == null && dictionary.fallbackUrl == null)
         assertEquals(listOf(model), evo.copy(scope = WanxiangSelection.Scope.MODEL).packages())
     }
 
