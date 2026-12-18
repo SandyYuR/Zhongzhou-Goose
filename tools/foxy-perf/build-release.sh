@@ -33,6 +33,7 @@ PY
 cp app/build/outputs/apk/fx/release/*.apk "$output_dir/direct.apk"
 cp app/build/outputs/apk/fx/release/build-metadata.json "$output_dir/"
 cp native/rime-sdk.lock.json "$output_dir/"
+cp native/rime-sdk/evo-release.lock.json "$output_dir/"
 cp native/rime-sdk/sdk-manifest.json "$output_dir/rime-sdk-manifest.json"
 cp app/build/intermediates/combined_art_profile/fxRelease/compileFxReleaseArtProfile/baseline-prof.txt "$output_dir/resolved-baseline-prof.txt"
 git rev-parse HEAD > "$output_dir/source.txt"
