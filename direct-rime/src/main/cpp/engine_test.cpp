@@ -82,7 +82,7 @@ struct Fake {
     int selStart = 0, selEnd = 0;
     size_t selectedSpan = 0, selectedGlobal = 999, deletedGlobal = 999, caret = 999, tabSpan = 3;
     int freedIterator = 0, cleared = 0, clearedTabs = 0;
-    std::string commit, selectedLabel, preedit, clientApp, distribution, version, tabLabel = "ni";
+    std::string commit, selectedLabel, preedit, clientApp, distributionName, distribution, version, tabLabel = "ni";
     std::string schema = "test", schemaName = "Test";
     // Ordered regardless of schema_list order: user.yaml restores the previously selected one.
     std::vector<std::pair<std::string, std::string>> schemas{{"test", "Test"}};
@@ -255,7 +255,10 @@ RimeApi api() {
     RimeApi a{}; RIME_STRUCT_INIT(RimeApi, a);
     a.setup = [](RimeTraits* traits) { ++f.setups; f.logLevel = traits->min_log_level; };
     a.initialize = [](RimeTraits* traits) {
-        ++f.initialized; f.distribution = traits->distribution_code_name; f.version = traits->distribution_version;
+        ++f.initialized;
+        f.distributionName = traits->distribution_name;
+        f.distribution = traits->distribution_code_name;
+        f.version = traits->distribution_version;
     };
     a.finalize = [] { ++f.finalized; f.userDbHeld = false; };
     a.set_notification_handler = [](RimeNotificationHandler callback, void* context) { f.callback = callback; f.context = context; };
@@ -757,13 +760,13 @@ void testMaintenanceAndAbi() {
     a.data_size = offsetof(RimeApi, get_input_tabs) - sizeof(a.data_size);
 #endif
     Engine engine(&a); engine.start("shared", "user", "1.2.3-test");
-    CHECK(f.distribution == "中州鹅" && f.version == "1.2.3-test");
+    CHECK(f.distributionName == "中州鹅" && f.distribution == "中州鹅" && f.version == "1.2.3-test");
     auto result = engine.begin(1, "editor"); CHECK(result.tabs.empty() && f.freedTabs == 0);
     f.failDeploy = true; CHECK(!engine.deploy());
     CHECK(engine.begin(2, "editor").gate == DeployFailed);
     CHECK(engine.key(2, 'a', 0, false).handled && f.keys == 0);
     f.failDeploy = false; CHECK(engine.deploy());
-    CHECK(f.distribution == "中州鹅" && f.version == "1.2.3-test");
+    CHECK(f.distributionName == "中州鹅" && f.distribution == "中州鹅" && f.version == "1.2.3-test");
     CHECK(engine.begin(3, "editor").gate == Ready);
     CHECK(f.setups == 1 && f.initialized == 3 && f.finalized == 2);
     f.failLaunch = true; CHECK(!engine.deploy());

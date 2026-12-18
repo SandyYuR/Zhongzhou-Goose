@@ -53,6 +53,8 @@ import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
 import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
+import org.fcitx.fcitx5.android.ui.main.MainActivity
+import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.manager.SubModeManager
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeImportActivity
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity
@@ -144,6 +146,9 @@ class DirectRimeFrontendTest {
                 instrumentation.context.assets.open("smoke/$name").use { input -> File(directory, name).outputStream().use { input.copyTo(it) } }
             }
             if (testName.methodName == "schemaCommentsAndSwitchGroupsMatchRime") writeCommentFixture(directory)
+            if (testName.methodName in setOf("candidatePageSizeChangesWithoutRedeployment", "evoSchemeCardSavesCandidatePageSize")) {
+                writePageSizeFixture(directory)
+            }
             if (testName.methodName == "replayPerformanceWorkload" && longStringFixture) writeLongStringFixture(directory)
             if (testName.methodName == "replayPerformanceWorkload" && heavyAlgebraFixture) writeHeavyAlgebraFixture(directory)
             if (testName.methodName == "schemaSwitchPreferencesSurviveNewSessionsAndRestart") writeSavedOptionsFixture(directory)
@@ -272,6 +277,141 @@ class DirectRimeFrontendTest {
         failure?.let { throw it }
     }
 
+    private fun writePageSizeFixture(directory: File) {
+        File(directory, "direct_smoke.schema.yaml").appendText(buildString {
+            append("\nmenu:\n  page_size: ${'$'}{page_size}\n")
+            append("runtime_settings:\n  page_size:\n    label: 候选数量\n")
+            append("    mode: single\n    default: '6'\n    values:\n")
+            for (size in 1..10) append("      - {value: '$size', label: '$size 个'}\n")
+        })
+        File(directory, "direct_smoke.dict.yaml").appendText(buildString {
+            append('\n')
+            listOf("妮", "尼", "倪", "霓", "腻", "匿", "溺", "昵").forEachIndexed { index, word ->
+                append("$word\tni\t${600 - index}\n")
+            }
+        })
+    }
+
+    private suspend fun FcitxAPI.expectPageSize(size: Int, schema: String = "direct_smoke"): RawConfig {
+        val settings = getAddonSubConfig("rime", "runtime-settings/$schema")
+        val group = DirectRimeInputTypeOperations.decodeRuntimeSettings(settings).single { it.id == "page_size" }
+        assertEquals((1..10).map(Int::toString), group.values.map { it.id })
+        assertEquals(size.toString(), group.values.single { it.selected }.id)
+        return settings["Target"]
+    }
+
+    @Test fun candidatePageSizeChangesWithoutRedeployment(): Unit = runBlocking {
+        org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
+        val pages = Channel<FcitxEvent.PagedCandidateEvent>(Channel.UNLIMITED)
+        val flow = connection.runImmediately { eventFlow }
+        val collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            flow.collect { if (it is FcitxEvent.PagedCandidateEvent) pages.send(it) }
+        }
+        try {
+            connection.runOnReady {
+                val target = expectPageSize(6)
+                val session = inputSession
+                setCandidatePagingMode(1)
+                sendKey('n', KeyState.Virtual.state)
+                sendKey('i', KeyState.Virtual.state)
+                val words = getCandidates(0, 20).map { it.text }
+                assertEquals(12, words.size)
+
+                suspend fun expectPage(size: Int, offset: Int = 0) {
+                    val expected = candidateActionContext
+                    val page = withTimeout(10_000) {
+                        var event = pages.receive()
+                        while (event.candidateActionContext != expected) event = pages.receive()
+                        event.data
+                    }
+                    assertEquals(session, inputSession)
+                    assertEquals("ni", inputPanelCached.preedit.toString())
+                    assertEquals("Page of $size candidates at offset $offset", words.drop(offset).take(size),
+                        page.candidates.map { it.text })
+                    assertEquals(offset > 0, page.hasPrev)
+                    assertEquals(offset + size < words.size, page.hasNext)
+                }
+
+                expectPage(6)
+                for (size in (1..10).toList() + listOf(1, 6)) {
+                    setAddonSubConfig("rime", "runtime-setting", RawConfig(arrayOf(
+                        RawConfig("Schema", "direct_smoke"), RawConfig("Group", "page_size"), target,
+                        RawConfig("Values", arrayOf(RawConfig(size.toString(), ""))),
+                    )))
+                    assertEquals(target, expectPageSize(size))
+                    expectPage(size)
+                    offsetCandidatePage(1)
+                    expectPage(size, size)
+                    offsetCandidatePage(-1)
+                    expectPage(size)
+                }
+            }
+            assertFalse(File(context.getExternalFilesDir(null), "data/$profile/direct_smoke.custom.yaml").exists())
+        } finally {
+            collector.cancelAndJoin()
+            pages.close()
+        }
+    }
+
+    @Test fun evoSchemeCardSavesCandidatePageSize(): Unit = runBlocking {
+        org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
+        val target = connection.runOnReady { expectPageSize(6) }
+        var needNotifications by AppPrefs.getInstance().internal.needNotifications
+        val originalNeedNotifications = needNotifications
+        val main = try {
+            needNotifications = false
+            instrumentation.startActivitySync(Intent(context, MainActivity::class.java)
+                .setAction(Intent.ACTION_RUN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(MainActivity.EXTRA_SETTINGS_ROUTE, SettingsRoute.Index)) as MainActivity
+        } finally {
+            needNotifications = originalNeedNotifications
+        }
+        fun text(label: String) = main.window.decorView.allViews.filterIsInstance<TextView>()
+            .firstOrNull { it.isShown && it.text.toString() == label }
+        fun clickRow(label: String) = onVisible("Expected a clickable $label row") {
+            val view = text(label) ?: return@onVisible false
+            generateSequence<View>(view) { it.parent as? View }
+                .firstOrNull { it.isClickable && it.isEnabled }?.performClick() == true
+        }
+        try {
+            clickRow(main.getString(R.string.rime_schema_selector_title))
+            clickRow("直连测试")
+            onVisible("The schema card shows its current page size") { text("6 个") != null }
+            clickRow("候选数量")
+            onVisible("Select 10 candidates on the live scheme card") {
+                val choices = WindowInspector.getGlobalWindowViews().asSequence()
+                    .filter { it !== main.window.decorView }.flatMap { it.allViews }.filterIsInstance<ListView>()
+                    .firstOrNull { it.isShown && it.count == 10 } ?: return@onVisible false
+                val adapter = choices.adapter ?: return@onVisible false
+                val index = (0 until adapter.count).single { adapter.getItem(it).toString() == "10 个" }
+                val child = choices.getChildAt(index - choices.firstVisiblePosition)
+                if (child == null) {
+                    choices.setSelection(index)
+                    return@onVisible false
+                }
+                choices.performItemClick(child, index, adapter.getItemId(index))
+            }
+            onVisible("The card reflects the new value after readback") { text("10 个") != null }
+            connection.runOnReady {
+                assertEquals(target, expectPageSize(10))
+                assertEquals(target, expectPageSize(6, "second"))
+            }
+            instrumentation.waitForIdleSync()
+            shell("screencap -p /data/local/tmp/direct-frontend-scheme-options.png")
+        } finally {
+            instrumentation.runOnMainSync { main.finish() }
+            instrumentation.waitForIdleSync()
+        }
+    }
+
+    private fun onVisible(message: String, action: () -> Boolean) {
+        await(message) {
+            var result = false
+            instrumentation.runOnMainSync { result = action() }
+            result
+        }
+    }
+
     private fun writeCursorFixture(directory: File) {
         val schema = File(directory, "direct_smoke.schema.yaml")
         val text = schema.readText().replace("\r\n", "\n")
@@ -390,13 +530,6 @@ class DirectRimeFrontendTest {
         }
         fun activityViews() = requireNotNull(activity).window.decorView.allViews.filter { it.isShown }
         fun dialogWindows() = WindowInspector.getGlobalWindowViews().filter { it !== activity?.window?.decorView }.asReversed()
-        fun onVisible(message: String, action: () -> Boolean) {
-            await(message) {
-                var result = false
-                instrumentation.runOnMainSync { result = action() }
-                result
-            }
-        }
         fun clickDialogButton(expectedBody: String, buttonText: String) = onVisible("Dialog button $buttonText is available") {
             val window = dialogWindows().firstOrNull { root ->
                 root.allViews.filterIsInstance<TextView>().any { it.isShown && expectedBody in it.text }
@@ -873,7 +1006,8 @@ engine:
         File(directory, "lua").mkdirs()
         File(directory, "lua/redeploy_probe.lua").writeText("""
 local label = "$label"
-local software = rime_api.get_distribution_code_name() .. " " .. rime_api.get_distribution_version()
+local software = rime_api.get_distribution_name() .. " " .. rime_api.get_distribution_code_name()
+    .. " " .. rime_api.get_distribution_version()
 return function(input, env)
   for candidate in input:iter() do
     local result = ShadowCandidate(candidate, candidate.type, candidate.text, label .. ":" .. software)
@@ -893,8 +1027,8 @@ end
                 sendKey('n', KeyState.Virtual.state); sendKey('i', KeyState.Virtual.state)
                 val words = getCandidates(0, 10)
                 assertEquals(listOf("你", "泥", "拟", "逆"), words.map { it.text })
-                assertTrue("Lua must see the new source and the APK's Chinese distribution/version",
-                    words.all { it.comment == "$label:中州鹅 ${BuildConfig.VERSION_NAME}" })
+                assertTrue("Lua must see the distribution name, scheme-recognized code and APK version",
+                    words.all { it.comment == "$label:中州鹅 中州鹅 ${BuildConfig.VERSION_NAME}" })
                 assertTrue(selectGlobal(0))
             }
             assertEquals("你", withTimeout(10_000) { commits.receive() })

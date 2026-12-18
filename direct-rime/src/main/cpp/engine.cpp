@@ -1830,6 +1830,19 @@ std::string Engine::schemaSelection() {
         ScopeExit selectedCleanup([&] { api->schema_list_destroy(&selected); });
         for (size_t i = 0; i < selected.size; ++i) selectedIds.push_back(safe(selected.list[i].schema_id));
     }
+    // Only report failures attributed to specific schemas by this EVO deployment.
+    std::set<std::string> failed;
+#if defined(RIME_SCHEMA_PREWARM) && defined(RIME_DEPLOYMENT_FAILURE_SCOPE)
+    if (evoExtensions(api_) && RIME_API_AVAILABLE(api_, get_deployment_result) &&
+        RIME_API_AVAILABLE(api_, free_deployment_result)) {
+        RimeDeploymentResult deployment{};
+        if (api_->get_deployment_result(&deployment)) {
+            ScopeExit cleanup([&] { api_->free_deployment_result(&deployment); });
+            const auto& ids = deployment.failed_schemas;
+            for (size_t i = 0; ids.list && i < ids.size; ++i) failed.insert(safe(ids.list[i]));
+        }
+    }
+#endif
     std::ostringstream result;
     if (api->get_available_schema_list(settings, &available)) {
         ScopeExit availableCleanup([&] { api->schema_list_destroy(&available); });
@@ -1837,7 +1850,9 @@ std::string Engine::schemaSelection() {
             auto id = safe(available.list[i].schema_id);
             auto enabled = std::find(selectedIds.begin(), selectedIds.end(), id) != selectedIds.end();
             if (i) result << '\n';
-            result << (enabled ? '1' : '0') << '\t' << id << '\t' << safe(available.list[i].name);
+            // 0/1 are the existing disabled/enabled rows. 2/3 mark a failed enabled/disabled row.
+            const char state = failed.count(id) ? (enabled ? '2' : '3') : (enabled ? '1' : '0');
+            result << state << '\t' << id << '\t' << safe(available.list[i].name);
         }
     }
     return result.str();

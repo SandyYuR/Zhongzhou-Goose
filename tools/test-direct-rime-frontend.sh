@@ -8,6 +8,7 @@ frontend_test_classes=(
   org.fcitx.fcitx5.android.ui.main.log.LogExportTest
   org.fcitx.fcitx5.android.ui.main.settings.behavior.adapter.KeyboardLayoutAdapterViewTest
   org.fcitx.fcitx5.android.ui.main.settings.behavior.AuxBarT9SettingsUiTest
+  'org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangSettingsUiTest#updaterShowsItsScopeAndOnlyRelevantOptionsInBothThemes'
   'org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangSettingsUiTest#advancedFileMenuOpensFromTheLabelAndArrow'
   org.fcitx.fcitx5.android.input.candidates.CandidateTypefaceTest
   org.fcitx.fcitx5.android.input.candidates.CandidateRenderingTest
@@ -37,7 +38,10 @@ if [ "$test_result" -ne 0 ]; then
   adb shell run-as "$debug_package" cat files/direct-rime-touch-failure.json > "$report_dir/rebind-failure.json" 2>/dev/null || true
   adb pull /data/local/tmp/direct-rime-touch-failure.png "$report_dir/rebind-failure.png" 2>/dev/null || true
 fi
-for name in settings rime-settings themes keyboard-settings layout-editor keyboard icon-return wanxiang-number commit failure; do
+for name in settings scheme-options rime-settings themes keyboard-settings layout-editor keyboard icon-return wanxiang-number commit failure; do
   adb pull "/data/local/tmp/direct-frontend-$name.png" "$report_dir/$name.png" 2>/dev/null || true
+done
+for name in updater-{light,dark}-{all,model}; do
+  adb pull "/sdcard/Android/data/$debug_package/files/wanxiang-ui-diagnostics/$name.png" "$report_dir/$name.png" || test_result=$?
 done
 exit "$test_result"
