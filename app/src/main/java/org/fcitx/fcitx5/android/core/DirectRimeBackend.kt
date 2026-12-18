@@ -114,12 +114,13 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             override val maintenance get() = this@DirectRimeBackend.maintenance
             override val evo get() = configuredEvoFamily
             override val generation get() = inputSession
+            override val configurationRevision get() = schemaConfigurationRevision
             override val profile get() = config.current
             override val user get() = config.user
             override val engineIdentity get() = engineOperations.activeSelection.toString()
             override fun requireAvailable() {
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
-                require(!directBootMode && started && !maintenance) { "引擎正在维护或不可用" }
+                require(!directBootMode && started && !maintenance) { context.getString(R.string.rime_engine_preparing_or_unavailable) }
                 require(engineRepository.state().active == engineOperations.activeSelection) { "输入引擎选择已改变" }
             }
             override fun requireProfile(profile: String, path: String) = config.requireUpdateTarget(profile, path)
@@ -156,6 +157,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     @Volatile
     private var pagingMode = 1
     private var schemas = emptyList<Pair<String, String>>()
+    private var schemaConfigurationRevision = SystemClock.elapsedRealtimeNanos()
     private var optionRows = emptyList<List<String>>()
     private var optionsRevision = Long.MIN_VALUE
     override val candidateActionContext get() = CandidateActionContext(inputSession, publicationState.candidateVersion)
@@ -353,8 +355,10 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     private fun nativeTiming(values: LongArray = Native.operationTiming()): String =
         "core_us=${values[0] / 1000} read_commit_us=${values[1] / 1000} read_context_us=${values[2] / 1000} read_status_us=${values[3] / 1000} input_tabs_us=${values[4] / 1000} core_cpu_us=${if (values[5] < 0) -1 else values[5] / 1000} core_minflt=${values[6]} core_majflt=${values[7]} core_nvcsw=${values[8]} core_nivcsw=${values[9]} io_open_us=${values[10] / 1000} io_read_us=${values[11] / 1000} io_write_us=${values[12] / 1000} io_sync_us=${values[13] / 1000} io_stat_us=${values[14] / 1000} io_calls=${values[15]} input_priority=${interactivePriority.lastPriority}"
     private fun refreshSchemas() {
+        schemaConfigurationRevision++
         schemas = Native.schemaEntries().toList().chunked(2).map { it[0] to it[1] }
-        inputTypeOperations.restorePreferences(schemas.map { it.first })
+        if (configuredEvoFamily && !Native.nativeSettingsAvailable())
+            inputTypeOperations.restorePreferences(schemas.map { it.first })
     }
     /**
      * Password fields are a direct-input editor unless the user explicitly allows the input
@@ -782,14 +786,32 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         }
     }
 
-    override suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean = onOwner {
-        val index = DirectRimeStatusMenu.schemaIndex(id, schemas.size)
-        if (inputSession != expectedInputSession || index == null) false
-        else {
-            demandSessionForAction()
-            act(3, value = schemas[index].first)?.ready == true
-        }
+    override suspend fun rimeSchemaMenu(): RimeSchemaMenu = onOwner {
+        val generation = inputSession
+        val selected = snapshot?.takeIf { it.generation == generation && it.ready }?.schema
+            ?: if (started && !maintenance) Native.currentSchema() else ""
+        RimeSchemaMenu(generation, selected, schemas.map { (id, label) -> RimeSchemaMenu.Entry(id, label) })
     }
+
+    override suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean = onOwner {
+        val index = DirectRimeStatusMenu.schemaIndex(id, schemas.size) ?: return@onOwner false
+        selectSchemaOnOwner(schemas[index].first, expectedInputSession)
+    }
+
+    override suspend fun selectRimeSchema(schemaId: String, expectedInputSession: Long): Boolean = onOwner {
+        selectSchemaOnOwner(schemaId, expectedInputSession)
+    }
+
+    private fun selectSchemaOnOwner(schemaId: String, expectedInputSession: Long): Boolean {
+        if (expectedInputSession != inputSession || !started || maintenance || schemas.none { it.first == schemaId })
+            return false
+        demandSessionForAction()
+        if (expectedInputSession != inputSession) return false
+        return act(3, value = schemaId)?.let {
+            it.ready && it.handled && it.schema == schemaId && expectedInputSession == inputSession
+        } == true
+    }
+
     override suspend fun setCandidatePagingMode(mode: Int) { onOwner { pagingMode = mode; refreshPresentation(forceCandidates = true) } }
     private fun refreshPresentation(forceCandidates: Boolean = false) {
         // Read fresh output; never move raw input or replay a commit-bearing cached snapshot.
@@ -878,7 +900,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                 demandSessionForAction()
                 when (val command = DirectRimeStatusMenu.resolveOwnerCommand(id, schemas, optionRows)) {
                     DirectRimeStatusMenu.OwnerCommand.ToggleMode -> act(6)
-                    is DirectRimeStatusMenu.OwnerCommand.SelectSchema -> act(3, value = command.schema)
+                    is DirectRimeStatusMenu.OwnerCommand.SelectSchema -> selectSchemaOnOwner(command.schema, inputSession)
                     is DirectRimeStatusMenu.OwnerCommand.SetOptions -> command.changes.forEach { change ->
                         act(8, if (change.enabled) 1 else 0, change.name)
                     }
@@ -896,7 +918,12 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     private suspend fun maintain(refreshAfterOperation: Boolean = true, operation: () -> Unit) =
         maintenanceCoordinator.run(refreshAfterOperation, operation)
     private suspend fun redeploy() = maintain {
-        if (started) check(Native.deploy()) { "部署失败，请检查方案文件后重新部署" }
+        if (started) {
+            check(Native.deploy()) { "部署失败，请检查方案文件后重新部署" }
+            if (Native.deploymentDegraded()) {
+                Logx.w(LogTag.RimeLifecycle, "部分方案部署失败，当前方案仍可用")
+            }
+        }
         else restartNative()
     }
     private suspend fun synchronize() = maintain { check(Native.sync()) { "用户词典同步失败" } }
@@ -972,6 +999,9 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     )
     override suspend fun setAddonState(name: Array<String>, state: BooleanArray) { require(state.all { it }) { "Rime 引擎不可关闭" } }
     override suspend fun getAddonSubConfig(addon: String, path: String): RawConfig {
+        if (path.startsWith("runtime-settings/")) return onOwner {
+            inputTypeOperations.readRuntimeSettings(path.removePrefix("runtime-settings/"))
+        }
         if (path.startsWith("input-types/")) return onOwner { inputTypeOperations.read(path.removePrefix("input-types/")) }
         if (path.startsWith("wanxiang-settings/")) {
             val file = path.removePrefix("wanxiang-settings/")
@@ -984,8 +1014,15 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             }
         }
         return onOwner { when(path) {
+            "schema-switch-selection" -> RawConfig(arrayOf(
+                RawConfig("Supported", started && !maintenance && Native.schemaSwitchSelectionAvailable())
+            ))
             "profile-manager" -> config.directoryState()
-            "schema-selector" -> RawConfig(arrayOf(RawConfig("Items", if (started) Native.schemaSelection() else "")))
+            "schema-selector" -> if (started && !maintenance && !directBootMode) RawConfig(arrayOf(
+                RawConfig("Items", Native.schemaSelection()), RawConfig("Schema", Native.currentSchema()),
+                inputTypeOperations.workspaceTarget(),
+            )) else RawConfig(arrayOf(RawConfig("Items", ""),
+                RawConfig("Error", startupError.ifBlank { context.getString(R.string.rime_engine_preparing_or_unavailable) })))
             // The schema a new session would use; settings pages must read the scheme files
             // belonging to it instead of assuming the fixed Wanxiang file names.
             "current-schema" -> RawConfig(arrayOf(RawConfig("Schema", if (started) Native.currentSchema() else "")))
@@ -994,6 +1031,10 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     }
     override suspend fun setAddonSubConfig(addon: String, path: String, config: RawConfig) {
         when(path) {
+            "runtime-setting" -> {
+                val request = currentCoroutineContext()
+                onOwner { inputTypeOperations.selectRuntimeSetting(config) { request.ensureActive() } }
+            }
             "input-type" -> {
                 val request = currentCoroutineContext()
                 onOwner { inputTypeOperations.select(config) { request.ensureActive() } }
@@ -1050,6 +1091,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             "deploy" -> redeploy()
             "sync" -> synchronize()
             "schema-selector" -> maintain {
+                config.findByName("Target")?.let(inputTypeOperations::requireWorkspace)
                 val command = DirectRimeManagementCommands.schemaSelection(config)
                 check(Native.selectSchemas(command.ids.toTypedArray())) { "无法保存输入方案选择" }
                 check(Native.deploy()) { "部署失败，请检查方案文件" }
