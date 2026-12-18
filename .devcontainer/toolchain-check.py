@@ -44,6 +44,17 @@ def package_property(directory, key):
     return match[1]
 
 
+def platform_api_version(compile_sdk):
+    """Platform package fragment AGP and sdkmanager expect for a compile SDK.
+
+    API 36 and older ship major-only platform packages (android-36); API 37 and
+    later ship minor-versioned names only (android-37.0), which is also the
+    target hash AGP derives for compileSdk = 37.
+    """
+    major = int(compile_sdk)
+    return f"{major}.0" if major >= 37 else str(major)
+
+
 def require_value(label, actual, expected):
     if actual != expected:
         raise ValueError(f"{label}: expected {expected}, found {actual}. Rebuild the container.")
@@ -109,10 +120,11 @@ def check_toolchain(versions_file):
     build_tools = sdk / "build-tools" / versions["defaultBuildTools"]
     ndk = sdk / "ndk" / versions["defaultNDK"]
     cmake = sdk / "cmake" / versions["defaultCMake"]
-    android = sdk / "platforms" / f'android-{versions["compileSdk"]}'
+    platform_api = platform_api_version(versions["compileSdk"])
+    android = sdk / "platforms" / f"android-{platform_api}"
     for label, directory, key, expected in (
         ("Command-line tools", cmdline_tools, "Pkg.Revision", CMDLINE_TOOLS_REVISION),
-        ("Android platform", android, "AndroidVersion.ApiLevel", versions["compileSdk"]),
+        ("Android platform", android, "AndroidVersion.ApiLevel", platform_api),
         ("Build Tools", build_tools, "Pkg.Revision", versions["defaultBuildTools"]),
         ("NDK", ndk, "Pkg.Revision", versions["defaultNDK"]),
         ("CMake package", cmake, "Pkg.Revision", versions["defaultCMake"]),
