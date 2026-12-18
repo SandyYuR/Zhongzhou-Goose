@@ -17,6 +17,7 @@ object UserConfigFiles {
      * 与 Foxy 的 `__builtin__` 语义一致（`mv0.c` 的默认值）。
      */
     const val SYMBOL_CATALOG_BUILTIN = "__builtin__"
+    const val POPUP_PRESET_FILE_NAME = "PopupPreset.json"
     private const val TEXT_KEYBOARD_LAYOUT_DEFAULT_FILE_NAME = "TextKeyboardLayout.json"
     private const val TEXT_KEYBOARD_LAYOUT_PREFIX = "TextKeyboardLayout."
     private const val JSON_SUFFIX = ".json"
@@ -91,6 +92,13 @@ object UserConfigFiles {
             "direct_boot_keyboard/TextKeyboardLayout.json")
     }
 
+    /** One snapshot of popup presets; Direct Boot reads it without touching external storage. */
+    fun directBootPopupPresetJson(): File? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
+        return File(appContext.createDeviceProtectedStorageContext().filesDir,
+            "direct_boot_keyboard/$POPUP_PRESET_FILE_NAME")
+    }
+
     fun textKeyboardLayoutJson(): File? = textKeyboardLayoutJson(DEFAULT_TEXT_KEYBOARD_LAYOUT_PROFILE)
 
     fun textKeyboardLayoutJson(profile: String): File? {
@@ -157,7 +165,7 @@ object UserConfigFiles {
         }
     }
 
-    fun popupPresetJson(): File? = configDir()?.let { File(it, "PopupPreset.json") }
+    fun popupPresetJson(): File? = configDir()?.let { File(it, POPUP_PRESET_FILE_NAME) }
 
     /**
      * 用户自备符号 catalog 的目录，按 [subDir] 区分三类

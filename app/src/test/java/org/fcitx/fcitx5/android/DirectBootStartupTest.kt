@@ -29,6 +29,7 @@ import org.fcitx.fcitx5.android.data.clipboard.ClipboardManager
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
+import org.fcitx.fcitx5.android.input.config.ButtonIconFile
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.input.config.DefaultConfigProvider
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardContent
@@ -36,6 +37,10 @@ import org.fcitx.fcitx5.android.input.font.DefaultFontProvider
 import org.fcitx.fcitx5.android.input.keyboard.AlphabetKey
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.TextKeyboardLayoutState
+import org.fcitx.fcitx5.android.input.popup.PopupButtonCatalog
+import org.fcitx.fcitx5.android.input.popup.PopupComponent
+import org.fcitx.fcitx5.android.input.popup.PopupProfiles
+import org.fcitx.fcitx5.android.input.popup.candidate
 import org.fcitx.fcitx5.android.testing.hostDatabaseContext
 import org.fcitx.fcitx5.android.utils.AppUtil
 import org.junit.After
@@ -147,6 +152,7 @@ class DirectBootStartupTest {
     }
 
     @After fun closeApplication() {
+        PopupComponent.invalidatePopupPresetCache()
         application?.directBootLayoutSync?.let { sync ->
             sync.close()
             runBlocking { sync.join() }
@@ -194,6 +200,8 @@ class DirectBootStartupTest {
         assertEquals(app.directBootAwareContext.filesDir, config.root)
         assertTrue(config.user.listFiles().isNullOrEmpty())
         assertNull(UserConfigFiles.textKeyboardLayoutJson())
+        assertNull(UserConfigFiles.popupPresetJson())
+        assertNull(DefaultConfigProvider.popupPresetFile())
         assertNull(UserConfigFiles.fontsetJson())
         TextKeyboard.setPasswordDefaultLayout(true)
         try {
@@ -269,6 +277,7 @@ class DirectBootStartupTest {
         assertFalse(app.isDirectBootMode)
         assertNull(app.directBootLayoutSync)
         assertNull(UserConfigFiles.directBootTextKeyboardLayoutJson())
+        assertNull(UserConfigFiles.directBootPopupPresetJson())
     }
 
     @Test fun malformedSnapshotKeysFallBackToBuiltinPasswordKeyboard() {
@@ -316,6 +325,70 @@ class DirectBootStartupTest {
                 "default":[[{"type":"PlaceholderKey"},{"type":"AlphabetKey","main":"z","alt":"1"}]]}""",
             "z"
         )
+    }
+
+    @Test fun lockedStartupReadsPopupPresetSnapshotWithoutCredentialOrExternalStorage() {
+        val base = RuntimeEnvironment.getApplication()
+        val deviceContext = base.createDeviceProtectedStorageContext()
+        val snapshot = File(deviceContext.filesDir, "direct_boot_keyboard/PopupPreset.json").apply {
+            parentFile!!.mkdirs()
+            writeText(
+                """// Direct Boot popup snapshot
+                {
+                  "selected": "work",
+                  "profiles": {
+                    "work": {
+                      "schemas": {
+                        "default": {
+                          "a": ["@", "#"],
+                          "q": {"normal": ["1"], "shifted": ["!"]},
+                          "tools": [
+                            {"type": "app", "command": "js.custom_calc"},
+                            {"type": "app", "id": "js_app:js:llm-assistant/llm_assistant"},
+                            {"type": "text", "text": "ok", "icon": "file:button_icons/custom.png"}
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+                """.trimIndent()
+            )
+        }
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        val app = startApplication(StorageContext(base, access))
+        assertNull(app.directBootLayoutSync)
+        assertEquals(snapshot, DefaultConfigProvider.popupPresetFile())
+        val profiles = PopupProfiles.load()
+        assertEquals(listOf("@", "#"), profiles.resolve("a", "", false, "a")!!.map { profiles.candidate(it).label })
+        assertEquals(listOf("1"), profiles.resolve("q", "", false, "q")!!.map { profiles.candidate(it).label })
+        assertEquals(listOf("!"), profiles.resolve("q", "", true, "Q")!!.map { profiles.candidate(it).label })
+        val catalog = PopupButtonCatalog()
+        val toolItems = profiles.resolve("tools", "", false, "tools")!!.map(profiles::candidate)
+        toolItems.forEach { item ->
+            assertTrue(item.caption(app, catalog).isNotEmpty())
+            item.button(catalog)
+        }
+        assertNull(ButtonIconFile.resolvePath("file:button_icons/custom.png"))
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
+    }
+
+    @Test fun malformedPopupPresetSnapshotFallsBackToBundledDefaultsWithoutCredentialStorage() {
+        val base = RuntimeEnvironment.getApplication()
+        File(base.createDeviceProtectedStorageContext().filesDir,
+            "direct_boot_keyboard/PopupPreset.json").apply {
+            parentFile!!.mkdirs()
+            writeText("""{"a":123}""")
+        }
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        startApplication(StorageContext(base, access))
+        val profiles = PopupProfiles.load()
+        assertFalse(profiles.resolve("a", "", false, "a").isNullOrEmpty())
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
     }
 
     private fun assertLockedPasswordLayout(snapshot: String, expectedLetters: String) {
