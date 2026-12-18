@@ -23,6 +23,8 @@
 
 ### 2026-12
 
+- [2026-12-19 Android 11 与 64 位 ABI](./2026-12-19-android11-64bit)记录最低版本提升到 API 30，并从应用、EVO SDK、PR CI、Commit CI 和 Release 中移除两种 32 位 ABI。[提交映射](./commit-map-2026-12-19-android11-64bit.json)
+
 - [2026-12-19 PR #95 自动挂载修复与 API 37 适配](./2026-12-19-pr95-evo-automount-api37)记录万象 EVO 自动挂载事务策略修复、中州分支日志回调槽位兼容与 `compileSdk`/`targetSdk` 37 升级。[提交映射](./commit-map-2026-12-19-pr95-evo-automount-api37.json)
 
 - [2026-12-18 PR #95 设置反馈与返回手势](./2026-12-18-pr95-settings-feedback)记录万象高级设置入口、方案选项行内保存与预测性返回调速。[提交映射](./commit-map-2026-12-18-pr95-settings-feedback.json)

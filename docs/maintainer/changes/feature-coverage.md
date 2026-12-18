@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-19 的 [Android 11 与 64 位 ABI](./2026-12-19-android11-64bit)覆盖 `Versions.kt`、`RimeSdkPlugin.kt`、EVO 构建器、PR/Commit CI、Release 资产校验与外部引擎架构检查。[安装与 ABI](/guide/installation) · [EVO 与发布来源](/maintainer/engine-update#内置-evo-与发布来源) · [提交映射](./commit-map-2026-12-19-android11-64bit.json)
+
 2026-12-19 的 [PR #95 自动挂载修复与 API 37 适配](./2026-12-19-pr95-evo-automount-api37)覆盖 `DirectRimeMaintenanceFiles`、`RimeProfileUpdateInstaller`、`WanxiangUpdateTransaction`、`rime-extensions.h` 与 API 37 构建配置。[设置与资源更新](/maintainer/implementation/correctness-contracts#设置与资源更新) · [云端环境](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#github-codespaces-云端开发) · [提交映射](./commit-map-2026-12-19-pr95-evo-automount-api37.json)
 
 2026-12-18 的 [PR #95 设置反馈与返回手势](./2026-12-18-pr95-settings-feedback)覆盖 `WanxiangUpdateActivity`、`SchemeSettingsList`、`GenericMultiSelectFragment` 和 `SettingsPageMotion`。[万象更新](/features/rime-scheme-updates#万象方案更新与高级设置) · [方案设置](/features/rime-enhancements#输入类型-evo-方案) · [动画速度](/features/theme/settings-appearance#动画与返回手势) · [提交映射](./commit-map-2026-12-18-pr95-settings-feedback.json)

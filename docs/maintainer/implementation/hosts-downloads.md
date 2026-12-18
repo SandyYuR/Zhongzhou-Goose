@@ -9,7 +9,7 @@ Hosts 配置刷新与下述安装包下载任务分别记录身份。每次刷�
 ## 任务与页面分离
 
 Android 10 及以上使用配置的 hosts 映射直接下载时，由唯一 WorkManager 任务执行。
-普通下载和较旧 Android 版本仍使用系统 DownloadManager。WorkManager 2.11.2 保留 Android 6 最低版本；默认启动初始化器已移除。
+普通下载使用系统 DownloadManager。应用最低为 Android 11（API 30），WorkManager 2.11.2 作为固定版本参与 hosts 映射下载；默认启动初始化器已移除。
 其数据库在更新功能需要时才按需打开，键盘启动不为它打开数据库。
 
 更新页面只订阅持久化任务状态。关闭页面结束订阅，不取消任务。

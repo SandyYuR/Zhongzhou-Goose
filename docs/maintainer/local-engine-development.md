@@ -73,7 +73,7 @@ Windows 解包和插件准备安全复制内部链接内容，不要求开启开
 
 ## 发行与验证边界
 
-不带 `--development` 的配方仍要求源码已提交。正式 SDK 打包要求四 ABI，并拒绝开发输入；不能将开发目录改名作为 Release。
+不带 `--development` 的配方仍要求源码已提交。正式 SDK 打包只发布 `arm64-v8a` 与 `x86_64`，并拒绝开发输入；不能将开发目录改名作为 Release。
 
 ```powershell
 . .\tools-env.ps1
@@ -81,7 +81,7 @@ python -m unittest discover -s librime-src/downstream/android -p 'test_*.py' -v
 & .\build-debug.ps1 -Task ':convention:test' -GradleArgs @('-p', 'build-logic', '--tests', 'RimeSdkArchiveTest', '--no-daemon')
 ```
 
-设备输入、方案兼容、词库持久化和性能需按修改另行验证。单 ABI 本机构建不能代替四 ABI 发行检查；本次结果见[工作区复核](changes/2026-11-05-local-review.md)。
+设备输入、方案兼容、词库持久化和性能需按修改另行验证。单 ABI 本机构建不能代替两种 64 位 ABI 的发行检查；本次结果见[工作区复核](changes/2026-11-05-local-review.md)。
 
 ## 下载问题
 

@@ -118,7 +118,7 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 引擎侧选中完整音节后的候选筛选仍由 librime 的 `ScriptSyllabifier::ApplyTabConstraints` 处理。模糊关联从原始带调音节按部署顺序重放完整 `speller/algebra`，由实际命中的 `derive`／`fuzz` 建立来源；普通变换只沿已有模糊分支传播，删除规则移除该分支。最终分支须对应实际 prism 中所选输入边的拼写 key，并保留分隔符、canonicalize 与补全边的匹配规则，不能仅凭数字重码或无视前后规则建立关联。选中实际展示的 `zuan:4` 后，方案可达的“转／专／装”和“转速／专属”模糊候选仍应保留；收窄音节栏不等于删除这些候选。字面过滤域内，标签生成、直接比较和派生标签比较共用 `NormalizeT9TabLabel`，在原有去调和大小写处理外统一 `ü/Ü → v`，避免 `lü` 与 `lv` 重复成栏并在选中后拆分同组声调候选；非适用输入继续使用原比较规则，不全局修改 `StripTones`。`xform/^n$/en/` 本身不建立 `n → en` 模糊关系，单键简拼的首字母约束保持。`android-sdk-20261125-3` 起，所选标签本身是模糊拼写时（如九键 `7436` 上的 `shen`），按方案模糊投影从该标签派生的音节保留，例如 `sheng` 及其“生”不再被完整音节约束删除；不按边类型 `kFuzzySpelling` 粗放保留所有同跨度边。测试的模糊集合按实际规则方向和当前输入图定义，不凭无向“等价类”补出方案未写的反向规则。
 
-`android-sdk-20261116-1`（librime `8bbdf773…`）只有有序候选筛选，不含上述字面展示与兼容修订；`android-sdk-20261116-2`（`9a317501…`）起包含；`android-sdk-20261120-1`（`7c61add0…`）只增加上文的数字输入音节栏限制。`android-sdk-20261125-3`（`8c92891f…`）增加音节栏排序与模糊派生音节保留。各版本的固定源码、四 ABI SDK 核验、默认分支消费与设备回归见[双模糊与字面标签最终修复](../changes/2026-11-16-syllable-fuzzy-filter-fix.md#双模糊与字面标签最终修复)与[新版 SDK 消费与默认分支重写](../changes/2026-11-16-syllable-fuzzy-filter-fix.md#新版-sdk-消费与默认分支重写)，现行版本锁见[引擎、插件与依赖更新](/maintainer/engine-update#两条链路)。
+`android-sdk-20261116-1`（librime `8bbdf773…`）只有有序候选筛选，不含上述字面展示与兼容修订；`android-sdk-20261116-2`（`9a317501…`）起包含；`android-sdk-20261120-1`（`7c61add0…`）只增加上文的数字输入音节栏限制。`android-sdk-20261125-3`（`8c92891f…`）增加音节栏排序与模糊派生音节保留。各版本的固定源码、当时四 ABI SDK 核验、默认分支消费与设备回归见[双模糊与字面标签最终修复](../changes/2026-11-16-syllable-fuzzy-filter-fix.md#双模糊与字面标签最终修复)与[新版 SDK 消费与默认分支重写](../changes/2026-11-16-syllable-fuzzy-filter-fix.md#新版-sdk-消费与默认分支重写)，现行版本锁见[引擎、插件与依赖更新](/maintainer/engine-update#两条链路)。
 
 横向候选高亮变化只通过专用 RecyclerView payload 调用 `setActive`；结构变化后的高亮位置必须采用 `CandidateUpdatePlan` 已换算的新坐标。高亮与角标位移 payload 可以合并处理，角标仍同时更新全局下标；候选内容、主题、字体或字号变化继续完整绑定。`fontGeneration` 独立穿过展开请求去重，字体变化必须使整页重新绑定，即使已有一行先完成字体绑定、offset 与候选 generation 均未改变；刷新仍先接收新的 offset／generation，不重置取数和滚动。字体刷新不能推进候选 generation 或重新标记 `selectionTarget`，横排与浮动列表也不能把可碰撞的文字 hash 当稳定 ID。局部 payload 不取消 `setActive` 内对正文／注释前景色和高亮背景的更新，也不改变 holder 的候选目标。
 
@@ -333,7 +333,7 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 | “合成中”只作用于普通键盘布局预览，不修改保存内容或实际输入状态；常规文本编辑布局与 Foxy `text_editor` 的专用面板预览都不叠加合成态 | `KeyboardPreviewManager`、`TextKeyboardLayoutEditorActivity` |
 | 候选预设是写值动作，不切换模式，数值保持偏好允许范围 | `AppPrefs.Candidates`、`CandidatesPresetsTest` |
 | 符号、表情和颜文字面板固定用 `zh-CN` 选择目录组名，缺失时沿用目录的语言回退。面板独占键盘区，长按浮层在有效抬手时提交 | `SymbolCatalogs` 保留 `recentKey` 和 `Emoticon`。取消触摸时 `SymbolPanelUi` 派发 `DismissAction` 关闭浮层 |
-| 天鹅风格在首次测量时按网格宽度确定表情列数。颜文字按每组或每批搜索结果的最宽条目与键帽边距统一排为一至三列，测宽沿用兼容语言配置 | `SymbolPanelUi` 的网格条目与底栏按钮沿用键帽外观，分组高亮和搜索按钮使用共享的主题圆角、边距及按压反馈。`SymbolPanelStyleTest` 核对第一轮布局、窄幅、分组换行、底栏外观和 API 23 的颜文字布局 |
+| 天鹅风格在首次测量时按网格宽度确定表情列数。颜文字按每组或每批搜索结果的最宽条目与键帽边距统一排为一至三列，测宽沿用兼容语言配置 | `SymbolPanelUi` 的网格条目与底栏按钮沿用键帽外观，分组高亮和搜索按钮使用共享的主题圆角、边距及按压反馈。`SymbolPanelStyleTest` 核对第一轮布局、窄幅、分组换行、底栏外观和 API 30 的颜文字布局 |
 | 天鹅风格通过三个既有 picker 入口使用同一目录、最近记录和策略过滤。搜索只检索当前已过滤目录，按目录次序去重。替换结果后旧网格项失效 | `PickerSearch` 借用 IME 本地编辑器和文字键盘。进入、清空和退出搜索时更新引擎输入代次以拦截旧按键和事件。选择结果时先释放本地连接，再核对原编辑器代次和连接后上屏。关闭后只在当前编辑器及键盘仍有效时返回面板 |
 | 常规文本编辑按偏好解析当前 profile，Foxy 底栏固定读取 `text_editor`，两条读取路径独立 | `TextEditingLayoutResolver`、`TextEditingLayoutLoader.load` / `loadSwipeBar`；新动作仍须进入 `TextEditingWindow.executeTextEditingAction` |
 | T9 侧栏只在左／右布局且启用 `pinLastKey` 时作为独立符号／音节区；符号列表与 T9 功能键不混入普通 `aux_bar.keys`，普通音节、符号和笔画内容按当前输入状态切换 | `AuxBarT9Config`、`BaseKeyboard.applyT9AuxBarContent`、`AuxBarT9Layout`、`AuxBarT9SymbolsDialog` |

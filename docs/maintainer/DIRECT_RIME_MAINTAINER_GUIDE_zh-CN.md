@@ -52,7 +52,7 @@
 
 ## 构建与安装
 
-工具版本由 `build-logic/convention/src/main/kotlin/Versions.kt` 及构建配置决定。当前使用 Java 17、SDK 36、NDK `28.0.13004108`、CMake `3.31.6`，最低 Android 6.0 / API 23。
+工具版本由 `build-logic/convention/src/main/kotlin/Versions.kt` 及构建配置决定。当前使用 Java 17、SDK 37、NDK `28.0.13004108`、CMake `3.31.6`，最低 Android 11 / API 30。
 
 ```sh
 git status --short --branch
@@ -63,8 +63,8 @@ python3 tools/verify-direct-rime-apk.py app/build/outputs/apk/fx/debug/*.apk
 python3 tools/audit-direct-rime-link.py app/build/outputs/apk/fx/debug/*.apk
 ```
 
-`buildABI` 支持 `armeabi-v7a`、`arm64-v8a`、`x86`、`x86_64`。非空 `BUILD_ABI` 环境变量优先于 `-PbuildABI` 属性；两者均未设置时才构建全部支持 ABI。
-本机日常脚本默认选择 ARM64，设备回归可用 `BUILD_ABI` 或 `-PbuildABI` 构建其他 ABI。PR 的常规 Debug 打包使用 ARM64，设备回归使用 x86_64。签名 Release 矩阵与资产命名见[按改动选择验证门禁](#按改动选择验证门禁)。
+`buildABI` 只支持 `arm64-v8a`、`x86_64`。非空 `BUILD_ABI` 环境变量优先于 `-PbuildABI` 属性；两者均未设置时才构建两种支持 ABI。
+本机日常脚本默认选择 ARM64，设备回归使用 x86_64。签名 Release 矩阵与资产命名见[按改动选择验证门禁](#按改动选择验证门禁)。
 
 | 包 | 包名 | 用途 |
 | --- | --- | --- |
@@ -153,7 +153,7 @@ cat native/rime-sdk/evo-release.lock.json
 cat native/rime-sdk/sdk-manifest.json
 ```
 
-32 位目标需要能生成 32 位宿主程序的 GCC。Windows 使用 `-PreleaseEvoSdkDir=<目录>` 和 `-PevoSourceLock=<清单路径>` 接入发行 SDK。Debug 开发 SDK 可用 `-PlocalRimeSdkDir=<目录>`。离线复用前需完成所选 ABI 的在线准备与校验。[构建与来源验证](engine-update.md#内置-evo-与发布来源)
+发行 EVO SDK 只构建 `arm64-v8a` 和 `x86_64`。Windows 使用 `-PreleaseEvoSdkDir=<目录>` 和 `-PevoSourceLock=<清单路径>` 接入发行 SDK。Debug 开发 SDK 可用 `-PlocalRimeSdkDir=<目录>`。离线复用前需完成所选 ABI 的在线准备与校验。[构建与来源验证](engine-update.md#内置-evo-与发布来源)
 
 ### 更新 librime
 
@@ -163,7 +163,7 @@ cat native/rime-sdk/sdk-manifest.json
 
 1. 查看 Actions 摘要或 APK 内的 `assets/bundled/evo-release.lock.json`，核对本轮三个源码提交。复建时用 `-PevoSourceLock` 传入保存的清单。
 2. 需要更新 LevelDB 等复用的依赖时，另行构建、验证 Android 依赖归档，并更新 `native/rime-sdk.lock.json` 的来源和摘要。
-3. 核对四 ABI 构建、产物清单、APK 白名单与链接，同时运行引擎及前端设备回归。回退时恢复与目标版本匹配的源码锁、依赖锁和构建配方。
+3. 核对两种 64 位 ABI 构建、产物清单、APK 白名单与链接，同时运行引擎及前端设备回归。回退时恢复与目标版本匹配的源码锁、依赖锁和构建配方。
 
 完整构建、依赖锁和发布说明见 [librime Android SDK 维护文档](https://github.com/SandyYuR/librime/blob/zhongzhou/downstream/android/README.zh-CN.md)。10 月的四仓库迁移报告属于历史记录，保留当时的 SHA、测试与流程，不能作为当前升级步骤。
 
@@ -186,11 +186,11 @@ cat native/rime-sdk/sdk-manifest.json
 
 predict 的固定提交仍是其仓库最新提交；spdlog 1.17.0、yaml-cpp 0.9.0、Marisa 0.3.1 保持各自最新正式版。万象方案自己的 `.lua` 脚本随方案管理，不会随 Lua 运行时或 librime-lua 升级而自动改变。
 
-Lua 官方源码包的最小 CMake 配方与 Android API 23 的文件定位兼容修正保存在 `lua.patch`。Boost 头文件缓存按源码包摘要刷新，复用构建目录也不会沿用旧版本。`tools/input-perf/test-leveldb-open.py` 从已准备 SDK 的来源清单读取实际 LevelDB 版本，检查持久化、日志复用、显式同步与恢复；不再固定测试另一个旧版 LevelDB。
+Lua 官方源码包的最小 CMake 配方与 Android 文件定位兼容修正保存在 `lua.patch`。Boost 头文件缓存按源码包摘要刷新，复用构建目录也不会沿用旧版本。`tools/input-perf/test-leveldb-open.py` 从已准备 SDK 的来源清单读取实际 LevelDB 版本，检查持久化、日志复用、显式同步与恢复；不再固定测试另一个旧版 LevelDB。
 
 依赖的配置、编译和安装都限制 Git 向父目录查找，避免 OpenCC 在嵌套构建目录中误用 librime 的标签或提交号作为自身版本。Android 库与主机生成工具都要求 OpenCC 版本与依赖锁完全一致。
 
-Android 的 `PluginSdkSmokeTest` 联合检查 Lua 翻译器、Memory 用户词库接口、OpenCC 转换，并在仍有 Lua 翻译迭代器时关闭引擎、重启后读取持久化词条。SDK CI 的主机原生回归仍使用 Ubuntu 系统依赖；四 ABI 编译通过与 Android 运行验证需要分别核对。
+Android 的 `PluginSdkSmokeTest` 联合检查 Lua 翻译器、Memory 用户词库接口、OpenCC 转换，并在仍有 Lua 翻译迭代器时关闭引擎、重启后读取持久化词条。SDK CI 的主机原生回归仍使用 Ubuntu 系统依赖；两种 64 位 ABI 编译通过与 Android 运行验证需要分别核对。
 
 ## 语音宿主与原生打包
 
@@ -210,7 +210,7 @@ APK 已精确排除 Commons Codec 的 `org/apache/commons/codec/language/bm/**` 
 
 ## 按改动选择验证门禁
 
-PR CI 在选择检查后解析一次 EVO 来源。ARM64 SDK 可供 JVM、Debug APK 和原生契约复用，x86_64 SDK 可供引擎、前端和设置导航设备测试复用。32 位 ABI 构建与链接审计使用同一份源码清单。Commit CI 单独准备四种 ABI 的 SDK，签名构建、JVM 测试和选中的设置测试下载同轮产物并核验。性能工作流使用仓库中的 `native/evo-release.lock.json` 固定对照基准。[构建与验证记录](changes/2026-12-17-pr95-evo-wanxiang)
+PR CI 在选择检查后解析一次 EVO 来源。ARM64 SDK 可供 JVM、Debug APK 和原生契约复用，x86_64 SDK 可供引擎、前端和设置导航设备测试复用。Commit CI 单独准备两种 64 位 ABI 的 SDK，签名构建、JVM 测试和选中的设置测试下载同轮产物并核验。性能工作流使用仓库中的 `native/evo-release.lock.json` 固定对照基准。[构建与验证记录](changes/2026-12-17-pr95-evo-wanxiang)
 
 | 改动 | 最低检查 |
 | --- | --- |
@@ -225,7 +225,7 @@ PR CI 在选择检查后解析一次 EVO 来源。ARM64 SDK 可供 JVM、Debug A
 | JS 语音 | `--tests 'org.fcitx.fcitx5.android.input.voice.*'` + Debug；API 改动补真实脚本契约测试 |
 | 笔画筛选、数据与随包许可 | 校验固定数据生成结果和 `tools/stroke-data` 的 Python 检查。原生筛选回归覆盖 `stroke-filter-contract`，实际候选触摸由 `StrokeFilterBarTouchTest` 验证。[验证入口](https://github.com/SandyYuR/Zhongzhou-Goose/blob/ab47f1854bfcebd47697cdb58a14c56e2f9d37d6/tools/stroke-data/VALIDATION.md) |
 | JNI、native 或 librime | native 出包 + APK 白名单和链接审计 |
-| Gradle、AGP、Kotlin、KSP 与构建约定 | 全量 `./gradlew --no-daemon -p build-logic :convention:test`，再用 `python3 tools/check-junit-results.py build-logic/convention/build/test-results/test/` 核对；应用 JVM、Debug、四 ABI Release、签名、APK 白名单与链接审计；按授权补设备及远端 CI |
+| Gradle、AGP、Kotlin、KSP 与构建约定 | 全量 `./gradlew --no-daemon -p build-logic :convention:test`，再用 `python3 tools/check-junit-results.py build-logic/convention/build/test-results/test/` 核对；应用 JVM、Debug、两种 64 位 Release、签名、APK 白名单与链接审计；按授权补设备及远端 CI |
 | 键盘形态、主题、工具栏尺寸 | 真机或模拟器截图与实际输入，不能仅凭 JVM 单测 |
 | Release / 签名 | 本地签名脚本 + `apksigner verify --print-certs` |
 
@@ -252,7 +252,7 @@ tools/test-material-settings.sh
 | 主界面、设置导航与动效、主题、应用资源或清单 | 额外运行 API 34、35、36 系统返回手势测试 |
 | 单独修改设置页或导航测试脚本 | 分别运行 API 35 设置页测试或三版导航测试 |
 | 独立诊断模块的 JVM / AndroidTest | 分别进入原生与诊断 JVM 任务 / 引擎设备冒烟 |
-| JNI、共享快照或夹具、SDK 锁、构建配置、未知路径 | JVM、Debug、32 位构建、原生契约、引擎与前端设备回归。导航按相关路径单独选择 |
+| JNI、共享快照或夹具、SDK 锁、构建配置、未知路径 | JVM、Debug、两种 64 位构建、原生契约、引擎与前端设备回归。导航按相关路径单独选择 |
 
 多类改动取并集。PR 选择器比较测试合并提交与目标父提交，默认分支推送比较推送前后的完整差异，删除和重命名均计入。基线无法确认时，PR 运行全套检查，默认分支额外运行两组设置测试。本人和贡献者的代码 PR 使用同一套规则，外部 fork 的运行受 GitHub 审批策略约束。[设置检查与运行记录](changes/2026-12-17-pr95-input-ci)
 
@@ -260,7 +260,7 @@ tools/test-material-settings.sh
 
 **Direct Rime CI** 手动选择 `all` 时，原生契约与完整前端 APK 共用一份 ARM64 SDK，引擎与前端设备测试共用一份 x86_64 SDK。`engine-smoke` 只有一个设备任务，直接准备 x86_64 SDK。专项性能工作流按各自的手动协议执行，冷启动探针的构建和设备测试共用仓库内固定的 EVO 清单。[工作流核对记录](changes/2026-12-17-pr95-input-ci)
 
-默认分支的 **Commit CI** 构建签名的 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` Release，运行 ART profile 审计与 JVM 测试，并上传 `direct-rime-frontend-<abi>-release`。推送不会创建标签或 GitHub Release。
+默认分支的 **Commit CI** 构建签名的 `arm64-v8a`、`x86_64` Release，运行 ART profile 审计与 JVM 测试，并上传 `direct-rime-frontend-<abi>-release`。推送不会创建标签或 GitHub Release。
 
 发布时进入 [Actions → Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/ci.yml) → **Run workflow**，选择默认分支 `Zhongzhou-Goose`，勾选 `publish_release`（默认不勾选）后运行。只有此次运行的四路签名构建与 JVM 门禁全部成功，才创建 Nightly 预发布；资产由 `tools/foxy-perf/prepare-release-assets.py` 校验，文件名为 `zhongzhoue-<versionName>-<abi>.apk`。不勾选仅运行构建与验证。
 实际执行项以 workflow 内容为准；`lintFxDebug` 通过不等于所有构建变体的 lint 均已执行。测试类“仍在仓库里”不等于仍被 CI 执行。
@@ -295,7 +295,7 @@ Windows 本机先加载 `D:/GitHub/fx2-rime/tools-env.ps1`，并按[本机构建
 | `ClipboardEditActivityTest` | 真实 Room 写入完成后再结束或复制、失败重试、重复确认、删除和过期加载／保存结果 | 23、28 |
 | `KawaiiBarAsyncInvalidationTest` | teardown 后空剪贴板更新仍取消旧预览与超时，空 inline response 仍取消旧 inflation 任务树 | 30、35 |
 
-这些 SDK 配置都是 JVM 上的 Robolectric 覆盖，API 23／28／35 的通知测试也不代表相应版本的模拟器或真机验证。核对实际 JUnit 逐例结果；实际 IME 建议显示、复制／删除及编辑交互仍需单独记录设备范围与结果。
+这些 SDK 配置都是 JVM 上的 Robolectric 覆盖，API 30／35 的通知测试也不代表相应版本的模拟器或真机验证。核对实际 JUnit 逐例结果；实际 IME 建议显示、复制／删除及编辑交互仍需单独记录设备范围与结果。
 
 ## 资产、数据与配置维护
 

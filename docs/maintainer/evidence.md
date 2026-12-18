@@ -556,6 +556,8 @@
 
 ::: details PR #95 提交映射
 
+- <a href="./changes/commit-map-2026-12-19-android11-64bit.json" download>commit-map-2026-12-19-android11-64bit.json</a>
+
 - <a href="./changes/commit-map-2026-12-19-pr95-evo-automount-api37.json" download>commit-map-2026-12-19-pr95-evo-automount-api37.json</a>
 
 - <a href="./changes/commit-map-2026-12-18-pr95-settings-feedback.json" download>commit-map-2026-12-18-pr95-settings-feedback.json</a>

@@ -6,7 +6,7 @@
 Actions 产物需要登录 GitHub，且有保留期限。仓库改名不会重打包已发布的 APK；更名前的 Release 附件仍使用旧包名。安装时核对提交、包名与签名，不要只看仓库的新名称。
 
 日常使用完整 `:app` 主应用。名称为“中州鹅引擎诊断”、包名带 `.lab` 的 APK 用于引擎诊断。
-按设备 ABI 选择安装包，常见设备使用 arm64-v8a，模拟器可用 x86_64。Nightly 同时提供 `arm64-v8a`、`armeabi-v7a`、`x86`、`x86_64` 四种资产，文件名形如 `zhongzhoue-<版本>-<abi>.apk`；四个 ABI 须全部构建成功才会发布。Commit CI 的对应产物名为 `direct-rime-frontend-<abi>-release`。最低 Android 6.0/API 23。
+按设备 ABI 选择安装包，常见设备使用 `arm64-v8a`，模拟器使用 `x86_64`。Nightly 只提供这两种 64 位资产，文件名形如 `zhongzhoue-<版本>-<abi>.apk`；两个 ABI 须全部构建成功才会发布。Commit CI 的对应产物名为 `direct-rime-frontend-<abi>-release`。最低 Android 11/API 30。
 应用内更新器会优先显示适合本机的 APK。需要其他架构的安装包时，可展开列表。找不到匹配项时会显示全部附件，请先核对文件名中的 ABI。[选择安装包](/features/update-checker#选择安装包)
 
 ## 升级前备份

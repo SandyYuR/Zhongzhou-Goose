@@ -1,12 +1,12 @@
 # 引擎、插件与依赖更新
 
-本页说明中州鹅当前的构建与更新流程。这里的**引擎 SDK** 是提供给输入法链接的 librime 静态库开发包，包含四 ABI 的库、头文件、OpenCC 数据和来源清单；Android SDK、NDK、CMake 则是构建工具。
+本页说明中州鹅当前的构建与更新流程。这里的**引擎 SDK** 是提供给输入法链接的 librime 静态库开发包，正式构建只包含 `arm64-v8a` 与 `x86_64` 的库、头文件、OpenCC 数据和来源清单；Android SDK、NDK、CMake 则是构建工具。
 
 ## 内置 EVO 与发布来源
 
 PR #95 的在线源码构建会读取 `amzxyz/librime-evo`、`amzxyz/librime-evo-lua` 和 `amzxyz/librime-evo-octagram` 各自的 `main`。每轮 CI 先取得三个完整提交号，再用同一份清单构建各 ABI。任一仓库解析失败时，本轮构建停止。上游分支可能在万象 IME 发版后继续更新。[本轮来源与验证](changes/2026-12-17-pr95-evo-wanxiang)
 
-Linux 上的 `prepareRimeSdk` 校验 `native/rime-sdk.lock.json` 指定的 Android 依赖归档并编译目标 ABI。32 位 LuaJIT 需要能生成 32 位程序的宿主 GCC。生成的 SDK 目录 `native/rime-sdk/` 包含 `evo-release.lock.json` 和 `sdk-manifest.json`。APK 在 `assets/bundled/` 下保存前者和重命名的 `rime-sdk-manifest.json`。引擎变体页显示内置核心的来源。
+Linux 上的 `prepareRimeSdk` 校验 `native/rime-sdk.lock.json` 指定的 Android 依赖归档并编译目标 ABI。依赖归档仍可固定包含旧的四种 ABI 归档，正式产物只选择 `arm64-v8a` 与 `x86_64`。生成的 SDK 目录 `native/rime-sdk/` 包含 `evo-release.lock.json` 和 `sdk-manifest.json`。APK 在 `assets/bundled/` 下保存前者和重命名的 `rime-sdk-manifest.json`。引擎变体页显示内置核心的来源。
 
 | 目的 | 做法 |
 | --- | --- |
@@ -67,7 +67,7 @@ JNI 是 Kotlin/Java 调用 C++ 的本地接口，发生在同一进程；JNI 调
 | `downstream/manifest.json` | 源码仓库、维护分支、官方基线及定制补丁来源 |
 | `downstream/android/sources.lock.json` | 各组件的仓库、版本或提交、下载 URL、源码包与补丁摘要 |
 | `downstream/android/patches/` | Android 构建所需的固定依赖补丁 |
-| `.github/workflows/android-sdk.yml` | 四 ABI 编译、主机回归、打包及标签发布 |
+| `.github/workflows/prepare-evo-sdk.yml` | 按调用选择 `arm64-v8a` 或 `x86_64` 编译并验证 SDK |
 | 输入法 `native/rime-sdk.lock.json` | Android 依赖归档的仓库、标签、摘要和来源提交 |
 | 输入法 `native/rime-sdk/evo-release.lock.json` | 本轮实际构建的 EVO 核心、LuaJIT 插件和 Octagram 的仓库与提交 |
 | 输入法 `native/rime-prelude` | Rime 共享预设子模块，独立于引擎 SDK |
@@ -97,7 +97,7 @@ Android 构建的依赖版本以 `sources.lock.json` 为准，不能只改 libri
 
 主应用按本轮源码清单与 Android 依赖锁构建静态内置 EVO。运行时变体把引擎和依赖链接为自包含 Android DSO，由用户导入，或随提供 APK 的 `lib/<abi>/` 分发。变体需单独验证入口、动态依赖、授权与工作目录。
 
-可导入 DSO 的最低契约为：当前进程 ABI 的 `ET_DYN`、16 KiB LOAD 对齐、无 W+X、无可执行栈、无 TEXTREL/RPATH/RUNPATH、只依赖允许的 Android 系统库，并导出 `rime_get_api` 或兼容入口。静态检查不能证明函数表兼容，因此主应用在用户首次确认后还会在一次性 Android `isolatedProcess` 中加载 DSO，核对 `RimeApi.data_size`、必需函数和版本。该进程使用独立 isolated UID，不继承应用已授予权限，应用的常规偏好、恢复和数据初始化也不在其中运行。由于 isolated UID 不能执行主应用代码缓存的 inode，探测桥接把传入的只读 FD 有界复制到隔离进程创建并加写入／增长／缩小封印的 memfd，再从同字节 memfd 加载；不能以 SELinux 限制为由退回同 UID 探测或未封印 ashmem。设备内核缺少 `memfd_create`、seccomp/LSM 拒绝或 seal 失败时，探测明确报不支持并 fail closed；这意味着最低 API 23 不保证所有旧内核可使用运行时变体。调用方串行化探测，取消、超时或收到结果后解除唯一绑定，服务销毁时结束隔离进程。探测只证明这一字节载荷能暴露当前桥接所需的 C API，不调用目标 profile 的部署流程，也不能证明具体方案、词典、Lua 或模型可用。正式启用后 DSO 仍在输入法主进程运行，因此最终授权文案必须继续说明完整信任边界。
+可导入 DSO 的契约为：当前 64 位进程 ABI 的 `ET_DYN`、16 KiB LOAD 对齐、无 W+X、无可执行栈、无 TEXTREL/RPATH/RUNPATH、只依赖允许的 Android 系统库，并导出 `rime_get_api` 或兼容入口。静态检查不能证明函数表兼容，因此主应用在用户首次确认后还会在一次性 Android `isolatedProcess` 中加载 DSO，核对 `RimeApi.data_size`、必需函数和版本。该进程使用独立 isolated UID，不继承应用已授予权限，应用的常规偏好、恢复和数据初始化也不在其中运行。由于 isolated UID 不能执行主应用代码缓存的 inode，探测桥接把传入的只读 FD 有界复制到隔离进程创建并加写入／增长／缩小封印的 memfd，再从同字节 memfd 加载；不能以 SELinux 限制为由退回同 UID 探测或未封印 ashmem。设备内核缺少 `memfd_create`、seccomp/LSM 拒绝或 seal 失败时，探测明确报不支持并 fail closed。调用方串行化探测，取消、超时或收到结果后解除唯一绑定，服务销毁时结束隔离进程。探测只证明这一字节载荷能暴露当前桥接所需的 C API，不调用目标 profile 的部署流程，也不能证明具体方案、词典、Lua 或模型可用。正式启用后 DSO 仍在输入法主进程运行，因此最终授权文案必须继续说明完整信任边界。
 
 提供 APK 通过可查询 Activity 声明 `org.rime.plugin.MANIFEST` intent，并在 application metadata 提供：
 
@@ -262,13 +262,13 @@ export PATH="$(dirname "$CMAKE_BIN"):$PATH"
 python3 downstream/android/build.py --abi arm64-v8a --work build/android
 ```
 
-四个 ABI 为 `armeabi-v7a`、`arm64-v8a`、`x86`、`x86_64`。
+正式 ABI 为 `arm64-v8a`、`x86_64`。`native/rime-sdk.lock.json` 只选择这两种架构；即使上游依赖 ZIP 内仍带有旧 32 位文件，解包阶段也会跳过，不进入正式 SDK、APK 或 Release。
 
 | 检查 | 证明的范围 |
 | --- | --- |
 | Commit CI | 当前源码的格式与 Linux、macOS、Windows 等平台构建、回归 |
 | Android SDK 的主机回归 | 原生引擎回归；该任务使用 Ubuntu 系统依赖 |
-| 四 ABI 源码构建与最终链接 | 实际锁定的插件、依赖和引擎能够在对应 Android ABI 编译、完整链接 |
+| 两种 64 位 ABI 源码构建与最终链接 | 实际锁定的插件、依赖和引擎能够在 `arm64-v8a`、`x86_64` 编译、完整链接 |
 | SDK 打包门禁 | 归档对象 ELF 架构、必需 API、源码/工具链/依赖元数据、OpenCC 数据及文件摘要 |
 | 输入法 JNI 链接与 APK 审计 | SDK 能被当前输入法桥接使用，原生库及静态贡献符合应用要求 |
 | Android 运行回归 | 在实际构建的设备包中检查输入、上屏、Lua、词库和转换行为 |
@@ -292,7 +292,7 @@ git push origin refs/tags/android-sdk-20261105-2
 
 示例标签已用于本轮发布，后续必须使用新的日期或序号。标签触发的 SDK CI 会重新编译、测试和打包，再上传 `rime-android-sdk.zip`、`SHA256SUMS` 和 `sdk-manifest.json`；当前实现不会直接把工作分支的产物提升为 Release。
 
-核对标签实际提交、正式 SDK ZIP 的 SHA-256、四 ABI 与来源清单。分支 Actions 的归档可用于提前验证，应用版本锁使用正式 Release 资产的摘要。SDK 提供 librime、spdlog、LevelDB、Lua、Marisa、OpenCC、yaml-cpp 七个归档。具有 `RimeSetLogHandler` 的新版引擎通过系统 `liblog` 记录日志，随包提供的兼容 spdlog 归档不应贡献 JNI 对象。老 SDK 的链接审计仍要求旧引擎使用的 spdlog 归档。[实际链接与隐私回归](changes/2026-12-10-rime-private-logging)
+核对标签实际提交、正式 SDK ZIP 的 SHA-256、两种 64 位 ABI 与来源清单。分支 Actions 的归档可用于提前验证，应用版本锁使用正式 Release 资产的摘要。SDK 提供 librime、spdlog、LevelDB、Lua、Marisa、OpenCC、yaml-cpp 七个归档。具有 `RimeSetLogHandler` 的新版引擎通过系统 `liblog` 记录日志，随包提供的兼容 spdlog 归档不应贡献 JNI 对象。老 SDK 的链接审计仍要求旧引擎使用的 spdlog 归档。[实际链接与隐私回归](changes/2026-12-10-rime-private-logging)
 
 已发布标签与包不覆盖。即使只升级依赖、核心代码未变，也要发布新的 SDK 版本。
 
@@ -312,7 +312,7 @@ cat native/rime-sdk/evo-release.lock.json
 4. Linux 上可运行 `python3 tools/input-perf/test-leveldb-open.py build/leveldb-check`，它读取已准备 SDK 的来源清单，测试同版本 LevelDB 的日志复用、持久化、显式同步和恢复。若以后新增 LevelDB 补丁，需同步让探针应用并验证补丁。
 5. 输入法的依赖升级单独提交。推送默认分支 `Zhongzhou-Goose` 时，Commit CI 构建签名 Release，运行单元测试和 SDK 下载器测试；单元报告必须实际执行且无失败、错误、跳过。推送不发布 Nightly，需发布时按[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)从 Actions 手动运行发布门禁。
 
-引擎 SDK 支持四种 ABI。PR #95 的 ARM64 Debug 及 32 位专用工作流检查 APK 和链接，API 35 x86_64 工作流验证引擎与前端。默认分支的签名 Release 矩阵和手动诊断入口见[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)。
+引擎 SDK 支持 `arm64-v8a` 与 `x86_64`。PR #95 的 ARM64 Debug 检查 APK 和链接，API 35 x86_64 工作流验证引擎与前端。默认分支的签名 Release 矩阵和手动诊断入口见[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)。
 
 用户安装新 APK 后才使用新的内置引擎。用户的方案、模型和学习库不会因 SDK 发布而自动替换。
 
@@ -320,6 +320,6 @@ cat native/rime-sdk/evo-release.lock.json
 
 复建旧版内置 EVO 时，用 `-PevoSourceLock` 指定目标 APK 的源码清单，配套恢复该版本需要的依赖锁及构建脚本，再按所选 ABI 重建、校验 APK。工作目录中的方案、模型和学习记录有各自的版本，回退 APK 时应单独核对。
 
-另选核心仓库时，核对其 Android 构建、来源清单、API 23、ABI 及运行库，以及 JNI 所用的 Rime 扩展接口。需要作为外部变体分发时，按本页的提供 APK 协议验证。
+另选核心仓库时，核对其 Android 构建、来源清单、API 30、64 位 ABI 及运行库，以及 JNI 所用的 Rime 扩展接口。需要作为外部变体分发时，按本页的提供 APK 协议验证。
 
 相关页面：[维护手册](DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md) · [用户手册](../manual/DIRECT_RIME_USER_GUIDE_zh-CN.md) · [本轮源码与文档核对](changes/2026-11-05.md)。

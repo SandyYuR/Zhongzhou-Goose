@@ -38,7 +38,7 @@
 
 ## 自定义 hosts 下载与恢复
 
-Android 10 及以上通过 hosts 映射直接下载时，任务交给 WorkManager 持久执行。
+通过 hosts 映射直接下载时，任务交给 WorkManager 持久执行。
 退出更新页面后下载可以继续，重新打开页面可查看状态；取消下载需要使用页面或通知中的取消入口。
 普通下载和较旧 Android 版本仍使用系统 DownloadManager。
 
