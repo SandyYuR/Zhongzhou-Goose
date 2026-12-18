@@ -23,6 +23,8 @@
 
 ### 2026-12
 
+- [2026-12-19 PR #95 自动挂载修复与 API 37 适配](./2026-12-19-pr95-evo-automount-api37)记录万象 EVO 自动挂载事务策略修复、中州分支日志回调槽位兼容与 `compileSdk`/`targetSdk` 37 升级。[提交映射](./commit-map-2026-12-19-pr95-evo-automount-api37.json)
+
 - [2026-12-18 PR #95 设置反馈与返回手势](./2026-12-18-pr95-settings-feedback)记录万象高级设置入口、方案选项行内保存与预测性返回调速。[提交映射](./commit-map-2026-12-18-pr95-settings-feedback.json)
 
 - [2026-12-17 PR #95 方案设置与万象更新](./2026-12-17-pr95-scheme-settings)记录 EVO 选项、键盘套装绑定、数据管理入口与首次更新选择。[提交映射](./commit-map-2026-12-17-pr95-scheme-settings.json)

@@ -190,7 +190,9 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 `data/RimeProfileUpdateInstaller` 先停止 native，再调用 `WanxiangUpdateTransaction`。初次停止失败不在安装器内恢复或重启；安装失败则在底层恢复之外再次调用恢复，恢复成功后才重启，并将恢复或重启异常附加到原错误。这层恢复也覆盖底层事务进入自身恢复段前的校验失败，不能因底层已有恢复而移除。停止和重启继续沿用后端维护回调，由 `DirectRimeEngineOperations` 在原 owner 上协调外部引擎启动守卫及 watchdog。
 
-`DirectRimeMaintenanceFilesTest` 检查三种安装策略与空资源边界；`RimeProfileUpdateInstallerTest` 检查替换前停止、激活失败回滚、事务前校验失败、初次停止失败和恢复异常。既有 `WanxiangUpdateTransactionTest`、更新 Worker 测试及 `MaintenanceSaveTest` 继续分别守护底层事务、任务状态和维护绑定恢复。
+开启万象 EVO 附加词库自动挂载时，`DirectRimeMaintenanceFiles.prepareWanxiangUpdate` 仍保持 `WANXIANG_UPDATE` 策略并附带 `extraMount`；安装器据此在底层事务中同时设置 `overrides` 与 `generic`，让 `WanxiangUpdateTransaction` 按万象白名单放行全新目录的 `wanxiang_abbrev.dict.yaml` 等模板文件并仅额外允许 `resource_imports/` 下的清单与资源，同时继续在 `CUSTOM_UPDATE` 与 `RESOURCE_IMPORT` 路径硬排除 `wanxiang_abbrev.dict.yaml`。
+
+`DirectRimeMaintenanceFilesTest` 检查三种安装策略、空资源边界及 EVO 自动挂载安装；`RimeProfileUpdateInstallerTest` 检查替换前停止、激活失败回滚、事务前校验失败、初次停止失败和恢复异常。既有 `WanxiangUpdateTransactionTest`、更新 Worker 测试及 `MaintenanceSaveTest` 继续分别守护底层事务、任务状态和维护绑定恢复。
 
 ### 方案 ZIP 导入
 

@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-18 PR #95 设置反馈与返回手势', link: '/maintainer/changes/2026-12-18-pr95-settings-feedback' },
+    { text: '最新 · 12-19 PR #95 自动挂载修复与 API 37 适配', link: '/maintainer/changes/2026-12-19-pr95-evo-automount-api37' },
     { text: '2026-12', collapsed: true, items: [
+      { text: 'PR #95 设置反馈与返回手势 · 2026-12-18', link: '/maintainer/changes/2026-12-18-pr95-settings-feedback' },
       { text: 'PR #95 方案设置与万象更新 · 2026-12-17', link: '/maintainer/changes/2026-12-17-pr95-scheme-settings' },
       { text: 'PR #95 引擎、万象资源与构建 · 2026-12-17', link: '/maintainer/changes/2026-12-17-pr95-evo-wanxiang' },
       { text: 'PR #95 预编辑、外观、更新页与 CI · 2026-12-17', link: '/maintainer/changes/2026-12-17-pr95-input-ci' },

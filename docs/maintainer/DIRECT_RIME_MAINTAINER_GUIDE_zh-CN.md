@@ -93,7 +93,7 @@ pwsh -File D:\GitHub\fx2-rime\build-release.ps1
 
 ### GitHub Codespaces 云端开发
 
-代码分支的 `.devcontainer/` 提供 Linux x86_64 云端环境：JDK 17、Android SDK 36、Build Tools 36.1.0、NDK `28.0.13004108`、CMake `3.31.6` 与固定的 Command-line Tools 15859902；`toolchain-check.py` 按 `Versions.kt` 核对实际安装结果。Gradle 缓存放在独立卷，建议规格为 4 核、8 GB 内存、32 GB 存储。创建后 `post-create.sh` 写入缺失的 `local.properties`（保留已有文件），再调用 `prepare_personal_build.sh` 初始化 `native/rime-prelude` 并按锁准备 SDK；初始化可重复执行。
+代码分支的 `.devcontainer/` 提供 Linux x86_64 云端环境：JDK 17、Android SDK 37（`platforms;android-37.0`）、Build Tools 36.1.0、NDK `28.0.13004108`、CMake `3.31.6` 与固定的 Command-line Tools 15859902；`toolchain-check.py` 按 `Versions.kt` 核对实际安装结果。Gradle 缓存放在独立卷，建议规格为 4 核、8 GB 内存、32 GB 存储。创建后 `post-create.sh` 写入缺失的 `local.properties`（保留已有文件），再调用 `prepare_personal_build.sh` 初始化 `native/rime-prelude` 并按锁准备 SDK；初始化可重复执行。
 
 ```sh
 bash .devcontainer/verify-build.sh   # ARM64 Debug + APK 白名单与链接审计
