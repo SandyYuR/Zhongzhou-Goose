@@ -108,13 +108,12 @@ object SettingsSearchIndex {
         listOf(R.string.settings_search_group_android, R.string.settings_group_appearance)
     private val P_CONVENIENCE =
         listOf(R.string.settings_search_group_android, R.string.settings_group_convenience)
-    /** 「输入与候选」：只剩候选栏、候选窗口与语音输入（中州韵设置已移到首页「中州韵引擎」分栏）。 */
     private val P_INPUT =
         listOf(R.string.settings_search_group_android, R.string.settings_group_input)
     /** 「中州韵引擎」：首页的引擎设置与方案更新入口。 */
     private val P_RIME =
         listOf(R.string.settings_search_group_android, R.string.settings_home_category_rime_engine)
-    private val P_ENGINE = P_RIME + R.string.rime_settings
+    private val P_RIME_DATA = P_RIME + R.string.settings_rime_section_data
     private val P_SCHEME = P_RIME + R.string.wanxiang_group
     private val P_CANDIDATES =
         listOf(R.string.settings_search_group_android, R.string.candidates_window)
@@ -123,9 +122,6 @@ object SettingsSearchIndex {
     private fun groupRoute(id: String) = SettingsRoute.SettingsGroup(id)
 
     private fun keyboard(group: Int) = SettingsRoute.KeyboardGroup(group)
-
-    private fun rimeRoute(context: Context): SettingsRoute.InputMethodConfig =
-        SettingsRoute.InputMethodConfig(context.getString(R.string.rime_settings), "rime")
 
     /**
      * 标题 → 目标页内的偏好键，用于搜索跳转后的「滚动定位」。
@@ -310,59 +306,70 @@ object SettingsSearchIndex {
             activityClass = org.fcitx.fcitx5.android.ui.main.stats.InputStatsActivity::class.java
         ),
 
-        // The single Rime engine settings entry.
         SettingsSearchEntry(
-            R.string.rime_settings, P_RIME,
-            listOf("rime", "zhongzhouyun", "中州韵", "方案", "schema", "预编辑", "preedit", "部署", "deploy"),
-            route = rimeRoute(context)
+            R.string.settings_rime_section_data, P_RIME,
+            listOf("rime", "中州韵引擎设置", "用户数据目录", "导入方案", "干净部署", "clean deploy"),
+            route = SettingsRoute.rimeData(context)
         ),
         SettingsSearchEntry(
-            R.string.use_single_rime_session, P_ENGINE,
+            R.string.direct_rime_redeploy, P_RIME_DATA, listOf("重新部署", "增量部署", "deploy"),
+            route = SettingsRoute.rimeData(context), preferenceKey = "DeployAction"
+        ),
+        SettingsSearchEntry(
+            R.string.direct_rime_sync_user_dictionary, P_RIME_DATA, listOf("同步用户词典", "用户词库", "sync"),
+            route = SettingsRoute.rimeData(context), preferenceKey = "SynchronizeAction"
+        ),
+        SettingsSearchEntry(
+            R.string.rime_clean_deploy, P_RIME_DATA, listOf("干净部署", "清理", "build", "clean deploy"),
+            route = SettingsRoute.rimeData(context), preferenceKey = "rime_clean_deploy"
+        ),
+        SettingsSearchEntry(
+            R.string.direct_rime_preedit_mode, P_INPUT, listOf("preedit", "候选预览", "编码"),
+            route = groupRoute(SettingsGroupSpecs.ID_INPUT), preferenceKey = "PreeditMode"
+        ),
+        SettingsSearchEntry(
+            R.string.use_single_rime_session, P_INPUT,
             listOf(
                 "single session", "session", "会话", "单一会话", "跨应用", "复用", "上下文",
                 "方案", "开关", "schema", "rime", "中州韵"
             ),
-            route = rimeRoute(context)
+            route = groupRoute(SettingsGroupSpecs.ID_INPUT)
         ),
         SettingsSearchEntry(
-            R.string.start_in_chinese_mode, P_ENGINE,
+            R.string.start_in_chinese_mode, P_INPUT,
             listOf(
                 "start in chinese", "default chinese", "chinese mode", "默认中文", "启动中文",
                 "每次", "英文模式", "ASCII", "ascii_mode", "中英文", "rime", "中州韵"
             ),
-            route = rimeRoute(context)
+            route = groupRoute(SettingsGroupSpecs.ID_INPUT)
         ),
-        // 2026-11-23 从「键盘 · 按键行为」移入「中州韵」页：该开关决定密码框是否交给
-        // Rime，只对 Rime 生效。关键词保留改版前用户会搜的说法。
         SettingsSearchEntry(
-            R.string.allow_ime_in_password_fields, P_ENGINE,
+            R.string.allow_ime_in_password_fields, P_INPUT,
             listOf(
                 "password", "密码", "mima", "输入法", "中文",
                 "方案", "schema", "rime", "中州韵"
             ),
-            route = rimeRoute(context)
+            route = groupRoute(SettingsGroupSpecs.ID_INPUT)
         ),
         SettingsSearchEntry(
-            R.string.rime_resource_imports, P_ENGINE, listOf("词库管理", "滤镜数据", "辅助码数据", "resource imports"),
+            R.string.rime_resource_imports, P_RIME, listOf("词库管理", "滤镜数据", "辅助码数据", "resource imports"),
             activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity::class.java
         ),
         SettingsSearchEntry(
-            R.string.rime_engine_variants_title, P_ENGINE,
+            R.string.rime_engine_variants_title, P_RIME,
             listOf("rime engine", "引擎变体", "引擎切换", "librime", "evo", "so", "插件引擎"),
             activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.RimeEngineManagerActivity::class.java
         ),
         SettingsSearchEntry(
-            R.string.rime_assistant_title, P_ENGINE,
+            R.string.rime_assistant_title, P_RIME_DATA,
             listOf("rime ai", "ai assistant", "rime助手", "配置助手", "方案诊断", "yaml", "custom"),
             activityClass = org.fcitx.fcitx5.android.ui.main.settings.assistant.rime.RimeAssistantActivity::class.java
         ),
         SettingsSearchEntry(
-            R.string.rime_input_types, P_RIME,
-            listOf("input types", "输入类型", "双拼", "自然码", "小鹤", "输入方案", "prisms"),
-            route = SettingsRoute.MultiSelect(
-                context.getString(R.string.rime_schema_selector_title),
-                "rime", "schema-selector", "Items", 1
-            )
+            R.string.rime_schema_selector_title, P_RIME,
+            listOf("启用的输入方案", "方案选项", "EVO", "schema", "input types", "输入类型", "双拼", "自然码", "小鹤",
+                "键盘套装", "候选数量", "page_size", "辅助码", "模糊音", "prisms"),
+            route = SettingsRoute.inputSchemes(context)
         ),
         SettingsSearchEntry(
             R.string.wanxiang_group, P_RIME,
@@ -1273,8 +1280,8 @@ object SettingsSearchIndex {
         ),
         SettingsSearchEntry(
             R.string.wanxiang_update, P_SCHEME,
-            listOf("wanxiang", "万象", "Rime方案更新", "方案更新", "词库更新", "模型下载"),
-            route = SettingsRoute.RimeSchemeUpdates
+            listOf("wanxiang", "万象", "EVO", "DLM", "方案更新", "词库更新", "模型下载"),
+            activityClass = org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangUpdateActivity::class.java
         ),
         SettingsSearchEntry(
             R.string.wanxiang_advanced, P_SCHEME,

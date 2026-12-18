@@ -1295,12 +1295,14 @@
 
     <!-- 设置首页分组 -->
     <string name="settings_home_category_rime_engine">中州韵引擎</string>
-    <string name="settings_home_rime_engine_summary">输入方案、部署与用户词典</string>
-    <string name="settings_home_rime_scheme_updates_summary">万象更新与自定义方案更新</string>
+    <string name="settings_home_input_schemes_summary">拼写、候选与键盘套装</string>
+    <string name="settings_home_rime_scheme_updates_summary">万象与自定义更新</string>
+    <string name="settings_rime_section_data">数据管理</string>
+    <string name="rime_data_management_summary">目录、导入、部署与同步</string>
     <string name="settings_home_category_daily">日常调整</string>
     <string name="settings_home_category_more">按需进入</string>
     <string name="settings_group_input">输入与候选</string>
-    <string name="settings_group_input_summary">候选栏、候选窗口与语音输入</string>
+    <string name="settings_group_input_summary">预编辑、候选、输入模式与语音</string>
     <string name="settings_group_keyboard">键盘</string>
     <string name="settings_group_keyboard_summary">按键和工具栏设置、键盘布局自定义</string>
     <string name="settings_group_appearance">外观</string>
@@ -1474,7 +1476,7 @@
     <string name="rime_input_types_failed">切换输入类型失败</string>
     <string name="rime_schema_current">当前方案</string>
     <string name="rime_input_types_for_scheme">输入类型 · %1$s</string>
-    <string name="rime_schema_selector_title">启用的输入方案</string>
+    <string name="rime_schema_selector_title">输入方案</string>
     <string name="rime_engine_variants_summary">选择内置、导入或插件引擎</string>
     <string name="rime_engine_variants_description">选择要使用的中州韵引擎及其工作目录。外部引擎不可用时，会自动切回内置引擎。</string>
     <string name="rime_engine_loading">正在读取引擎和工作目录…</string>

@@ -5,6 +5,7 @@
 
 package org.fcitx.fcitx5.android.ui.main.settings
 
+import android.content.Context
 import android.net.Uri
 import android.os.Parcelable
 import androidx.navigation.NavController
@@ -60,7 +61,12 @@ sealed class SettingsRoute : Parcelable {
     data object InputMethodList : SettingsRoute()
 
     @Serializable
-    data class InputMethodConfig(val name: String, val uniqueName: String) : SettingsRoute()
+    data class InputMethodConfig(
+        val name: String,
+        val uniqueName: String,
+        // Existing shortcuts and saved routes open the full engine settings page.
+        val dataOnly: Boolean = false,
+    ) : SettingsRoute()
 
     @Serializable
     data object AddonList : SettingsRoute()
@@ -187,6 +193,12 @@ sealed class SettingsRoute : Parcelable {
     ) : SettingsRoute()
 
     companion object {
+        fun rimeData(context: Context) =
+            InputMethodConfig(context.getString(R.string.settings_rime_section_data), "rime", dataOnly = true)
+
+        fun inputSchemes(context: Context) =
+            MultiSelect(context.getString(R.string.rime_schema_selector_title), "rime", "schema-selector", "Items", 1)
+
         fun createGraph(controller: NavController) = controller.createGraph(Index) {
             val ctx = controller.context
             val appLabel = AppUtil.appLabel(ctx)
