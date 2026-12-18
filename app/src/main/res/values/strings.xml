@@ -1629,4 +1629,5 @@
     <string name="rime_scheme_settings_empty">此方案没有可配置的运行时选项</string>
     <string name="rime_scheme_settings_changed">输入方案配置已改变，请重新打开方案列表</string>
     <string name="rime_scheme_settings_failed">无法读取或保存方案选项</string>
+    <string name="rank_recent_symbols">最近使用的符号按频次排序</string>
 </resources>

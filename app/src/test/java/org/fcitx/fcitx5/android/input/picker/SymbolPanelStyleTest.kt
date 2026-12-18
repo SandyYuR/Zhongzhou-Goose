@@ -376,6 +376,16 @@ class SymbolPanelStyleTest {
         }
     }
 
+    @Test fun symbolCountsPersistWhileRecencyOrderingIsSelected() {
+        val history = RecentlyUsed("symbols-frequency-test", 3, trackFrequency = true)
+        listOf("，", "。", "，", "？").forEach(history::insert)
+        assertEquals(listOf("？", "，", "。"), history.items(rankByFrequency = false))
+        val reopened = RecentlyUsed("symbols-frequency-test", 3, trackFrequency = true)
+        assertEquals(listOf("，", "？", "。"), reopened.items(rankByFrequency = true))
+        reopened.insert("！")
+        assertEquals(listOf("，", "！", "？"), reopened.items(rankByFrequency = true))
+    }
+
     @Test fun swanEmojiHasRecentTabSearchAndAnAdaptiveGrid() {
         val preference = AppPrefs.getInstance().symbols.symbolPanelStyle
         val previous = preference.getValue()
@@ -472,7 +482,7 @@ class SymbolPanelStyleTest {
                 }, actions)
 
                 keys.first().performClick()
-                assertEquals(KeyAction.LayoutSwitchAction(TextKeyboard.Name), actions.last())
+                assertEquals(KeyAction.ClosePickerAction, actions.last())
                 keys.last().performClick()
                 assertTrue(actions.last() is KeyAction.SymAction)
 
