@@ -26,7 +26,7 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
-    sdk = [23, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class]
+    sdk = [30, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class]
 )
 class BundledPresetsUpgradeTest {
     @get:Rule val temp = TemporaryFolder()

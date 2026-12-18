@@ -59,7 +59,7 @@ import org.robolectric.util.ReflectionHelpers
 import java.lang.reflect.Proxy
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [23, 35], application = FcitxApplication::class,
+@Config(sdk = [30, 35], application = FcitxApplication::class,
     shadows = [EditorApplicationShadow::class, FcitxDaemonTestShadow::class])
 class SettingsEntryNavigationTest {
     private var originalAppPrefs: AppPrefs? = null

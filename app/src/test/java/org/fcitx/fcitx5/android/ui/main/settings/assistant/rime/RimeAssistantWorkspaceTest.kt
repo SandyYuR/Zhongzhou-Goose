@@ -21,7 +21,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class)
+@Config(sdk = [30], application = Application::class)
 class RimeAssistantWorkspaceTest {
     @get:Rule val temp = TemporaryFolder()
     private fun read(path: String, first: JsonElement = JsonPrimitive(1), last: JsonElement = JsonPrimitive(200)) =

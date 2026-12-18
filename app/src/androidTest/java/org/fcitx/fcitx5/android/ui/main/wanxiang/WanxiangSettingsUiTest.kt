@@ -45,7 +45,7 @@ import java.io.FileInputStream
 import java.util.UUID
 
 /** Real windows and the production native configuration path, using disposable profiles only. */
-@SdkSuppress(minSdkVersion = 29)
+@SdkSuppress(minSdkVersion = 30)
 class WanxiangSettingsUiTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext

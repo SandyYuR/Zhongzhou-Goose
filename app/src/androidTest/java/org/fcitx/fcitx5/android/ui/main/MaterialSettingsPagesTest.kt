@@ -72,7 +72,7 @@ import java.io.File
 import java.util.UUID
 
 /** Actually launch the pages: an XML Toolbar/MaterialToolbar mismatch compiles successfully. */
-@SdkSuppress(minSdkVersion = 29)
+@SdkSuppress(minSdkVersion = 30)
 class MaterialSettingsPagesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext

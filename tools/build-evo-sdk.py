@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import shlex
 import subprocess
 import tarfile
 import tempfile
@@ -18,8 +17,8 @@ BOOST_SHA = "9bed76128d4e46755dbe818487788c6fceb6f72b378f4daa49b7e1e600d9088d"
 NDK = "28.0.13004108"
 CMAKE = "3.31.6"
 ABI_TARGETS = {
-    "arm64-v8a": "aarch64-linux-android", "armeabi-v7a": "armv7a-linux-androideabi",
-    "x86": "i686-linux-android", "x86_64": "x86_64-linux-android",
+    "arm64-v8a": "aarch64-linux-android",
+    "x86_64": "x86_64-linux-android",
 }
 
 
@@ -47,19 +46,11 @@ def run(*args):
     subprocess.run([str(arg) for arg in args], check=True)
 
 
-def prepare_luajit_host_compiler(work, abi):
-    """Return a host compiler matching LuaJIT's target pointer width."""
+def prepare_luajit_host_compiler():
+    """Return the 64-bit host compiler used by LuaJIT."""
     gcc = shutil.which("gcc")
     if not gcc:
         raise RuntimeError("LuaJIT host build requires gcc")
-    if abi in {"armeabi-v7a", "x86"}:
-        wrapper = work / "luajit-host-cc"
-        wrapper.write_text(
-            "#!/bin/sh\nexec " + shlex.quote(gcc) + ' -m32 "$@"\n',
-            encoding="utf-8",
-        )
-        wrapper.chmod(0o755)
-        return wrapper, 32
     return Path(gcc), 64
 
 
@@ -144,9 +135,6 @@ def main():
         if digest(deps / relative) != dependency_manifest["files"][relative]:
             raise RuntimeError(f"Dependency checksum mismatch: {relative}")
 
-    # LuaJIT's buildvm executable must have the same pointer width as its
-    # Android target. A 32-bit Android target therefore needs a runnable
-    # 32-bit host compiler; CI installs gcc-multilib for those ABI jobs.
     template = plugin / "cmake/BuildLuaJIT.cmake.in"
     original = template.read_text()
     old = '"CC=\\"@CMAKE_C_COMPILER@\\""'
@@ -167,7 +155,7 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="evo-android-", dir=os.environ.get("RUNNER_TEMP")) as temporary:
         work = Path(temporary)
-        host_cc, host_pointer_bits = prepare_luajit_host_compiler(work, abi)
+        host_cc, host_pointer_bits = prepare_luajit_host_compiler()
         verify_host_compiler(host_cc, host_pointer_bits, work)
         boost = prepare_boost(work)
         build = work / "build"
@@ -233,7 +221,7 @@ def main():
         "source_tree": tree, "lua_commit": lua_commit, "octagram_commit": octagram_commit,
         "lua_android_recipe_sha256": patch_digest,
         "luajit_host_pointer_bits": host_pointer_bits,
-        "luajit_host_compiler": "gcc -m32" if host_pointer_bits == 32 else "gcc",
+        "luajit_host_compiler": "gcc",
         "abi": abi, "platform": android_api, "ndk": NDK, "cmake": CMAKE, "boost_sha256": BOOST_SHA,
         "dependency_sdk": dependency_manifest["librime_commit"],
         "sources": {name: old_source["sources"][name] for name in dependency_names},

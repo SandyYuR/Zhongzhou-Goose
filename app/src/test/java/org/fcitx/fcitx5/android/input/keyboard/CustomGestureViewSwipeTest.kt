@@ -45,7 +45,7 @@ import java.time.Duration
  * 阈值按 slop 的倍数设定，避免 Robolectric 密度差异让「不到一格」变成「正好一格」。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [23, 28], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
+@Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class CustomGestureViewSwipeTest {
 
     private class Harness(
@@ -317,7 +317,7 @@ class CustomGestureViewSwipeTest {
     }
 
     @Test
-    @Config(sdk = [28])
+    @Config(sdk = [30])
     @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun clearHintFitsTheKeyboardAndOnlyRespondsInsideItsDisplayedWidth() {
         val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()

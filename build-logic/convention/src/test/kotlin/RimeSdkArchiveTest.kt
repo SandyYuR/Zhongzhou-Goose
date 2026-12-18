@@ -14,7 +14,8 @@ import java.util.zip.ZipOutputStream
 
 class RimeSdkArchiveTest {
     @get:Rule val temporary = TemporaryFolder()
-    private val abis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+    private val dependencyAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+    private val selectedAbis = Versions.supportedABIs.toList()
     private val commit = "1".repeat(40)
     private val upstream = "2".repeat(40)
 
@@ -29,7 +30,15 @@ class RimeSdkArchiveTest {
         RimeSdkArchive.extract(archive, directory, lock)
         val file = File(directory, "sdk-manifest.json")
         val manifest = Json.decodeFromString<RimeSdkManifest>(file.readText())
-        file.writeText(Json.encodeToString(manifest.copy(development = true, source_tree = "4".repeat(40))))
+        val files = manifest.files.filterKeys { path ->
+            dependencyAbis.none { it !in Versions.supportedABIs && path.contains("/$it/") }
+        }
+        file.writeText(Json.encodeToString(manifest.copy(
+            development = true,
+            source_tree = "4".repeat(40),
+            abis = selectedAbis,
+            files = files,
+        )))
         return directory
     }
 
@@ -38,7 +47,7 @@ class RimeSdkArchiveTest {
 
     private fun fixture(change: (MutableMap<String, ByteArray>, MutableMap<String, String>) -> Unit = { _, _ -> }): Pair<File, RimeSdkLock> {
         val files = mutableMapOf<String, ByteArray>()
-        for (abi in abis) {
+        for (abi in dependencyAbis) {
             for ((name, archive) in mapOf("librime" to "librime.a", "spdlog" to "libspdlog.a", "leveldb" to "libleveldb.a", "lua" to "liblua_static.a", "marisa" to "libmarisa.a", "opencc" to "libopencc.a", "yaml-cpp" to "libyaml-cpp.a")) {
                 files["$name/$abi/lib/$archive"] = "$abi/$archive".toByteArray()
             }
@@ -49,7 +58,7 @@ class RimeSdkArchiveTest {
         files["licenses/librime-LICENSE"] = "license".toByteArray()
         val hashes = files.mapValues { digest(it.value) }.toMutableMap()
         change(files, hashes)
-        val manifest = RimeSdkManifest(1, commit, upstream, abis, "3".repeat(64), hashes)
+        val manifest = RimeSdkManifest(1, commit, upstream, dependencyAbis, "3".repeat(64), hashes)
         files["sdk-manifest.json"] = Json.encodeToString(manifest).toByteArray()
         val zip = temporary.newFile()
         ZipOutputStream(zip.outputStream()).use { output ->
@@ -59,14 +68,18 @@ class RimeSdkArchiveTest {
                 output.closeEntry()
             }
         }
-        return zip to RimeSdkLock(1, "SandyYuR/librime", "android-sdk-test", "rime-android-sdk.zip", RimeSdkArchive.sha256(zip), commit, upstream, abis)
+        return zip to RimeSdkLock(1, "SandyYuR/librime", "android-sdk-test", "rime-android-sdk.zip",
+            RimeSdkArchive.sha256(zip), commit, upstream, selectedAbis)
     }
 
-    @Test fun verifiedSdkExtractsAllAbisAndSharedData() {
+    @Test fun verifiedDependencyArchiveExtractsOnlySelectedAbisAndSharedData() {
         val (zip, lock) = fixture()
         val output = temporary.newFolder()
         RimeSdkArchive.extract(zip, output, lock)
-        for (abi in abis) assertTrue(File(output, "librime/$abi/lib/librime.a").isFile)
+        for (abi in selectedAbis) assertTrue(File(output, "librime/$abi/lib/librime.a").isFile)
+        for (abi in dependencyAbis.filterNot { it in selectedAbis }) {
+            assertFalse(File(output, "librime/$abi/lib/librime.a").exists())
+        }
         assertTrue(File(output, "opencc/data/s2t.json").isFile)
     }
 
@@ -105,7 +118,7 @@ class RimeSdkArchiveTest {
     }
 
     @Test fun incompleteAbiAndTamperedInnerLibraryAreRejected() {
-        val missing = "leveldb/x86/lib/libleveldb.a"
+        val missing = "leveldb/x86_64/lib/libleveldb.a"
         val cases: List<(MutableMap<String, ByteArray>, MutableMap<String, String>) -> Unit> = listOf(
             { files, hashes -> files.remove(missing); hashes.remove(missing) },
             { files, _ -> files[missing] = "changed".toByteArray() }
@@ -139,7 +152,7 @@ class RimeSdkArchiveTest {
         val locked = developmentFixture()
         val manifestFile = File(locked, "sdk-manifest.json")
         val manifest = Json.decodeFromString<RimeSdkManifest>(manifestFile.readText())
-        val sources = abis.associate { abi ->
+        val sources = manifest.abis.associate { abi ->
             val relative = "librime/$abi/share/rime/source-manifest.json"
             File(locked, relative).writeText(Json.encodeToString(mapOf(
                 "librime_repository" to evoLock.repository, "librime_commit" to evoLock.commit,
@@ -162,7 +175,7 @@ class RimeSdkArchiveTest {
                 "-PreleaseEvoSdkDir=${locked.absolutePath}")
         assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
         assertEquals(TaskOutcome.UP_TO_DATE, runner().build().task(":prepareRimeSdk")!!.outcome)
-        val output = File(project, "native/rime-sdk/librime/x86/lib/librime.a")
+        val output = File(project, "native/rime-sdk/librime/x86_64/lib/librime.a")
         val original = output.readText()
         output.writeText("damaged")
         assertEquals(TaskOutcome.SUCCESS, runner().build().task(":prepareRimeSdk")!!.outcome)
@@ -258,7 +271,7 @@ class RimeSdkArchiveTest {
         assertTrue(runner(reuse, explicit).buildAndFail().output.contains("The source build inputs have changed"))
         inputs.writeText(originalInputs)
         assertEquals(TaskOutcome.SUCCESS, runner(reuse, explicit, "--rerun-tasks").build().task(":prepareRimeSdk")!!.outcome)
-        val output = File(project, "native/rime-sdk/librime/x86/lib/librime.a")
+        val output = File(project, "native/rime-sdk/librime/x86_64/lib/librime.a")
         val original = output.readText()
         output.writeText("damaged")
         assertTrue(runner("--offline").buildAndFail().output.contains("SDK file checksum mismatch"))
@@ -305,7 +318,7 @@ class RimeSdkArchiveTest {
         val output = temporary.newFolder()
         RimeSdkArchive.copyDevelopment(source, output, listOf("arm64-v8a"))
         assertTrue(File(output, "librime/arm64-v8a/lib/librime.a").isFile)
-        assertFalse(File(output, "librime/x86/lib/librime.a").exists())
+        assertFalse(File(output, "librime/x86_64/lib/librime.a").exists())
         assertThrows(IllegalArgumentException::class.java) {
             RimeSdkArchive.copyDevelopment(source, temporary.newFolder(), listOf("x86_64"))
         }

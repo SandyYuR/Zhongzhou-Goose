@@ -47,7 +47,7 @@ internal data class RimeSdkLock(
         require(asset == "rime-android-sdk.zip")
         require(sha256.matches(Regex("[0-9a-f]{64}")))
         require(listOf(librime_commit, upstream_commit).all { it.matches(Regex("[0-9a-f]{40}")) })
-        require(abis == listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
+        require(abis == listOf("arm64-v8a", "x86_64"))
     }
 
     val url get() = "https://github.com/$repository/releases/download/$tag/$asset"
@@ -138,7 +138,7 @@ internal object RimeSdkArchive {
             }
             require(!manifest.development) { "A development SDK cannot replace a pinned release" }
             require(manifest.schema_version == 1 && manifest.librime_commit == lock.librime_commit &&
-                manifest.upstream_commit == lock.upstream_commit && manifest.abis == lock.abis) {
+                manifest.upstream_commit == lock.upstream_commit && manifest.abis.containsAll(lock.abis)) {
                 "Rime SDK source/version does not match the lock"
             }
             require(names.toSet() == manifest.files.keys + "sdk-manifest.json") { "SDK file list mismatch" }
@@ -154,8 +154,12 @@ internal object RimeSdkArchive {
             }
             require("opencc/data/s2t.json" in manifest.files && "licenses/librime-LICENSE" in manifest.files)
             destination.mkdirs()
+            val selectedAbis = lock.abis.toSet()
             for (entry in entries) {
                 require(!entry.isDirectory) { "Unexpected SDK directory entry" }
+                val parts = entry.name.split('/')
+                if (parts.size >= 3 && parts[0] in libraries.keys && parts[1] in manifest.abis && parts[1] !in selectedAbis)
+                    continue
                 val target = File(destination, entry.name)
                 target.parentFile.mkdirs()
                 zip.getInputStream(entry).use { input -> target.outputStream().use { input.copyTo(it) } }

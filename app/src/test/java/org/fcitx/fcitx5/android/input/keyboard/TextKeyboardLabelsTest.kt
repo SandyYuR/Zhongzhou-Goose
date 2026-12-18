@@ -25,7 +25,7 @@ import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 /** Exercise the real keyboard refresh and popup dispatch with layout-owned labels. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35], application = FcitxApplication::class,
+@Config(sdk = [30, 35], application = FcitxApplication::class,
     shadows = [EditorApplicationShadow::class])
 class TextKeyboardLabelsTest {
     private val layout = Json.parseToJsonElement("""

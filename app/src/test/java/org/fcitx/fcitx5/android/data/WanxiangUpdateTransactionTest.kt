@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class)
+@Config(sdk = [30], application = Application::class)
 class WanxiangUpdateTransactionTest {
     @get:Rule val temp = TemporaryFolder()
     private fun put(root: File, name: String, value: String) = File(root, name).apply {

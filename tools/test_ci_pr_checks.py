@@ -14,6 +14,7 @@ class PrChecksTest(unittest.TestCase):
         self.assertEqual(shared_sdk_abis({"navigation"}), ["x86_64"])
         self.assertEqual(shared_sdk_abis(APP | {"navigation"}), ["arm64-v8a", "x86_64"])
         self.assertEqual(shared_sdk_abis(ALL), ["arm64-v8a", "x86_64"])
+        self.assertNotIn("abi32", ALL)
 
     def test_documentation_paths(self):
         self.assertEqual(select_checks(["README.md", "DESIGN.md", ".gitignore", "docs/manual.md"]), set())

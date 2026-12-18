@@ -68,7 +68,7 @@ import java.util.concurrent.TimeUnit
 
 /** Exercise the real Application startup; do not replace onCreate with an editor-test shadow. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35], application = Application::class, shadows = [StartupExitShadow::class])
+@Config(sdk = [30, 35], application = Application::class, shadows = [StartupExitShadow::class])
 class DirectBootStartupTest {
     private var application: FcitxApplication? = null
     private var startupComplete = false
@@ -295,14 +295,6 @@ class DirectBootStartupTest {
         assertNull(org.fcitx.fcitx5.android.ui.main.settings.behavior.webeditor.ImeWebEditorBridgeServer.currentSession())
         assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
         assertEquals(0, access.externalReads)
-    }
-
-    @Test @Config(sdk = [23]) fun androidMarshmallowDoesNotUseDeviceProtectedStorage() {
-        val app = startApplication(StorageContext(RuntimeEnvironment.getApplication(), StorageAccess()))
-        assertFalse(app.isDirectBootMode)
-        assertNull(app.directBootLayoutSync)
-        assertNull(UserConfigFiles.directBootTextKeyboardLayoutJson())
-        assertNull(UserConfigFiles.directBootPopupPresetJson())
     }
 
     @Test fun malformedSnapshotKeysFallBackToBuiltinPasswordKeyboard() {

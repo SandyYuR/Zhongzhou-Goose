@@ -54,7 +54,7 @@ import splitties.dimensions.dp
  * 底栏是横向；网格 recycler 两者都是 `GridLayoutManager`，不参与判定。
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
+@Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class SymbolPanelStyleTest {
 
     private fun panel(
@@ -566,7 +566,7 @@ class SymbolPanelStyleTest {
     }
 
     @Test
-    @Config(sdk = [23])
+    @Config(sdk = [30])
     fun swanKaomojiMeasuresTextOnTheMinimumSdk() {
         val style = AppPrefs.getInstance().symbols.symbolPanelStyle
         val previousStyle = style.getValue()

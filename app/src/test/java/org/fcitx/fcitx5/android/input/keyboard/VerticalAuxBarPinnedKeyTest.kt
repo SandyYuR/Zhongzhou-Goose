@@ -36,7 +36,7 @@ import org.robolectric.util.ReflectionHelpers
 import splitties.dimensions.dp
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
+@Config(sdk = [30, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class VerticalAuxBarPinnedKeyTest {
     private fun withKeyboard(
         position: AuxBarPosition = AuxBarPosition.Left,

@@ -9,7 +9,7 @@ import subprocess
 APP = {"jvm", "debug", "frontend_device"}
 ENGINE = {"prototype", "engine_device"}
 SETTINGS = {"pages", "navigation"}
-ALL = APP | ENGINE | {"tools", "container", "abi32"}
+ALL = APP | ENGINE | {"tools", "container"}
 ANDROID = "app/src/main/java/org/fcitx/fcitx5/android/"
 UI_TESTS = "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/"
 # These manual studies consume existing products or use their own pinned builds.

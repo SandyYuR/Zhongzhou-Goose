@@ -20,7 +20,7 @@ import org.yaml.snakeyaml.nodes.SequenceNode
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class)
+@Config(sdk = [30], application = Application::class)
 class RimeResourceImportsTest {
     @get:Rule val temp = TemporaryFolder()
     private val yaml = WanxiangYaml()

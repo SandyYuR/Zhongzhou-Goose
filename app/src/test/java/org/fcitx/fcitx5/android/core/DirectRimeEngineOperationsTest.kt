@@ -42,7 +42,7 @@ import java.time.Duration
 
 /** Actual activation metadata and directory transactions; native execution is the shared shadow. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class,
+@Config(sdk = [30], application = Application::class,
     shadows = [NativeTestShadow::class, DirectRimeEngineOperationsTest.ObservedParcelFileDescriptor::class])
 @LooperMode(LooperMode.Mode.PAUSED)
 class DirectRimeEngineOperationsTest {

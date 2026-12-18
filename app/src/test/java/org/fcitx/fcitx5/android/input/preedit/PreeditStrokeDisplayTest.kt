@@ -31,7 +31,7 @@ import org.robolectric.annotation.Config
 
 /** Exercise the shared ordinary/floating renderer, not a copy of its string-building logic. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
+@Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class PreeditStrokeDisplayTest {
     @Test fun allFiveStrokesKeepTheirOrderAndRepetitions() = fixture { f ->
         f.ui.update(panel(stroke = StrokeFilterState(sequence = "hspnzzshh", available = true)))

@@ -72,7 +72,7 @@ internal class ControlPlaneEngineShadow {
 
 /** Keep the daemon's real lock, condition, lease counter and guard transitions; replace only native ownership. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class, ControlPlaneEngineShadow::class])
+@Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class, ControlPlaneEngineShadow::class])
 class FcitxDaemonControlPlaneLeaseTest {
     private lateinit var lock: ReentrantLock
     private lateinit var idle: Condition

@@ -40,11 +40,6 @@ jobs:
           packages: platform-tools
       - uses: gradle/actions/setup-gradle@v6
       - run: python3 tools/prepare-ci-ndk.py
-      - name: Install the 32-bit LuaJIT host compiler
-        if: matrix.abi == 'armeabi-v7a' || matrix.abi == 'x86'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y gcc-multilib
       - run: ./gradlew prepareRimeSdk
       - uses: actions/upload-artifact@v7
         with:

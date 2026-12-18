@@ -22,7 +22,6 @@ jobs:
     outputs:
       snapshot: ${{ steps.evo.outputs.snapshot }}
       shared_abis: ${{ steps.scope.outputs.shared_abis }}
-      abi32: ${{ steps.scope.outputs.abi32 }}
       jvm: ${{ steps.scope.outputs.jvm }}
       debug: ${{ steps.scope.outputs.debug }}
       prototype: ${{ steps.scope.outputs.prototype }}
@@ -56,7 +55,7 @@ jobs:
         id: evo
         if: >-
           steps.scope.outputs.jvm == 'true' || steps.scope.outputs.debug == 'true' ||
-          steps.scope.outputs.prototype == 'true' || steps.scope.outputs.abi32 == 'true' ||
+          steps.scope.outputs.prototype == 'true' ||
           steps.scope.outputs.engine_device == 'true' || steps.scope.outputs.frontend_device == 'true' ||
           steps.scope.outputs.navigation == 'true' || steps.scope.outputs.pages == 'true'
         run: python3 tools/resolve_evo_sources.py --github
@@ -67,13 +66,6 @@ jobs:
     uses: ./.github/workflows/prepare-evo-sdk.yml
     with:
       abis: ${{ needs.checks.outputs.shared_abis }}
-      snapshot: ${{ needs.checks.outputs.snapshot }}
-
-  abi32:
-    needs: checks
-    if: needs.checks.outputs.abi32 == 'true'
-    uses: ./.github/workflows/evo-sdk-32bit.yml
-    with:
       snapshot: ${{ needs.checks.outputs.snapshot }}
 
   settings:

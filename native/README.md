@@ -2,7 +2,7 @@
 
 Online source builds resolve the latest `main` commit of `amzxyz/librime-evo`, `amzxyz/librime-evo-lua` (LuaJIT) and `amzxyz/librime-evo-octagram`. CI resolves one snapshot for all ABIs in a run. The build stops if a repository cannot be resolved. [rime-sdk.lock.json](rime-sdk.lock.json) pins the separate Android dependency archive. The builder reuses the verified LevelDB, Marisa and yaml-cpp archives and OpenCC data. The release uses the EVO core’s built-in logger and Android liblog. Older EVO SDKs using spdlog declare their archive in the SDK manifest.
 
-Run on Linux with the Android SDK, Python 3, Git, GCC, Make and Ninja. Install the 32-bit GCC host toolchain (for example, `gcc-multilib` on Ubuntu) when building `armeabi-v7a` or `x86` so LuaJIT can build a host executable with the corresponding pointer width. Use `ANDROID_HOME` to locate the SDK. The recipe uses the NDK and CMake versions defined for this project.
+Run on Linux with the Android SDK, Python 3, Git, GCC, Make and Ninja. Production EVO SDKs are built only for `arm64-v8a` and `x86_64`. Use `ANDROID_HOME` to locate the SDK. The recipe uses the NDK and CMake versions defined for this project.
 
 ```sh
 git submodule update --init --depth 1 native/rime-prelude
