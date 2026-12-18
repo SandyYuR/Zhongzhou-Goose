@@ -751,6 +751,33 @@ void testEngineLogLevel() {
     logged.stop(); CHECK(!handler && !context);
 #endif
 }
+void testLegacyTabsWithZhongzhouLogHandler() {
+#ifdef RIME_EVO_CODE_CHOICES
+    f = {};
+    auto a = api();
+    // Zhongzhou's table ends with set_log_handler after clear_tabs. Its
+    // data_size covers that extra pointer but still stops before edit_candidate.
+    a.data_size = static_cast<int>(offsetof(RimeApi, edit_candidate) - sizeof(a.data_size));
+    Engine engine(&a);
+    engine.start("shared", "user");
+    auto initial = engine.begin(1, "editor");
+    CHECK(initial.gate == Ready && initial.tabs.empty());
+    f.preedit = "ni";
+    auto result = engine.key(1, 'n', 0, false);
+    CHECK(result.tabs.size() == 1 && result.tabs[0] == "ni" && f.freedTabs > 0);
+    auto selected = engine.action(1, result.revision, 4, 0, "");
+    CHECK(selected.handled && f.selectedLabel == "ni" && f.selectedSpan == 3);
+    auto cleared = engine.action(1, selected.revision, 7, 0, "");
+    CHECK(cleared.handled && f.clearedTabs == 1);
+    engine.stop();
+
+    // A full EVO table must not be interpreted as Zhongzhou tabs: the shared
+    // slots contain get_code_choices and its siblings at the same offsets.
+    auto evo = api();
+    RIME_STRUCT_INIT(RimeApi, evo);
+    CHECK(!direct_rime::legacyTabs(&evo).read);
+#endif
+}
 void testMaintenanceAndAbi() {
     f = {}; auto a = api();
     // A shorter historical API has none of the custom ABI. Never dereference beyond it.
@@ -2172,7 +2199,7 @@ int main(int argc, char** argv) {
         testSupplementaryConfigsSkipSuccessfulDeployment();
         testRejectedSchemaPreservesAsciiMode();
         testPositionedCodeChoices();
-        testInputContract(); testEngineLogLevel(); testMaintenanceAndAbi(); testFrontendExtensions(); testCandidateSequenceKeys(); testCandidateSequence(); testCandidateDeleteKeys(); testReadOnlyRefresh(); testOptionalInputStatistics(); testInputStatisticsUnicodeAndPresentationReuse(); testSyncCompletion(); testSyncDirectoryIsReadFromRime(); testPresentationReuse(); testUnicode(); testOptionInvalidation(); testStatusCache(); testCandidateIteratorFailureDoesNotReclosePartialApiState(); testFrontendWritesOnlySaveableOptions(); testAsciiToggleSharesSavedOptionRule(); testSavedOptionsFlushUserYamlAtomically(); testSavedOptionsFlushFailsClosedForUnaddressableKeys(); testSavedOptionsFlushRetriesAfterWriteFailure(); testDirtyPrimeStillFlushesPendingSaveOption(); testDirtyPrimeFlushFailureKeepsBaselineUnknown(); testInternalSwitcherSaveOptionFlushesUserYaml(); testSessionReuseAndEditorIsolation(); testCrossApplicationSessionReuse(); testLearningPolicyChangesReplaceNativeSession(); testDeploymentPreservesGeneratedConfig(); testUsableDeploymentWarning(); testEvoPrismResolution(); testInputTypeSelection(); testCurrentSchemaPreference(); std::cout << "engine contract: passed\n";
+        testInputContract(); testLegacyTabsWithZhongzhouLogHandler(); testEngineLogLevel(); testMaintenanceAndAbi(); testFrontendExtensions(); testCandidateSequenceKeys(); testCandidateSequence(); testCandidateDeleteKeys(); testReadOnlyRefresh(); testOptionalInputStatistics(); testInputStatisticsUnicodeAndPresentationReuse(); testSyncCompletion(); testSyncDirectoryIsReadFromRime(); testPresentationReuse(); testUnicode(); testOptionInvalidation(); testStatusCache(); testCandidateIteratorFailureDoesNotReclosePartialApiState(); testFrontendWritesOnlySaveableOptions(); testAsciiToggleSharesSavedOptionRule(); testSavedOptionsFlushUserYamlAtomically(); testSavedOptionsFlushFailsClosedForUnaddressableKeys(); testSavedOptionsFlushRetriesAfterWriteFailure(); testDirtyPrimeStillFlushesPendingSaveOption(); testDirtyPrimeFlushFailureKeepsBaselineUnknown(); testInternalSwitcherSaveOptionFlushesUserYaml(); testSessionReuseAndEditorIsolation(); testCrossApplicationSessionReuse(); testLearningPolicyChangesReplaceNativeSession(); testDeploymentPreservesGeneratedConfig(); testUsableDeploymentWarning(); testEvoPrismResolution(); testInputTypeSelection(); testCurrentSchemaPreference(); std::cout << "engine contract: passed\n";
     }
     catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
 }

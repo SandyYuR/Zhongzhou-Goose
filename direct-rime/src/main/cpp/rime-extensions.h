@@ -20,7 +20,13 @@ struct LegacyTabs {
 inline LegacyTabs legacyTabs(const RimeApi* api) {
     LegacyTabs tabs{};
     constexpr auto offset = offsetof(RimeApi, get_code_choices);
-    if (api->data_size == offset + sizeof(tabs) - sizeof(api->data_size))
+    constexpr auto minimumSize = static_cast<int>(offset + sizeof(tabs) - sizeof(api->data_size));
+    // Zhongzhou appends set_log_handler after clear_tabs, so its table can be
+    // longer than the six tab slots while still ending before edit_candidate.
+    // An EVO table exposing edit_candidate is larger and must not be decoded as
+    // legacy tabs because the shared slots have incompatible signatures.
+    constexpr auto maximumSize = static_cast<int>(offsetof(RimeApi, edit_candidate) - sizeof(api->data_size));
+    if (api->data_size >= minimumSize && api->data_size <= maximumSize)
         std::memcpy(&tabs, reinterpret_cast<const char*>(api) + offset, sizeof(tabs));
     return tabs;
 }
