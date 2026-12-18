@@ -214,7 +214,8 @@ class PreeditStrokeDisplayTest {
 
         val up = f.up.text as Spanned
         assertSpanRange(up, up.getSpans(0, up.length, StrikethroughSpan::class.java).single(), 0, 3)
-        assertSpanRange(up, up.getSpans(0, up.length, UnderlineSpan::class.java).single(), 3, 5)
+        assertEquals(0, up.getSpans(0, up.length, UnderlineSpan::class.java).size)
+        assertSpanRange(up, up.getSpans(0, up.length, PreeditUnderlineSpan::class.java).single(), 3, 5)
         val styles = up.getSpans(0, up.length, StyleSpan::class.java)
         assertEquals(2, styles.size)
         assertSpanRange(up, styles.single { it.style == Typeface.BOLD }, 3, 5)
@@ -226,7 +227,8 @@ class PreeditStrokeDisplayTest {
         assertNoCursor(f.up)
 
         val down = f.down.text as Spanned
-        assertSpanRange(down, down.getSpans(0, down.length, UnderlineSpan::class.java).single(), 0, 2)
+        assertEquals(0, down.getSpans(0, down.length, UnderlineSpan::class.java).size)
+        assertSpanRange(down, down.getSpans(0, down.length, PreeditUnderlineSpan::class.java).single(), 0, 2)
     }
 
     @Test fun truncatedScanWarningUsesAuxiliaryTextWithoutAddingFilterControls() = fixture { f ->
