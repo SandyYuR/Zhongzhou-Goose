@@ -9,7 +9,7 @@ android {
     defaultConfig {
         applicationId = "io.github.sandyyur.zhongzhougoose.lab"
         minSdk = 23
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1-experimental"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
