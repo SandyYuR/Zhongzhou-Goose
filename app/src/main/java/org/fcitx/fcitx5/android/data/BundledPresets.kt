@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.utils.appContext
 import timber.log.Timber
@@ -173,7 +174,6 @@ object BundledPresets {
 
     private val iconThemeAssets = listOf(
         "谷歌.json",
-        "无题.json",
         "长日将烬.json",
         "松影线稿.json",
         "松影线稿·文楷版.json",

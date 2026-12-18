@@ -11,7 +11,7 @@ internal fun resolvePopupPresetKeys(
     val groupPreset = if (group.isEmpty()) null else
         overrides?.get(group) ?: overrides?.get(group.lowercase()) ?: overrides?.get(group.uppercase())
     val preset = groupPreset ?: overrides?.get(label) ?: PopupPreset[label]
-        ?: EmojiModifier.produceSkinTones(label, EmojiModifier.SkinTone.Default)
+        ?: EmojiModifier.produceSkinTones(label)
     return if (sharedLetters.isEmpty()) preset else (sharedLetters + preset.orEmpty()).distinct().toTypedArray()
 }
 

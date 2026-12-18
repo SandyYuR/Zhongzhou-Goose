@@ -340,7 +340,7 @@ class SymbolPanelStyleTest {
             clickKeys(results.view, "👍🏽")
             results.render(null)
             layout(results.view, 360)
-            clickKeys(results.view, "👍", "👍🏽")
+            clickKeys(results.view, "👍🏽", "👍")
             panel.detach()
         } finally {
             tone.setValue(previousTone)

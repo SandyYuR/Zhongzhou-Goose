@@ -145,25 +145,28 @@ internal object ResumableAssetDownload {
                                 var sampledBytes = start
                                 var sampledAt = System.nanoTime()
                                 var spaceCheckedAt = start
+                                files.requireSpace((total - start).coerceAtLeast(0) + total)
+                                if (start == 0L) {
+                                    // Never publish the new validator while the old prefix is
+                                    // still on disk: a process stop between those operations
+                                    // would let the next worker append a different version.
+                                    state = state.copy(etag = null, total = null,
+                                        verified = false, actualSha256 = null)
+                                    files.write(state)
+                                }
+                                progress(AssetDownloadProgress(start, total, 0))
                                 RandomAccessFile(files.part, "rw").use { destination ->
                                     if (start == 0L) {
-                                        // Never publish the new validator while the old prefix is
-                                        // still on disk: a process stop between those operations
-                                        // would let the next worker append a different version.
-                                        files.write(state.copy(etag = null, total = null,
-                                            verified = false, actualSha256 = null))
                                         destination.setLength(0)
                                         destination.fd.sync()
                                     } else if (destination.length() != start) {
                                         destination.setLength(start)
                                         destination.fd.sync()
                                     }
-                                    files.requireSpace((total - start).coerceAtLeast(0) + total)
                                     state = state.copy(etag = etag ?: if (start > 0) validator else null,
                                         total = total.takeIf { it > 0 }, verified = false, actualSha256 = null)
                                     files.write(state)
                                     destination.seek(start)
-                                    progress(AssetDownloadProgress(start, total, 0))
                                     body.byteStream().use { input ->
                                         val buffer = ByteArray(32 * 1024)
                                         while (true) {

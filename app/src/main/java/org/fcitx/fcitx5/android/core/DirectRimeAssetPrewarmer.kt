@@ -107,11 +107,6 @@ internal class DirectRimeAssetPrewarmer(private val context: Context, private va
             for (file in resolveCandidates(assets)) {
                 jobContext.ensureActive()
                 try {
-                    val local = assets.profile.resolve(path)
-                    val file = if (local.exists()) local else assets.shared.resolve(path)
-                    val canonical = file.canonicalFile.toPath()
-                    if (!canonical.startsWith(assets.profile.canonicalFile.toPath()) &&
-                        !canonical.startsWith(assets.shared.canonicalFile.toPath())) continue
                     val fd = Os.open(file.path, OsConstants.O_RDONLY or OsConstants.O_CLOEXEC or
                         OsConstants.O_NOFOLLOW or OsConstants.O_NONBLOCK, 0)
                     try {
