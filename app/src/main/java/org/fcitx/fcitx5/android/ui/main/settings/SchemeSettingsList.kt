@@ -76,7 +76,8 @@ internal class SchemeSettingsList(
     private val primary = context.settingsColor(androidx.appcompat.R.attr.colorPrimary)
     private val stacked = context.resources.configuration.let { it.screenWidthDp < 360 || it.fontScale > 1.2f }
     private var dialog: AlertDialog? = null
-    private var saving = false
+    private var deploying = false
+    private val pending = mutableSetOf<Pair<String, String>>()
     private var closed = false
     private val content = column().apply { setPaddingRelative(context.dp(16), context.dp(8), context.dp(16), context.dp(16)) }
     val root = NestedScrollView(context).apply {
@@ -119,7 +120,7 @@ internal class SchemeSettingsList(
     }
 
     fun showKeyboardChoices(schema: String, profiles: List<String>) {
-        if (closed || saving || dialog != null || schema !in expanded) return
+        if (closed || deploying || dialog != null || schema !in expanded) return
         val selected = SchemaKeyboardBindings.profile(schema)
         val options = listOf(null) + profiles
         val labels = options.map(::keyboardName).toTypedArray()
@@ -127,7 +128,7 @@ internal class SchemeSettingsList(
             .setTitle(R.string.rime_schema_keyboard)
             .setSingleChoiceItems(labels, options.indexOf(selected)) { choice, index ->
                 choice.dismiss()
-                if (!closed && !saving) {
+                if (!closed && !deploying) {
                     SchemaKeyboardBindings.bind(schema, options[index])
                     cards.getValue(schema).refreshKeyboard()
                 }
@@ -137,9 +138,10 @@ internal class SchemeSettingsList(
             .show()
     }
 
-    fun setSaving(value: Boolean) {
-        saving = value
-        cards.values.forEach { it.refresh() }
+    fun finishSaving(schema: String, group: String) {
+        pending.remove(schema to group)
+        cards.getValue(schema).showSaving(group, false)
+        if (pending.isEmpty()) cards.values.forEach { it.refreshSelection() }
     }
 
     fun close() {
@@ -168,7 +170,7 @@ internal class SchemeSettingsList(
         }
         minimumHeight = context.dp(52)
         isFocusable = true
-        setOnClickListener { if (!saving && !closed) action() }
+        setOnClickListener { if (isEnabled && !deploying && !closed) action() }
     }
     private fun View.showExpansion(icon: ImageView, open: Boolean) {
         icon.rotation = if (open) 180f else 0f
@@ -179,6 +181,7 @@ internal class SchemeSettingsList(
 
     private inner class SchemeCard(private val item: MultiItem) {
         private val expandable = item.selected && !item.failed
+        private val savingIndicators = mutableMapOf<String, (Boolean) -> Unit>()
         private var keyboardSummary: TextView? = null
         private val check = MaterialCheckBox(context).apply {
             isChecked = item.selected
@@ -224,23 +227,28 @@ internal class SchemeSettingsList(
 
         private fun select(enabled: Boolean) {
             check.isChecked = item.selected
-            if (saving || closed || enabled == item.selected || (enabled && item.failed)) return
+            if (deploying || pending.isNotEmpty() || closed || enabled == item.selected || (enabled && item.failed)) return
             if (!enabled && !item.failed && items.count { it.selected && !it.failed } <= minimum) {
                 context.toast(context.getString(R.string.generic_multiselect_min, minimum))
                 return
             }
             if (enabled) expanded.add(item.id) else expanded.remove(item.id)
             check.isChecked = enabled
-            setSaving(true)
+            deploying = true
+            cards.values.forEach { it.refresh() }
             onSelectionChanged(items.map { if (it.id == item.id) it.copy(selected = enabled) else it })
+        }
+
+        fun refreshSelection() {
+            // A deployment replaces the workspace that all outstanding writes target.
+            check.isEnabled = !deploying && !closed && pending.isEmpty() && (item.selected || !item.failed)
         }
 
         fun refresh() {
             val open = item.id in expanded
-            val enabled = !saving && !closed
-            check.isEnabled = enabled && (item.selected || !item.failed)
-            title.isEnabled = enabled && expandable
-            body.allViews.filter { it.isClickable }.forEach { it.isEnabled = enabled }
+            refreshSelection()
+            title.isEnabled = !deploying && !closed && expandable
+            if (deploying) body.allViews.filter { it.isClickable }.forEach { it.isEnabled = false }
             if (expandable) title.showExpansion(icon, open)
             body.isVisible = open
             if (open && !loaded && body.childCount == 0) {
@@ -251,6 +259,7 @@ internal class SchemeSettingsList(
         }
 
         fun showOptions(groups: List<RuntimeSetting>?, legacy: Boolean) {
+            savingIndicators.clear()
             body.removeAllViews()
             loaded = true
             keyboardSummary = null
@@ -313,9 +322,9 @@ internal class SchemeSettingsList(
             }
             val indicator = arrow()
             header.addView(indicator)
-            if (setting.multiple) {
+            val options = if (setting.multiple) column() else null
+            if (options != null) {
                 val key = item.id + "/" + setting.id
-                val options = column()
                 body.addView(options)
                 fun expand(open: Boolean) {
                     if (open && options.childCount == 0) addChecks(options, setting)
@@ -339,6 +348,22 @@ internal class SchemeSettingsList(
                     .setOnDismissListener { dialog = null }
                     .show().also { if (current >= 0) it.listView.setSelection(current) }
             }
+            val progress = ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
+                contentDescription = context.getString(R.string.rime_scheme_settings_applying)
+                isVisible = false
+            }
+            header.addView(progress, LayoutParams(context.dp(24), context.dp(24)))
+            savingIndicators[setting.id] = { busy ->
+                progress.isVisible = busy
+                indicator.isVisible = !busy
+                header.isEnabled = !busy
+                options?.allViews?.filterIsInstance<MaterialCheckBox>()?.forEach { it.isEnabled = !busy }
+            }
+            if (item.id to setting.id in pending) showSaving(setting.id, true)
+        }
+
+        fun showSaving(group: String, busy: Boolean) {
+            savingIndicators[group]?.invoke(busy)
         }
 
         private fun addChecks(options: LinearLayout, setting: RuntimeSetting) {
@@ -354,7 +379,7 @@ internal class SchemeSettingsList(
                         setOnClickListener {
                             val checked = isChecked
                             isChecked = value.selected
-                            if (!saving) submit(setting, setting.withChecked(value.id, checked), legacy = false)
+                            submit(setting, setting.withChecked(value.id, checked), legacy = false)
                         }
                     }, LayoutParams(0, WRAP_CONTENT, 1f))
                 }
@@ -364,8 +389,9 @@ internal class SchemeSettingsList(
         }
 
         private fun submit(setting: RuntimeSetting, values: List<String>, legacy: Boolean) {
-            if (saving || closed) return
-            setSaving(true)
+            if (deploying || closed || !pending.add(item.id to setting.id)) return
+            showSaving(setting.id, true)
+            if (pending.size == 1) cards.values.forEach { it.refreshSelection() }
             onChange(item.id, setting, values, legacy)
         }
     }

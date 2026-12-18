@@ -296,14 +296,9 @@ class GenericMultiSelectFragment : SettingsPageFragment() {
         } else {
             arrayOf(RawConfig("Group", setting.id), RawConfig("Values", values.map { RawConfig(it, "") }.toTypedArray()))
         })
-        viewLifecycleOwner.lifecycleScope.withLoadingDialog(ctx, R.string.rime_scheme_settings_applying) {
+        viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val name = "scheme-setting-${System.nanoTime()}"
-                try {
-                    FcitxDaemon.connect(name).runOnReady { setAddonSubConfig(ADDON_RIME, path, command) }
-                } finally {
-                    FcitxDaemon.disconnect(name)
-                }
+                viewModel.fcitx.runOnReady { setAddonSubConfig(ADDON_RIME, path, command) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -313,7 +308,7 @@ class GenericMultiSelectFragment : SettingsPageFragment() {
             // A failed write may already have changed other options in this scheme.
             if (schemes === list) {
                 readOptions(list, schema, target)
-                list.setSaving(false)
+                if (schemes === list) list.finishSaving(schema, setting.id)
             }
         }
     }

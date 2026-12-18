@@ -5,11 +5,13 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.os.bundleOf
 import androidx.core.view.allViews
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
@@ -30,44 +32,37 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 import java.lang.reflect.Proxy
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class, FcitxDaemonTestShadow::class])
 class SchemeSettingsFeedbackTest {
-    @Test fun unavailableListAndFailedOptionReadsCanBeRetriedWithoutReadingOtherSchemes() {
+    private val target = RawConfig("Target", arrayOf(RawConfig("ConfigurationRevision", "1")))
+    private val selector = RawConfig(arrayOf(RawConfig("Items", "1\ta\tA\n0\tb\tB"), target))
+
+    private fun withSelector(
+        read: (String) -> RawConfig,
+        write: (String, RawConfig) -> Unit,
+        afterCall: suspend () -> Unit = {},
+        test: GenericMultiSelectFragment.() -> Unit,
+    ) {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java)
         val activity = controller.get().apply { setTheme(R.style.Theme_FcitxSettings_Base_Light) }
-        var ready = false
-        val deployments = mutableListOf<RawConfig>()
-        var failRead = true
-        val reads = mutableListOf<String>()
-        val target = RawConfig("Target", arrayOf(RawConfig("ConfigurationRevision", "1")))
-        val unavailable = activity.getString(R.string.rime_engine_preparing_or_unavailable)
         val api = Proxy.newProxyInstance(FcitxAPI::class.java.classLoader, arrayOf(FcitxAPI::class.java)) { _, method, args ->
-            if (method.name == "getSchemeConfigurationRevision") return@newProxyInstance MutableStateFlow(1L)
-            if (method.name == "setAddonSubConfig") {
-                assertEquals("schema-selector", args!![1])
-                deployments += args[2] as RawConfig
-                error("模拟部署失败")
-            }
-            check(method.name == "getAddonSubConfig")
-            when (val path = args!![1] as String) {
-                "schema-selector" -> if (ready) RawConfig(arrayOf(RawConfig("Items", "1\ta\tA\n0\tb\tB"), target))
-                    else RawConfig(arrayOf(RawConfig("Error", unavailable)))
-                "runtime-settings/a", "input-types/a" -> {
-                    reads += path
-                    check(!failRead) { unavailable }
-                    RawConfig(arrayOf(target))
-                }
-                else -> error("Unexpected scheme query $path")
+            when (method.name) {
+                "getSchemeConfigurationRevision" -> MutableStateFlow(1L)
+                "setAddonSubConfig" -> write(args!![1] as String, args[2] as RawConfig)
+                "getAddonSubConfig" -> read(args!![1] as String)
+                else -> error("Unexpected call $method")
             }
         } as FcitxAPI
         FcitxDaemonTestShadow.install(object : FcitxDaemonTestDelegate {
             override fun connect(name: String) = object : FcitxConnection {
                 override val lifecycleScope = activity.lifecycleScope
-                override suspend fun <T> runOnReady(block: suspend FcitxAPI.() -> T) = block(api)
+                override suspend fun <T> runOnReady(block: suspend FcitxAPI.() -> T) = block(api).also { afterCall() }
                 override fun <T> runImmediately(block: FcitxImmediateState.() -> T): T = error("unexpected synchronous read")
                 override fun runIfReady(block: suspend FcitxAPI.() -> Unit) = error("unexpected background read")
             }
@@ -79,40 +74,111 @@ class SchemeSettingsFeedbackTest {
                 arguments = bundleOf("title" to "方案", "addon" to "rime", "path" to "schema-selector", "option" to "Items", "min" to 1)
             }
             activity.supportFragmentManager.beginTransaction().add(android.R.id.content, fragment).commitNow()
-            fun find(text: String): TextView {
-                shadowOf(Looper.getMainLooper()).idle()
-                val root = fragment.requireView()
-                root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
-                    View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY))
-                root.layout(0, 0, 1080, 1600)
-                return root.allViews.filterIsInstance<TextView>().first { it.text.toString() == text && it.visibility == View.VISIBLE }
+            fragment.test()
+        } finally {
+            controller.pause().stop().destroy()
+            FcitxDaemonTestShadow.reset()
+        }
+    }
+
+    private fun GenericMultiSelectFragment.find(text: String): TextView {
+        shadowOf(Looper.getMainLooper()).idle()
+        val root = requireView()
+        root.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(1600, View.MeasureSpec.EXACTLY))
+        root.layout(0, 0, 1080, 1600)
+        return root.allViews.filterIsInstance<TextView>().first { it.text.toString() == text && it.visibility == View.VISIBLE }
+    }
+
+    @Test fun unavailableListAndFailedOptionReadsCanBeRetriedWithoutReadingOtherSchemes() {
+        var ready = false
+        val deployments = mutableListOf<RawConfig>()
+        var failRead = true
+        val reads = mutableListOf<String>()
+        val unavailable = RuntimeEnvironment.getApplication().getString(R.string.rime_engine_preparing_or_unavailable)
+        withSelector(read = { path ->
+            when (path) {
+                "schema-selector" -> if (ready) selector else RawConfig(arrayOf(RawConfig("Error", unavailable)))
+                "runtime-settings/a", "input-types/a" -> {
+                    reads += path
+                    check(!failRead) { unavailable }
+                    RawConfig(arrayOf(target))
+                }
+                else -> error("Unexpected scheme query $path")
             }
+        }, write = { path, config ->
+            assertEquals("schema-selector", path)
+            deployments += config
+            error("模拟部署失败")
+        }) {
             find(unavailable)
             ready = true
-            find(activity.getString(R.string.ui_retry)).performClick()
+            find(getString(R.string.ui_retry)).performClick()
             val options = find("A").clickableParent()
             assertTrue(reads.isEmpty())
             options.performClick()
-            val retry = find(activity.getString(R.string.rime_runtime_settings_retry))
+            val retry = find(getString(R.string.rime_runtime_settings_retry))
             assertEquals(unavailable, ShadowToast.getTextOfLatestToast())
             assertEquals(listOf("runtime-settings/a"), reads)
             failRead = false
             retry.performClick()
-            find(activity.getString(R.string.rime_scheme_settings_empty))
+            find(getString(R.string.rime_scheme_settings_empty))
             assertEquals(listOf("runtime-settings/a", "runtime-settings/a", "input-types/a"), reads)
 
-            fun checkboxB() = fragment.requireView().allViews.filterIsInstance<CheckBox>()
+            fun checkboxB() = requireView().allViews.filterIsInstance<CheckBox>()
                 .single { it.contentDescription == "B" }
             assertTrue(checkboxB().performClick())
-            find(activity.getString(R.string.rime_scheme_settings_empty))
+            find(getString(R.string.rime_scheme_settings_empty))
             assertEquals("模拟部署失败", ShadowToast.getTextOfLatestToast())
             assertEquals(target, deployments.single()["Target"])
             assertEquals("1\ta\tA\n1\tb\tB", deployments.single()["Items"].value)
             assertFalse(checkboxB().isChecked)
             assertTrue(checkboxB().isEnabled)
-        } finally {
-            controller.pause().stop().destroy()
-            FcitxDaemonTestShadow.reset()
+        }
+    }
+
+    @Test fun slowRuntimeSaveShowsProgressOnlyInTheEditedGroupUntilReadback() {
+        val release = CompletableDeferred<Unit>()
+        val writes = mutableListOf<RawConfig>()
+        fun group(id: String, option: String) = RawConfig(id, arrayOf(
+            RawConfig("Multiple", true),
+            RawConfig("Values", arrayOf(RawConfig(option, arrayOf(
+                RawConfig("Selected", id == "fuzzy_types" && release.isCompleted)
+            ))))
+        ))
+        withSelector(read = { path ->
+            when (path) {
+                "schema-selector" -> selector
+                "runtime-settings/a" -> RawConfig(arrayOf(target, RawConfig("Groups", arrayOf(
+                    group("fuzzy_types", "zh_z"), group("aux_types", "aux")
+                ))))
+                else -> error("Unexpected scheme query $path")
+            }
+        }, write = { path, command ->
+            assertEquals("runtime-setting", path)
+            writes += command
+        }, afterCall = { if (writes.isNotEmpty()) release.await() }) {
+            fun progress() = requireView().allViews.filterIsInstance<ProgressBar>().count {
+                it.visibility == View.VISIBLE && it.contentDescription == getString(R.string.rime_scheme_settings_applying)
+            }
+            find("A").clickableParent().performClick()
+            find("fuzzy_types").clickableParent().performClick()
+            val option = find("zh_z") as CheckBox
+            option.performClick()
+            shadowOf(Looper.getMainLooper()).idleFor(350, TimeUnit.MILLISECONDS)
+            assertFalse(ShadowDialog.getLatestDialog()?.isShowing == true)
+            assertEquals(1, progress())
+            assertFalse(option.isEnabled)
+            option.performClick()
+            assertEquals("fuzzy_types", writes.single()["Group"].value)
+            find("aux_types").clickableParent().performClick()
+            assertTrue(find("aux").isEnabled)
+
+            release.complete(Unit)
+            shadowOf(Looper.getMainLooper()).idle()
+            val result = requireView().allViews.filterIsInstance<CheckBox>().single { it.text.toString() == "zh_z" }
+            assertTrue(result.isChecked && result.isEnabled)
+            assertEquals(0, progress())
         }
     }
 
@@ -180,7 +246,7 @@ class SchemeSettingsFeedbackTest {
         list.root.option("zh / z").performClick()
         assertEquals(listOf("zh_z", "sh_s"), writes.single())
         list.showOptions("a", listOf(fuzzy, fixed))
-        list.setSaving(false)
+        list.finishSaving("a", "fuzzy_types")
         assertFalse(list.root.option("zh / z").isChecked)
         val restored = create(list.state())
         restored.loadExpanded()
