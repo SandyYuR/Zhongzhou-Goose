@@ -1498,6 +1498,7 @@ class InputView(
 
     private val keyboardLayoutPrefs = listOf(
         textKeyboardLayoutProfile,
+        keyboardPrefs.schemaKeyboardBindings,
         keyboardPrefs.splitKeyboardEnabled,
         keyboardPrefs.splitKeyboardDuplicateMiddleKey,
         keyboardPrefs.splitKeyboardAlignHalves,

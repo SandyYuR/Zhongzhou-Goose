@@ -293,6 +293,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             "text_keyboard_layout_profile",
             "default"
         ).apply { register() }
+        val schemaKeyboardBindings = ManagedPreference.PString(
+            sharedPreferences, "schema_keyboard_bindings", ""
+        ).apply { register() }
         /**
          * 数字输入框使用的键盘布局。
          *
@@ -937,7 +940,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 clipboard
             ).forEach { category ->
                 category.managedPreferences.forEach {
-                    it.value.putValueTo(this@edit)
+                    // Before unlock the IME uses only the global DirectBootLayoutSync snapshot.
+                    if (it.value !== keyboard.schemaKeyboardBindings) it.value.putValueTo(this@edit)
                 }
             }
         }

@@ -85,6 +85,7 @@ import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.config.ConfigProviders
 import org.fcitx.fcitx5.android.input.config.ConfigProvider
+import org.fcitx.fcitx5.android.input.config.SchemaKeyboardBindings
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.input.keyboard.AuxBarPosition
 import org.fcitx.fcitx5.android.input.keyboard.AuxBarConfig
@@ -4035,6 +4036,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                         }
                     }
                     trashDir.delete()
+                    SchemaKeyboardBindings.replaceProfile(profile, null)
                     val fallbackProfile = UserConfigFiles.DEFAULT_TEXT_KEYBOARD_LAYOUT_PROFILE
                     switchToLayoutProfile(fallbackProfile, showSwitchToast = true, activate = profile == currentActiveProfile())
                     showToast(getString(R.string.text_keyboard_layout_file_deleted, label))
@@ -4138,6 +4140,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                         }
                     }
                 }.onSuccess {
+                    SchemaKeyboardBindings.replaceProfile(oldProfile, newProfile)
                     switchToLayoutProfile(newProfile, showSwitchToast = false, activate = oldProfile == currentActiveProfile())
                     showToast(
                         getString(
@@ -4356,6 +4359,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                 }
             }
         }.onSuccess {
+            SchemaKeyboardBindings.replaceProfile(oldProfile, newProfile)
             switchToLayoutProfile(newProfile, showSwitchToast = false, activate = oldProfile == currentActiveProfile())
             showToast(
                 getString(

@@ -13,6 +13,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemeFilesManager
+import org.fcitx.fcitx5.android.input.config.SchemaKeyboardBindings
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.utils.appContext
 import timber.log.Timber
@@ -407,14 +408,17 @@ object BundledPresets {
         val current = keyboardPrefs.textKeyboardLayoutProfile.getValue()
         // 蓝狐狸改名为普蓝：只有旧文件确实不存在（原版已在本轮退役）时才迁移。
         // 旧文件还在说明用户改过它，那是用户自己的布局，不能把选择悄悄换到另一份。
-        if (current == "蓝狐狸") {
+        if (current == "蓝狐狸" || "蓝狐狸" in SchemaKeyboardBindings.profiles()) {
             val renamed = "普蓝"
-            val oldFile = UserConfigFiles.textKeyboardLayoutJson(current)
+            val oldFile = UserConfigFiles.textKeyboardLayoutJson("蓝狐狸")
             if (oldFile?.exists() != true &&
                 UserConfigFiles.textKeyboardLayoutJson(renamed)?.exists() == true
             ) {
-                keyboardPrefs.textKeyboardLayoutProfile.setValue(renamed)
-                return
+                SchemaKeyboardBindings.replaceProfile("蓝狐狸", renamed)
+                if (current == "蓝狐狸") {
+                    keyboardPrefs.textKeyboardLayoutProfile.setValue(renamed)
+                    return
+                }
             }
         }
         if (current != UserConfigFiles.DEFAULT_TEXT_KEYBOARD_LAYOUT_PROFILE) {
