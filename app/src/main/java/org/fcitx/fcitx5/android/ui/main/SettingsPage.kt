@@ -40,6 +40,16 @@ import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeFragment
 import org.fcitx.fcitx5.android.utils.AppUtil
 import org.fcitx.fcitx5.android.utils.lazyRoute
 
+/** Settings destinations built without a preference screen. */
+abstract class SettingsPageFragment : Fragment() {
+    override fun getReturnTransition() = settingsBackTransition(super.getReturnTransition())
+    override fun getReenterTransition() = settingsBackTransition(super.getReenterTransition())
+
+    override fun onCreateAnimator(transit: Int, enter: Boolean, nextAnim: Int) =
+        settingsBackAnimator(if (enter) super.getReenterTransition() else super.getReturnTransition(), enter)
+            ?: super.onCreateAnimator(transit, enter, nextAnim)
+}
+
 /**
  * Resolve the destination's own title before its first frame, and move its header and body as
  * one view. Nested pages (such as the keyboard-theme tabs) retain their existing parent header.
@@ -50,6 +60,7 @@ internal fun Fragment.withSettingsPage(content: View): View {
 
     val page = SettingsPageBinding.inflate(layoutInflater)
     applySettingsPageMotion()
+    restoreSettingsPageOnResume(page.root)
     val home = this is MainFragment
     val title = settingsPageTitle()
     page.collapsingToolbar.isTitleEnabled = home
