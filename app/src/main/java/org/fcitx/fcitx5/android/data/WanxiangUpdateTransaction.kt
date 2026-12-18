@@ -83,6 +83,7 @@ internal object WanxiangUpdateTransaction {
         generic: Boolean = false,
         validateAfterRecovery: () -> Unit = {},
         assistantUndo: RimeAssistantFiles.UndoRecord? = null,
+        resourceDeletions: List<String> = emptyList(),
     ) {
         val root = user.canonicalFile
         recover(root)
@@ -95,15 +96,17 @@ internal object WanxiangUpdateTransaction {
             require(WanxiangPayload.child(payload.canonicalFile, path) == file.absoluteFile)
             path to file
         }.toList()
-        // There is deliberately no list-of-paths delete API. Only a successful assistant save
-        // receipt can authorize removal, and only for its unchanged root-level creations.
+        require(resourceDeletions.isEmpty() || (generic && !settings && !overrides && assistantUndo == null))
         val removals = assistantUndo?.let { record ->
             require(generic && !settings && !overrides)
             RimeAssistantFiles.validateUndo(payload, record, root)
             record.created
-        }.orEmpty()
+        } ?: resourceDeletions
+        val written = files.mapTo(hashSetOf()) { it.first }
+        require(removals.distinct().size == removals.size && removals.none(written::contains))
         require(files.size + removals.size in 1..WanxiangPayload.MAX_ENTRIES) { "No update files" }
         val entries = (files.map { it.first } + removals).map { path ->
+            require(allowed(path, settings, overrides, generic)) { "Invalid update resource: $path" }
             val target = WanxiangPayload.child(root, path)
             require(!target.exists() || target.isFile) { "Update destination is not a file: $path" }
             // Reject parent file conflicts before touching the profile.
@@ -127,8 +130,8 @@ internal object WanxiangUpdateTransaction {
             entries.forEach { entry ->
                 val target = WanxiangPayload.child(root, entry.path)
                 if (entry.path in removals) {
-                    checkNotNull(assistantUndo).verifyCreated(root, entry.path)
-                    if (!target.delete()) throw IOException("Cannot undo new Rime configuration: ${entry.path}")
+                    assistantUndo?.verifyCreated(root, entry.path)
+                    if (target.exists() && !target.delete()) throw IOException("Cannot remove resource: ${entry.path}")
                 } else {
                     check(target.parentFile!!.isDirectory || target.parentFile!!.mkdirs())
                     FileUtil.replaceAtomically(WanxiangPayload.child(tx, "new/${entry.path}"), target)
