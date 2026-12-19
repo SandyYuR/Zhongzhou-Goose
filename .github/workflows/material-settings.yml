@@ -2,6 +2,15 @@ name: Material settings UI
 
 on:
   workflow_dispatch:
+    inputs:
+      pages_enabled:
+        description: 'Run Material page tests'
+        type: boolean
+        default: true
+      pages_apis:
+        description: 'Material pages API matrix (JSON)'
+        type: string
+        default: '["35", "37.0"]'
   workflow_call:
     inputs:
       snapshot:
@@ -10,8 +19,11 @@ on:
       navigation:
         type: boolean
         required: true
-      pages:
+      pages_enabled:
         type: boolean
+        required: true
+      pages_apis:
+        type: string
         required: true
 
 permissions:
@@ -43,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [34, 35, 36]
+        api: ['34', '35', '36', '37.0']
     steps:
       - uses: actions/checkout@v7
         with:
@@ -73,6 +85,9 @@ jobs:
         run: |
           ./gradlew -PbuildABI=x86_64 :app:assembleFxDebug :app:assembleFxDebugAndroidTest
           ./gradlew --stop
+      - name: Update Android command-line tools for API 37.0
+        if: matrix.api == '37.0'
+        uses: ./.github/actions/update-android-cmdline-tools
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
@@ -91,11 +106,15 @@ jobs:
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/connected/
   android:
-    name: Material pages (API 35)
+    name: Material pages (API ${{ matrix.api }})
     needs: [sources, sdk]
-    if: ${{ !cancelled() && !failure() && (inputs.pages || needs.sdk.result == 'success') }}
+    if: ${{ !cancelled() && !failure() && (inputs.pages_enabled || needs.sdk.result == 'success') }}
     env: *evo-env
     runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ${{ fromJSON(inputs.pages_apis) }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -122,9 +141,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Update Android command-line tools for API 37.0
+        if: matrix.api == '37.0'
+        uses: ./.github/actions/update-android-cmdline-tools
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: aosp_atd
           arch: x86_64
           disable-animations: true
@@ -132,7 +154,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: material-settings-ui-results
+          name: material-settings-ui-results-api-${{ matrix.api }}
           path: |
             app/build/reports/androidTests/
             app/build/outputs/androidTest-results/connected/

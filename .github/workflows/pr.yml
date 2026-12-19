@@ -76,7 +76,8 @@ jobs:
     with:
       snapshot: ${{ needs.checks.outputs.snapshot }}
       navigation: ${{ needs.checks.outputs.navigation == 'true' }}
-      pages: ${{ needs.checks.outputs.pages == 'true' }}
+      pages_enabled: ${{ needs.checks.outputs.pages == 'true' || needs.checks.outputs.frontend_device == 'true' }}
+      pages_apis: ${{ needs.checks.outputs.pages == 'true' && '["35","37.0"]' || '["37.0"]' }}
 
   unit_test:
     name: JVM unit tests

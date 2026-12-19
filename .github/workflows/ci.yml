@@ -59,7 +59,8 @@ jobs:
     with:
       snapshot: ${{ needs.sources.outputs.snapshot }}
       navigation: ${{ needs.sources.outputs.navigation == 'true' }}
-      pages: ${{ needs.sources.outputs.pages == 'true' }}
+      pages_enabled: ${{ needs.sources.outputs.pages == 'true' }}
+      pages_apis: ${{ needs.sources.outputs.pages == 'true' && '["35","37.0"]' || '["37.0"]' }}
 
   build_commit:
     name: Build signed ${{ matrix.abi }} Release
