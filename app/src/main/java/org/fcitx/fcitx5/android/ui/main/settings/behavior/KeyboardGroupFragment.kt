@@ -263,6 +263,7 @@ class KeyboardGroupFragment : ManagedPreferenceFragment(AppPrefs.getInstance().k
             value.isEmpty() -> autoSummary
             value == NumericLayoutResolver.BUILTIN ->
                 getString(R.string.numeric_layout_override_builtin)
+            value == NumericLayoutResolver.WANXIANG -> getString(R.string.wanxiang_number_pad)
             value in entries -> value
             // 旧值多半是上一个套装留下的布局键。运行时已经按自动发现处理，
             // 摘要必须说清楚真正生效的是哪一项，否则「不可用」看起来像功能坏了。
@@ -296,21 +297,17 @@ class KeyboardGroupFragment : ManagedPreferenceFragment(AppPrefs.getInstance().k
         val auto = getString(R.string.numeric_layout_override_auto)
         val builtin = getString(R.string.numeric_layout_override_builtin)
         val layers = collectLayoutLayerEntries()
-        val items = listOf(auto, builtin) + layers
+        val choices = listOf(
+            "" to auto,
+            NumericLayoutResolver.BUILTIN to builtin,
+            NumericLayoutResolver.WANXIANG to getString(R.string.wanxiang_number_pad)
+        ) + layers.map { it to it }
         val current = AppPrefs.getInstance().keyboard.numericLayoutOverride.getValue().trim()
-        val checked = when {
-            current.isEmpty() -> 0
-            current == NumericLayoutResolver.BUILTIN -> 1
-            else -> items.indexOf(current).coerceAtLeast(0)
-        }
+        val checked = choices.indexOfFirst { it.first == current }.coerceAtLeast(0)
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.numeric_layout_override_title)
-            .setSingleChoiceItems(items.toTypedArray(), checked) { dialog, which ->
-                val value = when (which) {
-                    0 -> ""
-                    1 -> NumericLayoutResolver.BUILTIN
-                    else -> items[which]
-                }
+            .setSingleChoiceItems(choices.map { it.second }.toTypedArray(), checked) { dialog, which ->
+                val value = choices[which].first
                 AppPrefs.getInstance().keyboard.numericLayoutOverride.setValue(value)
                 numericLayoutOverridePreference?.summary = buildNumericLayoutOverrideSummary()
                 dialog.dismiss()

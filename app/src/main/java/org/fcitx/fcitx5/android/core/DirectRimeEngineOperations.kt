@@ -36,6 +36,7 @@ internal class DirectRimeEngineOperations(
         fun clearStartupError()
         fun refreshSchemas()
         fun resetSlotPresentationCaches()
+        fun onWorkspaceChanging() = Unit
     }
 
     var activeSelection = RimeEngineSelection.Builtin
@@ -137,7 +138,7 @@ internal class DirectRimeEngineOperations(
         }
         if (targetProfile != null && targetProfile != config.current) config.switch(targetProfile)
         when (resolved) {
-            ResolvedRimeEngine.Builtin -> Native.selectBuiltin()
+            ResolvedRimeEngine.Builtin -> owner.configuredEvoFamily = Native.selectBuiltin()
             is ResolvedRimeEngine.External -> {
                 val file = File(resolved.filePath)
                 require(file.isFile) { "外部引擎文件不存在" }
@@ -155,6 +156,7 @@ internal class DirectRimeEngineOperations(
         val requested = repository().state()
         if (requested.active == activeSelection && requested.activation == null) return
         val requestedSelection = requested.active
+        owner.onWorkspaceChanging()
 
         // Keep this outside the recoverable target-load block. If the current engine cannot
         // finalize cleanly, starting any other slot in the contaminated process is unsafe; an

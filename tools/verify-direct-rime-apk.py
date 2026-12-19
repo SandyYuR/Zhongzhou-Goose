@@ -3,10 +3,32 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import struct
 import zipfile
 from pathlib import Path
+
+
+def verify_evo_sources(apk, descriptor):
+    sdk = json.loads(apk.read("assets/bundled/rime-sdk-manifest.json"))
+    expected = os.environ.get("EVO_SOURCE_SNAPSHOT")
+    snapshot_path = "assets/bundled/evo-release.lock.json"
+    if sdk.get("development"):
+        assert expected is None and snapshot_path not in apk.namelist(), "Development SDK claims a release snapshot"
+        return
+    snapshot = json.loads(apk.read(snapshot_path))
+    if expected is not None:
+        assert snapshot == json.loads(expected), "APK has a different EVO source snapshot"
+    reference = Path(__file__).resolve().parents[1] / "native/evo-release.lock.json"
+    repos = json.loads(reference.read_text(encoding="utf-8"))
+    for prefix in ("", "lua_", "octagram_"):
+        key = prefix + "repository"
+        assert snapshot[key] == repos[key], f"Unexpected EVO source for {key}"
+        assert re.fullmatch(r"[0-9a-f]{40}", snapshot[prefix + "commit"]), f"Invalid revision for {key}"
+    assert sdk["engine_family"] == "evo" and sdk["librime_commit"] == sdk["upstream_commit"] == snapshot["commit"], \
+        "APK SDK manifest disagrees with the EVO snapshot"
+    assert "bundled/evo-release.lock.json" not in descriptor["files"]
 
 
 def verify_clipboard_rules(apk, descriptor):
@@ -96,10 +118,8 @@ def dependencies(data):
         off, addr, length = (fields[2], fields[3], fields[5]) if wide else (fields[1], fields[2], fields[4])
         if kind == 1:
             loads.append((addr, off, length))
-            # Android's 16 KiB requirement applies to 64-bit ABIs. The NDK's
-            # ARMv7/x86 C++ runtimes correctly retain 4 KiB alignment.
-            required_alignment = 16384 if wide else 4096
-            assert fields[7] >= required_alignment, f"ELF load alignment is below {required_alignment} bytes"
+            assert wide, "APK contains a 32-bit ELF library"
+            assert fields[7] >= 16384, "ELF load alignment is below 16384 bytes"
         if kind == 2:
             dynamic = (off, length)
     assert dynamic is not None, "No dynamic section"
@@ -165,8 +185,9 @@ def verify(path):
         libs = sorted(n for n in names if n.startswith("lib/") and n.endswith(".so"))
         assert libs, "APK has no native engine"
         assert not any(n.endswith(".so") and not n.startswith("lib/") for n in names), "Native libraries must not be hidden in assets"
-        alignments = {n.split('/')[1]: 16384 if n.split('/')[1] in {"arm64-v8a", "x86_64"} else 4096 for n in libs}
+        alignments = {n.split('/')[1]: 16384 for n in libs}
         for abi in {n.split('/')[1] for n in libs}:
+            assert abi in {"arm64-v8a", "x86_64"}, f"Unsupported ABI packaged in APK: {abi}"
             packaged = {n.split('/')[2] for n in libs if n.split('/')[1] == abi}
             assert packaged == allowed, f"Unexpected {abi} libraries: {packaged}"
         native_dependencies = {}
@@ -186,6 +207,7 @@ def verify(path):
                              or n == "org/apache/commons/codec/language/dmrules.txt")
         assert not codec_rules, f"Unused Commons Codec phonetic rules remain: {codec_rules}"
         descriptor = json.loads(apk.read("assets/descriptor.json"))
+        verify_evo_sources(apk, descriptor)
         assert "README.md" not in descriptor["files"], "Descriptor must not synchronize the obsolete README"
         clipboard_rules = verify_clipboard_rules(apk, descriptor)
         stroke_data = verify_stroke_data(apk, descriptor)

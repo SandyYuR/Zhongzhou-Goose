@@ -22,18 +22,19 @@ import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.ui.common.PaddingPreferenceFragment
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.ui.main.settings.group.SettingsGroupSpecs
+import org.fcitx.fcitx5.android.ui.main.settings.im.RimeEngineManagerActivity
+import org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity
 import org.fcitx.fcitx5.android.ui.main.settings.search.SettingsSearchEntry
 import org.fcitx.fcitx5.android.ui.main.settings.search.SettingsSearchIndex
 import org.fcitx.fcitx5.android.ui.main.settings.search.SettingsSearchPreference
 import org.fcitx.fcitx5.android.utils.addCategory
-import org.fcitx.fcitx5.android.utils.addPreference
 import org.fcitx.fcitx5.android.utils.navigateWithAnim
 import org.fcitx.fcitx5.android.utils.setup
 
 /**
  * 设置首页。
  *
- * 结构：顶部常驻搜索框与日常调整、按需进入两个分类。
+ * 顶部搜索框下依次为中州韵引擎、日常调整和按需进入。
  * 分组理由见 [SettingsGroupSpecs]。
  */
 class MainFragment : PaddingPreferenceFragment() {
@@ -121,6 +122,13 @@ class MainFragment : PaddingPreferenceFragment() {
         @DrawableRes icon: Int,
         route: SettingsRoute,
         @StringRes summary: Int? = null
+    ) = addDestinationPreference(title, icon, summary) { navigateWithAnim(route) }
+
+    private fun PreferenceCategory.addDestinationPreference(
+        @StringRes title: Int,
+        @DrawableRes icon: Int,
+        @StringRes summary: Int?,
+        open: () -> Unit
     ) {
         addPreference(object : Preference(requireContext()) {
             override fun onBindViewHolder(holder: PreferenceViewHolder) {
@@ -131,15 +139,13 @@ class MainFragment : PaddingPreferenceFragment() {
                 }
             }
         }.apply {
-            setup(getString(title), summary?.let { getString(it) }, icon) {
-                navigateWithAnim(route)
-            }
+            isPersistent = false
+            setup(getString(title), summary?.let { getString(it) }, icon, open)
             widgetLayoutResource = R.layout.preference_settings_navigation
         })
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
-        val rimeSettingsTitle = getString(R.string.rime_settings)
         searchEntries = SettingsSearchIndex.entries(requireContext())
 
         preferenceScreen = preferenceManager.createPreferenceScreen(requireContext()).apply {
@@ -149,21 +155,27 @@ class MainFragment : PaddingPreferenceFragment() {
             }
             addPreference(searchPreference)
 
-            // 中州韵引擎整块前置：引擎/方案/输入类型的切换是配置输入法的第一步，
-            // 放在「日常调整」之后容易被当成日常项。
             addCategory(getString(R.string.settings_home_category_rime_engine)) {
                 addDestinationPreference(
-                    R.string.rime_settings,
-                    R.drawable.ic_status_rime,
-                    SettingsRoute.InputMethodConfig(rimeSettingsTitle, "rime"),
-                    R.string.settings_home_rime_engine_summary
+                    R.string.rime_schema_selector_title, R.drawable.ic_settings_line_keyboard,
+                    SettingsRoute.inputSchemes(context), R.string.settings_home_input_schemes_summary
                 )
                 addDestinationPreference(
-                    R.string.wanxiang_group,
-                    R.drawable.ic_baseline_sync_24,
-                    SettingsRoute.RimeSchemeUpdates,
-                    R.string.settings_home_rime_scheme_updates_summary
+                    R.string.rime_resource_imports, R.drawable.ic_settings_line_database,
+                    R.string.rime_resource_imports_summary
+                ) { startActivity(Intent(context, RimeResourceImportsActivity::class.java)) }
+                addDestinationPreference(
+                    R.string.settings_rime_section_data, R.drawable.ic_settings_folder_manage,
+                    SettingsRoute.rimeData(context), R.string.rime_data_management_summary
                 )
+                addDestinationPreference(
+                    R.string.wanxiang_group, R.drawable.ic_baseline_sync_24,
+                    SettingsRoute.RimeSchemeUpdates, R.string.settings_home_rime_scheme_updates_summary
+                )
+                addDestinationPreference(
+                    R.string.rime_engine_variants_title, R.drawable.ic_baseline_code_24,
+                    R.string.rime_engine_variants_summary
+                ) { startActivity(Intent(context, RimeEngineManagerActivity::class.java)) }
             }
 
             addCategory(getString(R.string.settings_home_category_daily)) {
@@ -225,6 +237,7 @@ class MainFragment : PaddingPreferenceFragment() {
             }
             addPreference(resultCategory)
 
+            normalPreferences.clear()
             collectNormalPreferences(this)
         }
     }

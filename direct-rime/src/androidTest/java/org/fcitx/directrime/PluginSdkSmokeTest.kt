@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
-/** Exercise the packaged Lua runtime, bindings, OpenCC data and persisted LevelDB together. */
+/** Exercise the packaged EVO Lua runtime, compiled rewrite data and persisted LevelDB together. */
 class PluginSdkSmokeTest {
     private fun profile(files: Map<String, String>): ByteArray = ByteArrayOutputStream().apply {
         ZipOutputStream(this).use { zip ->
@@ -23,7 +23,38 @@ class PluginSdkSmokeTest {
         }
     }.toByteArray()
 
-    @Test fun luaMemoryAndOpenccSurviveEngineRestart(): Unit = runBlocking {
+    @Test fun packagedRecognizerAcceptsKeypadDigitsAndOperatorsInACommand(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val files = mapOf(
+            "default.yaml" to "config_version: '1'\nschema_list:\n  - schema: keypad_probe\n",
+            "keypad_probe.schema.yaml" to """
+                schema: {schema_id: keypad_probe, name: Keypad probe, version: '1'}
+                engine:
+                  processors: [recognizer, key_binder, speller, express_editor]
+                  segmentors: [matcher, abc_segmentor, fallback_segmentor]
+                  translators: [echo_translator]
+                recognizer:
+                  patterns: {numeric_command: '^Q[0-9.+*/%-]+$'}
+                key_binder:
+                  bindings: [{accept: KP_Decimal, send: period, when: composing}]
+                speller: {alphabet: Q}
+            """.trimIndent()
+        )
+        val archive = profile(files)
+        try {
+            assertTrue(RimeRuntime.deploy(context, profile = { ByteArrayInputStream(archive) }))
+            val generation = RimeRuntime.newGeneration()
+            var state = RimeRuntime.begin(context, generation, "keypad.editor")!!
+            for (key in listOf('Q'.code, 0xffb4, 0xffae, 0xffb5, 0xff08, 0xffb6, '+'.code, 0xffb2)) {
+                state = RimeRuntime.key(generation, key)!!
+            }
+            assertEquals("Q4.6+2", state.candidates.firstOrNull())
+        } finally {
+            assertTrue(RimeRuntime.deploy(context, smoke = true))
+        }
+    }
+
+    @Test fun luaMemoryAndRewriteSurviveEngineRestart(): Unit = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val files = mapOf(
             "default.yaml" to "config_version: '1.0'\nschema_list:\n  - schema: sdk_smoke\n",
@@ -35,27 +66,38 @@ class PluginSdkSmokeTest {
                 engine:
                   processors: [speller, selector, navigator, express_editor]
                   segmentors: [abc_segmentor, fallback_segmentor]
-                  translators: [table_translator, lua_translator@*sdk_smoke]
+                  # The first Memory for this UserDB owns writes. The table translator
+                  # declares the shared database to EVO's sync discovery.
+                  translators: [lua_translator@*sdk_smoke, table_translator]
                 speller:
                   alphabet: abcdefghijklmnopqrstuvwxyz
                 translator:
                   dictionary: sdk_smoke
                   enable_user_dict: true
+                  user_dict_mode: auto
                   enable_sentence: false
+                build:
+                  ${'$'}sdk_smoke:
+                    type: dictionary
+                  ${'$'}sdk_conversion:
+                    type: rewrite
+                    files: [sdk_conversion.txt]
             """.trimIndent(),
             "sdk_smoke.dict.yaml" to "---\nname: sdk_smoke\nversion: '1.0'\nsort: by_weight\n...\n你\tni\t1000\n",
+            "sdk_conversion.txt" to "汉语\t漢語\n",
             "lua/sdk_smoke.lua" to """
                 local M = {}
                 function M.init(env)
                   env.memory = Memory(env.engine, env.engine.schema)
-                  env.opencc = Opencc("s2t.json")
+                  env.rewrite = assert(RewriteLookup("sdk_conversion"))
                 end
                 function M.func(input, seg, env)
                   if input == "write" then
                     local entry = DictEntry()
-                    entry.text = env.opencc:convert("汉语")
+                    entry.text = env.rewrite:lookup("汉语")
+                    assert(entry.text ~= "")
                     entry.custom_code = "sdk "
-                    assert(env.memory:update_userdict(entry, 1, ""))
+                    assert(env.memory:update_userdict(entry, 1, ""), "Lua Memory did not write the UserDB")
                     yield(Candidate("sdk_smoke", seg.start, seg._end, entry.text, _VERSION))
                   elseif input == "read" then
                     env.memory:user_lookup("sdk", true)
@@ -77,7 +119,7 @@ class PluginSdkSmokeTest {
             assertTrue(state.gateMessage, state.ready)
             "write".forEach { state = RimeRuntime.key(generation, it.code)!! }
             assertEquals("漢語", state.candidates.firstOrNull())
-            assertEquals("Lua 5.4", state.comments.firstOrNull())
+            assertTrue(state.comments.firstOrNull() in setOf("Lua 5.1", "Lua 5.4"))
             assertEquals("漢語", RimeRuntime.action(state, 1, 0)!!.commit)
             // An interrupted snapshot restore must not become a user dictionary
             // on the next sync. Use this APK's sandbox and the real packaged SDK.
@@ -87,8 +129,8 @@ class PluginSdkSmokeTest {
             assertTrue("A real learned dictionary must sync with .temp.userdb present", RimeRuntime.synchronize(context))
             assertTrue("Enumeration must not delete leftover scratch content", marker.isFile)
             val snapshots = File(context.filesDir, "rime/user/sync").walkTopDown().filter { it.isFile }.toList()
-            assertTrue("The real user dictionary must be backed up", snapshots.any { it.name == "sdk_smoke.userdb.txt" })
-            assertFalse(snapshots.any { it.name == ".temp.userdb.txt" })
+            assertTrue("The real user dictionary must be backed up", snapshots.any { it.name == "sdk_smoke.userdb.tsv" })
+            assertFalse(snapshots.any { it.name.startsWith(".temp.userdb") })
             generation = RimeRuntime.newGeneration()
             state = RimeRuntime.begin(context, generation, "sdk.smoke")!!
             assertTrue(state.gateMessage, state.ready)
@@ -101,7 +143,7 @@ class PluginSdkSmokeTest {
             assertTrue(state.gateMessage, state.ready)
             "read".forEach { state = RimeRuntime.key(generation, it.code)!! }
             assertEquals("漢語", state.candidates.firstOrNull())
-            assertEquals("Lua 5.4", state.comments.firstOrNull())
+            assertTrue(state.comments.firstOrNull() in setOf("Lua 5.1", "Lua 5.4"))
             assertEquals("漢語", RimeRuntime.action(state, 1, 0)!!.commit)
             RimeRuntime.end(generation)
         } finally {
@@ -116,13 +158,15 @@ class PluginSdkSmokeTest {
             "privacy_probe.schema.yaml" to """
                 schema: {schema_id: privacy_probe, name: Privacy fixture, version: '1'}
                 engine:
-                  processors: [speller, selector, fluency_editor]
+                  processors: [speller, selector, express_editor]
                   segmentors: [abc_segmentor]
                   translators: [lua_translator@*privacy_log, script_translator]
                 speller: {alphabet: abcdefghijklmnopqrstuvwxyz}
-                translator: {dictionary: privacy_probe, enable_user_dict: true, enable_completion: false}
+                translator: {dictionary: privacy_probe, enable_user_dict: true, user_dict_mode: auto, enable_completion: false}
+                build:
+                  ${'$'}privacy_probe: {type: dictionary}
             """.trimIndent(),
-            "privacy_probe.dict.yaml" to "---\nname: privacy_probe\nversion: '1'\nsort: by_weight\n...\nordinary\tjia\t100\nprivate\tyi\t100\nresumed\tbing\t100\n",
+            "privacy_probe.dict.yaml" to "---\nname: privacy_probe\nversion: '1'\nsort: by_weight\n...\nordinary\tjia\t100\nprivate\tyi\t100\nresumed\tbing\t100\nlookup\tcha\t100\n",
             "lua/privacy_log.lua" to """
                 local markers = {jia='fixture:ordinary', yi='fixture:private', bing='fixture:resumed'}
                 return {func = function(input)
@@ -143,6 +187,13 @@ class PluginSdkSmokeTest {
                 state = RimeRuntime.action(state, 1, 0)!!
                 if (state.commit.isEmpty()) state = RimeRuntime.action(state, 10)!!
                 assertEquals(expected, state.commit)
+                // EVO keeps the last frequency edit undoable until the next lookup.
+                // Cross that boundary in all three policies before inspecting durable learning.
+                for (key in "cha") state = RimeRuntime.key(generation, key.code)!!
+                assertTrue(state.preedit.isNotEmpty())
+                assertTrue(state.candidates.contains("lookup"))
+                state = RimeRuntime.key(generation, 0xff1b)!! // Escape discards only the unfinished lookup.
+                assertTrue(state.preedit.isEmpty() && state.commit.isEmpty())
             }
             choose("jia", "ordinary")
             state = RimeRuntime.action(state, 18, 1)!!
@@ -152,7 +203,7 @@ class PluginSdkSmokeTest {
             assertEquals(setOf("fixture:ordinary", "fixture:resumed"), logs.toSet())
             assertTrue(RimeRuntime.synchronize(context))
             val backup = File(context.filesDir, "rime/user/sync").walkTopDown()
-                .single { it.isFile && it.name == "privacy_probe.userdb.txt" }
+                .single { it.isFile && it.name == "privacy_probe.userdb.tsv" }
             val words = backup.readLines().filter { it.isNotBlank() && !it.startsWith('#') }
                 .map { it.split('\t')[1] }
             assertEquals(listOf("ordinary", "resumed"), words.sorted())

@@ -293,6 +293,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             "text_keyboard_layout_profile",
             "default"
         ).apply { register() }
+        val schemaKeyboardBindings = ManagedPreference.PString(
+            sharedPreferences, "schema_keyboard_bindings", ""
+        ).apply { register() }
         /**
          * 数字输入框使用的键盘布局。
          *
@@ -600,6 +603,9 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
     }
 
     inner class Candidates : ManagedPreferenceCategory(R.string.candidates_window, sharedPreferences) {
+        val codeChoiceReadable = switch(R.string.code_choice_readable, "code_choice_readable", true)
+        val codeChoiceSecondLayer = switch(R.string.code_choice_second_layer, "code_choice_second_layer", true)
+
         val mode = enumList(
             R.string.show_candidates_window,
             "show_candidates_window",
@@ -839,6 +845,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             SymbolPanelStyle.Sidebar,
         )
 
+        val rankRecentSymbols = switch(R.string.rank_recent_symbols, "rank_recent_symbols", true)
+
         /**
          * 三份符号 catalog 当前选中的文件；[UserConfigFiles.SYMBOL_CATALOG_BUILTIN]
          * 表示使用 APK 内置数据，否则是用户自备 catalog 的文件名。
@@ -932,7 +940,8 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
                 clipboard
             ).forEach { category ->
                 category.managedPreferences.forEach {
-                    it.value.putValueTo(this@edit)
+                    // Before unlock the IME uses only the global DirectBootLayoutSync snapshot.
+                    if (it.value !== keyboard.schemaKeyboardBindings) it.value.putValueTo(this@edit)
                 }
             }
         }

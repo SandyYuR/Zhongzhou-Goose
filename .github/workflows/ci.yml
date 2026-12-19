@@ -24,23 +24,58 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  sources:
+    name: Resolve EVO sources and select settings checks
+    runs-on: ubuntu-22.04
+    outputs:
+      snapshot: ${{ steps.evo.outputs.snapshot }}
+      navigation: ${{ steps.scope.outputs.navigation }}
+      pages: ${{ steps.scope.outputs.pages }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        if: github.event_name == 'push'
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: python3 -B tools/ci_pr_checks.py
+      - id: evo
+        run: python3 tools/resolve_evo_sources.py --github
+
+  sdk:
+    needs: sources
+    uses: ./.github/workflows/prepare-evo-sdk.yml
+    with:
+      abis: '["arm64-v8a", "x86_64"]'
+      snapshot: ${{ needs.sources.outputs.snapshot }}
+
+  settings:
+    name: Material settings UI
+    needs: [sources, sdk]
+    if: needs.sources.outputs.navigation == 'true' || needs.sources.outputs.pages == 'true'
+    uses: ./.github/workflows/material-settings.yml
+    with:
+      snapshot: ${{ needs.sources.outputs.snapshot }}
+      navigation: ${{ needs.sources.outputs.navigation == 'true' }}
+      pages_enabled: ${{ needs.sources.outputs.pages == 'true' }}
+      pages_apis: ${{ needs.sources.outputs.pages == 'true' && '["35","37.0"]' || '["37.0"]' }}
+
   build_commit:
     name: Build signed ${{ matrix.abi }} Release
+    needs: [sources, sdk]
     runs-on: ubuntu-22.04
     strategy:
-      # 四个 ABI 必须同时成功才发布；任何一路失败都取消其余构建并跳过 Release。
+      # 两种 64 位 ABI 必须同时成功才发布；任一路失败都取消其余构建并跳过 Release。
       fail-fast: true
       matrix:
         abi:
           - arm64-v8a
-          - armeabi-v7a
-          - x86
           - x86_64
     env:
       BUILD_ABI: ${{ matrix.abi }}
-      SIGN_KEY_BASE64: ${{ secrets.SIGNING_KEY }}
-      SIGN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      SIGN_KEY_PWD: ${{ secrets.KEY_PASSWORD }}
+      EVO_SOURCE_SNAPSHOT: ${{ needs.sources.outputs.snapshot }}
     steps:
       - name: Fetch source code
         uses: actions/checkout@v7
@@ -60,6 +95,9 @@ jobs:
             fi
           done
 
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - name: Setup Java
         uses: actions/setup-java@v5
         with:
@@ -80,13 +118,16 @@ jobs:
       - name: Prepare pinned NDK before configuring the app
         run: python3 tools/prepare-ci-ndk.py
 
-      - name: Prepare personal build sources
-        run: |
-          ./prepare_personal_build.sh
+      - uses: ./.github/actions/use-evo-sdk
+        with:
+          abi: ${{ matrix.abi }}
 
       - name: Build signed ${{ matrix.abi }} Release and verify native dependencies and ART profile
         env:
           REQUIRE_RELEASE_SIGNING: 'true'
+          SIGN_KEY_BASE64: ${{ secrets.SIGNING_KEY }}
+          SIGN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SIGN_KEY_PWD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -o pipefail
           bash tools/foxy-perf/build-release.sh "$RUNNER_TEMP/release-product" 2>&1 | tee build-output.log
@@ -108,9 +149,11 @@ jobs:
           path: ${{ runner.temp }}/release-product/
 
   unit_test:
+    needs: [sources, sdk]
     runs-on: ubuntu-22.04
     env:
       BUILD_ABI: arm64-v8a
+      EVO_SOURCE_SNAPSHOT: ${{ needs.sources.outputs.snapshot }}
     steps:
       - name: Fetch source code
         uses: actions/checkout@v7
@@ -130,9 +173,12 @@ jobs:
         run: |
           python3 -B -m unittest discover -s tools -p 'test_*.py' -v
           python3 -B -m unittest discover -s tools/input-perf -p 'test_*.py' -v
-          python3 -B tools/stroke-data/generate.py --check
+          python3 -B tools/stroke-data/check_sources.py
           python3 -B -m unittest discover -s tools/stroke-data -p 'test_*.py' -v
 
+      - uses: ./.github/actions/use-evo-sdk
+        with:
+          abi: arm64-v8a
       - uses: ./.github/actions/jvm-checks
 
   nightly_release:
@@ -180,7 +226,7 @@ jobs:
           python3 tools/foxy-perf/prepare-release-assets.py \
             --artifacts release-artifacts \
             --output final-release \
-            --expected-abis arm64-v8a,armeabi-v7a,x86,x86_64 \
+            --expected-abis arm64-v8a,x86_64 \
             --expected-commit "$GITHUB_SHA"
           version="$(cat final-release/version.txt)"
           test -n "$version"

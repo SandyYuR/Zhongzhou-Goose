@@ -176,6 +176,7 @@ run {
             into("bundled")
             rename { "rime-sdk-manifest.json" }
         }
+        from(rootProject.file("native/rime-sdk/evo-release.lock.json")) { into("bundled") }
     }
     android.sourceSets.getByName("main").assets.setSrcDirs(listOf(directAssets))
     tasks.named<DataDescriptorPlugin.DataDescriptorTask>("generateDataDescriptor") {
@@ -234,7 +235,7 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.0.1")
     implementation(libs.androidx.recyclerview)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    // 2.12 requires API 24; keep this app's API 23 support.
+    // Keep the WorkManager line that has been exercised by this application.
     implementation("androidx.work:work-runtime-ktx:2.11.2")
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.runtime)

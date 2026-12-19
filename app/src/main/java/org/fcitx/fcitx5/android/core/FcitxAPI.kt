@@ -56,6 +56,9 @@ interface FcitxImmediateState {
  */
 interface FcitxAPI : FcitxImmediateState {
 
+    /** Published on the owner after a deployment or profile/engine change. */
+    val schemeConfigurationRevision: kotlinx.coroutines.flow.StateFlow<Long>? get() = null
+
     enum class AddonDep {
         Required,
         Optional
@@ -197,6 +200,10 @@ interface FcitxAPI : FcitxImmediateState {
         return true
     }
 
+    suspend fun rimeSchemaMenu(): RimeSchemaMenu = RimeSchemaMenu(inputSession, "", emptyList())
+
+    suspend fun selectRimeSchema(schemaId: String, expectedInputSession: Long): Boolean = false
+
     suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean {
         if (inputSession != expectedInputSession) return false
         activateAction(id)
@@ -217,4 +224,8 @@ interface FcitxAPI : FcitxImmediateState {
         return true
     }
 
+}
+
+data class RimeSchemaMenu(val inputSession: Long, val activeId: String, val entries: List<Entry>) {
+    data class Entry(val id: String, val label: String)
 }

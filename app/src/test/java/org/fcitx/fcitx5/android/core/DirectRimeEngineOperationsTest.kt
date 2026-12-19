@@ -42,7 +42,7 @@ import java.time.Duration
 
 /** Actual activation metadata and directory transactions; native execution is the shared shadow. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class,
+@Config(sdk = [30], application = Application::class,
     shadows = [NativeTestShadow::class, DirectRimeEngineOperationsTest.ObservedParcelFileDescriptor::class])
 @LooperMode(LooperMode.Mode.PAUSED)
 class DirectRimeEngineOperationsTest {
@@ -89,9 +89,14 @@ class DirectRimeEngineOperationsTest {
         var onStop: () -> Unit = {}
         var onConfigure: (String) -> Unit = {}
         var onSelectBuiltin: () -> Unit = {}
+        var builtinEvo = false
         var onStart: (Boolean) -> Unit = {}
         override fun stop() { calls += "stop:${owner.started}:${owner.hasSnapshot}"; onStop() }
-        override fun selectBuiltin() { calls += "builtin"; onSelectBuiltin() }
+        override fun selectBuiltin(): Boolean {
+            calls += "builtin"
+            onSelectBuiltin()
+            return builtinEvo
+        }
         override fun configureExternal(fd: Int, entrySymbol: String, identity: String) {
             val (openedFd, opened) = checkNotNull(ObservedParcelFileDescriptor.lastRead)
             ObservedParcelFileDescriptor.lastRead = null
@@ -194,6 +199,15 @@ class DirectRimeEngineOperationsTest {
         configuredDescriptors.forEach { assertFalse(it.valid()) }
         engine.startupSucceeded()
         engine.resetStartupState()
+        assertFalse(owner.configuredEvoFamily)
+    }
+
+    @Test fun builtinFamilyFollowsTheLinkedSdkAcrossConfigurations() {
+        native.builtinEvo = true
+        engine.configureSelectedEngine()
+        assertTrue(owner.configuredEvoFamily)
+        native.builtinEvo = false
+        engine.configureSelectedEngine()
         assertFalse(owner.configuredEvoFamily)
     }
 

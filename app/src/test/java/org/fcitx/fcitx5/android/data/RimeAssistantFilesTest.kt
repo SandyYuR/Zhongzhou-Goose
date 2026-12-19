@@ -21,7 +21,7 @@ import java.io.File
 import java.security.MessageDigest
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class)
+@Config(sdk = [30], application = Application::class)
 class RimeAssistantFilesTest {
     @get:Rule val temp = TemporaryFolder()
     private fun target(user: File) = RimeAssistantFiles.Target("rime", user.canonicalPath)

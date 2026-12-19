@@ -40,7 +40,7 @@ internal class DirectRimeMaintenanceCoordinator<B>(private val owner: Owner<B>) 
         try {
             runOwnerCriticalSection(token, previousBinding, refreshAfterOperation, operation)
         } finally {
-            owner.leaveMaintenance()
+            leaveMaintenanceOnOwner()
         }
     }
 
@@ -109,7 +109,7 @@ internal class DirectRimeMaintenanceCoordinator<B>(private val owner: Owner<B>) 
                     failure = error
                 }
             } finally {
-                owner.leaveMaintenance()
+                leaveMaintenanceOnOwner()
             }
             failure?.let { error ->
                 if (!commitStarted) abandonPreparation(error)
@@ -164,6 +164,12 @@ internal class DirectRimeMaintenanceCoordinator<B>(private val owner: Owner<B>) 
             }
             throw error
         }
+    }
+
+    // Both paths reopen input and publish the new deployment generation on the native owner,
+    // even when the caller was cancelled while waiting for maintenance.
+    private suspend fun leaveMaintenanceOnOwner() = withContext(NonCancellable) {
+        owner.onOwner { owner.leaveMaintenance() }
     }
 
     private class Box<T>(val value: T)

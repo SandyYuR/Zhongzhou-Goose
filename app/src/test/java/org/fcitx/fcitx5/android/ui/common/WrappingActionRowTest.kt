@@ -14,7 +14,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [23, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
+@Config(sdk = [30, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class WrappingActionRowTest {
     private fun row(rtl: Boolean = false, alignment: Int = Gravity.END): WrappingActionRow {
         val context = RuntimeEnvironment.getApplication()

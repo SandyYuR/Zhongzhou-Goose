@@ -764,9 +764,12 @@ class RimeEngineManagerActivity : SettingsUiActivity() {
 internal data class BundledRimeSdkMetadata(
     val commit: String? = null,
     val development: Boolean = false,
-    val sourceTree: String? = null
+    val sourceTree: String? = null,
+    val evo: Boolean = false,
 ) {
-    fun displayName(context: Context): String = context.getString(R.string.rime_engine_packaged_name)
+    fun displayName(context: Context): String = context.getString(
+        if (evo) R.string.rime_engine_packaged_evo_name else R.string.rime_engine_packaged_name
+    )
 
     fun description(context: Context): String = buildString {
         val unknown = context.getString(R.string.rime_engine_metadata_unknown)
@@ -793,7 +796,8 @@ internal data class BundledRimeSdkMetadata(
             BundledRimeSdkMetadata(
                 commit = revision("librime_commit"),
                 development = (json["development"] as? JsonPrimitive)?.takeUnless { it.isString }?.booleanOrNull == true,
-                sourceTree = revision("source_tree")
+                sourceTree = revision("source_tree"),
+                evo = string("engine_family") == "evo",
             )
         }.getOrDefault(BundledRimeSdkMetadata())
     }

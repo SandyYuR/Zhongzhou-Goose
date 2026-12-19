@@ -24,9 +24,12 @@ import android.widget.LinearLayout
 import android.widget.ImageView
 import android.widget.ListView
 import android.widget.TextView
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.filters.SdkSuppress
 import androidx.core.graphics.ColorUtils
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
@@ -52,7 +55,9 @@ import org.fcitx.fcitx5.android.ui.main.settings.im.RimeImportActivity
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeEngineManagerActivity
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.ui.setup.SetupActivity
+import org.fcitx.fcitx5.android.ui.main.update.ReleaseAsset
 import org.fcitx.fcitx5.android.ui.main.update.ReleaseInfo
+import org.fcitx.fcitx5.android.ui.main.update.UpdateAssetAdapter
 import org.fcitx.fcitx5.android.ui.main.update.UpdateCheckActivity
 import org.fcitx.fcitx5.android.ui.main.update.UpdateHostsSettingsActivity
 import org.fcitx.fcitx5.android.ui.main.update.UpdateMirrorEditActivity
@@ -67,7 +72,7 @@ import java.io.File
 import java.util.UUID
 
 /** Actually launch the pages: an XML Toolbar/MaterialToolbar mismatch compiles successfully. */
-@SdkSuppress(minSdkVersion = 29)
+@SdkSuppress(minSdkVersion = 30)
 class MaterialSettingsPagesTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context get() = instrumentation.targetContext
@@ -259,6 +264,59 @@ class MaterialSettingsPagesTest {
                 }
             }
         } finally { needNotifications = originalNeedNotifications }
+    }
+
+    @Test fun updaterRetainsExpandedAndFilteredApksAcrossRecreation() {
+        val primary = Build.SUPPORTED_ABIS.first()
+        val other = if (primary == "arm64-v8a") "x86_64" else "arm64-v8a"
+        val assets = listOf(primary, other).map { abi ->
+            ReleaseAsset("fixture-$abi.apk", "https://example.test/$abi.apk", 1L, null)
+        }
+        releaseField.set(null, ReleaseInfo("v0.0.0-test", "UI fixture", "", assets))
+        var current = instrumentation.startActivitySync(Intent(context, UpdateCheckActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as UpdateCheckActivity
+
+        fun awaitAssets(previous: UpdateCheckActivity? = null) {
+            val deadline = SystemClock.uptimeMillis() + 15_000
+            while (SystemClock.uptimeMillis() < deadline) {
+                var ready = false
+                onMain {
+                    val activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                        .filterIsInstance<UpdateCheckActivity>().firstOrNull { it !== previous } ?: return@onMain
+                    current = activity
+                    ready = activity.findViewById<View>(R.id.updateShowAllAssets).isShown
+                }
+                if (ready) return
+                SystemClock.sleep(30)
+            }
+            fail("The update page did not load the two-ABI fixture")
+        }
+
+        fun checkAssets(expanded: Boolean) {
+            val adapter = current.findViewById<RecyclerView>(R.id.assetsRecycler).adapter as UpdateAssetAdapter
+            assertEquals(if (expanded) assets else assets.take(1), adapter.currentList().map { it.asset })
+            val label = if (expanded) current.getString(R.string.update_show_matching_assets)
+                else current.getString(R.string.update_show_all_assets, 1)
+            assertEquals(label, current.findViewById<TextView>(R.id.updateShowAllAssets).text.toString())
+        }
+
+        try {
+            awaitAssets()
+            onMain { checkAssets(expanded = false) }
+            for (expanded in listOf(true, false)) {
+                val previous = current
+                onMain {
+                    previous.findViewById<View>(R.id.updateShowAllAssets).performClick()
+                    checkAssets(expanded)
+                    previous.recreate()
+                }
+                awaitAssets(previous)
+                onMain { checkAssets(expanded) }
+            }
+        } finally {
+            onMain { current.finish() }
+            instrumentation.waitForIdleSync()
+        }
     }
 
     @Test fun updateOverflowMenuOpensMirrorManagement() {

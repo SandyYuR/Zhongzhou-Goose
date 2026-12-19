@@ -7,6 +7,10 @@ import android.os.SystemClock
 import androidx.tracing.trace
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import org.fcitx.fcitx5.android.data.RimeResourceImports
+import org.fcitx.fcitx5.android.data.RimeResourceCatalogCache
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import org.fcitx.directrime.Native
@@ -114,12 +118,13 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             override val maintenance get() = this@DirectRimeBackend.maintenance
             override val evo get() = configuredEvoFamily
             override val generation get() = inputSession
+            override val configurationRevision get() = schemaConfigurationRevision
             override val profile get() = config.current
             override val user get() = config.user
             override val engineIdentity get() = engineOperations.activeSelection.toString()
             override fun requireAvailable() {
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
-                require(!directBootMode && started && !maintenance) { "引擎正在维护或不可用" }
+                require(!directBootMode && started && !maintenance) { context.getString(R.string.rime_engine_preparing_or_unavailable) }
                 require(engineRepository.state().active == engineOperations.activeSelection) { "输入引擎选择已改变" }
             }
             override fun requireProfile(profile: String, path: String) = config.requireUpdateTarget(profile, path)
@@ -155,7 +160,84 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     // before entering the owner).
     @Volatile
     private var pagingMode = 1
+    private var codeChoicePresentation: Pair<Boolean, Boolean>? = null
     private var schemas = emptyList<Pair<String, String>>()
+    private var schemaConfigurationRevision = SystemClock.elapsedRealtimeNanos()
+    private val publishedConfiguration = MutableStateFlow(schemaConfigurationRevision)
+    override val schemeConfigurationRevision = publishedConfiguration.asStateFlow()
+    private var configurationChanged = false
+    private val resourceCatalog = RimeResourceCatalogCache()
+    private data class DeploymentSettings(
+        val key: RimeResourceCatalogCache.Key,
+        var catalog: Deferred<String>,
+        val groups: MutableMap<String, List<DirectRimeInputTypeOperations.RuntimeSetting>> = mutableMapOf(),
+        var selection: String? = null,
+        var warmup: Job? = null,
+    )
+    private var deploymentSettings: DeploymentSettings? = null
+
+    private fun invalidateDeploymentSettings() {
+        deploymentSettings?.let { it.warmup?.cancel(); it.catalog.cancel() }
+        deploymentSettings = null
+        if (!configurationChanged) schemaConfigurationRevision++
+        configurationChanged = true
+    }
+
+    private fun publishDeploymentSettings() {
+        if (!configurationChanged) return
+        configurationChanged = false
+        if (started && !directBootMode) {
+            val key = RimeResourceCatalogCache.Key(config.current, config.user.canonicalFile, shared.canonicalFile, schemaConfigurationRevision)
+            val catalog = loadResourceCatalog(key)
+            val entry = DeploymentSettings(key, catalog)
+            deploymentSettings = entry
+            val ids = schemas.map { it.first }
+            entry.warmup = engineScope.launch {
+                for (id in ids) {
+                    yield()
+                    if (deploymentSettings !== entry) return@launch
+                    try { entry.groups.getOrPut(id) { inputTypeOperations.loadRuntimeSettings(id) } }
+                    catch (cancelled: CancellationException) { throw cancelled }
+                    catch (error: Exception) { Timber.d(error, "Settings for %s can be retried on demand", id) }
+                }
+            }
+        }
+        publishedConfiguration.value = schemaConfigurationRevision
+    }
+
+    private fun loadResourceCatalog(key: RimeResourceCatalogCache.Key, refresh: Boolean = false) = engineScope.async(Dispatchers.IO) {
+        val job = currentCoroutineContext()
+        resourceCatalog.read(key, refresh) {
+            val value = RimeResourceImports.catalog(key.profile, key.user, key.shared) { job.ensureActive() }
+            kotlinx.serialization.json.Json.encodeToString(RimeResourceImports.Catalog.serializer(), value.copy(revision = key.revision))
+        }
+    }
+
+    private suspend fun readResourceCatalog(refresh: Boolean): RawConfig {
+        while (true) {
+            val (entry, task) = onOwner {
+                org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
+                check(started && !directBootMode && !maintenance) { "输入引擎正在准备或不可用" }
+                val entry = checkNotNull(deploymentSettings) { "已部署的配置不可用，请重新部署" }
+                if (entry.catalog.isCancelled || (refresh && entry.catalog.isCompleted)) {
+                    // A failed refresh may have left an older successful value in the IO cache.
+                    entry.catalog = loadResourceCatalog(entry.key, refresh = true)
+                }
+                entry to entry.catalog
+            }
+            val catalog = try { task.await() } catch (cancelled: CancellationException) {
+                currentCoroutineContext().ensureActive()
+                if (onOwner { deploymentSettings === entry }) throw cancelled
+                continue
+            }
+            onOwner {
+                if (deploymentSettings !== entry || maintenance) null else {
+                    config.requireUpdateTarget(entry.key.profile, entry.key.user.path)
+                    RawConfig(arrayOf(RawConfig("Catalog", catalog)))
+                }
+            }?.let { return it }
+        }
+    }
     private var optionRows = emptyList<List<String>>()
     private var optionsRevision = Long.MIN_VALUE
     override val candidateActionContext get() = CandidateActionContext(inputSession, publicationState.candidateVersion)
@@ -193,7 +275,11 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                     next to previous
                 }
             }
-            override fun leaveMaintenance() { maintenance = false; keyGate.running(started) }
+            override fun leaveMaintenance() {
+                maintenance = false
+                keyGate.running(started)
+                publishDeploymentSettings()
+            }
             override suspend fun <T> onOwner(operation: () -> T) = this@DirectRimeBackend.onOwner(operation)
             override fun clearBinding(generation: Long) = this@DirectRimeBackend.clearBinding(generation)
             override fun publishMaintenanceStatus(generation: Long) {
@@ -265,6 +351,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         initialize = {
             // EngineLifecycleController may start this Backend more than once. Never attribute an
             // assets/config failure in this run to the prior run's external selection or guard.
+            invalidateDeploymentSettings()
             engineOperations.resetStartupState()
             try {
                 startupStage("assets") { DataManager.sync() }
@@ -280,6 +367,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                 startupError = ""
                 refreshSchemas()
                 engineOperations.startupSucceeded()
+                publishDeploymentSettings()
             } catch (e: Exception) {
                 engineOperations.startupFailed(e)
                 startupError = e.message ?: "引擎启动失败"
@@ -300,6 +388,8 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         },
         finalize = {
             statusHints.clear()
+            invalidateDeploymentSettings()
+            publishedConfiguration.value = schemaConfigurationRevision
             try { if (started) Native.stop() }
             finally { started = false; configuredEvoFamily = false; snapshot = null }
         },
@@ -354,7 +444,8 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         "core_us=${values[0] / 1000} read_commit_us=${values[1] / 1000} read_context_us=${values[2] / 1000} read_status_us=${values[3] / 1000} input_tabs_us=${values[4] / 1000} core_cpu_us=${if (values[5] < 0) -1 else values[5] / 1000} core_minflt=${values[6]} core_majflt=${values[7]} core_nvcsw=${values[8]} core_nivcsw=${values[9]} io_open_us=${values[10] / 1000} io_read_us=${values[11] / 1000} io_write_us=${values[12] / 1000} io_sync_us=${values[13] / 1000} io_stat_us=${values[14] / 1000} io_calls=${values[15]} input_priority=${interactivePriority.lastPriority}"
     private fun refreshSchemas() {
         schemas = Native.schemaEntries().toList().chunked(2).map { it[0] to it[1] }
-        inputTypeOperations.restorePreferences(schemas.map { it.first })
+        if (configuredEvoFamily && !Native.nativeSettingsAvailable())
+            inputTypeOperations.restorePreferences(schemas.map { it.first })
     }
     /**
      * Password fields are a direct-input editor unless the user explicitly allows the input
@@ -418,6 +509,14 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         val details = interactivePriority.run {
             val before = Native.sessionStats()
             val beginAt = SystemClock.elapsedRealtimeNanos()
+            if (!directBootMode && AppPrefs.isInitialized()) {
+                val presentation = AppPrefs.getInstance().candidates
+                val requested = presentation.codeChoiceReadable.getValue() to presentation.codeChoiceSecondLayer.getValue()
+                if (requested != codeChoicePresentation) {
+                    Native.setCodeChoicePresentation(requested.first, requested.second)
+                    codeChoicePresentation = requested
+                }
+            }
             val result = Native.beginInput(
                 generation, program, noLearning, useSingleRimeSession(), startInChineseMode()
             )
@@ -547,12 +646,12 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
 
     private fun requestAssetPrewarm() {
         if (directBootMode) return
-        assetPrewarmer.request {
+        assetPrewarmer.request { active ->
             val value = snapshot
             if (!started || maintenance || value?.ready != true || value.generation != inputSession ||
                 value.ascii || value.preedit.isNotEmpty() || forwardsKeysDirectly() ||
                 flags.flags and CapabilityFlag.PasswordOrSensitive.flag != 0UL) null
-            else DirectRimeAssetPrewarmer.Assets(config.user, shared, Native.prewarmAssets())
+            else DirectRimeAssetPrewarmer.Assets(config.user, shared, Native.prewarmAssets(active))
         }
     }
 
@@ -734,8 +833,11 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         }.toTypedArray()
     }
     override suspend fun getCandidateActions(idx: Int): Array<CandidateAction> {
-        val sequence = if (idx < 0) emptyList<CandidateAction>() else onOwner {
-            DirectRimeCandidateSequence.actions(sequenceKeys(), configuredEvoFamily)
+        if (idx < 0) return emptyArray()
+        val sequence = onOwner {
+            if (started && !maintenance && Native.candidateEditAvailable())
+                DirectRimeCandidateSequence.nativeActions()
+            else DirectRimeCandidateSequence.actions(sequenceKeys(), configuredEvoFamily)
         }
         // EVO auto_delete already deletes this selected candidate's automatic learning.
         val forget = if (sequence.any { it.id == DirectRimeCandidateSequence.Operation.AutoDelete.id })
@@ -761,8 +863,9 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         if (DirectRimeCandidateSequence.operation(actionIdx) == null) return false
         // The schema's key is read on the owner after admission, so a stale target never reaches JNI.
         return performAction(if (global) 15 else 14, idx, expected, value = {
-            DirectRimeCandidateSequence.keyArgument(sequenceKeys(), actionIdx, configuredEvoFamily)
-        })?.ready == true
+            if (Native.candidateEditAvailable()) DirectRimeCandidateSequence.nativeArgument(actionIdx)
+            else DirectRimeCandidateSequence.keyArgument(sequenceKeys(), actionIdx, configuredEvoFamily)
+        })?.let { it.ready && it.handled } == true
     }
 
     /** Owner only. Native validates Wanxiang Lua or the configured EVO editor's declared bindings. */
@@ -778,14 +881,32 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         }
     }
 
-    override suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean = onOwner {
-        val index = DirectRimeStatusMenu.schemaIndex(id, schemas.size)
-        if (inputSession != expectedInputSession || index == null) false
-        else {
-            demandSessionForAction()
-            act(3, value = schemas[index].first)?.ready == true
-        }
+    override suspend fun rimeSchemaMenu(): RimeSchemaMenu = onOwner {
+        val generation = inputSession
+        val selected = snapshot?.takeIf { it.generation == generation && it.ready }?.schema
+            ?: if (started && !maintenance) Native.currentSchema() else ""
+        RimeSchemaMenu(generation, selected, schemas.map { (id, label) -> RimeSchemaMenu.Entry(id, label) })
     }
+
+    override suspend fun activateSchemaActionIfCurrent(id: Int, expectedInputSession: Long): Boolean = onOwner {
+        val index = DirectRimeStatusMenu.schemaIndex(id, schemas.size) ?: return@onOwner false
+        selectSchemaOnOwner(schemas[index].first, expectedInputSession)
+    }
+
+    override suspend fun selectRimeSchema(schemaId: String, expectedInputSession: Long): Boolean = onOwner {
+        selectSchemaOnOwner(schemaId, expectedInputSession)
+    }
+
+    private fun selectSchemaOnOwner(schemaId: String, expectedInputSession: Long): Boolean {
+        if (expectedInputSession != inputSession || !started || maintenance || schemas.none { it.first == schemaId })
+            return false
+        demandSessionForAction()
+        if (expectedInputSession != inputSession) return false
+        return act(3, value = schemaId)?.let {
+            it.ready && it.handled && it.schema == schemaId && expectedInputSession == inputSession
+        } == true
+    }
+
     override suspend fun setCandidatePagingMode(mode: Int) { onOwner { pagingMode = mode; refreshPresentation(forceCandidates = true) } }
     private fun refreshPresentation(forceCandidates: Boolean = false) {
         // Read fresh output; never move raw input or replay a commit-bearing cached snapshot.
@@ -815,7 +936,8 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     override suspend fun triggerCandidateListTabAction(id: Int) { performAction(if (id == -1) 7 else 4, id) }
     override suspend fun triggerCandidateListTabActionIfCurrent(target: CandidateTabActionTarget): Boolean =
         target.id >= -1 &&
-            performAction(if (target.id == -1) 7 else 4, target.id, tabContext = target.context)?.ready == true
+            performAction(if (target.id == -1) 7 else 4, target.id, tabContext = target.context)
+                ?.let { it.ready && it.handled } == true
 
     override suspend fun availableIme() = arrayOf(inputMethodEntryCached)
     override suspend fun enabledIme() = availableIme()
@@ -873,7 +995,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                 demandSessionForAction()
                 when (val command = DirectRimeStatusMenu.resolveOwnerCommand(id, schemas, optionRows)) {
                     DirectRimeStatusMenu.OwnerCommand.ToggleMode -> act(6)
-                    is DirectRimeStatusMenu.OwnerCommand.SelectSchema -> act(3, value = command.schema)
+                    is DirectRimeStatusMenu.OwnerCommand.SelectSchema -> selectSchemaOnOwner(command.schema, inputSession)
                     is DirectRimeStatusMenu.OwnerCommand.SetOptions -> command.changes.forEach { change ->
                         act(8, if (change.enabled) 1 else 0, change.name)
                     }
@@ -890,10 +1012,25 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
 
     private suspend fun maintain(refreshAfterOperation: Boolean = true, operation: () -> Unit) =
         maintenanceCoordinator.run(refreshAfterOperation, operation)
-    private suspend fun redeploy() = maintain {
-        if (started) check(Native.deploy()) { "部署失败，请检查方案文件后重新部署" }
-        else restartNative()
+    private val deploymentInputs by lazy {
+        DirectRimeDeploymentInputs(File(context.noBackupFilesDir, "deployed-config-inputs"))
     }
+
+    private fun deployWorkspace(restart: Boolean) {
+        invalidateDeploymentSettings()
+        val inputs = if (directBootMode) null else deploymentInputs.inspect(config.user, shared)
+        if (restart || !started || inputs?.needsRecheck == true) {
+            if (started) engineOperations.stopForRestart()
+            try { inputs?.invalidateSourceBackedConfigs() } catch (error: Exception) {
+                try { engineOperations.restart() } catch (recovery: Exception) { error.addSuppressed(recovery) }
+                throw error
+            }
+            engineOperations.restart()
+        } else check(Native.deploy()) { "部署失败，请检查方案文件后重新部署" }
+        if (Native.deploymentDegraded()) Logx.w(LogTag.RimeLifecycle, "部分方案部署失败，当前方案仍可用")
+        else inputs?.completed()
+    }
+    private suspend fun redeploy() = maintain { deployWorkspace(restart = false) }
     private suspend fun synchronize() = maintain { check(Native.sync()) { "用户词典同步失败" } }
 
     /**
@@ -910,13 +1047,18 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
 
     /** Native option revisions are local to an Engine slot and can collide across identities. */
     private fun resetEngineSlotPresentationCaches() {
+        invalidateDeploymentSettings()
+        codeChoicePresentation = null
         optionRows = emptyList()
         optionsRevision = Long.MIN_VALUE
         inputMethodEntryCache.clear()
         publicationState.clearStatusActions()
     }
-    private fun stopNativeForRestart() = engineOperations.stopForRestart()
-    private fun restartNative() = engineOperations.restart()
+    private fun stopNativeForRestart() {
+        invalidateDeploymentSettings()
+        engineOperations.stopForRestart()
+    }
+    private fun restartNative() = deployWorkspace(restart = true)
 
     override fun setLogRule(verbose: Boolean) {}
     override fun translate(str: String, domain: String) = str
@@ -967,6 +1109,15 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     )
     override suspend fun setAddonState(name: Array<String>, state: BooleanArray) { require(state.all { it }) { "Rime 引擎不可关闭" } }
     override suspend fun getAddonSubConfig(addon: String, path: String): RawConfig {
+        if (path == "resource-imports" || path == "resource-imports-refresh") return readResourceCatalog(path == "resource-imports-refresh")
+        if (path == "clean-deploy-target") return onOwner {
+            check(started && !maintenance && !directBootMode) { "输入引擎正在准备或不可用" }
+            RawConfig(arrayOf(inputTypeOperations.workspaceTarget()))
+        }
+        if (path.startsWith("runtime-settings/")) return onOwner {
+            val schema = path.removePrefix("runtime-settings/")
+            inputTypeOperations.readRuntimeSettings(schema, deploymentSettings?.groups)
+        }
         if (path.startsWith("input-types/")) return onOwner { inputTypeOperations.read(path.removePrefix("input-types/")) }
         if (path.startsWith("wanxiang-settings/")) {
             val file = path.removePrefix("wanxiang-settings/")
@@ -979,8 +1130,15 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             }
         }
         return onOwner { when(path) {
+            "schema-switch-selection" -> RawConfig(arrayOf(
+                RawConfig("Supported", started && !maintenance && Native.schemaSwitchSelectionAvailable())
+            ))
             "profile-manager" -> config.directoryState()
-            "schema-selector" -> RawConfig(arrayOf(RawConfig("Items", if (started) Native.schemaSelection() else "")))
+            "schema-selector" -> if (started && !maintenance && !directBootMode) RawConfig(arrayOf(
+                RawConfig("Items", deploymentSettings?.let { it.selection ?: Native.schemaSelection().also { value -> it.selection = value } } ?: Native.schemaSelection()), RawConfig("Schema", Native.currentSchema()),
+                inputTypeOperations.workspaceTarget(),
+            )) else RawConfig(arrayOf(RawConfig("Items", ""),
+                RawConfig("Error", startupError.ifBlank { context.getString(R.string.rime_engine_preparing_or_unavailable) })))
             // The schema a new session would use; settings pages must read the scheme files
             // belonging to it instead of assuming the fixed Wanxiang file names.
             "current-schema" -> RawConfig(arrayOf(RawConfig("Schema", if (started) Native.currentSchema() else "")))
@@ -989,6 +1147,13 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     }
     override suspend fun setAddonSubConfig(addon: String, path: String, config: RawConfig) {
         when(path) {
+            "runtime-setting" -> {
+                val request = currentCoroutineContext()
+                onOwner {
+                    inputTypeOperations.selectRuntimeSetting(config) { request.ensureActive() }
+                    deploymentSettings?.groups?.remove(config.findByName("Schema")?.value)
+                }
+            }
             "input-type" -> {
                 val request = currentCoroutineContext()
                 onOwner { inputTypeOperations.select(config) { request.ensureActive() } }
@@ -998,6 +1163,21 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
                 this@DirectRimeBackend.config.requireUpdateTarget(config.findByName("Profile")!!.value, config.findByName("Path")!!.value)
                 restartNative()
+            } }
+            "resource-imports-apply" -> withContext(NonCancellable) { maintain {
+                org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
+                val id = java.util.UUID.fromString(config.findByName("RequestId")!!.value)
+                val job = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), id)
+                val request = RimeResourceImports.readRequest(job)
+                require(request.target.revision == schemaConfigurationRevision) { "输入方案配置已改变，请重新打开词库管理" }
+                this@DirectRimeBackend.config.requireUpdateTarget(request.target.profile, request.target.path)
+                val allowExistingDegradation = (request.action == RimeResourceImports.Action.DETACH_ORPHAN ||
+                    request.action == RimeResourceImports.Action.DELETE_ASSET) && Native.deploymentDegraded()
+                val plan = RimeResourceImports.prepare(this@DirectRimeBackend.config.user, shared, job, request)
+                if (plan != null) RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative) {
+                    check(allowExistingDegradation || !Native.deploymentDegraded()) { "部分方案部署失败，导入操作已回滚，请查看实时日志" }
+                    RimeResourceImports.verifyDeployment(this@DirectRimeBackend.config.user, shared, request, plan.resourceReference)
+                }
             } }
             "wanxiang-settings-save" -> withContext(NonCancellable) { maintain {
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
@@ -1040,13 +1220,38 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                     context,
                     this@DirectRimeBackend.config,
                     config,
-                )?.let { RimeProfileUpdateInstaller.install(it, ::stopNativeForRestart, ::restartNative) }
+                    shared,
+                )?.let { plan ->
+                    RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative) {
+                        plan.extraMount?.let { mount ->
+                            check(!Native.deploymentDegraded()) { "部分方案部署失败，挂载已回滚" }
+                            RimeResourceImports.verifyWanxiangExtras(plan.user, shared, mount)
+                        }
+                    }
+                }
+            } }
+            "clean-deploy" -> withContext(NonCancellable) { maintain {
+                org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
+                val target = requireNotNull(config.findByName("Target"))
+                engineRepository.profileMutationLease().use {
+                    inputTypeOperations.requireWorkspace(target)
+                    val user = this@DirectRimeBackend.config.user.canonicalFile
+                    stopNativeForRestart()
+                    try { DirectRimeMaintenanceFiles.clearCompiledResources(user, shared) }
+                    catch (error: Exception) {
+                        try { restartNative() } catch (recovery: Exception) { error.addSuppressed(recovery) }
+                        throw error
+                    }
+                    restartNative()
+                }
             } }
             "deploy" -> redeploy()
             "sync" -> synchronize()
             "schema-selector" -> maintain {
+                config.findByName("Target")?.let(inputTypeOperations::requireWorkspace)
                 val command = DirectRimeManagementCommands.schemaSelection(config)
                 check(Native.selectSchemas(command.ids.toTypedArray())) { "无法保存输入方案选择" }
+                invalidateDeploymentSettings()
                 check(Native.deploy()) { "部署失败，请检查方案文件" }
             }
             "profile-manager" -> maintain {

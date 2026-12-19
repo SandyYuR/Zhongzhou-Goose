@@ -37,7 +37,7 @@ import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(
-    sdk = [28], qualifiers = "w360dp-h640dp-mdpi", application = FcitxApplication::class,
+    sdk = [30], qualifiers = "w360dp-h640dp-mdpi", application = FcitxApplication::class,
     shadows = [EditorApplicationShadow::class],
 )
 class SymbolSettingsFragmentTest {
