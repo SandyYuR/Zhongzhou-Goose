@@ -140,6 +140,28 @@ interface SpeechRecognitionDelegate {
 }
 
 /**
+ * Optional companion capability for [SpeechRecognitionDelegate]: offset-level view of the
+ * editor, so the session can tell whether the preview it composed is still where the caret
+ * is.
+ *
+ * Without it the session only knows *lengths*: it assumes every preview it composes lands
+ * immediately after the committed text, because the app layer places composing text at the
+ * cursor. That assumption silently breaks as soon as the user taps into another part of the
+ * field mid-session — the next preview then overwrites whatever sits at the new caret.
+ */
+interface SpeechComposingAnchor {
+    /** Offset the next [SpeechRecognitionDelegate.setComposingText] would start at. */
+    fun composingStartOffset(): Int
+
+    /**
+     * The caret left the preview: stop treating composed text as a continuation of the
+     * committed prefix from now on. [committedLength] is how much permanent text this session
+     * already produced.
+     */
+    fun forgetComposingAnchor(committedLength: Int)
+}
+
+/**
  * Speech recognition session: owns delegate side effects around the shared
  * [EventStateMachine] lifecycle.
  *
@@ -171,6 +193,15 @@ class SpeechRecognitionSession(
      */
     private var previewText = ""
 
+    /**
+     * Offset where [previewText] was composed, or null when nothing is composed. Tracked only
+     * when the delegate exposes [SpeechComposingAnchor]; otherwise -1 and never verified.
+     */
+    private var previewStart = -1
+
+    /** Set once the caret was seen outside the preview; the prefix stops growing. */
+    private var anchorLost = false
+
     private val stateMachine =
         SpeechRecognitionStateMachine.new(verboseLog) { delegate.onStateChanged(it) }
     val state: SpeechSessionState
@@ -181,6 +212,8 @@ class SpeechRecognitionSession(
         if (state != SpeechSessionState.IDLE) return
         committedPrefix = ""
         previewText = ""
+        previewStart = -1
+        anchorLost = false
         volumeNormalizer.reset()
         stateMachine.push(StartRequested)
         stateMachine.setBooleanState(Active, true)
@@ -218,7 +251,9 @@ class SpeechRecognitionSession(
     fun stop() {
         when (state) {
             SpeechSessionState.LISTENING, SpeechSessionState.STARTING -> {
-                stateMachine.push(StopRequested)
+                // Guarded by Active: a stop that arrives between Finalized and the next
+                // StartRequested must not push a transition the machine cannot take.
+                stateMachine.push(StopRequested, SpeechRecognitionStateMachine.BooleanKey.Active to true)
                 delegate.stopRecognition()
             }
             SpeechSessionState.AWAITING_RESULTS -> {
@@ -250,6 +285,7 @@ class SpeechRecognitionSession(
         if (state == SpeechSessionState.IDLE) return
         if (dropComposing) delegate.discardComposingText()
         previewText = ""
+        previewStart = -1
         stateMachine.push(Finalized)
         stateMachine.setBooleanState(Active, false)
     }
@@ -269,6 +305,11 @@ class SpeechRecognitionSession(
     fun onPartialResultWithHistory(text: String, previousText: String) {
         if (state == SpeechSessionState.IDLE) return
         if (text.isBlank()) return
+        // Once the preview was abandoned (see [anchorStillValid]) every further write would
+        // land on whatever the user moved the caret to; keep the transcript flowing for the
+        // final commit instead of overwriting their edit with previews.
+        if (anchorLost) return
+        if (!anchorStillValid()) return
 
         if (text.startsWith(previousText) && previousText.isNotEmpty()) {
             // the new text extends the previous one: the previous preview (in full)
@@ -277,32 +318,66 @@ class SpeechRecognitionSession(
             if (previewText.isNotEmpty()) {
                 delegate.confirmComposingText()
                 previewText = ""
+                previewStart = -1
             }
             committedPrefix = previousText
             // only the new part composes
             val newPart = text.substring(committedPrefix.length)
             if (newPart.isNotBlank()) {
-                previewText = newPart
-                delegate.setComposingText(newPart)
+                compose(newPart)
             }
         } else if (text.startsWith(committedPrefix)) {
             // simple update: show the new suffix as composing
             val newPart = text.substring(committedPrefix.length)
             if (newPart.isNotBlank()) {
-                previewText = newPart
-                delegate.setComposingText(newPart)
+                compose(newPart)
             } else if (previewText.isNotEmpty()) {
                 // the transcript shrank back to the already-committed prefix: the stale
                 // preview is no longer part of it and must not stay in the composing region
                 previewText = ""
+                previewStart = -1
                 delegate.discardComposingText()
             }
         } else {
             // transcript was revised: show everything as composing again
             committedPrefix = ""
-            previewText = text
-            delegate.setComposingText(text)
+            compose(text)
         }
+    }
+
+    /** Compose [text] as the preview and remember where it landed. */
+    private fun compose(text: String) {
+        previewText = text
+        previewStart = (delegate as? SpeechComposingAnchor)?.composingStartOffset() ?: -1
+        delegate.setComposingText(text)
+    }
+
+    /**
+     * Check that the caret is still where the preview is, before writing to it again.
+     *
+     * The app layer inserts composing text at the cursor, so a preview composed earlier only
+     * stays comparable with the committed prefix while the caret sits right after it. Delegate
+     * implementations that cannot report offsets are trusted as before; the ones that can
+     * (the IME does) let the session notice a caret move that the host never surfaced as a
+     * selection update — for example because the editor recreated its input connection.
+     *
+     * When the caret is gone, the preview is already permanent in the editor (moving the
+     * caret finishes the composition) and is adopted into the prefix; the session keeps
+     * dictating but stops previewing.
+     */
+    private fun anchorStillValid(): Boolean {
+        val anchor = delegate as? SpeechComposingAnchor ?: return true
+        if (previewText.isEmpty() || previewStart < 0) return true
+        // While the composition is intact this is the preview's own start; once the editor
+        // finished it (caret moved, field touched) it is the caret, which sits after the
+        // preview — so anything but the original offset means the preview was abandoned.
+        if (anchor.composingStartOffset() == previewStart) return true
+        committedPrefix += previewText
+        previewText = ""
+        previewStart = -1
+        anchorLost = true
+        anchor.forgetComposingAnchor(committedPrefix.length)
+        return false
     }
 
     /**
@@ -316,6 +391,7 @@ class SpeechRecognitionSession(
         if (previewText.isEmpty()) return
         committedPrefix += previewText
         previewText = ""
+        previewStart = -1
     }
 
     fun onEndOfSpeech() {

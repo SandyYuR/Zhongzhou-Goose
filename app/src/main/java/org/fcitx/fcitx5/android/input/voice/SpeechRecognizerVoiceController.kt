@@ -198,7 +198,7 @@ class SpeechRecognizerVoiceController(private val service: FcitxInputMethodServi
         // onStartInputView fires on every focus change; pre-warm each service once per
         // preference instead of creating and destroying a SpeechRecognizer each time.
         if (warmedUpComponent == component) return
-        if (!RecognitionServiceRegistry.isAvailable(service, component)) return
+        if (RecognitionServiceRegistry.probe(service, component) != null) return
         Logx.d(LogTag.Voice) { "speech warm-up component=${component.flattenToShortString()}" }
         warmedUpComponent = component
         acquireServiceBinding()
@@ -244,16 +244,56 @@ class SpeechRecognizerVoiceController(private val service: FcitxInputMethodServi
             return false
         }
         val component = componentFor(preferredVoiceInput.getValue())
-        val available = if (component != null) {
-            RecognitionServiceRegistry.isAvailable(service, component)
+        if (component != null) {
+            // A picked component can be uninstalled, disabled or protected by a permission we
+            // do not hold. Check what the framework checks at startListening so the error
+            // names the reason instead of surfacing later as a silent ERROR_CLIENT.
+            val reason = RecognitionServiceRegistry.probe(service, component)
+            if (reason != null) {
+                notifyError(unavailableMessage(component, reason))
+                return false
+            }
         } else {
-            SpeechRecognizer.isRecognitionAvailable(service)
-        }
-        if (!available) {
-            notifyError(service.getString(R.string.voice_error_not_available))
-            return false
+            // The system default is not "any installed engine": it is the component in
+            // Settings.Secure.voice_recognition_service, which can be empty or point at a
+            // package declaring an unrelated permission.
+            if (!SpeechRecognizer.isRecognitionAvailable(service)) {
+                notifyError(service.getString(R.string.voice_error_not_available))
+                return false
+            }
+            val reason = RecognitionServiceRegistry.probeDefault(service)
+            if (reason != null) {
+                notifyError(service.getString(reasonMessageRes(reason)))
+                return false
+            }
         }
         return true
+    }
+
+    /** Name the engine and the reason it cannot be used, so the message is actionable. */
+    private fun unavailableMessage(
+        component: ComponentName,
+        reason: RecognitionServiceUnavailable
+    ): String {
+        val label = runCatching {
+            service.packageManager.getServiceInfo(component, 0)
+                .loadLabel(service.packageManager).toString()
+        }.getOrNull()
+        val base = if (label.isNullOrBlank()) {
+            component.packageName
+        } else {
+            service.getString(R.string.voice_engine_speech_default_format, label)
+        }
+        return "$base · ${service.getString(reasonMessageRes(reason))}"
+    }
+
+    @StringRes
+    private fun reasonMessageRes(reason: RecognitionServiceUnavailable): Int = when (reason) {
+        RecognitionServiceUnavailable.NOT_INSTALLED -> R.string.voice_speech_unavailable_not_installed
+        RecognitionServiceUnavailable.NOT_EXPORTED -> R.string.voice_speech_unavailable_not_exported
+        RecognitionServiceUnavailable.MISSING_PERMISSION -> R.string.voice_speech_unavailable_permission
+        RecognitionServiceUnavailable.NOT_CONFIGURED -> R.string.voice_speech_unavailable_not_configured
+        RecognitionServiceUnavailable.NOT_A_RECOGNITION_SERVICE -> R.string.voice_speech_unavailable_not_service
     }
 
     private fun notifyError(message: String) {
@@ -378,7 +418,7 @@ class SpeechRecognizerVoiceController(private val service: FcitxInputMethodServi
         )
     }
 
-    private val delegate: SpeechRecognitionDelegate = object : SpeechRecognitionDelegate {
+    private val delegate: SpeechRecognitionDelegate = object : SpeechRecognitionDelegate, SpeechComposingAnchor {
         override fun startRecognition() {
             previousPartialResult = ""
             editorToken = service.editorSession.capture()
@@ -428,6 +468,12 @@ class SpeechRecognizerVoiceController(private val service: FcitxInputMethodServi
             if (!hasValidEditorTarget()) return
             Logx.i(LogTag.Voice, "speech commit len=${text.length}")
             service.commitSpeechText(text)
+        }
+
+        override fun composingStartOffset(): Int = service.speechComposingStart()
+
+        override fun forgetComposingAnchor(committedLength: Int) {
+            Logx.i(LogTag.Voice, "speech preview abandoned; committed=$committedLength")
         }
 
         override fun requestMicrophonePermission() {

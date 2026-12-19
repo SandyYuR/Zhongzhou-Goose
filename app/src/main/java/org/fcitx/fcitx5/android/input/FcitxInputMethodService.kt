@@ -1256,6 +1256,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun handleBackspaceDirectly() {
+        // A backspace during dictation edits the composing region the preview lives in. Turn
+        // the preview permanent first, so the deletion hits real text and the session's
+        // committed prefix stays in step with the editor.
+        acceptSpeechPreview()
         if (textProcessing.directBackspace()) return
         if (jsAppInputConnection != null) { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); return }
         val ic = currentInputConnection ?: return
@@ -1516,6 +1520,15 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
         Logx.i(LogTag.Voice, "speech composing finished len=$length")
     }
+
+    /**
+     * Offset where [setSpeechComposingText] would place the next preview. Exposed so the
+     * session can tell whether the preview it composed is still sitting at the caret: a user
+     * tap elsewhere leaves the composing region behind, and the next preview would then
+     * overwrite text the user did not ask to replace.
+     */
+    fun speechComposingStart(): Int =
+        if (composing.isEmpty()) selection.latest.start else composing.start
 
     /** Drop the speech preview without committing it and move the cursor back to its start. */
     fun discardSpeechComposing() {

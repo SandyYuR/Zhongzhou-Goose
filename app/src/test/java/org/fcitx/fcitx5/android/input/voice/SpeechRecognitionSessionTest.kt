@@ -410,4 +410,77 @@ class SpeechRecognitionSessionTest {
         assertEquals(SpeechSessionState.IDLE, session.state)
         assertFalse(delegate.ops.contains(Op.Notify(SpeechRecognitionError.CLIENT)))
     }
+
+    /**
+     * A delegate that can report where the composing region starts. `caretOffset` stands in
+     * for the editor: composing text lands at the caret, and the user can move it at will.
+     */
+    private class AnchoredDelegate(var caretOffset: Int = 0) :
+        SpeechRecognitionDelegate, SpeechComposingAnchor {
+        val ops = mutableListOf<Op>()
+        var forgotten = 0
+        override fun startRecognition() {}
+        override fun stopRecognition() { ops += Op.Stop }
+        override fun cancelRecognition() { ops += Op.Cancel }
+        override fun destroyRecognition() { ops += Op.Destroy }
+        override fun setComposingText(text: String) { ops += Op.Compose(text) }
+        override fun confirmComposingText() { ops += Op.Confirm }
+        override fun discardComposingText() { ops += Op.Discard }
+        override fun commitText(text: String) { ops += Op.Commit(text) }
+        override fun requestMicrophonePermission() {}
+        override fun onAudioLevel(active: Boolean, level: Float) {}
+        override fun notifyError(error: SpeechRecognitionError) { ops += Op.Notify(error) }
+        override fun onStateChanged(state: SpeechSessionState) {}
+        override fun composingStartOffset(): Int = caretOffset
+        override fun forgetComposingAnchor(committedLength: Int) { forgotten++ }
+    }
+
+    private fun listening(session: SpeechRecognitionSession) {
+        session.start()
+        session.onReadyForSpeech()
+    }
+
+    @Test
+    fun `partials stop previewing once the caret left the composing preview`() {
+        val delegate = AnchoredDelegate(caretOffset = 0)
+        val session = SpeechRecognitionSession(delegate)
+        listening(session)
+        session.onPartialResultWithHistory("ni", "")
+        // the user tapped into another part of the field: the next write would land there
+        delegate.caretOffset = 42
+        session.onPartialResultWithHistory("ni hao", "ni")
+        assertEquals(listOf(Op.Compose("ni")), delegate.ops.filterIsInstance<Op.Compose>())
+        assertEquals(1, delegate.forgotten)
+        // later partials stay silent, but the final result still reaches the caret
+        session.onPartialResultWithHistory("ni hao shi", "ni hao")
+        session.onResult("ni hao shi jie")
+        assertEquals(listOf(Op.Compose("ni")), delegate.ops.filterIsInstance<Op.Compose>())
+        // the abandoned preview was adopted as permanent text, so only the rest is committed
+        assertEquals(listOf(Op.Commit(" hao shi jie")), delegate.ops.filterIsInstance<Op.Commit>())
+    }
+
+    @Test
+    fun `an intact caret keeps the incremental preview`() {
+        val delegate = AnchoredDelegate(caretOffset = 0)
+        val session = SpeechRecognitionSession(delegate)
+        listening(session)
+        session.onPartialResultWithHistory("ni", "")
+        session.onPartialResultWithHistory("ni hao", "ni")
+        assertEquals(0, delegate.forgotten)
+        session.onResult("ni hao shi jie")
+        assertEquals(listOf(Op.Compose("ni"), Op.Compose(" hao")), delegate.ops.filterIsInstance<Op.Compose>())
+        // the remainder still contains the live preview, which commitText replaces in place
+        assertEquals(listOf(Op.Commit(" hao shi jie")), delegate.ops.filterIsInstance<Op.Commit>())
+    }
+
+    @Test
+    fun `a stop after the session finalized does not resurrect it`() {
+        val delegate = FakeDelegate()
+        val session = listeningSession(delegate)
+        session.onResult("ni")
+        assertEquals(SpeechSessionState.IDLE, session.state)
+        session.stop()
+        assertEquals(SpeechSessionState.IDLE, session.state)
+        assertEquals(0, delegate.ops.count { it == Op.Stop })
+    }
 }
