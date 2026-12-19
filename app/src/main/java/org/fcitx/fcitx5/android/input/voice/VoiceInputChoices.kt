@@ -14,12 +14,25 @@ internal object VoiceInputChoices {
         val system = InputMethodUtil.listVoiceInputMethods().map { (info, _) ->
             Entry(info.id, info.loadLabel(context.packageManager).toString(), context.getString(R.string.voice_engine_system))
         }
+        val speech = listOf(
+            Entry(
+                SpeechRecognizerVoiceController.SYSTEM_DEFAULT_ID,
+                context.getString(R.string.voice_engine_speech_default),
+                context.getString(R.string.voice_engine_speech),
+            )
+        ) + RecognitionServiceRegistry.query(context).map { candidate ->
+            Entry(
+                SpeechRecognizerVoiceController.ID_PREFIX + candidate.component.flattenToString(),
+                candidate.label,
+                context.getString(R.string.voice_engine_speech),
+            )
+        }
         val plugins = VoiceInputProviderManager.listProviders(context).map {
             Entry(it.id, it.label.toString(), context.getString(
                 if (JsVoiceProviders.specOf(it.id) != null) R.string.voice_engine_javascript else R.string.voice_engine_plugin,
             ))
         }
         return listOf(Entry("", context.getString(R.string.system_default), context.getString(R.string.voice_engine_system))) +
-            system + plugins
+            system + speech + plugins
     }
 }
