@@ -249,20 +249,20 @@ tools/test-material-settings.sh
 | 输入性能 Python 工具、采样脚本 | 工具单测在轻量任务中执行。节拍 Kotlin 探针改动另走 Debug 和 AndroidTest 编译 |
 | 应用 JVM 测试或其夹具 | 完整 JVM 门禁 |
 | 应用生产代码、资源、共用前端模块 | JVM、ARM64 Debug 与审计、API 35 前端设备回归，含设置页和明暗模式截图 |
-| 主界面、设置导航与动效、主题、应用资源或清单 | 额外运行 API 34、35、36 系统返回手势测试 |
-| 单独修改设置页或导航测试脚本 | 分别运行 API 35 设置页测试或三版导航测试 |
+| 主界面、设置导航与动效、主题、应用资源或清单 | 额外运行 API 34、35、36 与 37.0 系统返回手势测试 |
+| 单独修改设置页或导航测试脚本 | 分别运行 API 35、37.0 设置页测试或四版导航测试 |
 | 独立诊断模块的 JVM / AndroidTest | 分别进入原生与诊断 JVM 任务 / 引擎设备冒烟 |
 | JNI、共享快照或夹具、SDK 锁、构建配置、未知路径 | JVM、Debug、两种 64 位构建、原生契约、引擎与前端设备回归。导航按相关路径单独选择 |
 
 多类改动取并集。PR 选择器比较测试合并提交与目标父提交，默认分支推送比较推送前后的完整差异，删除和重命名均计入。基线无法确认时，PR 运行全套检查，默认分支额外运行两组设置测试。本人和贡献者的代码 PR 使用同一套规则，外部 fork 的运行受 GitHub 审批策略约束。[设置检查与运行记录](changes/2026-12-17-pr95-input-ci)
 
-**Material settings UI** 由 PR CI 和默认分支推送的 Commit CI 按路径调用。独立设置页和完整前端共用 `tools/test-material-settings.sh`。完整前端把其他测试类传入同一轮 API 35 测试，设置页只运行一次。两种入口都核验 JUnit 结果和明暗截图。导航测试使用带 SystemUI 的系统镜像，开启动画并验证边缘返回的取消和完成。尚未创建 PR 的开发分支可在 [Actions → Material settings UI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/material-settings.yml) 选择分支，手动运行页面与三版导航测试。
+**Material settings UI** 由 PR CI 和默认分支推送的 Commit CI 按路径调用。独立设置页和完整前端共用 `tools/test-material-settings.sh`。完整前端把其他测试类传入同一轮 API 35 测试；独立设置页覆盖 API 35 与 37.0，且逐版上传 JUnit 结果和明暗截图。导航测试使用带 SystemUI 的系统镜像，开启动画并在 API 34、35、36、37.0 验证边缘返回的取消和完成。尚未创建 PR 的开发分支可在 [Actions → Material settings UI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/material-settings.yml) 选择分支，手动运行完整矩阵。
 
 **Direct Rime CI** 手动选择 `all` 时，原生契约与完整前端 APK 共用一份 ARM64 SDK，引擎与前端设备测试共用一份 x86_64 SDK。`engine-smoke` 只有一个设备任务，直接准备 x86_64 SDK。专项性能工作流按各自的手动协议执行，冷启动探针的构建和设备测试共用仓库内固定的 EVO 清单。[工作流核对记录](changes/2026-12-17-pr95-input-ci)
 
 默认分支的 **Commit CI** 构建签名的 `arm64-v8a`、`x86_64` Release，运行 ART profile 审计与 JVM 测试，并上传 `direct-rime-frontend-<abi>-release`。推送不会创建标签或 GitHub Release。
 
-发布时进入 [Actions → Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/ci.yml) → **Run workflow**，选择默认分支 `Zhongzhou-Goose`，勾选 `publish_release`（默认不勾选）后运行。只有此次运行的四路签名构建与 JVM 门禁全部成功，才创建 Nightly 预发布；资产由 `tools/foxy-perf/prepare-release-assets.py` 校验，文件名为 `zhongzhoue-<versionName>-<abi>.apk`。不勾选仅运行构建与验证。
+发布时进入 [Actions → Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/workflows/ci.yml) → **Run workflow**，选择默认分支 `Zhongzhou-Goose`，勾选 `publish_release`（默认不勾选）后运行。只有此次运行的两路签名构建与 JVM 门禁全部成功，才创建 Nightly 预发布；资产由 `tools/foxy-perf/prepare-release-assets.py` 校验，文件名为 `zhongzhoue-<versionName>-<abi>.apk`。不勾选仅运行构建与验证。
 实际执行项以 workflow 内容为准；`lintFxDebug` 通过不等于所有构建变体的 lint 均已执行。测试类“仍在仓库里”不等于仍被 CI 执行。
 
 PR Debug 在准备固定 NDK 后，用 4 GiB Gradle 堆一次执行 `assembleFxDebug`、`compileFxDebugAndroidTestKotlin` 和 `lintFxDebug`。节拍和 P4 触摸探针只在这个作业的 AndroidTest 源目录中临时编译。Gradle 的资产和 CMake 任务依赖会准备并校验 SDK，随后审计本次 APK 与链接输入。Commit CI 的签名 Release 通过 `tools/foxy-perf/build-release.sh` 使用同轮 SDK。两条流程均在构建前恢复 Gradle 缓存。缓存未命中时，Wrapper 按 `gradle/wrapper/gradle-wrapper.properties` 中的固定地址下载分发包，网络超时为 60 秒。
