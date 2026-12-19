@@ -1,0 +1,73 @@
+{
+  "base": "526b31162e06bc0fd489a27c0692226156f75b33",
+  "head": "1ae2d1ce0a9c0183e9ba6531cce68c36f04bd850",
+  "source": "PR #95 · 设置反馈与返回手势",
+  "documentation_baseline": "2b11023475e347612b3e1a817e4dc78a7070c427",
+  "generated": "2026-12-18",
+  "commits": [
+    {
+      "sha": "79f0a911e0229e4977825355de285ac6c2f0782a",
+      "subject": "调整(万象更新): 仅在标题栏提供高级设置入口",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangSettingsUiTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateForm.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateFormTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-18-pr95-settings-feedback.md",
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "8ee6e059d495392f94183e473260a2dc16e139a7",
+      "subject": "修复(设置): 让预测性返回的收尾动画使用所选速度",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/SettingsNavigationGesturesTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/common/PaddingPreferenceFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/SettingsPage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/SettingsPageMotion.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/AddonDirProfileManagerFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/ListFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/res/values/strings_settings_customization.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsPageMotionTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-18-pr95-settings-feedback.md",
+        "features/theme/settings-appearance.md",
+        "maintainer/implementation/design-system.md"
+      ]
+    },
+    {
+      "sha": "06beb85ed3551b772668e21ee16272a567e2b41a",
+      "subject": "改进(输入方案): 在设置行内反馈保存进度并回读引擎结果",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsList.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsFeedbackTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-18-pr95-settings-feedback.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "1ae2d1ce0a9c0183e9ba6531cce68c36f04bd850",
+      "subject": "修复(返回手势): 取消预览并恢复页面时清除残余位移与圆角",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/SettingsPage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/SettingsPageMotion.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-18-pr95-settings-feedback.md",
+        "features/theme/settings-appearance.md",
+        "maintainer/implementation/design-system.md"
+      ]
+    }
+  ]
+}

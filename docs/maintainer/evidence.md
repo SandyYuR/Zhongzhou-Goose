@@ -554,6 +554,20 @@
 
 :::
 
+::: details PR #95 提交映射
+
+- <a href="./changes/commit-map-2026-12-19-android11-64bit.json" download>commit-map-2026-12-19-android11-64bit.json</a>
+
+- <a href="./changes/commit-map-2026-12-19-pr95-evo-automount-api37.json" download>commit-map-2026-12-19-pr95-evo-automount-api37.json</a>
+
+- <a href="./changes/commit-map-2026-12-18-pr95-settings-feedback.json" download>commit-map-2026-12-18-pr95-settings-feedback.json</a>
+
+- <a href="./changes/commit-map-2026-12-17-pr95-scheme-settings.json" download>commit-map-2026-12-17-pr95-scheme-settings.json</a>
+
+- <a href="./changes/commit-map-2026-12-17-pr95.json" download>commit-map-2026-12-17-pr95.json</a>
+
+:::
+
 ### maintainer
 
 说明：[catalog](/maintainer/catalog) · [DIRECT_RIME_MAINTAINER_GUIDE_zh-CN](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN) · [documentation](/maintainer/documentation) · [index](/maintainer/) · [LOCAL_BUILD_ENVIRONMENT_zh-CN](/maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN)

@@ -7,6 +7,8 @@
 | 想确认 | 打开 |
 | --- | --- |
 | 某个现行功能的源码入口 | [现行功能文档与源码入口](./feature-coverage) |
+| PR #95 的引擎、资源、部署与万象移植 | [EVO 引擎、万象资源与构建](./2026-12-17-pr95-evo-wanxiang) · [提交映射](./commit-map-2026-12-17-pr95.json) |
+| PR #95 的预编辑、外观、更新页与 CI 验证 | [预编辑、外观、更新页与 CI](./2026-12-17-pr95-input-ci) · [提交映射](./commit-map-2026-12-17-pr95.json) |
 | 代码或文档 PR 会触发哪些检查 | [2026-12-10 CI 验证范围与运行记录](./2026-12-10-ci-workflows) · [提交映射](./commit-map-2026-12-10-ci-workflows.json) |
 | 键盘样式分组、光效调色盘与工具栏动画默认值 | [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up) · [提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json) |
 | 笔画筛选、主题与输入动效的合入范围 | [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects) · [提交映射](./commit-map-2026-12-10.json) |
@@ -20,6 +22,18 @@
 ## 各轮对照与核对记录
 
 ### 2026-12
+
+- [2026-12-19 Android 11 与 64 位 ABI](./2026-12-19-android11-64bit)记录最低版本提升到 API 30，并从应用、EVO SDK、PR CI、Commit CI 和 Release 中移除两种 32 位 ABI。[提交映射](./commit-map-2026-12-19-android11-64bit.json)
+
+- [2026-12-19 PR #95 自动挂载修复与 API 37 适配](./2026-12-19-pr95-evo-automount-api37)记录万象 EVO 自动挂载事务策略修复、中州分支日志回调槽位兼容与 `compileSdk`/`targetSdk` 37 升级。[提交映射](./commit-map-2026-12-19-pr95-evo-automount-api37.json)
+
+- [2026-12-18 PR #95 设置反馈与返回手势](./2026-12-18-pr95-settings-feedback)记录万象高级设置入口、方案选项行内保存与预测性返回调速。[提交映射](./commit-map-2026-12-18-pr95-settings-feedback.json)
+
+- [2026-12-17 PR #95 方案设置与万象更新](./2026-12-17-pr95-scheme-settings)记录 EVO 选项、键盘套装绑定、数据管理入口与首次更新选择。[提交映射](./commit-map-2026-12-17-pr95-scheme-settings.json)
+
+- [2026-12-17 PR #95：EVO 引擎、万象资源与构建](./2026-12-17-pr95-evo-wanxiang)归并内置 EVO、三仓库来源、资源部署、九键数字盘、提交整理与四项万象移植。[合并提交映射](./commit-map-2026-12-17-pr95.json)
+
+- [2026-12-17 PR #95：预编辑、外观、更新页与 CI](./2026-12-17-pr95-input-ci)归并选区下划线、森林系图标、更新页筛选恢复、工作流选择与设备验证。[合并提交映射](./commit-map-2026-12-17-pr95.json)
 
 - [2026-12-17 每次打开键盘默认中文](./2026-12-17-start-in-chinese-mode)记录中州韵引擎设置新增默认关闭的启动中文开关、会话重置与 `user.yaml` 写回边界；来源与门禁见[提交映射](./commit-map-2026-12-17-start-in-chinese-mode.json)。
 
@@ -47,6 +61,7 @@
 
 - [2026-12-12 已选图标槽位缩略图](./2026-12-12-selected-icon-slot-preview)记录输入框缩略图、图标主题切换和清空输入的验证。[提交映射](./commit-map-2026-12-12-selected-icon-slot-preview.json)
 
+
 - [2026-12-12 插件服务、文字处理模式与运行预算](./2026-12-12-foxy-services-input-modes)记录 App 服务授权、schema、输入模式、密钥帧与双预算的本地修订。
 
 - [2026-12-12 字母宏与皮肤库](./2026-12-12-letter-macros-and-theme-library)记录 PR #112–#115 的压缩合入、大小写派发、配对编辑、随机选主题和改名恢复。[提交映射](./commit-map-2026-12-12-letter-macros-and-theme-library.json)
@@ -67,6 +82,7 @@
 - [2026-12-11 键盘样式测试隔离与 CI 复验](./2026-12-11-theme-settings-ci)记录 JVM 失败原因、测试偏好隔离和默认分支提交更正。[提交映射](./commit-map-2026-12-11.json)
 
 - [2026-12-10 键盘样式分组与光效调色盘](./2026-12-10-keyboard-style-follow-up)记录主题设置分组、取色与预览，以及工具栏切换动画的默认值修订。[提交映射](./commit-map-2026-12-10-keyboard-style-follow-up.json)
+
 
 - [2026-12-10 笔画筛选、主题与输入动效](./2026-12-10-stroke-themes-and-effects)核对 #93、#101–#104 和 #106 的主线提交、行为及验证结果。[提交映射](./commit-map-2026-12-10.json)
 - [2026-12-08 输入与控制面分支对照](./2026-12-08-input-control-plane)登记 P0–P4 历史分支关系及各次设备和 CI 验证所用提交；未测结构指标与性能结论边界单独列明。[提交映射](./commit-map-2026-12-08-input-control-plane.json)

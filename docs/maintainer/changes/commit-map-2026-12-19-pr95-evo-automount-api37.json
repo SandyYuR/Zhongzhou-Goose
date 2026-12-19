@@ -1,0 +1,68 @@
+{
+  "base": "7580b69da92ed562a47e18db1a321c402c06e46f",
+  "head": "d5193a7a317125d04f68c1a66fce995d730247e6",
+  "source": "PR #95 · 自动挂载修复与 API 37 适配",
+  "documentation_baseline": "959816ac813025409170afab43baa228c6b9aabb",
+  "generated": "2026-12-19",
+  "commits": [
+    {
+      "sha": "f304adf1a77120cf3b1d11073537b0f63c64c1c7",
+      "subject": "修复(引擎): 兼容中州分支 RimeApi 末尾日志回调槽位",
+      "files": [
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/rime-extensions.h"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-19-pr95-evo-automount-api37.md"
+      ]
+    },
+    {
+      "sha": "bf2e611402701c616d5699f14639cdc1a3b48a00",
+      "subject": "修复(万象更新): 修复自动挂载附加词库时安装 EVO 模板词典失败",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeProfileUpdateInstaller.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangUpdateTransaction.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFilesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangUpdateTransactionTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-19-pr95-evo-automount-api37.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "06cd654a40ab5e8f95d23a0ef4dda6a4aeb9aa0d",
+      "subject": "升级(构建): 同步 API 37 平台适配与 compileSdk/targetSdk 37",
+      "files": [
+        ".devcontainer/Dockerfile",
+        ".devcontainer/test_lifecycle.py",
+        ".devcontainer/toolchain-check.py",
+        ".github/workflows/foxy-release-perf.yml",
+        ".github/workflows/rime-candidate-perf.yml",
+        ".github/workflows/wanxiang-screen-perf.yml",
+        "build-logic/convention/src/main/kotlin/Versions.kt",
+        "direct-rime/build.gradle.kts"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-19-pr95-evo-automount-api37.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "d5193a7a317125d04f68c1a66fce995d730247e6",
+      "subject": "改进(CI): 将 Material 设置测试扩展到 API 37",
+      "files": [
+        ".github/actions/update-android-cmdline-tools/action.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/material-settings.yml",
+        ".github/workflows/pr.yml"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-19-pr95-evo-automount-api37.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md"
+      ]
+    }
+  ]
+}
