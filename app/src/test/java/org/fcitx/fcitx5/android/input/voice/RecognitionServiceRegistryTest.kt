@@ -40,6 +40,7 @@ class RecognitionServiceRegistryTest {
         className: String,
         exported: Boolean = true,
         permission: String? = null,
+        advertisesRecognitionService: Boolean = true,
     ): ComponentName {
         val info = ApplicationInfo().apply {
             this.packageName = packageName
@@ -61,10 +62,12 @@ class RecognitionServiceRegistryTest {
             }
         )
         val component = ComponentName(packageName, className)
-        val resolve = ResolveInfo().apply { serviceInfo = service }
-        shadowOf(app.packageManager).addResolveInfoForIntent(
-            Intent(android.speech.RecognitionService.SERVICE_INTERFACE), resolve
-        )
+        if (advertisesRecognitionService) {
+            val resolve = ResolveInfo().apply { serviceInfo = service }
+            shadowOf(app.packageManager).addResolveInfoForIntent(
+                Intent(android.speech.RecognitionService.SERVICE_INTERFACE), resolve
+            )
+        }
         return component
     }
 
@@ -120,7 +123,7 @@ class RecognitionServiceRegistryTest {
     fun `a default that is not a RecognitionService is rejected`() {
         val component = installService(
             "engine.fake", "engine.fake.Service",
-            permission = "android.permission.INTERNET",
+            advertisesRecognitionService = false,
         )
         Settings.Secure.putString(
             app.contentResolver, "voice_recognition_service", component.flattenToString()
@@ -129,17 +132,13 @@ class RecognitionServiceRegistryTest {
             RecognitionServiceUnavailable.NOT_A_RECOGNITION_SERVICE,
             RecognitionServiceRegistry.probeDefault(app)
         )
-        // The component still resolves (that is why it looks usable); only the probe above
-        // knows it is the wrong kind of service, which is what the picker reports.
+        // The component is installed, but it does not advertise the RecognitionService interface.
         assertEquals(component, RecognitionServiceRegistry.defaultComponent(app))
     }
 
     @Test
     fun `a valid default is accepted and its label is resolved`() {
-        val component = installService(
-            "engine.default", "engine.default.Service",
-            permission = "android.permission.BIND_SPEECH_RECOGNITION_SERVICE",
-        )
+        val component = installService("engine.default", "engine.default.Service")
         Settings.Secure.putString(
             app.contentResolver, "voice_recognition_service", component.flattenToString()
         )
@@ -147,5 +146,21 @@ class RecognitionServiceRegistryTest {
         assertEquals(component, RecognitionServiceRegistry.defaultComponent(app))
         // The label comes from the installed package; only its presence is guaranteed here.
         assertTrue(RecognitionServiceRegistry.defaultServiceLabel(app) != null)
+    }
+
+    @Test
+    @Config(sdk = [31])
+    fun systemManagerCanBindWithoutAppPermissionOrExport() {
+        val component = installService(
+            "engine.system_bound", "engine.system_bound.Service",
+            exported = false,
+            permission = "com.example.permission.USE_ENGINE",
+        )
+        Settings.Secure.putString(
+            app.contentResolver, "voice_recognition_service", component.flattenToString()
+        )
+
+        assertNull(RecognitionServiceRegistry.probe(app, component))
+        assertNull(RecognitionServiceRegistry.probeDefault(app))
     }
 }

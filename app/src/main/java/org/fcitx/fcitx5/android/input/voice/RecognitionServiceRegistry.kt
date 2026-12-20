@@ -18,9 +18,9 @@ import timber.log.Timber
  * A RecognitionService implementation installed on the device that can be bound with
  * `SpeechRecognizer.createSpeechRecognizer(context, component)`.
  *
- * [unavailableReason] is non-null when the service is installed but cannot be bound the way
- * the client asks for it (not exported, or protected by a permission this app does not hold),
- * so the picker can show *why* an engine will not work instead of failing on start.
+ * [unavailableReason] is non-null when the service does not match the RecognitionService
+ * interface or cannot be bound through this Android version's framework path, so the picker
+ * can show *why* an engine will not work instead of failing on start.
  */
 data class RecognitionServiceCandidate(
     val component: ComponentName,
@@ -32,19 +32,19 @@ data class RecognitionServiceCandidate(
 
 /** Why a RecognitionService cannot serve this app. */
 enum class RecognitionServiceUnavailable {
-    /** Not installed, disabled, or not advertising `android.speech.RecognitionService`. */
+    /** Not installed or disabled. */
     NOT_INSTALLED,
 
-    /** Declared `android:exported="false"`: nothing outside its own package can bind it. */
+    /** The service is not exported on an Android version where the app binds it directly. */
     NOT_EXPORTED,
 
-    /** The service declares a permission this app does not hold. */
+    /** The service requires a permission the app does not hold when it binds directly. */
     MISSING_PERMISSION,
 
     /** `Settings.Secure.voice_recognition_service` is empty: no default engine is configured. */
     NOT_CONFIGURED,
 
-    /** The configured default service is not protected by BIND_SPEECH_RECOGNITION_SERVICE. */
+    /** The component does not advertise the RecognitionService interface. */
     NOT_A_RECOGNITION_SERVICE
 }
 
@@ -56,10 +56,6 @@ object RecognitionServiceRegistry {
 
     /** `Settings.Secure` key holding the framework's default recognition service. */
     private const val DEFAULT_SERVICE_SETTING = "voice_recognition_service"
-
-    /** Only a genuine RecognitionService carries this signature permission. */
-    private const val BIND_SPEECH_RECOGNITION_SERVICE =
-        "android.permission.BIND_SPEECH_RECOGNITION_SERVICE"
 
     fun query(context: Context): List<RecognitionServiceCandidate> {
         val pm = context.packageManager
@@ -86,12 +82,12 @@ object RecognitionServiceRegistry {
         probe(context, component) == null
 
     /**
-     * Verify that [component] can be bound by this app, without starting a session.
+     * Verify that the framework can use [component] for this app, without starting a session.
      *
-     * Mirrors the checks the framework performs at `startListening` but reports them up
-     * front, so a preference that points at an uninstalled, non-exported or
-     * permission-protected service fails with a specific reason instead of a silent
-     * `ERROR_CLIENT` later.
+     * Android 12 and newer use the system speech manager, which checks that the component
+     * advertises the RecognitionService interface and binds on the app's behalf. Older
+     * versions bind directly from this app and also require an exported service and any
+     * declared bind permission.
      *
      * @return null when the component can be bound, otherwise the reason it cannot.
      */
@@ -130,23 +126,23 @@ object RecognitionServiceRegistry {
     }
 
     /**
-     * Availability of the system default engine. Validates the configured component the way
-     * the framework does: a default that is not protected by
-     * [BIND_SPEECH_RECOGNITION_SERVICE] is not a RecognitionService at all, and binding it
-     * fails at start-listening time.
+     * Availability of the system default engine, checked through the same framework path as
+     * an explicitly selected component.
      */
     fun probeDefault(context: Context): RecognitionServiceUnavailable? {
         val component = defaultComponent(context) ?: return RecognitionServiceUnavailable.NOT_CONFIGURED
         val si = serviceInfo(context, component) ?: return RecognitionServiceUnavailable.NOT_INSTALLED
-        // The default is bound by the system on our behalf, so `exported` is not the gate here;
-        // the framework's own condition is the signature permission below.
-        if (si.permission != BIND_SPEECH_RECOGNITION_SERVICE) {
-            return RecognitionServiceUnavailable.NOT_A_RECOGNITION_SERVICE
-        }
-        return null
+        return probeService(context, si)
     }
 
     private fun probeService(context: Context, si: ServiceInfo): RecognitionServiceUnavailable? {
+        if (!advertisesRecognitionService(context, si)) {
+            return RecognitionServiceUnavailable.NOT_A_RECOGNITION_SERVICE
+        }
+        // Android 12+ routes sessions through SpeechRecognitionManagerService. It verifies the
+        // service interface and binds from system_server, so the app's exported and permission
+        // checks do not describe whether the framework can connect.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return null
         if (!si.exported) return RecognitionServiceUnavailable.NOT_EXPORTED
         val permission = si.permission ?: return null
         return if (holdsPermission(context, permission)) {
@@ -154,6 +150,19 @@ object RecognitionServiceRegistry {
         } else {
             RecognitionServiceUnavailable.MISSING_PERMISSION
         }
+    }
+
+    private fun advertisesRecognitionService(context: Context, si: ServiceInfo): Boolean = try {
+        val component = ComponentName(si.packageName, si.name)
+        context.packageManager.queryIntentServices(Intent(RecognitionService.SERVICE_INTERFACE), 0)
+            .orEmpty()
+            .any { resolveInfo ->
+                val resolved = resolveInfo.serviceInfo
+                resolved != null && ComponentName(resolved.packageName, resolved.name) == component
+            }
+    } catch (e: Exception) {
+        Timber.w(e, "failed to verify recognition service %s", si.name)
+        false
     }
 
     @Suppress("DEPRECATION")
