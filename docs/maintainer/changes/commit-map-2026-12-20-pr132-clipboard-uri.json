@@ -1,0 +1,27 @@
+{
+  "base": "a995a8f9240283f927326f2fe1094d6e849081ae",
+  "head": "c499a870b6f2d0348ea9989a41d4036ab53a9c57",
+  "code_tree": "c499a870b6f2d0348ea9989a41d4036ab53a9c57",
+  "documentation_baseline": "959816ac813025409170afab43baa228c6b9aabb",
+  "generated": "2026-12-20",
+  "commits": [
+    {
+      "sha": "c499a870b6f2d0348ea9989a41d4036ab53a9c57",
+      "subject": "修复(剪贴板): 避免查询外部 URI 异常导致面板闪退",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardAdapter.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardAdapterUriLabelTest.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-20-pr132-clipboard-uri.md",
+        "maintainer/changes/commit-map-2026-12-20-pr132-clipboard-uri.json",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}

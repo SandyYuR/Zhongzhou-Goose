@@ -92,6 +92,8 @@
 
 ## 增量记录
 
+2026-12-20 PR #132 修复剪贴板列表绑定外部 URI 时的标签查询异常。`ClipboardAdapter.compactUriLabel` 对图片条目先走空标签路径，其他 URI 查询失败时回退到路径末段或“文件”；回归入口为 `ClipboardAdapterUriLabelTest`。源码固定在 [`c499a870b`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/c499a870b6f2d0348ea9989a41d4036ab53a9c57)，用户说明见[应用内剪贴板](/features/clipboard-sync#应用内剪贴板)，完整范围与验证见[PR #132 对照记录](./2026-12-20-pr132-clipboard-uri)。
+
 2026-12-17 新增「每次打开键盘默认中文」开关（默认关闭）。开启后，每次开始输入绑定或复用会话都会将 `ascii_mode` 重置为中文；命中 `switcher/save_options` 时将 `false` 写回 `user.yaml`，密码等敏感会话仅在会话内重置且不写用户配置。源码入口：[AppPrefs](https://github.com/SandyYuR/Zhongzhou-Goose/blob/8c724066c963fcf5399062450066ae16a4d46f5b/app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt) · [DirectRimeBackend](https://github.com/SandyYuR/Zhongzhou-Goose/blob/8c724066c963fcf5399062450066ae16a4d46f5b/app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt) · [Engine](https://github.com/SandyYuR/Zhongzhou-Goose/blob/8c724066c963fcf5399062450066ae16a4d46f5b/direct-rime/src/main/cpp/engine.cpp)；回归入口为 `InputBindingStartupTest.startInChineseModeResetsReusedAndRestoredAscii` 与 `engine_test.cpp` 的 `testStartInChineseResetsRestoredAscii`。用户与维护说明见[中州韵引擎设置](/features/rime-enhancements#方案与开关)和[本轮记录](./2026-12-17-start-in-chinese-mode)。
 
 2026-12-16 内置资源与布局 skill 后续提交经测试修复改写为 `bb40a7307e31f5e56c8a402f24b168129d399104`，旧、新提交及内容树见日期记录的后续更正。Braun Minimal 与 WeChat 改用双模皮肤包，新装加入 Z 布局并移除三份旧布局及「无题」图标，升级保留旧文件和选择。应用内置 skill 同步、原 60 项资源 JVM 测试与 APK 核对，以及修复后 68 项定向复测的条件见[本轮记录](./2026-12-16-bundled-presets-layout-skill)。

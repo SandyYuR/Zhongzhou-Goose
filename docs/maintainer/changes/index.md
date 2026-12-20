@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-20 PR #132 外部 URI 剪贴板标签异常兜底](./2026-12-20-pr132-clipboard-uri)记录外部 provider 查询失败时的文件名回退、图片条目快速路径与 `ClipboardAdapterUriLabelTest` 覆盖；来源与门禁见[提交映射](./commit-map-2026-12-20-pr132-clipboard-uri.json)。
+
 - [2026-12-17 每次打开键盘默认中文](./2026-12-17-start-in-chinese-mode)记录中州韵引擎设置新增默认关闭的启动中文开关、会话重置与 `user.yaml` 写回边界；来源与门禁见[提交映射](./commit-map-2026-12-17-start-in-chinese-mode.json)。
 
 - [2026-12-16 内置资源与布局 skill 收尾](./2026-12-16-bundled-presets-layout-skill)记录 Braun Minimal、WeChat 双模包、新装布局与图标调整、旧文件选择保留及应用内置 skill 同步；来源与门禁见[提交映射](./commit-map-2026-12-16-bundled-presets-layout-skill.json)。
