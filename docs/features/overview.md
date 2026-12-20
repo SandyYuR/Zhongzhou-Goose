@@ -48,6 +48,7 @@
 
 | 方式 | 能做什么 | 详细说明 |
 | --- | --- | --- |
+| 系统语音识别 | 调用 Android `SpeechRecognizer`，可选系统默认识别服务或设备上已安装的其它识别服务，不需要安装插件 APK | [系统语音](/features/voice-input#系统语音识别) |
 | 内置 JS 插件 | 通义千问、豆包与腾讯云语音识别；可选接入内置翻译服务翻出目标语言；在应用内填参数与密钥 | [JS 语音](/features/voice-input-js) |
 | 导入自定义 JS | 导入自包含脚本，逐插件批准网络主机；密钥由宿主保存，不交给脚本 | [导入与授权](/features/voice-input-js#导入、覆盖与移除) |
 | AIDL 外部提供方 | 接入实现协议的独立 Android 应用，适合本地模型或厂商 SDK | [外部提供方](/features/voice-input) |
