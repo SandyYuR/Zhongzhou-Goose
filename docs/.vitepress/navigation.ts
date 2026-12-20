@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-17 每次打开键盘默认中文', link: '/maintainer/changes/2026-12-17-start-in-chinese-mode' },
+    { text: '最新 · 12-20 PR #132 剪贴板 URI 标签兜底', link: '/maintainer/changes/2026-12-20-pr132-clipboard-uri' },
     { text: '2026-12', collapsed: true, items: [
+      { text: 'PR #132 剪贴板 URI 标签兜底 · 2026-12-20', link: '/maintainer/changes/2026-12-20-pr132-clipboard-uri' },
       { text: '每次打开键盘默认中文 · 2026-12-17', link: '/maintainer/changes/2026-12-17-start-in-chinese-mode' },
       { text: '内置资源与布局 skill 收尾 · 2026-12-16', link: '/maintainer/changes/2026-12-16-bundled-presets-layout-skill' },
       { text: 'PR #119 T9 辅助栏与助手边界 · 2026-12-16', link: '/maintainer/changes/2026-12-16-pr119-t9-aux-bar' },
