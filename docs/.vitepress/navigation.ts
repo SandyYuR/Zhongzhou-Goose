@@ -60,7 +60,7 @@ const features = [
     { text: '设置界面与返回动画', link: '/features/theme/settings-appearance' },
   ] },
   { text: '语音与 JS 插件', collapsed: false, items: [
-    { text: '选择引擎与 AIDL 提供方', link: '/features/voice-input' },
+    { text: '系统语音、AIDL 与 JS 引擎', link: '/features/voice-input' },
     { text: 'JS 插件安装与使用', link: '/features/voice-input-js' },
     { text: 'AI 文本助手', link: '/features/ai-assistant' },
     { text: 'Foxy 插件参考（中文）', link: '/features/voice-input-js-reference-zh-CN' },
