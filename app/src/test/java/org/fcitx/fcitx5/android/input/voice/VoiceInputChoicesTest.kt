@@ -74,9 +74,7 @@ class VoiceInputChoicesTest {
 
     @Test
     fun `a configured default engine is named on the entry`() {
-        val component = installDefaultService(
-            "engine.default", "android.permission.BIND_SPEECH_RECOGNITION_SERVICE"
-        )
+        val component = installDefaultService("engine.default", null)
         Settings.Secure.putString(
             app.contentResolver, "voice_recognition_service", component.flattenToString()
         )
@@ -86,13 +84,13 @@ class VoiceInputChoicesTest {
     }
 
     @Test
-    fun `a default protected by an unrelated permission is reported as unavailable`() {
-        val component = installDefaultService("engine.fake", "android.permission.INTERNET")
+    fun defaultRequiringAnUndeclaredPermissionIsReportedUnavailable() {
+        val component = installDefaultService("engine.fake", "com.example.permission.USE_ENGINE")
         Settings.Secure.putString(
             app.contentResolver, "voice_recognition_service", component.flattenToString()
         )
         val entry = defaultEntry()
         assertFalse(entry.available)
-        assertTrue(entry.source.contains(app.getString(R.string.voice_speech_unavailable_not_service)))
+        assertTrue(entry.source.contains(app.getString(R.string.voice_speech_unavailable_permission)))
     }
 }
