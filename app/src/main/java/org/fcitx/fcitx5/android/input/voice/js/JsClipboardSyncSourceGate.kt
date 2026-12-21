@@ -109,8 +109,11 @@ internal class JsClipboardSyncSourceGate {
      * that do not suspend. Call [drain] after releasing Store or Selection locks.
      */
     internal fun invalidatePluginSynchronously(pluginId: String): Retirement {
-        require(pluginId.startsWith(JsVoicePluginMeta.PROVIDER_ID_PREFIX))
-        require(JsVoicePluginMeta.isValidId(pluginId.removePrefix(JsVoicePluginMeta.PROVIDER_ID_PREFIX)))
+        // 配置助手等非插件来源也走同一个设置存储；不是插件 id 时没有可退休的注册。
+        if (!pluginId.startsWith(JsVoicePluginMeta.PROVIDER_ID_PREFIX)) return Retirement(0, emptyList())
+        if (!JsVoicePluginMeta.isValidId(pluginId.removePrefix(JsVoicePluginMeta.PROVIDER_ID_PREFIX))) {
+            return Retirement(0, emptyList())
+        }
         val retired = synchronized(lock) {
             val keys = active.keys.filter { it.pluginId == pluginId }
             keys.mapNotNull { key -> active.remove(key)?.let(::snapshot) }

@@ -19,6 +19,7 @@ import org.robolectric.annotation.Config
 class JsClipboardSyncStoreInvalidationTest {
     private lateinit var prefs: SharedPreferences
     private lateinit var grantPrefs: SharedPreferences
+    private lateinit var settingsPrefs: SharedPreferences
     private lateinit var grants: JsClipboardSyncPermissions.Store
     private lateinit var selection: JsClipboardSyncSelection.Store
     private val sourceLock = Any()
@@ -31,8 +32,10 @@ class JsClipboardSyncStoreInvalidationTest {
         val context = RuntimeEnvironment.getApplication()
         prefs = context.getSharedPreferences("sync_store_invalidation_selection", Context.MODE_PRIVATE)
         grantPrefs = context.getSharedPreferences("sync_store_invalidation_grants", Context.MODE_PRIVATE)
+        settingsPrefs = context.getSharedPreferences("js_voice_plugins", Context.MODE_PRIVATE)
         check(prefs.edit().clear().commit())
         check(grantPrefs.edit().clear().commit())
+        check(settingsPrefs.edit().clear().commit())
         grants = JsClipboardSyncPermissions.Store({ grantPrefs }, { false })
         selection = JsClipboardSyncSelection.Store(
             preferences = { prefs },
@@ -48,6 +51,7 @@ class JsClipboardSyncStoreInvalidationTest {
     @After fun tearDown() {
         check(prefs.edit().clear().commit())
         check(grantPrefs.edit().clear().commit())
+        check(settingsPrefs.edit().clear().commit())
         JsClipboardSyncSourceLifetime.invalidatePlugin("js:sample")
         JsClipboardSyncSourceLifetime.invalidatePlugin("js:other")
     }
@@ -100,6 +104,20 @@ class JsClipboardSyncStoreInvalidationTest {
         assertTrue(selection.revokeHost(selected.identity, "sync.example"))
         assertFalse(JsClipboardSyncSourceLifetime.gate.isCurrent(hostTicket))
         assertEquals(selected.identity, selection.selected()?.identity)
+    }
+
+    @Test fun settingsUpdatesRetireOnlyTheirOwnPluginSource() = runBlocking {
+        val selected = candidate()
+        entries = listOf(selected)
+        assertTrue(selection.select(selected.identity))
+        val ticket = JsClipboardSyncSourceLifetime.gate.replace(selected.identity)
+
+        // 配置助手等非插件来源共用同一个设置存储，失效调用必须是无害的空操作。
+        JsClipboardSyncSourceLifetime.invalidatePlugin("configuration-assistants")
+        assertTrue(JsClipboardSyncSourceLifetime.gate.isCurrent(ticket))
+
+        JsClipboardSyncSourceLifetime.invalidatePlugin(selected.identity.pluginId)
+        assertFalse(JsClipboardSyncSourceLifetime.gate.isCurrent(ticket))
     }
 
     private fun candidate(

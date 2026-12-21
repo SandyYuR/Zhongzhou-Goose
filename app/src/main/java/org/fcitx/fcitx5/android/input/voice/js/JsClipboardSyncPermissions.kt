@@ -161,7 +161,8 @@ internal object JsClipboardSyncPermissions {
          * consent: source identity and the outer owner reject old sessions. Use revoke* for consent.
          */
         fun invalidate(pluginId: String? = null) = synchronized(lock) {
-            require(pluginId == null || validPluginId(pluginId))
+            // 配置助手等非插件来源共用设置存储；不是插件 id 时没有任何同步授权要清。
+            if (!pluginId.isNullOrBlank() && !validPluginId(pluginId)) return@synchronized
             pending.entries.removeAll { pluginId == null || it.value.identity.pluginId == pluginId }
             Unit
         }
