@@ -236,6 +236,15 @@ internal object JsVoicePluginStore {
             } else {
                 // Logical removal is complete. A transient Windows/AV lock can leave this harmless
                 // unreferenced private file; future directory access retries tombstone cleanup.
+                val storageRemoved = runCatching {
+                    JsPluginStorage.delete(JsVoicePluginMeta.PROVIDER_ID_PREFIX + id)
+                }.getOrDefault(false)
+                if (!storageRemoved) {
+                    val metadataRestored = runCatching { publishMetadata(id, previous, null) }.getOrDefault(false)
+                    val sourceRestored = tombstone?.let { it.renameTo(file) } ?: true
+                    check(metadataRestored && sourceRestored) { "Cannot restore plugin after storage cleanup failed" }
+                    return@runCatching false
+                }
                 tombstone?.delete()
                 true
             }
@@ -248,6 +257,7 @@ internal object JsVoicePluginStore {
         JsApps.onPluginSourceChanging(pluginId)
         JsVoiceHostPermissions.revoke(pluginId)
         JsAppPermissions.revoke(pluginId)
+        JsClipboardSyncSourceLifetime.invalidatePlugin(pluginId)
     }
 
     private fun publishMetadata(id: String, value: String?, previous: String?): Boolean {

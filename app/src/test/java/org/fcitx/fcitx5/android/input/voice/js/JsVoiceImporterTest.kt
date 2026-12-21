@@ -69,6 +69,32 @@ class JsVoiceImporterTest {
     }
 
     @Test
+    fun importsClipboardSyncDeclarationOnlyAfterValidatingConfigureKeys() {
+        fun syncScript(endpointKey: String) = validScript + "\n" + """
+            foxy.clipboardSync.register({
+              id: "default",
+              label: "Clipboard sync",
+              permissions: ["clipboard.read"],
+              endpointSettings: [{ key: "$endpointKey", activeWhen: { key: "endpoint", value: "wss://example.com/asr" } }],
+              onStart: function () {},
+              onLocalEntry: function () {},
+              onTick: function () {},
+              onRemoteDeleted: function () {},
+              onStop: function () {}
+            });
+        """.trimIndent()
+        val imported = inspect(syncScript("endpoint"))
+        val result = imported as? JsVoiceImportResult.Success
+            ?: error("Expected import success, got $imported")
+        assertEquals("default", result.meta.clipboardSync.single().id)
+        assertEquals(setOf("endpoint", "apiKey"), result.meta.clipboardSyncSettings)
+        assertEquals(
+            JsVoiceImportResult.Failure.Reason.INVALID_SYNC_DECLARATION,
+            failureReason(inspect(syncScript("missing"))),
+        )
+    }
+
+    @Test
     fun flagsReplacementWhenSameIdAlreadyImported() {
         val result = inspect(validScript, imported = setOf("demo-asr"))
         assertTrue((result as JsVoiceImportResult.Success).replacesExisting)

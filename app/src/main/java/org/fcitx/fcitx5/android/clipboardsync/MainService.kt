@@ -26,6 +26,8 @@ import android.util.Base64
 import android.util.Log
 import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.input.voice.js.JsClipboardSyncOwner
+import org.fcitx.fcitx5.android.input.voice.js.JsClipboardSyncSelection
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.preference.PreferenceManager
@@ -34,6 +36,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.fcitx.fcitx5.android.common.ClipboardMetadata
@@ -41,6 +49,7 @@ import org.fcitx.fcitx5.android.common.ipc.FcitxRemoteConnection
 import org.fcitx.fcitx5.android.common.ipc.IClipboardEntryTransformer
 import org.fcitx.fcitx5.android.common.ipc.bindFcitxRemoteService
 import org.fcitx.fcitx5.android.data.clipboard.HostClipboardFilter
+import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.clipboardsync.ui.ClipboardSyncSettingsActivity
 import org.fcitx.fcitx5.android.clipboardsync.network.ClipCascadeClient
 import org.fcitx.fcitx5.android.clipboardsync.network.ClipCascadeClipboardData
@@ -113,6 +122,8 @@ class MainService : Service() {
         private const val POWER_SAVE_STALE_RECONNECT_MS = 420_000L
         private const val AGGRESSIVE_STALE_RECONNECT_MS = 600_000L
         private const val NETWORK_RECONNECT_DEBOUNCE_MS = 2_000L
+        /** JS-only providers are polled by the service, so they need their own light tick. */
+        private const val JS_SYNC_TICK_INTERVAL_MS = 5_000L
         private const val NOTIFICATION_CHANNEL_ID = "clipboard-sync-keepalive"
         private const val NOTIFICATION_ID = 1302
         private const val ACTION_START_SYNC = "org.fcitx.fcitx5.android.clipboardsync.action.START"
@@ -149,6 +160,16 @@ class MainService : Service() {
             return context.userManager.isUserUnlocked
         }
 
+        /**
+         * True when a JS clipboard sync provider is explicitly selected (see C29).
+         *
+         * Deliberately answers false in direct boot and never touches credential-encrypted
+         * storage: [JsClipboardSyncSelection] returns no selection while the user is locked,
+         * which is exactly the answer that keeps this service off the CE store.
+         */
+        private fun jsSyncSelected(context: Context): Boolean =
+            runCatching { JsClipboardSyncSelection.current.selected() != null }.getOrDefault(false)
+
         private fun defaultSharedPreferencesOrNull(context: Context): SharedPreferences? {
             return try {
                 PreferenceManager.getDefaultSharedPreferences(context).also(SyncServerPreferences::migrate)
@@ -161,8 +182,11 @@ class MainService : Service() {
         fun shouldAutoStart(context: Context): Boolean {
             if (!isCredentialStorageUnlocked(context)) return false
             val prefs = defaultSharedPreferencesOrNull(context) ?: return false
-            return prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED) &&
-                SyncServerPreferences.hasConfiguredCurrent(prefs)
+            return MainServiceJsSyncGate.shouldAutoStart(
+                quickSync = prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED),
+                hasConfiguredCurrent = SyncServerPreferences.hasConfiguredCurrent(prefs),
+                jsSelected = jsSyncSelected(context),
+            )
         }
 
         fun startSyncService(
@@ -176,10 +200,14 @@ class MainService : Service() {
                 return
             }
             val prefs = defaultSharedPreferencesOrNull(context) ?: return
-            if (!forceEnableSync && !prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED)) {
+            val jsSync = jsSyncSelected(context)
+            val quickSync = prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED)
+            val hasConfiguredCurrent = SyncServerPreferences.hasConfiguredCurrent(prefs)
+            if (!MainServiceJsSyncGate.canStartService(forceEnableSync, quickSync, jsSync)) {
                 return
             }
-            if (!SyncServerPreferences.hasConfiguredCurrent(prefs)) {
+            // Only a JS selection may skip the "please set a server" requirement.
+            if (!MainServiceJsSyncGate.hasRunnableTarget(hasConfiguredCurrent, jsSync)) {
                 if (forceEnableSync) {
                     androidx.core.content.ContextCompat.getMainExecutor(context.applicationContext).execute {
                         android.widget.Toast.makeText(context.applicationContext, R.string.please_set_server_address,
@@ -217,6 +245,9 @@ class MainService : Service() {
                 startSyncService(context, "ime-stop-refresh")
                 return
             }
+            // A selected JS provider owns the same service, so losing the IME connection
+            // (or the quick-sync toggle) must not tear it down.
+            if (jsSyncSelected(context)) return
             runCatching {
                 context.stopService(Intent(context, MainService::class.java))
             }
@@ -248,8 +279,19 @@ class MainService : Service() {
     private var connection: FcitxRemoteConnection? = null
     private var syncJob: Job? = null
     private var healthMonitorJob: Job? = null
+    private var jsSyncTickJob: Job? = null
     private var networkReconnectJob: Job? = null
     private var scope = createScope()
+    private val foxyClipboardSyncOwner by lazy {
+        JsClipboardSyncOwner(
+            scope = scope,
+            enabled = {
+                !stopRequested &&
+                    (prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED) || jsSyncSelected())
+            },
+            rememberRemoteEcho = ::rememberIgnoredRemoteClipboardContent,
+        )
+    }
     private val clipboardTasks = ClipboardTaskQueue()
     private var transformerRegistered = false
     private var serviceRunning = false
@@ -432,16 +474,22 @@ class MainService : Service() {
             pauseSyncAndStop()
             return START_NOT_STICKY
         }
-        if (!SyncServerPreferences.hasConfiguredCurrent(prefs)) {
+        if (MainServiceJsSyncGate.shouldStopOnStartCommand(
+                SyncServerPreferences.hasConfiguredCurrent(prefs), jsSyncSelected())
+        ) {
             stopAndRemoveSelf()
             return START_NOT_STICKY
         }
         // A focus/network refresh may already be queued when the user pauses, or when
         // Android expires the dataSync quota. Only an explicit enable may undo the pause.
-        if ((intent?.action == null || intent.action == ACTION_START_SYNC ||
-                    intent.action == ACTION_RECONNECT_SYNC) &&
-            intent?.getBooleanExtra(EXTRA_FORCE_ENABLE_SYNC, false) != true &&
-            !prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED)
+        val action = intent?.action
+        if (MainServiceJsSyncGate.mustStopForDisabledRuntime(
+                refreshAction = action == null || action == ACTION_START_SYNC ||
+                    action == ACTION_RECONNECT_SYNC,
+                forceEnableSync = intent?.getBooleanExtra(EXTRA_FORCE_ENABLE_SYNC, false) == true,
+                quickSync = prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED),
+                jsSelected = jsSyncSelected(),
+            )
         ) {
             stopAndRemoveSelf()
             return START_NOT_STICKY
@@ -474,6 +522,7 @@ class MainService : Service() {
                 refreshSyncRuntime()
             }
             ensureRemoteBinding()
+            foxyClipboardSyncOwner.start()
             return
         }
         Log.d(TAG, "MainService start")
@@ -488,10 +537,13 @@ class MainService : Service() {
         updateScreenshotWatcher()
         refreshSyncRuntime()
         ensureRemoteBinding(forceRebind = true)
+        foxyClipboardSyncOwner.start()
         handleSystemClipboardChanged()
     }
 
     fun stop() {
+        foxyClipboardSyncOwner.stop()
+        stopJsSyncTick()
         if (!serviceRunning) return
         Log.d(TAG, "MainService stop")
         serviceRunning = false
@@ -574,7 +626,9 @@ class MainService : Service() {
             Log.d(TAG, "Receive filter changed: $key")
             invalidateReceiveFilterCache()
         } else if (key == PREF_QUICK_SYNC || key == PREF_SYNC_INTERVAL || key == PREF_SCREENSHOT_SYNC) {
-            if (key == PREF_QUICK_SYNC && !prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED)) {
+            if (key == PREF_QUICK_SYNC && !prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED) &&
+                !jsSyncSelected()
+            ) {
                 stopAndRemoveSelf()
                 QuickSyncTileService.requestTileRefresh(this)
                 return@OnSharedPreferenceChangeListener
@@ -590,7 +644,7 @@ class MainService : Service() {
         }
     }
 
-    private fun handleLocalClipboardUpdate(content: String, origin: String) {
+    private fun handleLocalClipboardUpdate(content: String, origin: String, syncEntry: JsonObject? = null) {
         if (content.isBlank()) return
         clipboardTasks.submit(scope, prepare = prepare@{
             val normalizedContent = HostClipboardFilter.transform(content)
@@ -601,6 +655,12 @@ class MainService : Service() {
                 return@prepare false
             }
             lastLocalContent = normalizedContent
+            syncEntry?.let { rawEntry ->
+                val entry = if (rawEntry["type"]?.jsonPrimitive?.contentOrNull == "text") {
+                    JsonObject(rawEntry + ("text" to JsonPrimitive(normalizedContent)))
+                } else rawEntry
+                foxyClipboardSyncOwner.onLocalEntry(entry)
+            }
             enqueuePendingUpload(normalizedContent)
         }, consume = { queued ->
             if (queued) {
@@ -616,7 +676,7 @@ class MainService : Service() {
     }
 
     private fun refreshSyncRuntime() {
-        if (!shouldRunSyncLoops()) {
+        if (!shouldRunSyncLoops() && !shouldRunJsSync()) {
             stopPeriodicSync()
             stopHealthMonitor()
             activeRuntimeFingerprint = null
@@ -624,7 +684,13 @@ class MainService : Service() {
         }
         ensureSelfStarted()
         activeRuntimeFingerprint = currentRuntimeFingerprint()
-        startPeriodicSync()
+        // A configured profile keeps the legacy poll loop. The JS-only case needs the light
+        // tick: its legacy loops would bail out on the same screen/profile checks.
+        if (shouldRunSyncLoops()) {
+            startPeriodicSync()
+        } else {
+            startJsSyncTick()
+        }
         startHealthMonitor()
     }
 
@@ -645,6 +711,8 @@ class MainService : Service() {
             append(prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED))
             append('|')
             append(isScreenInteractive())
+            append('|')
+            append(jsSyncSelected())
         }
     }
 
@@ -667,19 +735,23 @@ class MainService : Service() {
     }
 
     private fun startHealthMonitor() {
-        if (!shouldRunSyncLoops()) return
+        if (!healthMonitorShouldRun()) return
         if (healthMonitorJob?.isActive == true) return
         healthMonitorJob = scope.launch {
             while (isActive) {
-                if (!shouldRunSyncLoops()) {
+                if (!healthMonitorShouldRun()) {
                     Log.d(TAG, "[Health] Sync loops are disabled, stop health monitor")
                     break
                 }
                 delay(currentHealthCheckDelayMs())
-                if (!shouldRunSyncLoops()) {
+                foxyClipboardSyncOwner.start()
+                if (!healthMonitorShouldRun()) {
                     Log.d(TAG, "[Health] Sync loops are disabled after delay, stop health monitor")
                     break
                 }
+                // A JS-only runtime has no cloud endpoint: the legacy health checks and
+                // fallback pulls must never run against a blank address.
+                if (!shouldRunSyncLoops() || !SyncServerPreferences.hasConfiguredCurrent(prefs)) continue
                 val endpoint = currentEndpoint()
                 val backend = endpoint.backend
                 if (backend == ServerBackend.SYNCCLIPBOARD) {
@@ -732,6 +804,9 @@ class MainService : Service() {
         }
     }
 
+    private fun healthMonitorShouldRun(): Boolean =
+        MainServiceJsSyncGate.shouldRunHealthMonitor(shouldRunSyncLoops(), shouldRunJsSync())
+
     private fun stopHealthMonitor() {
         healthMonitorJob?.cancel()
         healthMonitorJob = null
@@ -739,6 +814,18 @@ class MainService : Service() {
 
     private fun startPeriodicSync() {
         stopPeriodicSync()
+
+        // No cloud profile means only a JS provider can be driving sync. The legacy polling /
+        // SSE / WebSocket loops have nothing to talk to and must not start; a light tick keeps
+        // the JS owner alive instead.
+        if (!SyncServerPreferences.hasConfiguredCurrent(prefs)) {
+            if (shouldRunJsSync()) {
+                startJsSyncTick()
+            } else {
+                Log.d(TAG, "[Pull] Sync loops paused by runtime state (quick-sync off or screen not interactive)")
+            }
+            return
+        }
 
         if (!shouldRunSyncLoops()) {
             Log.d(TAG, "[Pull] Sync loops paused by runtime state (quick-sync off or screen not interactive)")
@@ -779,6 +866,7 @@ class MainService : Service() {
                     checkRemoteClipboard()
                     resetFailureState()
                     flushPendingUploads("poll-loop")
+                    foxyClipboardSyncOwner.onTick()
 
                     delay(currentPollingIntervalSeconds(safeInterval) * 1000L)
                 } catch (e: CancellationException) {
@@ -797,6 +885,7 @@ class MainService : Service() {
     private fun stopPeriodicSync() {
         syncJob?.cancel()
         syncJob = null
+        stopJsSyncTick()
         networkReconnectJob?.cancel()
         networkReconnectJob = null
         disconnectClipCascadeClient()
@@ -1187,9 +1276,32 @@ class MainService : Service() {
         }
     }
 
+    private fun isRemoteOrSensitiveClip(clip: ClipData): Boolean {
+        return !org.fcitx.fcitx5.android.input.voice.js.JsClipboardSyncClipboardPolicy.allowsSyncRead(clip)
+    }
+
     private fun handleSystemClipboardChanged() {
-        val content = readClipboardContent() ?: return
-        handleLocalClipboardUpdate(content, "system-clipboard")
+        val clip = runCatching { clipboardManager.primaryClip }.getOrNull() ?: return
+        if (clip.itemCount == 0 || isRemoteOrSensitiveClip(clip)) return
+        val item = clip.getItemAt(0)
+        val uri = item.uri
+        val content = uri?.toString() ?: item.text?.toString()
+            ?: runCatching { item.coerceToText(this)?.toString() }.getOrNull()?.takeIf { it.isNotEmpty() }
+            ?: return
+        val mimeType = runCatching { clip.description.getMimeType(0) }.getOrDefault("text/plain")
+        val entry = buildJsonObject {
+            if (uri != null) {
+                put("type", if (mimeType.startsWith("image/", ignoreCase = true)) "image" else "file")
+                put("uri", uri.toString())
+                put("name", clip.description.label?.toString()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment.orEmpty())
+                put("mimeType", mimeType)
+            } else {
+                put("type", "text")
+                put("text", content)
+            }
+            put("timestamp", System.currentTimeMillis())
+        }
+        handleLocalClipboardUpdate(content, "system-clipboard", entry)
     }
 
     private suspend fun handleClipCascadeMessage(data: ClipCascadeClipboardData) {
@@ -1561,7 +1673,7 @@ class MainService : Service() {
     }
 
     private fun scheduleReconnect(reason: String, immediate: Boolean = false) {
-        if (!shouldRunSyncLoops()) return
+        if (!shouldRunSyncLoops() && !shouldRunJsSync()) return
         networkReconnectJob?.cancel()
         networkReconnectJob = scope.launch {
             if (!immediate) {
@@ -1603,7 +1715,11 @@ class MainService : Service() {
      * therefore releases the foreground state, and ACTION_SCREEN_ON re-acquires it.
      */
     private fun shouldRunInForeground(): Boolean {
-        return prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED) && isScreenInteractive()
+        return MainServiceJsSyncGate.shouldRunInForeground(
+            quickSync = prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED),
+            jsSelected = jsSyncSelected(),
+            screenInteractive = isScreenInteractive(),
+        )
     }
 
     private fun createNotificationChannelIfNeeded() {
@@ -1742,6 +1858,16 @@ class MainService : Service() {
         .build()
 
     private fun buildForegroundNotificationText(): String {
+        if (MainServiceJsSyncGate.usesJsOnlyNotification(SyncServerPreferences.hasConfiguredCurrent(prefs))) {
+            // JS-only runtime: there is no server profile to name, so the cloud wording
+            // (which names a backend) would be wrong here.
+            val jsStateLabel = if (shouldRunJsSync()) {
+                getString(R.string.keep_alive_notification_state_active)
+            } else {
+                getString(R.string.keep_alive_notification_state_paused)
+            }
+            return jsStateLabel + " \u00b7 " + getString(R.string.keep_alive_notification_js_sync)
+        }
         val backendLabel = when (currentBackend()) {
             ServerBackend.SYNCCLIPBOARD -> getString(R.string.server_profile_syncclipboard)
             ServerBackend.ONECLIP -> getString(R.string.server_profile_oneclip)
@@ -1888,6 +2014,58 @@ class MainService : Service() {
     private fun shouldRunSyncLoops(): Boolean {
         val quickSyncEnabled = prefs.getBoolean(PREF_QUICK_SYNC, DEFAULT_QUICK_SYNC_ENABLED)
         return quickSyncEnabled && isScreenInteractive()
+    }
+
+    private fun jsSyncSelected(): Boolean = jsSyncSelected(applicationContext)
+
+    /**
+     * Whether the JS clipboard sync runtime should run.
+     *
+     * Independent of [PREF_QUICK_SYNC]: an explicitly selected provider must keep working with
+     * the cloud profile switched off, which is the only configuration that reaches
+     * [startJsSyncTick].
+     */
+    private fun shouldRunJsSync(): Boolean =
+        MainServiceJsSyncGate.shouldRunJsSync(jsSyncSelected(), isScreenInteractive())
+
+    /**
+     * Light tick for a JS provider that runs without a cloud profile.
+     *
+     * The legacy polling / SSE / WebSocket loops cannot run here (there is no endpoint), so
+     * nothing drove [JsClipboardSyncOwner] and its session timelines never advanced. Skipped
+     * whenever a legacy loop is actually running: that loop already calls onTick() and a second
+     * loop would double-tick every provider.
+     */
+    private fun startJsSyncTick() {
+        // "Running" means the poll loop actually exists: it needs both the runtime gates and
+        // a configured profile, and startPeriodicSync() refuses to build it without one.
+        val legacyLoopsRunning = shouldRunSyncLoops() &&
+            SyncServerPreferences.hasConfiguredCurrent(prefs)
+        if (!MainServiceJsSyncGate.shouldStartJsTick(
+                legacyLoopsRunning = legacyLoopsRunning,
+                shouldRunJsSync = shouldRunJsSync(),
+                tickAlreadyActive = jsSyncTickJob?.isActive == true,
+            )
+        ) {
+            return
+        }
+        Log.d(TAG, "[JS] Starting clipboard plugin sync tick")
+        jsSyncTickJob = scope.launch {
+            while (isActive) {
+                if (!shouldRunJsSync()) {
+                    Log.d(TAG, "[JS] Clipboard plugin sync is off, stop tick loop")
+                    break
+                }
+                foxyClipboardSyncOwner.start()
+                foxyClipboardSyncOwner.onTick()
+                delay(JS_SYNC_TICK_INTERVAL_MS)
+            }
+        }
+    }
+
+    private fun stopJsSyncTick() {
+        jsSyncTickJob?.cancel()
+        jsSyncTickJob = null
     }
 
     private fun isImeSyncActive(): Boolean =
@@ -2652,4 +2830,66 @@ class MainService : Service() {
     }
 
     private fun createScope() = CoroutineScope(Dispatchers.IO + SupervisorJob())
+}
+
+/**
+ * Pure decisions behind the JS-only clipboard sync runtime (see C29).
+ *
+ * The service keeps the Android-facing wiring; every branch that decides *whether* the runtime
+ * exists is here, so the combinations can be checked without an Android runtime. A JS-only
+ * device has no cloud profile: [SyncServerPreferences.hasConfiguredCurrent] is false and only
+ * an explicit plugin selection can keep the service alive.
+ */
+internal object MainServiceJsSyncGate {
+    /** Boot/refresh autostart: the cloud profile needs quick sync, a JS selection stands alone. */
+    fun shouldAutoStart(quickSync: Boolean, hasConfiguredCurrent: Boolean, jsSelected: Boolean): Boolean =
+        (quickSync && hasConfiguredCurrent) || jsSelected
+
+    /** [MainService.startSyncService] gate 1: does anything ask for the service to run? */
+    fun canStartService(forceEnableSync: Boolean, quickSync: Boolean, jsSelected: Boolean): Boolean =
+        forceEnableSync || quickSync || jsSelected
+
+    /** [MainService.startSyncService] gate 2: is there a runtime behind it? */
+    fun hasRunnableTarget(hasConfiguredCurrent: Boolean, jsSelected: Boolean): Boolean =
+        jsSelected || hasConfiguredCurrent
+
+    /** No cloud profile and no selection: nothing can run, so the command must stop the service. */
+    fun shouldStopOnStartCommand(hasConfiguredCurrent: Boolean, jsSelected: Boolean): Boolean =
+        !hasConfiguredCurrent && !jsSelected
+
+    /** A queued focus/network refresh may not revive the service while quick sync is off. */
+    fun mustStopForDisabledRuntime(
+        refreshAction: Boolean,
+        forceEnableSync: Boolean,
+        quickSync: Boolean,
+        jsSelected: Boolean
+    ): Boolean = refreshAction && !forceEnableSync && !quickSync && !jsSelected
+
+    /** The JS runtime also needs the screen: its provider wakes on clipboard events only. */
+    fun shouldRunJsSync(jsSelected: Boolean, screenInteractive: Boolean): Boolean =
+        jsSelected && screenInteractive
+
+    /** Cloud loops and the JS runtime share the foreground notification. */
+    fun shouldRunInForeground(
+        quickSync: Boolean,
+        jsSelected: Boolean,
+        screenInteractive: Boolean
+    ): Boolean = (quickSync || jsSelected) && screenInteractive
+
+    /**
+     * The light tick never duplicates a running poll loop: that loop already calls onTick()
+     * every interval, and two ticks per period would double every provider's wakeups.
+     */
+    fun shouldStartJsTick(
+        legacyLoopsRunning: Boolean,
+        shouldRunJsSync: Boolean,
+        tickAlreadyActive: Boolean
+    ): Boolean = shouldRunJsSync && !legacyLoopsRunning && !tickAlreadyActive
+
+    /** The health monitor survives on either runtime; the JS side has no endpoint to check. */
+    fun shouldRunHealthMonitor(shouldRunSyncLoops: Boolean, shouldRunJsSync: Boolean): Boolean =
+        shouldRunSyncLoops || shouldRunJsSync
+
+    /** Without a cloud profile the notification names the plugin runtime instead of a backend. */
+    fun usesJsOnlyNotification(hasConfiguredCurrent: Boolean): Boolean = !hasConfiguredCurrent
 }
