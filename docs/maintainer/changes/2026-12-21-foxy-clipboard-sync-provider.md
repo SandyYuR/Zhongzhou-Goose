@@ -2,6 +2,20 @@
 
 本轮对照 Foxy 参考实现，补齐五个 JS 插件实际依赖的宿主能力。代码提交为 [`623e3fcd3`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/623e3fcd3a542faff72f2511d94419f8b3cefe16) 与后续修复 [`0029fa489`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/0029fa4892fb6c7ae502fa5d12d5e9aae1d3af89)、[`919d46cbd`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/919d46cbd0d396c0ed4f4ba8fd91832ee00950c3)，基线为 [`3f613198a`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/3f613198af3d6a969596c76b581c3485dcdb8c1f)，文档基线为 [`a1ae8ea3e`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/a1ae8ea3efcfce7a5d4d8d68a1669ab1fb51f7cf)，代码 PR 见 [#137](https://github.com/SandyYuR/Zhongzhou-Goose/pull/137)。逐提交映射见[commit-map](./commit-map-2026-12-21-foxy-clipboard-sync-provider.json)。
 
+> **后续复核（本地工作区）** 以 PR #137 的 `919d46cbd0d396c0ed4f4ba8fd91832ee00950c3` 和 PR #138 的 `6bf97530bcfba2d30495823c68f32196e7ce3b87` 为基线，对照 Foxy `0.0.1-930-g5fc0fd54`。下文保留初次提交时的实现和验证记录。现行接口及最小示例以[宿主协议](/maintainer/implementation/js-voice-plugins#剪贴板同步提供方)为准。
+>
+> 本轮修改覆盖纯同步插件导入、默认端点与授权回收、事件派发、WSS 与媒体写入、SHA3 和 AES-GCM 数据格式、LAN 入站限制和 TLS 双向证书。内置服务独立调度插件，暂停状态可持久保留，关闭云快速同步时捕获内容只交给已选且获准的插件。远端删除回调保留接口，目前没有独立的远端条目 ID 来源。
+
+## 后续复核验证
+
+代码分支 `feat/foxy-clipboard-sync-provider` 与文档分支 `doc/foxy-clipboard-sync-provider` 分别停在 `919d46cbd0d396c0ed4f4ba8fd91832ee00950c3` 和 `6bf97530bcfba2d30495823c68f32196e7ce3b87`。本地改动尚未提交。Foxy 对照包为 `0.0.1-930-g5fc0fd54`。
+
+- 全部 145 个 JVM 测试类分两批串行运行，共 1,249 项，失败、错误和跳过均为零。首次同批运行在未进入测试正文前遇到 Robolectric 字体 ZIP 文件系统重复打开异常，逐类复跑及最终分批复跑均通过。
+- ARM64 Debug 构建与 `tools/verify-direct-rime-apk.py`、`tools/audit-direct-rime-link.py` 均通过。APK SHA-256 为 `5e513e84003cb282544d8d6f322e70ac76fa62115ab9974a4399d8722f8843a8`，原生库白名单为 `libc++_shared.so`、`libdirect-rime.so` 和 `libquickjs.so`，链接审计未发现 Fcitx 原生依赖。
+- `:app:lintFxDebug` 完成（BUILD SUCCESSFUL，39 分 11 秒），0 个错误、672 条警告。
+- Docs 站点构建完成，目录含 350 篇正文与 46 条保留路由。链接检查覆盖 403 页、51,062 个页面链接和 5,973 个资源链接，错误为零；旧文档、目录、搜索、证据索引、源码覆盖、文档门禁单测及 `git diff --check` 均通过。
+- 未在 AVD 或设备安装 APK。没有提交、推送或更新 PR。
+
 ## 用户可见行为
 
 - 设置页「剪贴板同步」新增提供方选择与逐项权限授权入口。选择本身不授予权限，需在「同步权限」里逐项批准能力与主机；授权后由内置同步服务承载，未配置云同步服务器也会运行，tick 间隔 5 秒。

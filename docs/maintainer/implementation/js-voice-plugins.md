@@ -34,8 +34,8 @@
 - App 的 SSE 由 `JsAppStreams`（`JsAppStreams.kt`）实现：`stream()` 校验 HTTPS、方法与 1 MiB 请求体上限后立刻返回流 ID，实际请求在 IO 协程里先过 `network.request` 权限与主机批准，被拒绝时以 `onError` 回调 `Network permission denied`。SSE 接受 LF、CRLF 和单独 CR 换行，忽略流首的一个 UTF-8 BOM，保留其他位置的 BOM。单行及单个事件分别以 2 MiB 为上限；事件预算包含 `event` 名称、每条 `data` 内容及多行连接时插入的换行，不只计算最终数据文本。空行处派发含 `data` 字段的事件，空的 `data:` 值也会交付；EOF 处仍会交付含 `data` 字段的尾事件。非 SSE 响应逐行投递，使用相同单行上限，没有末尾换行的合法尾行仍会交付。同一会话最多 4 条流。请求不设整体或读取超时；取消、关闭或授权撤销后不再投递已缓冲事件。
 - 同一 QuickJS 会话一次只执行一个 JavaScript 求值。App 等待由 WebSocket／SSE 回调解决的纯 JavaScript Promise 时，`__run`／`__pump` 两次求值之间会释放会话锁，允许网络回调交错运行并解决原 Promise；单条流及单个连接的事件顺序仍保持。`QuickJs.evaluate` 会等待本次触发的宿主 `asyncFunction` 工作完成，例如 editor／UI、`http.request`、主机批准或 `waitOpen`；这些工作通过主线程或传输独立完成，当前求值返回前仍持有锁，不能据此认为等待任何宿主 API 都允许其他脚本回调进入。
 - `foxy.settings.set(key, value)` 把值写回该插件的普通设置项，只接受 `configure()` 里声明过的非密钥字段（`ui.text/select/switch/number`）；密钥字段与未声明的键都抛错。单个值的 UTF-8 内容最多 64 KiB，同一会话全部普通设置合计最多 256 KiB；写入后同一会话后续 `event` 上下文立即反映新值。设置声明／导入求值环境没有持久化能力，那里 `foxy.settings` 不存在（`typeof` 为 `undefined`）。
-- JS 不提供自动读取剪贴板的能力。迁移其他宿主的文本插件时，可按声明读取选区，或让用户在 App 的 `input` 中输入、手动粘贴；网络、返回值及界面需分别适配本页接口。上屏前的明确确认与旧结果失效逻辑仍由脚本实现，动态按钮不会替插件添加这些步骤。
-- `foxy.http.request` 支持 GET、POST、PUT、PATCH、DELETE，返回 JSON 字符串形式的状态、头和正文。`credential`、`authHeader`、`authPrefix` 让宿主注入密钥，JS 不持有明文。请求体限制 1 MiB、响应限制 2 MiB，禁止自动重定向和覆盖传输头。
+- 普通 JS App 不能自动读取剪贴板。剪贴板同步提供方通过独立的 `clipboard.read` 授权接收本地条目。迁移其他宿主的文本插件时，可按声明读取选区，或让用户在 App 的 `input` 中输入、手动粘贴；网络、返回值及界面需分别适配本页接口。上屏前的明确确认与旧结果失效逻辑仍由脚本实现，动态按钮不会替插件添加这些步骤。
+- `foxy.http.request` 支持 GET、POST、PUT、PATCH、DELETE，返回 JSON 字符串形式的状态、头和正文。`credential`、`authHeader`、`authPrefix` 让宿主注入密钥，JS 不持有明文。文本请求体上限 1 MiB，文本响应上限 2 MiB。`bodyBase64` 与 `body` 二选一，`responseBase64: true` 请求二进制响应，二进制请求和响应各限原始字节 20 MiB。禁止自动重定向和覆盖传输头。
 - `foxy.capabilities.http.aiEventStream` 表示 `request` 支持 `aiEventStream: true`。开启后仅对成功的 `text/event-stream` 响应识别完整终止事件，包括 `data: [DONE]`、`event: response.completed` 或数据对象顶层的 `type: "response.completed"`。返回的正文包含终止事件的原始字节所对应的文本，无需等待服务器断开连接。请求仍受授权、取消和响应大小限制。逐事件回调使用 `foxy.http.stream`。
 - App 可先检查 `foxy.capabilities.http.sessionCookies`，再为普通 HTTP 请求显式传入 `sessionCookies: true`。Cookie 只在当前 App 会话内由宿主按域名、路径、有效期和安全属性匹配，不暴露 `Set-Cookie` 给脚本，也不读取浏览器或其他插件的登录状态；默认请求、流式 HTTP 和 WebSocket 不使用这份 Cookie。每个会话最多保留 64 项、单项不超过 4096 字符；关闭或源码失效时清空，仍逐主机检查用户授权。
 - App HTTP 的主机须为静态声明项或当前普通设置中有效 HTTPS 地址的精确主机；App WebSocket 可使用静态声明项，或普通设置中有效 HTTPS／WSS 地址的精确主机，但实际连接仍必须是 WSS。读取密钥与发送前还需该插件对目标主机的用户批准；旧批准不能让已从配置删除的非声明主机继续可访问。内置助手使用空 `hosts` 与空默认地址。
@@ -162,7 +162,8 @@ configure(ui) {
 
 - 选择只保存「插件 ID + 注册 ID + 当前源码 SHA-256」，不授予任何能力；选择成功后由内置同步服务启动，清空选择且未开云同步时服务随之停止。
 - 「同步权限」把声明的能力与端点主机合并成一个列表，逐项批准或撤销；主机授权不能替代 `network.request`，`network.lan` 也需单独批准。
-- 替换源码、恢复内置、移除插件、撤销任一能力或主机，都会让该注册的旧授权与旧会话失效，旧会话不能借目录刷新继续同步。
+- 替换源码、恢复内置或移除插件会清除该插件的同步选择与全部同步授权。撤销某项能力或主机时，宿主立即终止旧会话，保留其他有效授权。重新选择提供方可解除暂停。
+
 ## 生命周期
 
 所有回调在同一个 QuickJS 会话里执行，同一时刻只有一个 JavaScript 片段求值。回调可以是 `async` 并返回 Promise。App 等待由 WebSocket／SSE 回调解决的纯 JavaScript Promise 时，宿主在 `__run`／`__pump` 两次求值之间释放会话锁，使网络回调可以交错执行。直接调用 editor／UI、`http.request`、授权或 `waitOpen` 等宿主异步 API 时，`QuickJs.evaluate` 仍会等待本次触发的宿主工作完成后才返回；主线程或传输负责独立完成该工作，等待期间不保证其他脚本回调可以进入。语音生命周期回调及每条连接、每条流内部的事件顺序仍保持。
@@ -332,39 +333,57 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 
 ### 剪贴板同步提供方
 
-`foxy.clipboardSync.register({id, label, permissions, endpointSettings, callbacks})` 在插件顶层声明一个由内置同步服务承载的提供方：
+在文件顶层调用 `foxy.plugin.register(...)` 和 `foxy.clipboardSync.register(...)`。下面的示例可直接保存为 `.js` 导入，只记录本地文本变化次数。
 
-- `id` 匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`；一个插件最多注册 8 个，插件内 `id` 不可重复。
-- `permissions` 只能取 `clipboard.read`、`clipboard.write`、`network.request`、`network.lan`、`media.read`、`background.task`，其他名字使该注册作废。
-- `callbacks` 必须实现 `onStart` 与 `onStop`，可选 `onLocalEntry`、`onTick`、`onRemoteDeleted`。声明只是登记，导入阶段不执行任何回调。
-- `endpointSettings` 的键必须是同一插件 `configure()` 已声明的设置项，否则注册作废；拼错键不会静默跳过授权。
+```js
+foxy.plugin.register({ id: "local-sync-demo", name: "本地同步示例", version: "1" });
+foxy.clipboardSync.register({
+  id: "counter",
+  label: "统计本地文本变化次数",
+  permissions: ["clipboard.read"],
+  onLocalEntry(entry) {
+    if (entry.type === "text") {
+      const count = foxy.storage.get("count") || 0;
+      foxy.storage.set("count", count + 1);
+    }
+  }
+});
+```
 
-授权后由内置同步服务（`MainService`）承载，即使没有配置云同步服务器也会启动，前台通知改报插件运行时。服务每 5 秒派发一次 `onTick()`；剪贴板变化派发 `onLocalEntry(entry)`，远端删除派发 `onRemoteDeleted(id)`。回调串行执行，同一会话最多 17 个在途回调，单次 30 秒（`onStop` 1 秒）。
+- `id` 匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`，`label` 默认使用 ID。中州鹅允许同一插件注册至多 8 个不同 ID，用户一次选择一个。
+- 回调直接写在注册对象上。`onLocalEntry` 是 Foxy 的常用入口，`onStart` 和 `onStop` 可省略。中州鹅还接受同时提供启动与停止回调的纯接收方。导入时只检查声明，宿主内部的 `callbacks` 布尔表由注册对象生成。
+- 省略 `permissions` 时声明 `clipboard.read` 与 `clipboard.write`。还可声明 `network.request`、`network.lan`、`media.read`、`background.task`。选择提供方后，声明的能力及当前活动主机均需逐项批准。
+- `endpointSettings` 默认是空数组。可写 `["endpoint"]`、`[{key:"endpoint"}]` 或 `[{key:"endpoint",activeWhen:{key:"enabled",value:"true"}}]`。条件支持嵌套 `all` 和 `any`，引用的键必须已在 `configure` 中声明。宿主按普通设置的默认值、依赖条件和已保存值计算活动端点。旧导入记录可在打开插件设置时补齐默认值。
+- 网络请求还要匹配活动端点的协议、主机和有效端口。HTTPS 请求用 `JSON.parse(await foxy.http.request(options))` 读取结果。WebSocket 使用 `wss://`，底层 OkHttp 的 HTTPS 表示只用于传输层复核。私网连接另需 `network.lan`。
 
-- `onStart`／`onStop` 的 context 含 `pluginId`、`providerId`、`settings` 与 `configuredSecrets`（只有字段名）。
-- `onLocalEntry(entry)` 收到的条目形如 `{type, text|uri, name, mimeType, timestamp, origin}`；单条文本上限 48 KiB、URI 上限 4096 字符。
-- 同步会话里 `foxy.clipboard`、`foxy.media`、`foxy.storage`、`foxy.http`、`foxy.websocket`、`foxy.crypto`、`foxy.lan`、`foxy.timing`、`foxy.background` 每次调用都按本次授权的权限、主机与源码代次重建校验。
+内置 `MainService` 在亮屏时启动已选提供方。启动完成后派发首次 `onTick()`，随后每次回调完成后等 5 秒，与三种内置云服务的轮询和重连各自调度。熄屏、暂停、系统配额超时或撤权都会停止旧会话。暂停和配额超时后需要明确恢复。关闭云快速同步时，插件收到的剪贴板变化不会进入云上传队列。
 
-媒体写入：`foxy.clipboard.publishMedia(bytes, mimeType, name)` 与 `publishLocalMedia(...)` 直接把内容写进系统剪贴板，只接受 `image/*` 或 `application/pdf`、`application/zip`、`application/gzip`、`application/x-gzip`、`application/octet-stream`；单条不超过 20 MiB，文件名先降为 `[A-Za-z0-9._-]` 再按类型补扩展名。`foxy.media.watchImages()` 与 `foxy.media.onEvents(handler)` 监听新截图，队列最多 64 条。
+- `onStart(context)` 和正常关闭时的 `onStop(context)` 收到 `pluginId`、`providerId`、`settings` 和 `configuredSecrets`（只有已配置的密钥字段名）。来源失效或强制取消时直接释放资源，插件不能依赖停止回调完成清理。
+- `onLocalEntry(entry)` 收到 `type`、`timestamp`、`origin`，文本另有 `text`，图片或文件另有 `uri`、`name`、`mimeType`。文本上限 48 KiB，URI 上限 4096 字符。来源为 `system-clipboard` 或 `manual-capture`。宿主过滤敏感条目和远端回声。
+- `onRemoteDeleted(id)` 预留字符串 ID 参数。目前内置云服务的本地删除抑制操作没有提供方专属的远端 ID，因此不会触发此回调。
+- 生命周期回调按会话串行执行。WebSocket、LAN 与媒体到达时会唤醒会话，能在回调等待纯 JS Promise 期间处理事件。单次 QuickJS 求值仍串行，等待宿主异步调用时遵循上文的求值边界。
+- `foxy.crypto.sha3_512(text)` 和 `sha3_512Secret(field)` 返回 128 个字符的小写十六进制字符串。后者由宿主读取已声明的密钥。`aesGcmEncrypt(key, payload, nonce, nonceLength)` 返回包含 `nonce`、`sealed`、`ciphertext` 和 `tag` 的 JSON 字符串，二进制字段使用 Base64。空 nonce 时生成 12 至 16 字节随机值，默认 12 字节，认证标签固定 16 字节。`aesGcmDecrypt` 接受 `(key, nonce, sealed)` 或 `(key, nonce, ciphertext, tag)`。
+
+媒体写入：`foxy.clipboard.publishMedia(bytes, mimeType, name)` 与 `publishLocalMedia(...)` 用 Base64 传入字节，宿主暂存文件并将应用自有的 `content://` URI 写入历史与系统剪贴板，只接受 `image/*` 或 `application/pdf`、`application/zip`、`application/gzip`、`application/x-gzip`、`application/octet-stream`；单条不超过 20 MiB，文件名先降为 `[A-Za-z0-9._-]` 再按类型补扩展名。`foxy.media.watchImages()` 与 `foxy.media.onEvents(handler)` 监听新截图，队列最多 64 条。也可以用 `foxy.media.drain()` 取出积压事件。
 
 ### 本地网络（foxy.lan）
 
 `foxy.lan` 提供受权限约束的局域网 socket，只在 App 会话与已授权的剪贴板同步提供方里存在，两者都要求 `network.lan`：
 
-- `await foxy.lan.identity()` 返回 `{id, certificate, publicKey, subject, fingerprint}`。身份由宿主生成并持久保存在应用私有目录的 PKCS12 里，`id` 是公钥 DER 的 SHA-256 小写十六进制。
+- `await foxy.lan.identity()` 返回 `{id, certificate, publicKey, subject, fingerprint}`。身份按插件 ID 生成并持久保存在应用私有目录的 PKCS12 里，`id` 是公钥 DER 的 SHA-256 小写十六进制。`certificate` 为 Base64 编码的 DER，`fingerprint` 为证书 SHA-256 的 64 个小写十六进制字符。
 - `listen(firstPort, lastPort)` 开 TCP 监听，返回 `{id, port}`，端口区间最宽 129 个；`connect(host, port)` 返回连接句柄。
-- `startTls(id, client, expectedFingerprint)` 在已有连接上升级 TLS：`client` 为 `true` 时本端作客户端、`false` 时作服务端；`expectedFingerprint` 非空且与对端证书不符会直接关闭并报错。返回 `{id, fingerprint, certificate, publicKey, subject}`。
-- `readLine`／`sendLine`／`watchLines` 按行通讯（行不超过 64 KiB，UTF-16 与 UTF-8 双限，发送拒绝 CR/LF）；`readBytes(id, length)` 与 `serveBytes(firstPort, lastPort, bytes, peerFingerprint)` 交换二进制载荷（不超过 20 MiB）。
+- `startTls(id, client, expectedFingerprint)` 在已有连接上升级 TLS：`client` 为 `true` 时本端作客户端、`false` 时作服务端并要求客户端提供证书；`expectedFingerprint` 非空且与对端证书不符会直接关闭并报错。返回 `{id, fingerprint, certificate, publicKey, subject}`。
+- `readLine`／`sendLine`／`watchLines` 按行通讯（行不超过 64 KiB，UTF-16 与 UTF-8 双限，发送拒绝 CR/LF）；`readBytes(id, length)` 与 `serveBytes(firstPort, lastPort, bytes, peerFingerprint)` 交换二进制载荷（不超过 20 MiB）。 `serveBytes` 必须提供对端指纹，每次只服务一个入站连接。
 - `udpOpen(port)`／`udpSend(id, host, port, text)` 收发 UDP，报文不超过 8 KiB；`host` 传 `broadcast` 时发往 `255.255.255.255`。
-- `onEvents(handler)` 注册事件回调，类型为 `datagram`、`accept`、`line`、`closed`、`error`、`sent`；`close(id)` 关闭单个句柄，会话结束时宿主统一 `closeAll`。同一会话最多 16 个活动句柄。
+- `onEvents(handler)` 接收事件数组，`drain()` 主动取出积压事件。事件类型有 `datagram`、`accept`、`line`、`closed` 和 `sent`。`accept.listener` 标识监听器，`accept.id` 标识连接。`watchLines` 监听时仍可发送，读到 EOF 时关闭连接并发出 `closed`。`close(id)` 关闭单个句柄，每会话最多 16 个活动句柄。
 
-地址约束：只允许 RFC 1918（`10/8`、`172.16/12`、`192.168/16`）与 IPv6 ULA（`fc00::/7`）地址或解析到这些地址的主机名，广播、组播、环回与链路本地一律拒绝。DNS 解析结果逐个校验，校验通过的那个 `InetAddress` 直接用于连接与发包，不在连接时二次解析，因此 DNS 重绑定无法把连接引向公网。
+TCP 入站、UDP 来源和出站目标仅允许 RFC 1918（`10/8`、`172.16/12`、`192.168/16`）与 IPv6 ULA（`fc00::/7`）。主机名的每个解析结果都必须通过检查，连接和发送直接使用已核对的地址。UDP 发送额外支持显式 `broadcast`。超长 UDP 报文整包丢弃。
 
 ### 后台与计时（foxy.background）
 
-- 剪贴板同步提供方会话可用 `foxy.background.sleep(ms)`（0–60 秒）、`foxy.background.every(ms)`（1 秒–24 小时，返回句柄，每会话最多 4 个计时器）与 `foxy.background.cancel(handle)`；`wake()` 立即触发一次 `onTick`。
-- 前台 App 声明 `background.task` 后只拿到 `wake()`：它唤醒当前已选中的同步提供方，但不能在 App 会话里新建计时器，也不表示同步已配置——没有选中提供方时返回 `false`。
-- `foxy.timing.now()` 与 `foxy.timing.sleep(ms)` 是普通计时，不受上述两个权限影响。App 侧的 `foxy.network.lanAllowed(url)` 只在装了 LAN 桥时为 `true`。
+- 同步提供方声明并获准 `background.task` 后，可调用 `foxy.background.sleep(ms)`（0 至 60 秒）、`every(ms)`（1 秒至 24 小时，每会话最多 4 个）、`cancel(handle)` 和 `wake()`。定时器与唤醒请求触发 `onTick`。回调本身仍受 30 秒预算约束。
+- 前台 App 获准 `background.task` 后可用 `wake()` 请求唤醒当前选择。没有活动选择或已暂停时返回 `false`。唤醒请求仍受屏幕状态与提供方授权约束。
+- `foxy.timing.now()` 和 `foxy.timing.sleep(ms)` 用于普通计时。App 的 `foxy.network.lanAllowed()` 表示已装载 LAN 桥，实际请求仍需授权。
 
 ## 网络与安全
 
@@ -374,10 +393,8 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 - `headersJson` 里不能出现 `Host`、`Content-Length`、`Content-Type`、`Connection`、`Transfer-Encoding`、`Proxy-Authorization`、`Upgrade`、`Authorization` 这些由宿主或 OkHttp 管理的头；头值里的换行会被剔除，长度也有限制，防止请求头注入。
 - `secretField` 必须是已声明的 `ui.secret` 字段。密钥由宿主在 Android Keystore 加密后保存，脚本只能给字段名，拿不到值。
 - 语音会话开始前宿主会核对脚本声明的域名是否都在批准清单内；不一致就直接报错。App 的能力授权与每次 HTTP 目标校验分别执行。
+- 剪贴板同步在 `js_clipboard_sync_permissions` 中单独保存授权，绑定插件 ID、注册 ID 和源码 SHA-256。每次使用都复核声明的能力、活动主机和来源。
 
-
-- 剪贴板同步的授权单独存放在 `js_clipboard_sync_permissions`，与 App 能力、语音主机批准互不通用；记录精确绑定插件 ID、注册 ID、源码 SHA-256、能力集合与主机集合，任一不符即视为未授权。
-- `foxy.lan` 只解析与连接 RFC 1918 与 IPv6 ULA 地址；连接与 UDP 发送都用已校验过的 `InetAddress`，不重新解析主机名，因此第二次 DNS 应答无法把目标换成公网地址。TLS 由宿主自签并持久保存证书，`startTls` 的指纹比对失败会立即关闭连接。
 完整数据备份会包含自行导入的插件、插件普通设置和授权记录。`ui.secret` 保存的密钥在备份中仍是密文；Android Keystore 的解密密钥不会随备份导出，因此换设备、卸载重装或清除应用数据后，需要重新填写密钥。不要把密钥写进脚本源码或声明成 `ui.text` 普通设置。
 
 ## 运行时限制
@@ -394,7 +411,7 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 | WebSocket 单条消息 | 1 MiB |
 | App WebSocket 入站队列 | 最多 8 个事件；满时关闭对应连接 |
 | 语音 HTTP 请求体 | 8 MiB |
-| App HTTP 请求体 | 1 MiB |
+| App 与同步 HTTP | 文本请求 1 MiB、文本响应 2 MiB、Base64 二进制请求与响应各 20 MiB（解码后） |
 | 同一会话的 WebSocket | 最多 4 条 |
 | SSE 单行／单个累计事件 | 各 2 MiB；事件含名称、各 `data` 行及连接换行 |
 | 同一 App 会话的流 | 最多 4 条 |
