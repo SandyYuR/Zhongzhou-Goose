@@ -11,12 +11,19 @@ import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.utils.Locales
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -33,7 +40,6 @@ import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
-import okhttp3.OkHttpClient
 
 /**
  * The single production owner for the selected Foxy clipboard-sync registration.
@@ -52,7 +58,6 @@ internal class JsClipboardSyncOwner(
     private val readScript: (JsVoiceProviders.Spec) -> String = JsVoiceProviders::readScript,
     private val rememberRemoteEcho: (String) -> Unit = {},
 ) {
-    private val timerJobs = ConcurrentHashMap<String, Job>()
     private val nextTimerId = AtomicLong()
     private val clipboardManager by lazy {
         FcitxApplication.getInstance().getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -196,10 +201,12 @@ internal class JsClipboardSyncOwner(
     }
 
     private val lock = Any()
+    private val localEntries = Semaphore(JsClipboardSyncSession.MAX_OUTSTANDING_CALLBACKS)
+    private val sourceSwitch = Mutex()
+    private val localEntryOrder = Mutex()
     private var generation = 0L
     private var openingJob: Job? = null
     private var activeTicket: JsClipboardSyncSourceGate.Ticket? = null
-    private var activeLease: JsClipboardSyncSourceGate.Lease? = null
     private var activeSession: JsClipboardSyncSession? = null
     @Volatile private var lastRejection: RejectReason? = null
 
@@ -243,7 +250,6 @@ internal class JsClipboardSyncOwner(
             openingJob?.cancel()
             openingJob = null
             activeSession = null
-            activeLease = null
             activeTicket.also { activeTicket = null }
         }
         ticket?.let(JsClipboardSyncSourceLifetime::invalidate)
@@ -286,42 +292,49 @@ internal class JsClipboardSyncOwner(
         return SelectionResult.Accepted(Binding(candidate, provider, source))
     }
 
-    /** Dispatches a bounded Foxy clipboard entry through the selected session. */
-    fun onLocalEntry(content: String, origin: String = "service"): Job? = onLocalEntry(buildJsonObject {
-        put("type", "text")
-        put("text", content)
-        put("timestamp", System.currentTimeMillis())
-        put("origin", origin)
-    })
-
-    fun onLocalEntry(entry: JsonObject): Job? {
+    /** Keep clipboard order through asynchronous startup without blocking the cloud upload queue. */
+    fun submitLocalEntry(identity: JsClipboardSyncPermissions.Identity, entry: JsonObject) {
         val text = entry["text"]?.jsonPrimitive?.contentOrNull
-        if (text != null && text.toByteArray(Charsets.UTF_8).size > 48 * 1024) return null
-        val uri = entry["uri"]?.jsonPrimitive?.contentOrNull
-        if (uri != null && uri.length > 4096) return null
-        val identity = synchronized(lock) { activeTicket?.identity } ?: return null
-        val current = selection.snapshot(identity) ?: return null
-        if (current.identity != identity ||
-            "clipboard.read" !in current.declaration.permissions ||
-            !JsClipboardSyncPermissions.current.isApproved(current.declaration, "clipboard.read")
-        ) return null
-        return dispatch(JsClipboardSyncSession.Callback.ON_LOCAL_ENTRY, buildJsonArray { add(entry) })
+        if (text != null && (text.length > 48 * 1024 || text.toByteArray().size > 48 * 1024)) return
+        if ((entry["uri"]?.jsonPrimitive?.contentOrNull?.length ?: 0) > 4096) return
+        val arguments = buildJsonArray { add(entry) }
+        if (arguments.toString().toByteArray().size > JsClipboardSyncSession.MAX_ARGUMENT_BYTES) return
+        if (!localEntries.tryAcquire()) return
+        val startup = start()
+        val token = synchronized(lock) { generation }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                localEntryOrder.withLock {
+                    startup?.join()
+                    if (!isGenerationCurrent(token)) return@withLock
+                    val current = selection.snapshot(identity) ?: return@withLock
+                    if (!JsClipboardSyncPermissions.current.isApproved(current.declaration, "clipboard.read")) return@withLock
+                    dispatch(JsClipboardSyncSession.Callback.ON_LOCAL_ENTRY, arguments, identity)?.join()
+                }
+            } finally {
+                localEntries.release()
+            }
+        }
     }
 
     /** Dispatches the service existing periodic cadence; no independent owner timer is created. */
     fun onTick(): Job? = dispatch(JsClipboardSyncSession.Callback.ON_TICK)
 
-    /** Dispatches a remote deletion identified by the existing service/backend. */
+    /** Reserved for backends that supply a provider-scoped remote ID. */
     fun onRemoteDeleted(id: String): Job? = dispatch(
         JsClipboardSyncSession.Callback.ON_REMOTE_DELETED,
-        buildJsonArray { add(buildJsonObject { put("id", id) }) },
+        buildJsonArray { add(JsonPrimitive(id)) },
     )
 
     private fun dispatch(
         callback: JsClipboardSyncSession.Callback,
         arguments: JsonArray = JsonArray(emptyList()),
+        expectedIdentity: JsClipboardSyncPermissions.Identity? = null,
     ): Job? {
-        val session = synchronized(lock) { activeSession } ?: return null
+        val session = synchronized(lock) {
+            if (expectedIdentity != null && activeTicket?.identity != expectedIdentity) return null
+            activeSession
+        } ?: return null
         return scope.launch {
             try {
                 session.dispatch(callback, arguments)
@@ -345,25 +358,40 @@ internal class JsClipboardSyncOwner(
                 return
             }
             val binding = (result as SelectionResult.Accepted).binding
-            if (!isGenerationCurrent(token)) return
-            ticket = JsClipboardSyncSourceLifetime.gate.replace(binding.identity)
-            val sourceTicket = requireNotNull(ticket)
+            val sourceTicket = sourceSwitch.withLock {
+                if (!isGenerationCurrent(token)) return
+                val next = JsClipboardSyncSourceLifetime.gate.replace(binding.identity)
+                ticket = next
+                synchronized(lock) {
+                    if (!isGenerationCurrentLocked(token)) return
+                    activeTicket = next
+                }
+                next
+            }
+            val gate = JsClipboardSyncSourceLifetime.gate
+            gate.trackJob(sourceTicket, currentCoroutineContext().job) ?: return
+            val eventSignals = Channel<Unit>(Channel.CONFLATED)
+            val storedSettings = JsVoiceSettingsStore.values(binding.identity.pluginId)
             val openedSession = JsClipboardSyncSession.open(
                 source = binding.source,
                 declaration = binding.provider.registration,
                 declaredSettings = binding.provider.declaredSettings,
                 locale = locale(),
                 pluginId = binding.identity.pluginId,
-                settings = JsVoiceSettingsStore.values(binding.identity.pluginId),
+                settings = storedSettings,
                 configuredSecretFields = binding.provider.spec.clipboardSyncSettings
                     .filterTo(linkedSetOf()) { JsVoiceSettingsStore.hasSecret(binding.identity.pluginId, it) },
                 ensureCurrent = { ensureCurrent(binding, sourceTicket) },
+                eventSignals = eventSignals,
                 installBindings = { js, fields ->
                     val ensureBindingCurrent = { ensureCurrent(binding, sourceTicket) }
                     JsPluginStorage.install(js, binding.identity.pluginId, ensureBindingCurrent)
                     val declared = binding.candidate.declaration
-                    val settings = JsVoiceSettingsStore.values(binding.identity.pluginId)
+                    val settings = JsVoiceFields.currentValues(fields, storedSettings)
                     val endpointPolicy = JsClipboardSyncEndpointPolicy(binding.provider.registration, settings)
+                    check(endpointPolicy.hosts == declared.hosts || "network.request" !in declared.permissions) {
+                        "Clipboard sync endpoint settings changed"
+                    }
                     fun requireGrant(permission: String) {
                         ensureBindingCurrent()
                         check(permission in declared.permissions &&
@@ -431,7 +459,7 @@ internal class JsClipboardSyncOwner(
                     fun requireNetworkGrant() = requireGrant("network.request")
                     fun authorizeWss(raw: String): okhttp3.HttpUrl {
                         requireNetworkGrant()
-                        val checked = endpointPolicy.checkWebSocketUrl(raw)
+                        val checked = endpointPolicy.checkWebSocketTransportUrl(raw)
                         check(JsClipboardSyncPermissions.current.isHostApproved(declared, checked.host)) {
                             "Network host permission denied"
                         }
@@ -491,42 +519,46 @@ internal class JsClipboardSyncOwner(
                         override fun close(socketId: String) { ensureBindingCurrent(); webSocketTransport.closeSocket(socketId) }
                         override fun closeAll() { webSocketTransport.closeAll() }
                     }
+                    val timerJobs = ConcurrentHashMap<String, Job>()
                     val background = object : JsClipboardSyncBackgroundAdapter {
-                        override suspend fun sleep(milliseconds: Long) { delay(milliseconds) }
+                        override suspend fun sleep(milliseconds: Long) = delay(milliseconds)
                         override fun every(milliseconds: Long): String {
-                            ensureBindingCurrent()
+                            requireGrant(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION)
                             check(timerJobs.size < 4) { "Too many clipboard sync timers" }
                             val handle = "sync-bg-${nextTimerId.incrementAndGet()}"
                             val job = scope.launch {
                                 while (isActive) {
                                     delay(milliseconds)
-                                    try { ensureBindingCurrent(); onTick() }
-                                    catch (error: CancellationException) { throw error }
-                                    catch (_: Throwable) { break }
+                                    try {
+                                        requireGrant(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION)
+                                        onTick()?.join()
+                                    } catch (error: CancellationException) {
+                                        throw error
+                                    } catch (_: Throwable) {
+                                        break
+                                    }
                                 }
                             }
                             check(timerJobs.putIfAbsent(handle, job) == null) { "Duplicate timer handle" }
                             return handle
                         }
                         override fun cancel(handle: String): Boolean {
-                            ensureBindingCurrent()
+                            requireGrant(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION)
                             return timerJobs.remove(handle)?.let { it.cancel(); true } ?: false
                         }
-                        override fun wake(): Boolean = onTick() != null
+                        override fun wake(): Boolean {
+                            requireGrant(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION)
+                            return onTick() != null
+                        }
                         override fun close() { timerJobs.values.forEach(Job::cancel); timerJobs.clear() }
                     }
                     installedBindings = installJsClipboardSyncBindings(js, JsClipboardSyncBindingAccess(
                         ensureCurrent = ensureBindingCurrent,
                         sourceGate = JsClipboardSyncSourceLifetime.gate,
                         sourceTicket = sourceTicket,
-                        requirePermission = { permission ->
-                            ensureBindingCurrent()
-                            check(permission in declared.permissions &&
-                                JsClipboardSyncPermissions.current.isApproved(declared, permission)) {
-                                "Clipboard sync permission denied"
-                            }
-                        },
-                        ensureResourceCurrent = { ensureBindingCurrent() },
+                        requirePermission = ::requireGrant,
+                        notifyEvents = { eventSignals.trySend(Unit) },
+                        isLanHost = { host -> runCatching { JsClipboardSyncLanAddress.resolveLan(host) }.isSuccess },
                         endpointPolicy = endpointPolicy,
                         isHostApproved = { host -> JsClipboardSyncPermissions.current.isHostApproved(declared, host) },
                         secretFor = { field ->
@@ -541,7 +573,7 @@ internal class JsClipboardSyncOwner(
                         // One watcher per session: it holds a MediaStore observer, and a shared
                         // instance would let a closing session stop another session's events.
                         mediaWatcher = JsClipboardSyncImageWatcher(FcitxApplication.getInstance()),
-                        lan = JsClipboardSyncLanHost(FcitxApplication.getInstance()),
+                        lan = JsClipboardSyncLanHost(pluginId = binding.identity.pluginId),
                         http = httpAdapter,
                         websocket = webSocketAdapter,
                         background = background,
@@ -550,22 +582,17 @@ internal class JsClipboardSyncOwner(
                 },
             )
             session = openedSession
-            var lease: JsClipboardSyncSourceGate.Lease? = null
-            lease = JsClipboardSyncSourceLifetime.gate.trackSession(
+            val lease = gate.trackSession(
                 ticket = sourceTicket,
                 retire = openedSession::retire,
                 close = {
-                    try { openedSession.close() } finally {
-                        installedBindings?.close()
-                        lease?.close()
-                    }
+                    // Closing sockets first releases outstanding native reads before joining JS.
+                    try { installedBindings?.close() } finally { openedSession.close() }
                 },
             )
             if (lease == null) return
             val accepted = synchronized(lock) {
                 if (!isGenerationCurrentLocked(token) || !enabled() || directBoot()) false else {
-                    activeTicket = sourceTicket
-                    activeLease = lease
                     activeSession = session
                     true
                 }
@@ -580,11 +607,14 @@ internal class JsClipboardSyncOwner(
         } finally {
             if (!installed) {
                 ticket?.let(JsClipboardSyncSourceLifetime::invalidate)
-                try { session?.close() } catch (_: Throwable) { }
                 installedBindings?.close()
+                runCatching { session?.close() }
             }
             synchronized(lock) {
-                if (openingJob?.isCompleted == true) openingJob = null
+                if (isGenerationCurrentLocked(token)) {
+                    openingJob = null
+                    if (!installed) activeTicket = null
+                }
             }
         }
     }

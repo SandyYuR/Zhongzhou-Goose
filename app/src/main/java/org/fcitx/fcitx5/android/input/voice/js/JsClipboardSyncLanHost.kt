@@ -48,6 +48,7 @@ internal interface JsClipboardSyncLanAdapter {
 
 internal class JsClipboardSyncLanHost(
     private val context: Context = org.fcitx.fcitx5.android.FcitxApplication.getInstance(),
+    private val pluginId: String,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : JsClipboardSyncLanAdapter {
     private val handles = ConcurrentHashMap<String, Handle>()
@@ -70,7 +71,7 @@ internal class JsClipboardSyncLanHost(
         val loaded = resolveIdentity()
         buildJsonObject {
             put("id", JsClipboardSyncLanTls.publicKeyId(loaded.certificate))
-            put("certificate", JsClipboardSyncLanTls.pem(loaded.certificate))
+            put("certificate", JsClipboardSyncLanTls.base64(loaded.certificate.encoded))
             put("publicKey", JsClipboardSyncLanTls.base64(loaded.certificate.publicKey.encoded))
             put("subject", loaded.certificate.subjectX500Principal.name)
             put("fingerprint", JsClipboardSyncLanTls.fingerprint(loaded.certificate))
@@ -79,9 +80,13 @@ internal class JsClipboardSyncLanHost(
 
     override suspend fun udpOpen(port: Int): JsonObject = withContext(Dispatchers.IO) {
         requirePort(port)
-        val socket = DatagramSocket(null).apply {
-            reuseAddress = true
-            bind(InetSocketAddress(port))
+        val socket = DatagramSocket(null)
+        try {
+            socket.reuseAddress = true
+            socket.bind(InetSocketAddress(port))
+        } catch (error: Throwable) {
+            socket.close()
+            throw error
         }
         val handle = Handle(newId("udp"), Kind.DATAGRAM)
         handle.datagram = socket
@@ -131,54 +136,78 @@ internal class JsClipboardSyncLanHost(
         requirePort(port)
         val target = JsClipboardSyncLanAddress.resolveLan(host)
         val socket = Socket()
-        socket.connect(InetSocketAddress(target.address, port), CONNECT_TIMEOUT_MS)
-        socket.tcpNoDelay = true
-        registerStream(Handle(newId("tcp"), Kind.SOCKET), socket).id
+        try {
+            socket.connect(InetSocketAddress(target.address, port), CONNECT_TIMEOUT_MS)
+            socket.tcpNoDelay = true
+            registerStream(socket)
+        } catch (error: Throwable) {
+            runCatching { socket.close() }
+            throw error
+        }
     }
 
     override suspend fun startTls(id: String, client: Boolean, expectedFingerprint: String): JsonObject =
         withContext(Dispatchers.IO) {
-            val handle = requireHandle(id)
+            val handle = requireHandle(id, Kind.SOCKET)
+            val expected = JsClipboardSyncLanTls.normalizeFingerprint(expectedFingerprint)
+            require(expectedFingerprint.isBlank() || expected.isNotEmpty()) { "Invalid LAN peer fingerprint" }
             synchronized(handle.lock) {
-                val plain = handle.socket ?: error("LAN handle is unavailable")
-                check(handle.input == null || !handle.upgraded) { "LAN handle is already upgraded" }
-                val loaded = resolveIdentity()
-                val factory = if (client) JsClipboardSyncLanTls.clientSocketFactory(loaded)
-                else JsClipboardSyncLanTls.serverSocketFactory(loaded)
-                val host = plain.inetAddress?.hostAddress.orEmpty()
-                val ssl = factory.createSocket(plain, host, plain.port, true) as SSLSocket
-                ssl.soTimeout = HANDSHAKE_TIMEOUT_MS
-                ssl.startHandshake()
-                val peer = ssl.session.peerCertificates.firstOrNull() as? X509Certificate
-                    ?: error("LAN peer presented no certificate")
-                val fingerprint = JsClipboardSyncLanTls.fingerprint(peer)
-                val expected = JsClipboardSyncLanTls.normalizeFingerprint(expectedFingerprint)
-                if (expected.isNotEmpty() && expected != fingerprint) {
-                    runCatching { ssl.close() }
-                    throw IllegalStateException("LAN peer certificate changed")
-                }
-                ssl.soTimeout = 0
-                handle.socket = ssl
-                handle.input = BufferedInputStream(ssl.inputStream)
-                handle.output = ssl.outputStream
-                handle.upgraded = true
-                buildJsonObject {
-                    put("id", handle.id)
-                    put("fingerprint", fingerprint)
-                    put("certificate", JsClipboardSyncLanTls.pem(peer))
-                    put("publicKey", JsClipboardSyncLanTls.base64(peer.publicKey.encoded))
-                    put("subject", peer.subjectX500Principal.name)
+                check(handle.watcher == null && !handle.upgraded) { "LAN handle is already in use" }
+                synchronized(handle.writeLock) {
+                    try {
+                        val plain = requireNotNull(handle.socket)
+                        val ssl = upgrade(plain, client, expected)
+                        handle.socket = ssl
+                        handle.input = BufferedInputStream(ssl.inputStream)
+                        handle.output = ssl.outputStream
+                        handle.upgraded = true
+                        val peer = ssl.session.peerCertificates.first() as X509Certificate
+                        buildJsonObject {
+                            put("id", handle.id)
+                            put("fingerprint", JsClipboardSyncLanTls.fingerprint(peer))
+                            put("certificate", JsClipboardSyncLanTls.base64(peer.encoded))
+                            put("publicKey", JsClipboardSyncLanTls.base64(peer.publicKey.encoded))
+                            put("subject", peer.subjectX500Principal.name)
+                        }
+                    } catch (error: Throwable) {
+                        close(id)
+                        throw error
+                    }
                 }
             }
         }
 
+    private fun upgrade(socket: Socket, client: Boolean, expected: String): SSLSocket {
+        val identity = resolveIdentity()
+        val factory = if (client) JsClipboardSyncLanTls.clientSocketFactory(identity)
+            else JsClipboardSyncLanTls.serverSocketFactory(identity)
+        val ssl = factory.createSocket(socket, socket.inetAddress.hostAddress, socket.port, true) as SSLSocket
+        try {
+            ssl.soTimeout = HANDSHAKE_TIMEOUT_MS
+            ssl.startHandshake()
+            val peer = ssl.session.peerCertificates.firstOrNull() as? X509Certificate
+                ?: error("LAN peer presented no certificate")
+            check(expected.isEmpty() || expected == JsClipboardSyncLanTls.fingerprint(peer)) {
+                "LAN peer certificate changed"
+            }
+            ssl.soTimeout = 0
+            return ssl
+        } catch (error: Throwable) {
+            runCatching { ssl.close() }
+            throw error
+        }
+    }
+
     override suspend fun readLine(id: String): String = withContext(Dispatchers.IO) {
-        val handle = requireHandle(id)
-        synchronized(handle.lock) { readLineLocked(handle) }
+        val handle = requireHandle(id, Kind.SOCKET)
+        synchronized(handle.lock) {
+            check(handle.watcher == null) { "LAN handle is already watched" }
+            readLineLocked(handle)
+        }
     }
 
     override fun watchLines(id: String) {
-        val handle = requireHandle(id)
+        val handle = requireHandle(id, Kind.SOCKET)
         synchronized(handle.lock) {
             check(handle.watcher == null) { "LAN handle is already watched" }
             val thread = Thread({ watchLoop(handle) }, "foxy-lan-lines-" + handle.id)
@@ -194,8 +223,8 @@ internal class JsClipboardSyncLanHost(
                 "LAN line exceeds its limit"
             }
             require(text.none { it == '\n' || it == '\r' }) { "LAN line must not contain a newline" }
-            val handle = requireHandle(id)
-            synchronized(handle.lock) {
+            val handle = requireHandle(id, Kind.SOCKET)
+            synchronized(handle.writeLock) {
                 val output = handle.output ?: error("LAN handle is unavailable")
                 output.write((text + "\n").toByteArray(Charsets.UTF_8))
                 output.flush()
@@ -205,8 +234,9 @@ internal class JsClipboardSyncLanHost(
 
     override suspend fun readBytes(id: String, length: Int): ByteArray = withContext(Dispatchers.IO) {
         require(length in 0..BYTES_LIMIT) { "LAN payload exceeds its limit" }
-        val handle = requireHandle(id)
+        val handle = requireHandle(id, Kind.SOCKET)
         synchronized(handle.lock) {
+            check(handle.watcher == null) { "LAN handle is already watched" }
             val input = handle.input ?: error("LAN handle is unavailable")
             val result = ByteArrayOutputStream(minOf(length, 64 * 1024))
             val buffer = ByteArray(16 * 1024)
@@ -235,8 +265,9 @@ internal class JsClipboardSyncLanHost(
         require(bytes.size <= BYTES_LIMIT) { "LAN payload exceeds its limit" }
         val bounds = requirePortRange(firstPort, lastPort)
         val expected = JsClipboardSyncLanTls.normalizeFingerprint(peerFingerprint)
-        require(peerFingerprint.isBlank() || expected.isNotEmpty()) { "Invalid LAN peer fingerprint" }
+        require(expected.isNotEmpty()) { "Invalid LAN peer fingerprint" }
         val server = bindAny(bounds)
+        server.soTimeout = READ_TIMEOUT_MS
         val handle = Handle(newId("serve"), Kind.SERVER)
         handle.server = server
         track(handle)
@@ -258,15 +289,17 @@ internal class JsClipboardSyncLanHost(
     }
 
     override fun closeAll() {
-        closed = true
-        listener = null
-        handles.keys.toList().forEach { close(it) }
-        handles.clear()
+        val remaining = synchronized(handles) {
+            closed = true
+            listener = null
+            handles.values.toList().also { handles.clear() }
+        }
+        remaining.forEach(::releaseHandle)
     }
 
     private fun resolveIdentity(): JsClipboardSyncLanTls.Identity {
         loadedIdentity?.let { return it }
-        synchronized(this) {
+        synchronized(identityLock) {
             loadedIdentity?.let { return it }
             val file = identityFile()
             val loaded = runCatching {
@@ -274,12 +307,10 @@ internal class JsClipboardSyncLanHost(
                 JsClipboardSyncLanTls.loadIdentity(file.readBytes())
             }.getOrNull() ?: run {
                 val generated = JsClipboardSyncLanTls.generateIdentity("foxy-lan-" + now().toString(16))
-                runCatching {
-                    file.parentFile?.mkdirs()
-                    val buffer = ByteArrayOutputStream()
-                    JsClipboardSyncLanTls.saveIdentity(generated, buffer)
-                    file.writeBytes(buffer.toByteArray())
-                }
+                file.parentFile?.mkdirs()
+                val buffer = ByteArrayOutputStream()
+                JsClipboardSyncLanTls.saveIdentity(generated, buffer)
+                file.writeBytes(buffer.toByteArray())
                 generated
             }
             loadedIdentity = loaded
@@ -287,22 +318,32 @@ internal class JsClipboardSyncLanHost(
         }
     }
 
-    private fun identityFile(): File = File(File(context.filesDir, IDENTITY_DIRECTORY), IDENTITY_FILE)
+    private fun identityFile(): File {
+        val key = JsClipboardSyncCrypto.sha256Hex(pluginId)
+        return File(File(context.filesDir, IDENTITY_DIRECTORY), "lan-$key.p12")
+    }
 
     private fun newId(prefix: String): String = prefix + "-" + ids.incrementAndGet().toString(36) + "-" + now().toString(36)
 
-    private fun registerStream(handle: Handle, socket: Socket): Handle {
+    internal fun registerStream(socket: Socket): String {
+        JsClipboardSyncLanAddress.requireAddress(socket.inetAddress)
+        val handle = Handle(newId("tcp"), Kind.SOCKET)
         handle.socket = socket
         handle.input = BufferedInputStream(socket.getInputStream())
         handle.output = socket.getOutputStream()
         track(handle)
-        return handle
+        return handle.id
     }
 
     /** Bounds live handles so a script cannot exhaust sockets by opening without closing. */
     private fun track(handle: Handle) {
-        check(handles.size < MAX_HANDLES) { "Too many LAN resources" }
-        handles[handle.id] = handle
+        synchronized(handles) {
+            if (closed || handles.size >= MAX_HANDLES) {
+                releaseHandle(handle)
+                error("LAN session is closed or full")
+            }
+            handles[handle.id] = handle
+        }
     }
 
     private fun requireHandle(id: String, kind: Kind? = null): Handle {
@@ -314,13 +355,14 @@ internal class JsClipboardSyncLanHost(
 
     private fun bindAny(bounds: IntRange): ServerSocket {
         for (port in bounds) {
-            val server = runCatching {
-                ServerSocket().apply {
-                    reuseAddress = true
-                    bind(InetSocketAddress(port))
-                }
-            }.getOrNull()
-            if (server != null) return server
+            val server = ServerSocket()
+            try {
+                server.reuseAddress = true
+                server.bind(InetSocketAddress(port))
+                return server
+            } catch (_: java.io.IOException) {
+                server.close()
+            }
         }
         throw IllegalStateException("No LAN port is available")
     }
@@ -339,29 +381,42 @@ internal class JsClipboardSyncLanHost(
 
     private fun startAcceptLoop(handle: Handle, server: ServerSocket, serve: Serve?) {
         val thread = Thread({
-            var index = 0
-            while (!handle.closed) {
-                val socket = runCatching { server.accept() }.getOrNull() ?: break
-                index += 1
-                val name = "foxy-lan-accept-" + handle.id + "-" + index
-                threadOf(name) {
+            try {
+                while (!handle.closed) {
+                    val socket = runCatching { server.accept() }.getOrNull() ?: break
+                    if (handle.closed || (serve != null && !allowedPeer(socket.inetAddress))) {
+                        socket.close()
+                        continue
+                    }
                     if (serve != null) {
-                        runCatching { serveOnce(socket, serve) }
-                        runCatching { socket.close() }
-                        return@threadOf
+                        handle.socket = socket
+                        server.close()
+                        socket.use {
+                            if (handle.closed) return@use
+                            upgrade(it, client = false, expected = serve.expectedFingerprint).use { ssl ->
+                                ssl.outputStream.write(serve.bytes)
+                                ssl.outputStream.flush()
+                            }
+                        }
+                        break
                     }
                     runCatching {
                         socket.tcpNoDelay = true
-                        val accepted = registerStream(Handle(newId("tcp"), Kind.SOCKET), socket)
-                        emit(buildJsonObject {
+                        val accepted = registerStream(socket)
+                        if (handle.closed) close(accepted) else emit(buildJsonObject {
                             put("type", "accept")
-                            put("id", accepted.id)
+                            put("listener", handle.id)
+                            put("id", accepted)
                             put("host", socket.inetAddress.hostAddress.orEmpty())
                             put("port", socket.port)
                             put("timestamp", now())
                         })
-                    }
+                    }.onFailure { runCatching { socket.close() } }
                 }
+            } catch (_: Exception) {
+                // The peer disconnected or failed its one-shot TLS handshake.
+            } finally {
+                close(handle.id)
             }
         }, "foxy-lan-accept-" + handle.id)
         thread.isDaemon = true
@@ -369,34 +424,14 @@ internal class JsClipboardSyncLanHost(
         thread.start()
     }
 
-    private fun serveOnce(socket: Socket, serve: Serve) {
-        socket.soTimeout = HANDSHAKE_TIMEOUT_MS
-        val loaded = resolveIdentity()
-        val host = socket.inetAddress.hostAddress.orEmpty()
-        val ssl = JsClipboardSyncLanTls.serverSocketFactory(loaded)
-            .createSocket(socket, host, socket.port, true) as SSLSocket
-        ssl.soTimeout = HANDSHAKE_TIMEOUT_MS
-        ssl.startHandshake()
-        val peer = ssl.session.peerCertificates.firstOrNull() as? X509Certificate
-            ?: error("LAN peer presented no certificate")
-        if (serve.expectedFingerprint.isNotEmpty() &&
-            JsClipboardSyncLanTls.fingerprint(peer) != serve.expectedFingerprint
-        ) {
-            throw IllegalStateException("LAN peer certificate changed")
-        }
-        ssl.soTimeout = READ_TIMEOUT_MS
-        ssl.outputStream.write(serve.bytes)
-        ssl.outputStream.flush()
-        ssl.close()
-    }
-
     private fun startUdpReader(handle: Handle, socket: DatagramSocket) {
         val thread = Thread({
-            val buffer = ByteArray(UDP_BYTES)
+            val buffer = ByteArray(UDP_BYTES + 1)
             while (!handle.closed) {
                 val packet = DatagramPacket(buffer, buffer.size)
                 val received = runCatching { socket.receive(packet) }.isSuccess
                 if (!received) break
+                if (!acceptsDatagram(packet.address, packet.length)) continue
                 val text = String(packet.data, packet.offset, packet.length, Charsets.UTF_8)
                 emit(buildJsonObject {
                     put("type", "datagram")
@@ -407,6 +442,7 @@ internal class JsClipboardSyncLanHost(
                     put("timestamp", now())
                 })
             }
+            close(handle.id)
         }, "foxy-lan-udp-" + handle.id)
         thread.isDaemon = true
         handle.acceptor = thread
@@ -414,21 +450,25 @@ internal class JsClipboardSyncLanHost(
     }
 
     private fun watchLoop(handle: Handle) {
-        while (!handle.closed) {
-            val line = runCatching { synchronized(handle.lock) { readLineLocked(handle) } }.getOrNull() ?: break
-            emit(buildJsonObject {
-                put("type", "line")
-                put("id", handle.id)
-                put("text", line)
-                put("timestamp", now())
-            })
+        try {
+            while (!handle.closed) {
+                val line = runCatching { readLineLocked(handle, watching = true) }.getOrNull() ?: break
+                emit(buildJsonObject {
+                    put("type", "line")
+                    put("id", handle.id)
+                    put("text", line)
+                    put("timestamp", now())
+                })
+            }
+        } finally {
+            close(handle.id)
         }
     }
 
-    private fun readLineLocked(handle: Handle): String {
+    private fun readLineLocked(handle: Handle, watching: Boolean = false): String {
         val input = handle.input ?: error("LAN handle is unavailable")
         val buffer = ByteArrayOutputStream()
-        handle.socket?.soTimeout = READ_TIMEOUT_MS
+        if (!watching) handle.socket?.soTimeout = READ_TIMEOUT_MS
         try {
             while (true) {
                 val value = input.read()
@@ -462,18 +502,17 @@ internal class JsClipboardSyncLanHost(
         runCatching { sink(event) }
     }
 
-    private fun threadOf(name: String, block: () -> Unit): Thread =
-        Thread(block, name).apply { isDaemon = true; start() }
-
     private enum class Kind { SOCKET, SERVER, DATAGRAM }
 
     private class Serve(val bytes: ByteArray, val expectedFingerprint: String)
 
     private class Handle(val id: String, val kind: Kind) {
         val lock = Any()
+        val writeLock = Any()
 
         @Volatile
         var closed = false
+        @Volatile
         var socket: Socket? = null
         var input: InputStream? = null
         var output: OutputStream? = null
@@ -496,7 +535,12 @@ internal class JsClipboardSyncLanHost(
         private const val BROADCAST = "broadcast"
         private const val BROADCAST_ADDRESS = "255.255.255.255"
         private const val IDENTITY_DIRECTORY = "js_clipboard_sync"
-        private const val IDENTITY_FILE = "lan-identity.p12"
+        private val identityLock = Any()
+        private fun allowedPeer(address: InetAddress): Boolean =
+            JsClipboardSyncLanAddress.classify(address) == JsClipboardSyncLanAddress.Kind.LAN
+
+        internal fun acceptsDatagram(address: InetAddress, size: Int): Boolean =
+            size in 0..UDP_BYTES && allowedPeer(address)
         private const val MAX_IDENTITY_BYTES = 64 * 1024
     }
 }

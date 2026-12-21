@@ -149,6 +149,9 @@ class JsClipboardSyncEndpointPolicyTest {
     fun aWebSocketDeclarationDoesNotEnableHttpsOrOtherPorts() {
         val policy = policy("WSS://SOCKET.EXAMPLE:9443/root")
         val parsed = policy.checkWebSocketUrl("wss://socket.example:9443/live?channel=1")
+        assertEquals(parsed, policy.checkWebSocketTransportUrl(parsed.toString()))
+        assertTrue(runCatching { policy.checkWebSocketUrl(parsed.toString()) }.isFailure)
+        assertTrue(runCatching { policy.checkWebSocketTransportUrl("https://other.example:9443/") }.isFailure)
         assertEquals("socket.example", parsed.host)
         assertEquals("https", parsed.scheme)
         assertEquals(9443, parsed.port)

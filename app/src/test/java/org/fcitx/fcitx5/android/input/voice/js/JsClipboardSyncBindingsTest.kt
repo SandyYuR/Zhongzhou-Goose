@@ -6,6 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Test
 
 class JsClipboardSyncBindingsTest {
@@ -54,6 +55,33 @@ class JsClipboardSyncBindingsTest {
         assertTrue(JsClipboardSyncBindings.WEBSOCKET_BYTES < JsClipboardSyncBindings.MEDIA_BYTES)
     }
 
+    @Test fun backgroundOperationsRequireTheirOwnGrantButTimingDoesNot() = runBlocking {
+        val js = JsVoiceRuntime.create()
+        val permissions = mutableListOf<String>()
+        var slept = false
+        try {
+            JsVoiceStubNatives.install(js, "en", JsHostSession.CLIPBOARD_SYNC)
+            JsVoiceRuntime.initialize(js, JsVoicePrelude.SOURCE)
+            JsVoiceRuntime.prepareAppCallbacks(js)
+            val bindings = installJsClipboardSyncBindings(js, JsClipboardSyncBindingAccess(
+                ensureCurrent = {},
+                requirePermission = { permissions += it; error("permission denied") },
+                background = object : JsClipboardSyncBackgroundAdapter {
+                    override suspend fun sleep(milliseconds: Long) { slept = true }
+                },
+            ))
+            try {
+                for (call in listOf("every(1000)", "cancel('id')", "wake()", "sleep(0)")) {
+                    runCatching { JsVoiceRuntime.withAppExecution(js) { js.evaluate<Any?>("foxy.background." + call) } }
+                }
+                assertEquals(List(4) { "background.task" }, permissions)
+                assertFalse(slept)
+                JsVoiceRuntime.withAppExecution(js) { js.evaluate<Any?>("foxy.timing.sleep(0)") }
+                assertTrue(slept)
+            } finally { bindings.close() }
+        } finally { js.close() }
+    }
+
     @Test fun quickJsFacadeLoadsAndStorageRoundTrips() = runBlocking {
         val js = JsVoiceRuntime.create()
         var stored: String? = null
@@ -66,11 +94,28 @@ class JsClipboardSyncBindingsTest {
             JsVoiceRuntime.prepareAppCallbacks(js)
             val bindings = installJsClipboardSyncBindings(js, JsClipboardSyncBindingAccess(ensureCurrent = {}, requirePermission = {}))
             val value = JsVoiceRuntime.withAppExecution(js) {
-                js.evaluate<String>("""(function(){foxy.storage.set("k",{v:7});return JSON.stringify({v:foxy.storage.get("k").v,write:typeof foxy.clipboard.publishText,readMedia:typeof foxy.clipboard.readMedia,every:typeof foxy.background.every,lan:typeof foxy.lan.startTls,crypto:typeof foxy.crypto.sha3_512Secret,wsArity:foxy.websocket.connect.length});})()""")
+                js.evaluate<String>("""
+                    (function(){
+                      foxy.storage.set("k", {v:7});
+                      return JSON.stringify({
+                        v:foxy.storage.get("k").v, write:typeof foxy.clipboard.publishText,
+                        readMedia:typeof foxy.clipboard.readMedia, every:typeof foxy.background.every,
+                        lan:typeof foxy.lan.startTls, crypto:typeof foxy.crypto.sha3_512Secret,
+                        sha3:foxy.crypto.sha3_512("abc"), wsArity:foxy.websocket.connect.length,
+                        http:foxy.capabilities.http.request, listen:foxy.capabilities.lan.listen,
+                        drain:typeof foxy.media.drain, lanDrain:typeof foxy.lan.drain
+                      });
+                    })()
+                """)
             }
             val root = kotlinx.serialization.json.Json.parseToJsonElement(value).jsonObject
             assertEquals("7", root["v"].toString())
-            listOf("write", "readMedia", "every", "lan", "crypto").forEach { assertTrue(root[it].toString().contains("function")) }
+            listOf("write", "readMedia", "every", "lan", "crypto", "drain", "lanDrain").forEach {
+                assertEquals("function", root[it]?.jsonPrimitive?.content)
+            }
+            assertEquals("true", root["http"].toString())
+            assertEquals("true", root["listen"].toString())
+            assertEquals(JsClipboardSyncCrypto.sha3_512Hex("abc"), root["sha3"]?.jsonPrimitive?.content)
             assertEquals("6", root["wsArity"].toString())
             bindings.close()
         } finally { js.close() }

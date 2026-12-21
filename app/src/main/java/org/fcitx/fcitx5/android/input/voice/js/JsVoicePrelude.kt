@@ -307,7 +307,7 @@ var foxy = {
     lan: __hasAppLan ? {
       identity: true, udpOpen: true, udpSend: true, listen: true, connect: true, startTls: true,
       readLine: true, watchLines: true, sendLine: true, readBytes: true, serveBytes: true,
-      close: true, onEvents: true
+      close: true, onEvents: true, drain: true
     } : null,
     network: { lanAllowed: __hasAppLan },
     background: __hasBackgroundWake ? { wake: true } : null,
@@ -323,6 +323,10 @@ var foxy = {
 if (__hasAppApi) foxy.app.clipboard = {
   publishText: function (text) { return __n_appClipboardWrite(__str(text)); }
 };
+if (__isAppSession) {
+  foxy.clipboard = foxy.app.clipboard;
+  foxy.capabilities.clipboard = foxy.capabilities.app.clipboard;
+}
 // foxy.lan：只有 App 宿主装了 LAN 桥才挂；每次调用都在宿主侧重做权限与来源检查。
 if (__hasAppLan) {
   foxy.lan = foxy.lan || {}; foxy.lan.__handler = null;
@@ -338,8 +342,19 @@ if (__hasAppLan) {
   foxy.lan.readBytes = function (id, length) { return __n_appLanReadBytes(String(id), String(length)); };
   foxy.lan.serveBytes = function (firstPort, lastPort, bytes, peerFingerprint) { return __n_appLanServeBytes(String(firstPort), String(lastPort), String(bytes), String(peerFingerprint == null ? "" : peerFingerprint)).then(function (v) { return JSON.parse(v); }); };
   foxy.lan.close = function (id) { return __n_appLanClose(String(id)); };
-  foxy.lan.onEvents = function (handler) { if (typeof handler !== "function") throw new Error("Invalid LAN handler"); foxy.lan.__handler = handler; };
-  foxy.lan.dispatchPending = function () { var events = JSON.parse(__n_appLanTakeEvents()); if (!events.length) return; var handler = foxy.lan.__handler; if (!handler) return; try { handler(events); } catch (ignored) {} };
+  foxy.lan.onEvents = function (handler) {
+    if (typeof handler !== "function") throw new Error("Invalid LAN handler");
+    foxy.lan.__handler = handler;
+    if (typeof __n_appLanHandlerReady === "function") __n_appLanHandlerReady();
+  };
+  foxy.lan.drain = function () { return JSON.parse(__n_appLanTakeEvents()); };
+  foxy.lan.dispatchPending = function () {
+    var handler = foxy.lan.__handler;
+    if (handler) {
+      var events = foxy.lan.drain();
+      if (events.length) handler(events);
+    }
+  };
 }
 foxy.network = foxy.network || {};
 // App 侧的 LAN 授权由 network.lan 权限与本机私网约束把关，没有 endpoint 白名单。
@@ -432,8 +447,10 @@ function __clipboardSyncJson() {
       var callbacks = {};
       for (var j = 0; j < names.length; j++) callbacks[names[j]] = typeof p[names[j]] === "function";
       out.push({
-        id: p.id, label: p.label, permissions: p.permissions,
-        endpointSettings: p.endpointSettings, callbacks: callbacks
+        id: p.id, label: p.label === undefined ? p.id : p.label,
+        permissions: p.permissions === undefined ? ["clipboard.read", "clipboard.write"] : p.permissions,
+        endpointSettings: p.endpointSettings === undefined ? [] : p.endpointSettings,
+        callbacks: callbacks
       });
     }
     return JSON.stringify(out);

@@ -12,7 +12,6 @@ import androidx.preference.EditTextPreference
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
-import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceCategory
 import androidx.preference.SwitchPreferenceCompat
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +21,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.clipboardsync.MainService
+import org.fcitx.fcitx5.android.clipboardsync.service.QuickSyncTileService
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.input.voice.js.JsClipboardSyncPermissions
 import org.fcitx.fcitx5.android.input.voice.js.JsClipboardSyncSelection
@@ -351,13 +351,12 @@ class JsVoicePluginSettingsFragment : PaddingPreferenceFragment() {
                         // notification). A rejected save changes nothing.
                         if (saved && isAdded) {
                             val appContext = requireContext().applicationContext
-                            if (identity != null) {
+                            if (MainService.shouldAutoStart(appContext)) {
                                 MainService.startSyncService(appContext, "js-sync-selection")
-                            } else if (!PreferenceManager.getDefaultSharedPreferences(appContext)
-                                    .getBoolean("quick_sync", false)
-                            ) {
+                            } else {
                                 MainService.stopSyncService(appContext)
                             }
+                            QuickSyncTileService.requestTileRefresh(appContext)
                         }
                     }
                     dialog.dismiss()

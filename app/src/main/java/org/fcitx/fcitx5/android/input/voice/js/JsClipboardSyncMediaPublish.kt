@@ -226,14 +226,14 @@ internal object JsClipboardSyncMediaPublish {
         object : Target {
             override suspend fun stage(bytes: ByteArray, displayName: String, mimeType: String): String =
                 withContext(Dispatchers.IO) {
-                    val staged = ClipboardUriStore
-                        .stageForCommitBytes(context, bytes, displayName, mimeType)
+                    val uri = ClipboardUriStore
+                        .stageForCommitBytes(context, bytes, displayName, mimeType).uri.toString()
                     // Refuse anything outside the app's own snapshot directory: the clipboard
                     // grants every reader access to whatever URI is published.
-                    require(isClipboardCacheUri(staged.toString())) {
+                    require(isClipboardCacheUri(uri)) {
                         "Staged media escaped the clipboard cache"
                     }
-                    staged.toString()
+                    uri
                 }
 
             override suspend fun recordInHistory(

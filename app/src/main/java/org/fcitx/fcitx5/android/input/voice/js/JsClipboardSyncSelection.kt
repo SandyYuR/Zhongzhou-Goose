@@ -15,6 +15,7 @@ import org.fcitx.fcitx5.android.utils.appContext
 internal object JsClipboardSyncSelection {
     private const val PREFS = "js_clipboard_sync_selection"
     private const val KEY = "selection"
+    private const val PAUSED = "paused"
     private val KEYS = setOf("pluginId", "registrationId", "sourceSha256")
 
     class Candidate(
@@ -59,6 +60,25 @@ internal object JsClipboardSyncSelection {
 
         fun available(): List<Candidate> = transaction(emptyList()) { candidates, _ -> candidates.toList() }
 
+        /** Cheap gate for frequent callbacks. The owner still resolves and verifies the full source. */
+        fun activeIdentity(): JsClipboardSyncPermissions.Identity? = synchronized(lock) {
+            if (!unlocked() || denied || clearOnUnlock) return@synchronized null
+            runCatching {
+                val prefs = preferences()
+                if (prefs.getBoolean(PAUSED, false)) null else prefs.getString(KEY, null)?.let(::decode)
+            }.getOrNull()
+        }
+
+        fun setPaused(paused: Boolean): Boolean = synchronized(lock) {
+            if (!unlocked() || denied || clearOnUnlock) return@synchronized false
+            runCatching {
+                val prefs = preferences()
+                val identity = prefs.getString(KEY, null)?.let(::decode) ?: return@synchronized false
+                if (paused) JsClipboardSyncSourceLifetime.invalidatePlugin(identity.pluginId)
+                prefs.edit().putBoolean(PAUSED, paused).commit()
+            }.getOrDefault(false)
+        }
+
         /** Missing, disabled, duplicate, removed and replaced selections never fall back. */
         fun selected(enabled: Boolean = true): Candidate? = transaction(null) { candidates, prefs ->
             if (!enabled || denied) { clear(prefs); return@transaction null }
@@ -78,7 +98,9 @@ internal object JsClipboardSyncSelection {
             if (previous != null && previous != identity) {
                 JsClipboardSyncSourceLifetime.invalidatePlugin(previous.pluginId)
             }
-            val saved = runCatching { prefs.edit().putString(KEY, encode(identity)).commit() }.getOrDefault(false)
+            val saved = runCatching {
+                prefs.edit().putString(KEY, encode(identity)).remove(PAUSED).commit()
+            }.getOrDefault(false)
             denied = !saved
             saved
         }
@@ -134,14 +156,18 @@ internal object JsClipboardSyncSelection {
         }
 
         /** Source/settings owners call before publishing a replacement or retiring authorization. */
-        fun invalidate(pluginId: String? = null) {
-            synchronized(lock) {
-                permissions.invalidate(pluginId)
-                if (!unlocked()) { clearOnUnlock = true; return }
-                val prefs = runCatching(preferences).getOrNull() ?: run { denied = true; return }
-                val identity = runCatching { prefs.getString(KEY, null)?.let(::decode) }.getOrNull()
-                if (pluginId == null || identity?.pluginId == pluginId) clear(prefs)
+        fun invalidate(pluginId: String? = null): Boolean = synchronized(lock) {
+            permissions.invalidate(pluginId)
+            if (!unlocked()) {
+                clearOnUnlock = true
+                return@synchronized false
             }
+            val prefs = runCatching(preferences).getOrNull() ?: run {
+                denied = true
+                return@synchronized false
+            }
+            val identity = runCatching { prefs.getString(KEY, null)?.let(::decode) }.getOrNull()
+            if (pluginId == null || identity?.pluginId == pluginId) clear(prefs) else true
         }
 
         private fun <T> transaction(fallback: T, action: (List<Candidate>, SharedPreferences) -> T): T {
@@ -171,7 +197,7 @@ internal object JsClipboardSyncSelection {
             val identity = runCatching { prefs.getString(KEY, null)?.let(::decode) }.getOrNull()
             if (identity != null) JsClipboardSyncSourceLifetime.invalidatePlugin(identity.pluginId)
             permissions.invalidate()
-            val saved = runCatching { prefs.edit().remove(KEY).commit() }.getOrDefault(false)
+            val saved = runCatching { prefs.edit().remove(KEY).remove(PAUSED).commit() }.getOrDefault(false)
             denied = !saved
             return saved
         }
@@ -183,7 +209,7 @@ internal object JsClipboardSyncSelection {
     private fun candidate(entry: JsClipboardSyncProviders.Entry): Candidate? = runCatching {
         if (directBoot()) return null
         val spec = entry.spec
-        val sha256 = when (val source = spec.source) {
+        val record = when (val source = spec.source) {
             is JsVoiceProviders.Source.Imported -> {
                 val rawId = spec.id.removePrefix(JsVoicePluginMeta.PROVIDER_ID_PREFIX)
                 val record = JsVoicePluginStore.recordOf(rawId)
@@ -195,7 +221,7 @@ internal object JsClipboardSyncSelection {
                 ) return null
                 // save() computes this digest from bytes before publishing the content-addressed file.
                 // Legacy imports without a verified digest must be reimported, never guessed here.
-                record.scriptDigest ?: return null
+                record
             }
             is JsVoiceProviders.Source.Asset -> {
                 // Bundled scripts currently have no import-time sync declaration or host-owned digest.
@@ -203,8 +229,11 @@ internal object JsClipboardSyncSelection {
                 return null
             }
         }
-        val identity = JsClipboardSyncPermissions.Identity(spec.id, entry.registrationId, sha256)
-        val settings = JsVoiceSettingsStore.values(spec.id).filterKeys { it in entry.declaredSettings }
+        val identity = JsClipboardSyncPermissions.Identity(spec.id, entry.registrationId, record.scriptDigest ?: return null)
+        val stored = JsVoiceSettingsStore.values(spec.id).filterKeys { it in entry.declaredSettings }
+        val settings = record.meta.clipboardSyncDefaults?.let {
+            JsVoiceFields.currentValues(JsVoiceFields.parseArray(it), stored)
+        } ?: stored
         val hosts = if ("network.request" in entry.registration.permissions) {
             JsClipboardSyncEndpointPolicy(entry.registration, settings).hosts
         } else emptySet()

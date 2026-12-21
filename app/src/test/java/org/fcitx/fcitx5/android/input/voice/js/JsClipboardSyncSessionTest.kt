@@ -6,11 +6,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -21,6 +23,48 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class JsClipboardSyncSessionTest {
+    @Test fun dispatchesEventsDuringStartAndWhileIdle() = runBlocking {
+        val signals = Channel<Unit>(Channel.CONFLATED)
+        lateinit var notify: (List<JsonObject>) -> Unit
+        val event = listOf(buildJsonObject { put("type", "image") })
+        val watcher = object : JsClipboardSyncMediaWatcherAdapter {
+            override fun start(onEvents: (List<JsonObject>) -> Unit): Boolean {
+                notify = onEvents
+                notify(event)
+                return true
+            }
+            override fun stop() {}
+        }
+        val source = """
+            foxy.plugin.register({id:'demo',name:'Demo'});
+            foxy.clipboardSync.register({id:'p',label:'P',permissions:['media.read'],
+              async onStart(){
+                const ready = new Promise(resolve => foxy.media.onEvents(resolve));
+                await foxy.media.watchImages();
+                await ready;
+                foxy.media.onEvents(events => __observed(events[0].type));
+              }, onStop(){}});
+        """.trimIndent()
+        val meta = JsClipboardSyncMeta("p", "P", setOf("media.read"), emptyList(), setOf("onStart", "onStop"))
+        val received = CompletableDeferred<String>()
+        var bindings: JsClipboardSyncBindings? = null
+        try {
+            val session = JsClipboardSyncSession.open(source, meta, emptySet(), "en",
+                ensureCurrent = {}, callbackTimeoutMs = 2000, eventSignals = signals,
+            ) { js, _ ->
+                js.hostFunction("__observed") { args -> received.complete(args[0].toString()) }
+                bindings = installJsClipboardSyncBindings(js, JsClipboardSyncBindingAccess(
+                    ensureCurrent = {}, requirePermission = {}, mediaWatcher = watcher,
+                    notifyEvents = { signals.trySend(Unit) },
+                ))
+            }
+            try {
+                notify(event)
+                assertEquals("image", withTimeout(2000) { received.await() })
+            } finally { session.close() }
+        } finally { bindings?.close() }
+    }
+
     @Test fun retainsRegistrationStateAndPreservesCallbackArguments() = runBlocking {
         val session = open()
         try {

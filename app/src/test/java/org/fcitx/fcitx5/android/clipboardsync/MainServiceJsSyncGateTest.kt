@@ -126,28 +126,10 @@ class MainServiceJsSyncGateTest {
     }
 
     @Test
-    fun tickOnlyRunsForTheJsOnlyCase() {
-        assertTrue(MainServiceJsSyncGate.shouldStartJsTick(
-            legacyLoopsRunning = false,
-            shouldRunJsSync = true,
-            tickAlreadyActive = false,
-        ))
-        // A running poll loop already ticks the owner on its own interval.
-        assertFalse(MainServiceJsSyncGate.shouldStartJsTick(
-            legacyLoopsRunning = true,
-            shouldRunJsSync = true,
-            tickAlreadyActive = false,
-        ))
-        assertFalse(MainServiceJsSyncGate.shouldStartJsTick(
-            legacyLoopsRunning = false,
-            shouldRunJsSync = false,
-            tickAlreadyActive = false,
-        ))
-        assertFalse(MainServiceJsSyncGate.shouldStartJsTick(
-            legacyLoopsRunning = false,
-            shouldRunJsSync = true,
-            tickAlreadyActive = true,
-        ))
+    fun tickIsIndependentOfCloudTransportAndStartsOnlyOnce() {
+        assertTrue(MainServiceJsSyncGate.shouldStartJsTick(shouldRunJsSync = true, tickAlreadyActive = false))
+        assertFalse(MainServiceJsSyncGate.shouldStartJsTick(shouldRunJsSync = false, tickAlreadyActive = false))
+        assertFalse(MainServiceJsSyncGate.shouldStartJsTick(shouldRunJsSync = true, tickAlreadyActive = true))
     }
 
     @Test
@@ -158,8 +140,8 @@ class MainServiceJsSyncGateTest {
     }
 
     @Test
-    fun jsOnlyNotificationIsUsedWithoutACloudProfile() {
-        assertTrue(MainServiceJsSyncGate.usesJsOnlyNotification(hasConfiguredCurrent = false))
-        assertFalse(MainServiceJsSyncGate.usesJsOnlyNotification(hasConfiguredCurrent = true))
+    fun jsOnlyNotificationFollowsAnEnabledCloudProfile() {
+        assertTrue(MainServiceJsSyncGate.usesJsOnlyNotification(cloudSyncEnabled = false))
+        assertFalse(MainServiceJsSyncGate.usesJsOnlyNotification(cloudSyncEnabled = true))
     }
 }

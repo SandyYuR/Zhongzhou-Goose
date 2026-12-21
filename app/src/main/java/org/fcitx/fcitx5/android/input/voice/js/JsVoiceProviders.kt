@@ -230,7 +230,12 @@ internal object JsVoiceProviders {
     /** 读取插件声明的设置项；设置页与会话共用这一份声明。 */
     suspend fun describe(pluginId: String, locale: String = Locales.uiLanguageTag): List<JsVoiceField> {
         val spec = specOf(pluginId) ?: return emptyList()
-        return JsVoiceScript.describe(readScript(spec), locale)
+        val script = readScript(spec)
+        val fields = JsVoiceScript.describe(script, locale)
+        if (spec.clipboardSync.isNotEmpty() && spec.source is Source.Imported) {
+            JsVoicePluginStore.fillSyncDefaults(pluginId, script, fields)
+        }
+        return fields
     }
 
     /**

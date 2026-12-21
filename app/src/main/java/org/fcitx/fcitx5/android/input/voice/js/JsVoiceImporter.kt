@@ -74,7 +74,8 @@ internal object JsVoiceImportPolicy {
             protectedTarget.apps.any { oldApp -> meta.apps.none { it.id == oldApp.id } }) {
             return JsVoiceImportResult.Failure.Reason.INCOMPATIBLE_TARGET
         }
-        if (meta.voiceAsr == null && meta.apps.isEmpty() && !hasServices && !hasSettings) {
+        if (meta.voiceAsr == null && meta.apps.isEmpty() && meta.clipboardSync.isEmpty() &&
+            !hasServices && !hasSettings) {
             return JsVoiceImportResult.Failure.Reason.NO_VOICE_FEATURE
         }
         if (meta.voiceAsr != null && meta.hosts.isEmpty()) {
@@ -157,15 +158,25 @@ internal object JsVoiceImporter {
                 JsVoiceRuntime.withAppExecution(js) { js.evaluate<String>("__clipboardSyncJson()") },
                 declaredSettings,
             ) ?: return JsVoiceImportResult.Failure(JsVoiceImportResult.Failure.Reason.INVALID_SYNC_DECLARATION)
-            if (clipboardSync.isNotEmpty() && fieldKeys.size != declaredSettings.size) {
+            val ordinaryDefaults = if (clipboardSync.isEmpty()) null else JsVoiceFields.syncDefaults(fields)
+            if (ordinaryDefaults != null && (fieldKeys.size != declaredSettings.size ||
+                    ordinaryDefaults.toString().toByteArray().size > JsVoiceFields.MAX_WRITABLE_VALUES_BYTES)
+            ) {
                 return JsVoiceImportResult.Failure(JsVoiceImportResult.Failure.Reason.INVALID_SYNC_DECLARATION)
             }
             val importedMeta = meta.copy(
                 clipboardSync = clipboardSync,
                 clipboardSyncSettings = if (clipboardSync.isEmpty()) emptySet() else declaredSettings,
+                clipboardSyncDefaults = ordinaryDefaults,
             )
             val fieldCount = fields.size
-            JsVoiceImportPolicy.validate(importedMeta, builtInIds, target, hasServices, hasSettings = fieldCount > 0)?.let { reason ->
+            JsVoiceImportPolicy.validate(
+                importedMeta,
+                builtInIds,
+                target,
+                hasServices = hasServices,
+                hasSettings = fieldCount > 0,
+            )?.let { reason ->
                 val detail = if (reason == JsVoiceImportResult.Failure.Reason.INVALID_ID) meta.id
                     else meta.rejectedHosts.joinToString(", ")
                 return JsVoiceImportResult.Failure(reason, detail)

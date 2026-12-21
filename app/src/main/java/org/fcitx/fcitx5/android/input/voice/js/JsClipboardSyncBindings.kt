@@ -7,8 +7,8 @@ import java.net.URI
 import java.util.Locale
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
-import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -16,7 +16,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -105,6 +104,7 @@ internal data class JsClipboardSyncBindingAccess(
     val http: JsClipboardSyncHttpAdapter? = null,
     val websocket: JsClipboardSyncWebSocketAdapter? = null,
     val background: JsClipboardSyncBackgroundAdapter? = null,
+    val notifyEvents: () -> Unit = {},
     val closeResources: () -> Unit = {},
 )
 
@@ -112,36 +112,37 @@ internal data class JsClipboardSyncBindingAccess(
 internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindingAccess) {
     // Collections.newSetFromMap keeps minSdk 23: ConcurrentHashMap.newKeySet() needs API 24 for clear().
     private val sockets: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
-    private val wsEvents = ConcurrentLinkedQueue<JsonObject>()
-    private val wsEventCount = AtomicInteger()
-    private val mediaEvents = ConcurrentLinkedQueue<JsonObject>()
-    private val mediaEventCount = AtomicInteger()
+    private val closed = AtomicBoolean()
+    private val wsEvents = ArrayBlockingQueue<JsonObject>(MAX_WS_EVENTS)
+    private val mediaEvents = ArrayBlockingQueue<JsonObject>(MAX_MEDIA_EVENTS)
+    private val lanEvents = ArrayBlockingQueue<JsonObject>(MAX_LAN_EVENTS)
     private var mediaWatching = false
-    private val lanEvents = ConcurrentLinkedQueue<JsonObject>()
-    private val lanEventCount = AtomicInteger()
 
     suspend fun install(js: QuickJs) {
         access.websocket?.setEventListener { event ->
-            if (wsEventCount.incrementAndGet() <= MAX_WS_EVENTS) wsEvents.offer(event)
-            else {
-                wsEventCount.decrementAndGet()
-                event["id"]?.jsonPrimitive?.contentOrNull?.let { runCatching { access.websocket?.close(it) } }
+            if (closed.get()) return@setEventListener Unit
+            val type = event["type"]?.jsonPrimitive?.content
+            val id = event["id"]?.jsonPrimitive?.contentOrNull
+            if (id != null && (type == "close" || type == "error")) sockets.remove(id)
+            if (wsEvents.offer(event)) {
+                access.notifyEvents()
+            } else if (id != null) {
+                runCatching { access.websocket?.close(id) }
             }
         }
-        js.hostFunction("__n_syncWsTakeEvents") {
-            ensureSourceCurrent(); access.ensureCurrent()
-            buildJsonArray {
-                while (true) {
-                    val event = wsEvents.poll() ?: break
-                    wsEventCount.decrementAndGet()
-                    add(event)
-                }
-            }.toString()
-        }
+        js.hostFunction("__n_syncWsTakeEvents") { takeEvents(wsEvents) }
         js.hostAsyncFunction("__n_syncClipboardRead") { clipboardRead() }
         js.hostAsyncFunction("__n_syncClipboardWrite") { args -> clipboardWrite(text(args, 0)) }
         js.hostAsyncFunction("__n_syncMediaRead") { args -> mediaRead(text(args, 0)) }
         js.hostAsyncFunction("__n_syncHttp") { args -> httpRequest(text(args, 0)) }
+        js.hostFunction("__n_syncWsAuthorize") { args ->
+            before(JS_CLIPBOARD_SYNC_NETWORK_PERMISSION, "websocket")
+            val host = text(args, 0).lowercase(Locale.ROOT)
+            check(access.endpointPolicy?.allows(host) == true && access.isHostApproved(host)) {
+                "Network host permission denied"
+            }
+            true
+        }
         js.hostFunction("__n_syncWsConnect") { args ->
             wsConnect(text(args, 0), text(args, 1), text(args, 2), text(args, 3), text(args, 4), text(args, 5))
         }
@@ -151,7 +152,12 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
         js.hostFunction("__n_syncWsClose") { args -> wsClose(text(args, 0)) }
         js.hostFunction("__n_syncMediaWatchStart") { mediaWatchStart() }
         js.hostFunction("__n_syncMediaWatchStop") { mediaWatchStop() }
-        js.hostFunction("__n_syncMediaTakeEvents") { mediaTakeEvents() }
+        js.hostFunction("__n_syncMediaTakeEvents") { takeEvents(mediaEvents) }
+        js.hostFunction("__n_syncCryptoSha3Text") { args ->
+            ensureSourceCurrent()
+            access.ensureCurrent()
+            JsClipboardSyncCrypto.sha3_512Hex(text(args, 0))
+        }
         js.hostFunction("__n_syncCryptoSha3") { args -> sha3(text(args, 0)) }
         js.hostFunction("__n_syncCryptoDerivePbkdf2") { args -> derivePbkdf2(args) }
         js.hostFunction("__n_syncCryptoAesEncrypt") { args -> aesEncrypt(args) }
@@ -167,13 +173,14 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
         js.hostFunction("__n_syncHmacSha1Base64") { args -> hmac(text(args, 0), text(args, 1), false) }
         js.hostFunction("__n_syncHmacSha256Base64") { args -> hmac(text(args, 0), text(args, 1), true) }
         access.lan?.setEventListener { event ->
-            if (lanEventCount.incrementAndGet() <= MAX_LAN_EVENTS) lanEvents.offer(event)
-            else {
-                lanEventCount.decrementAndGet()
+            if (closed.get()) return@setEventListener
+            if (lanEvents.offer(event)) {
+                access.notifyEvents()
+            } else {
                 event["id"]?.jsonPrimitive?.contentOrNull?.let { runCatching { access.lan?.close(it) } }
             }
         }
-        js.hostFunction("__n_syncLanTakeEvents") { lanTakeEvents() }
+        js.hostFunction("__n_syncLanTakeEvents") { takeEvents(lanEvents) }
         js.hostAsyncFunction("__n_syncLanIdentity") { lanIdentity() }
         js.hostAsyncFunction("__n_syncLanUdpOpen") { args -> lanUdpOpen(text(args, 0)) }
         js.hostAsyncFunction("__n_syncLanUdpSend") { args -> lanUdpSend(text(args, 0), text(args, 1), text(args, 2), text(args, 3)) }
@@ -193,13 +200,13 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
     }
 
     fun close() {
+        if (!closed.compareAndSet(false, true)) return
         runCatching { access.lan?.closeAll() }
-        lanEvents.clear(); lanEventCount.set(0)
+        lanEvents.clear()
         mediaWatchStop()
-        mediaEvents.clear(); mediaEventCount.set(0)
-        access.websocket?.closeAll()
-        wsEvents.clear(); wsEventCount.set(0)
-        access.background?.close()
+        runCatching { access.websocket?.closeAll() }
+        wsEvents.clear()
+        runCatching { access.background?.close() }
         access.closeResources()
         sockets.clear()
     }
@@ -271,7 +278,14 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
         ) ?: unavailable("WebSocket adapter")
         requireResourceId(id)
         check(sockets.add(id)) { "Duplicate WebSocket resource" }
-        try { ensureSourceCurrent(); access.ensureCurrent() } catch (error: Throwable) { sockets.remove(id); access.websocket?.close(id); throw error }
+        try {
+            ensureSourceCurrent()
+            access.ensureCurrent()
+        } catch (error: Throwable) {
+            sockets.remove(id)
+            access.websocket.close(id)
+            throw error
+        }
         return id
     }
 
@@ -316,13 +330,11 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
         before(JS_CLIPBOARD_SYNC_MEDIA_READ_PERMISSION, "media")
         if (mediaWatching) return true
         val started = access.mediaWatcher?.start { events ->
+            if (closed.get()) return@start
             for (event in events) {
-                if (mediaEventCount.incrementAndGet() <= MAX_MEDIA_EVENTS) mediaEvents.offer(event)
-                else {
-                    mediaEventCount.decrementAndGet()
-                    break
-                }
+                if (!mediaEvents.offer(event)) break
             }
+            if (events.isNotEmpty()) access.notifyEvents()
         } ?: false
         mediaWatching = started
         ensureSourceCurrent(); access.ensureCurrent()
@@ -332,17 +344,7 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
     private fun mediaWatchStop() {
         mediaWatching = false
         runCatching { access.mediaWatcher?.stop() }
-    }
-
-    private fun mediaTakeEvents(): String {
-        ensureSourceCurrent(); access.ensureCurrent()
-        return buildJsonArray {
-            while (true) {
-                val event = mediaEvents.poll() ?: break
-                mediaEventCount.decrementAndGet()
-                add(event)
-            }
-        }.toString()
+        mediaEvents.clear()
     }
 
     private fun sha3(field: String): String {
@@ -378,7 +380,7 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
             keyBase64 = text(args, 0),
             payloadBase64 = payload,
             nonceBase64 = text(args, 2),
-            tagLengthBits = number(args, 3),
+            nonceLength = number(args, 3),
         )
         access.ensureCurrent()
         return value
@@ -426,14 +428,20 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
     private suspend fun sleep(value: String, resource: String): Any? {
         val milliseconds = value.toLongOrNull() ?: throw IllegalArgumentException("Invalid delay")
         require(milliseconds in 0..MAX_DELAY_MS) { "Delay exceeds its limit" }
-        ensureSourceCurrent(); access.ensureCurrent()
+        if (resource == "background") {
+            before(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION, resource)
+        } else {
+            ensureSourceCurrent()
+            access.ensureCurrent()
+        }
         access.background?.sleep(milliseconds) ?: unavailable("Background adapter")
-        ensureSourceCurrent(); access.ensureCurrent()
+        ensureSourceCurrent()
+        access.ensureCurrent()
         return null
     }
 
     private fun backgroundEvery(value: String): String {
-        ensureSourceCurrent(); access.ensureCurrent()
+        before(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION, "background")
         val milliseconds = value.toLongOrNull() ?: throw IllegalArgumentException("Invalid interval")
         require(milliseconds in MIN_INTERVAL_MS..MAX_INTERVAL_MS) { "Interval exceeds its limit" }
         val handle = access.background?.every(milliseconds) ?: unavailable("Background adapter")
@@ -444,26 +452,23 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
 
     private fun backgroundCancel(handle: String): Boolean {
         val id = requireResourceId(handle)
-        ensureSourceCurrent(); access.ensureCurrent()
+        before(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION, id)
         val cancelled = access.background?.cancel(id) ?: unavailable("Background adapter")
         ensureSourceCurrent(); access.ensureCurrent()
         return cancelled
     }
 
     private fun backgroundWake(): Boolean {
-        ensureSourceCurrent(); access.ensureCurrent()
+        before(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION, "background")
         return access.background?.wake() ?: false
     }
 
-    private fun lanTakeEvents(): String {
-        ensureSourceCurrent(); access.ensureCurrent()
-        return buildJsonArray {
-            while (true) {
-                val event = lanEvents.poll() ?: break
-                lanEventCount.decrementAndGet()
-                add(event)
-            }
-        }.toString()
+    private fun takeEvents(queue: ArrayBlockingQueue<JsonObject>): String {
+        ensureSourceCurrent()
+        access.ensureCurrent()
+        val batch = ArrayList<JsonObject>(queue.size)
+        queue.drainTo(batch)
+        return JsonArray(batch).toString()
     }
 
     private suspend fun lanIdentity(): String =
@@ -725,7 +730,6 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
         private const val MAX_WS_EVENTS = 64
         private const val MAX_MEDIA_EVENTS = 64
         private const val MAX_LAN_EVENTS = 64
-        private const val MAX_LAN_RESOURCES = 16
         private const val LAN_LINE_UNITS = 64 * 1024
         private const val LAN_LINE_BYTES = 64 * 1024
         private const val LAN_UDP_UNITS = 8 * 1024
@@ -766,18 +770,17 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
             "  foxy.clipboard.readMedia = function (uri) { return __n_syncMediaRead(String(uri)).then(function (v) { return JSON.parse(v).base64; }); };",
             "  foxy.clipboard.canRead = function () { return !!__n_syncCanRead(); };",
             "  foxy.clipboard.canWrite = function () { return !!__n_syncCanWrite(); };",
-
-
-
             "  foxy.media = foxy.media || {}; foxy.media.__handler = null;",
             "  foxy.media.read = function (uri) { return __n_syncMediaRead(String(uri)).then(function (v) { return JSON.parse(v); }); };",
             "  foxy.media.watchImages = function () { return Promise.resolve(!!__n_syncMediaWatchStart()); };",
             "  foxy.media.onEvents = function (handler) { if (typeof handler !== \"function\") throw new Error(\"Invalid media handler\"); foxy.media.__handler = handler; };",
             "  foxy.media.close = function () { foxy.media.__handler = null; try { __n_syncMediaWatchStop(); } catch (ignored) {} };",
-            "  foxy.media.dispatchPending = function () { var events = JSON.parse(__n_syncMediaTakeEvents()); if (!events.length) return; var handler = foxy.media.__handler; if (!handler) return; try { handler(events); } catch (ignored) {} };",
-            "  foxy.http = foxy.http || {};",
-            "  foxy.http.request = function (options) { return __n_syncHttp(JSON.stringify(options || {})).then(function (v) { return JSON.parse(v); }); };",
-            "  foxy.websocket = foxy.websocket || {}; foxy.websocket.__handlers = {};",
+            "  foxy.media.drain = function () { return JSON.parse(__n_syncMediaTakeEvents()); };",
+            "  foxy.media.dispatchPending = function () { if (!foxy.media.__handler) return; var events = foxy.media.drain(); if (events.length) foxy.media.__handler(events); };",
+            "  foxy.http = { supportsConfiguredEndpoints:true };",
+            "  foxy.http.request = function (options) { return __n_syncHttp(JSON.stringify(options || {})); };",
+            "  foxy.websocket = { __handlers:{} };",
+            "  foxy.websocket.authorize = function (host) { return __n_syncWsAuthorize(String(host)); };",
             "  foxy.websocket.connect = function (url, secretField, authHeader, authPrefix, headersJson, authUsername) { return __n_syncWsConnect(String(url), String(secretField || \"\"), String(authHeader || \"Authorization\"), String(authPrefix === undefined ? \"Bearer \" : authPrefix), typeof headersJson === \"string\" ? headersJson : JSON.stringify(headersJson || {}), authUsername == null ? \"\" : String(authUsername)); };",
             "  foxy.websocket.waitOpen = function (id) { return __n_syncWsWaitOpen(String(id)); };",
             "  foxy.websocket.onMessage = function (handler) { if (typeof handler !== \"function\") throw new Error(\"Invalid onMessage handler\"); foxy.websocket.__handlers.message = handler; };",
@@ -794,10 +797,10 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
             "  foxy.crypto.hmacSha1Base64 = function (field, payload) { return __n_syncHmacSha1Base64(String(field), String(payload)); };",
             "  foxy.crypto.hmacSha256Base64 = function (field, payload) { return __n_syncHmacSha256Base64(String(field), String(payload)); };",
             "  foxy.crypto.sha3_512Secret = function (field) { return __n_syncCryptoSha3(String(field)); };",
+            "  foxy.crypto.sha3_512 = function (text) { return __n_syncCryptoSha3Text(String(text)); };",
             "  foxy.crypto.derivePbkdf2 = function (field, salt, rounds, keyLength, username, saltText) { return __n_syncCryptoDerivePbkdf2(String(field), String(salt == null ? \"\" : salt), Number(rounds == null ? 100000 : rounds), Number(keyLength == null ? 256 : keyLength), String(username == null ? \"\" : username), String(saltText == null ? \"\" : saltText)); };",
-            "  foxy.crypto.aesGcmEncrypt = function (key, payload, nonce, tagLength) { return __n_syncCryptoAesEncrypt(String(key), String(payload == null ? \"\" : payload), String(nonce == null ? \"\" : nonce), Number(tagLength == null ? 16 : tagLength)); };",
+            "  foxy.crypto.aesGcmEncrypt = function (key, payload, nonce, nonceLength) { return __n_syncCryptoAesEncrypt(String(key), String(payload == null ? \"\" : payload), String(nonce == null ? \"\" : nonce), Number(nonceLength == null ? 12 : nonceLength)); };",
             "  foxy.crypto.aesGcmDecrypt = function (key, nonce, ciphertext, tag) { return __n_syncCryptoAesDecrypt(String(key), String(nonce == null ? \"\" : nonce), String(ciphertext == null ? \"\" : ciphertext), String(tag == null ? \"\" : tag)); };",
-            "  function unsupported(name) { throw new Error(name + \" unavailable; host adapter required\"); }",
             "  foxy.lan = foxy.lan || {}; foxy.lan.__handler = null;",
             "  foxy.lan.identity = function () { return __n_syncLanIdentity().then(function (v) { return JSON.parse(v); }); };",
             "  foxy.lan.udpOpen = function (port) { return __n_syncLanUdpOpen(String(port)).then(function (v) { return JSON.parse(v); }); };",
@@ -812,15 +815,32 @@ internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindin
             "  foxy.lan.serveBytes = function (firstPort, lastPort, bytes, peerFingerprint) { return __n_syncLanServeBytes(String(firstPort), String(lastPort), String(bytes), String(peerFingerprint == null ? \"\" : peerFingerprint)).then(function (v) { return JSON.parse(v); }); };",
             "  foxy.lan.close = function (id) { return __n_syncLanClose(String(id)); };",
             "  foxy.lan.onEvents = function (handler) { if (typeof handler !== \"function\") throw new Error(\"Invalid LAN handler\"); foxy.lan.__handler = handler; };",
-            "  foxy.lan.dispatchPending = function () { var events = JSON.parse(__n_syncLanTakeEvents()); if (!events.length) return; var handler = foxy.lan.__handler; if (!handler) return; try { handler(events); } catch (ignored) {} };",
+            "  foxy.lan.drain = function () { return JSON.parse(__n_syncLanTakeEvents()); };",
+            "  foxy.lan.dispatchPending = function () { if (!foxy.lan.__handler) return; var events = foxy.lan.drain(); if (events.length) foxy.lan.__handler(events); };",
             "  foxy.network = foxy.network || {};",
             "  foxy.network.lanAllowed = function (url) { return !!__n_syncLanAllowed(String(url)); };",
             "  foxy.timing = foxy.timing || {}; foxy.timing.now = function () { return __n_syncTimingNow(); }; foxy.timing.sleep = function (ms) { return __n_syncTimingSleep(String(ms)); };",
             "  foxy.background = foxy.background || {}; foxy.background.sleep = function (ms) { return __n_syncBackgroundSleep(String(ms)); }; foxy.background.every = function (ms) { return __n_syncBackgroundEvery(String(ms)); }; foxy.background.cancel = function (handle) { return __n_syncBackgroundCancel(String(handle)); }; foxy.background.wake = function () { return !!__n_syncBackgroundWake(); };",
+            "  var caps = foxy.capabilities;",
+            "  ['clipboard','media','lan','background','timing','storage','network','crypto','websocket'].forEach(function (name) {",
+            "    var api = foxy[name];",
+            "    caps[name] = {};",
+            "    Object.keys(api).forEach(function (key) {",
+            "      if (typeof api[key] === 'function' && key !== 'dispatchPending') caps[name][key] = true;",
+            "    });",
+            "  });",
+            "  caps.http.request = caps.http.supportsConfiguredEndpoints = true;",
             "})();",
         ).joinToString("\n")
     }
 }
 
 internal suspend fun installJsClipboardSyncBindings(js: QuickJs, access: JsClipboardSyncBindingAccess): JsClipboardSyncBindings =
-    JsClipboardSyncBindings(access).also { it.install(js) }
+    JsClipboardSyncBindings(access).also { bindings ->
+        try {
+            bindings.install(js)
+        } catch (error: Throwable) {
+            bindings.close()
+            throw error
+        }
+    }

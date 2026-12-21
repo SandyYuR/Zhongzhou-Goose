@@ -4,15 +4,20 @@ package org.fcitx.fcitx5.android.input.voice.js
 import com.dokar.quickjs.QuickJs
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -20,11 +25,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/**
- * One persistent, serial QuickJS lane for a selected sync registration. This core installs only
- * describe stubs: clipboard, media, network grants and a foreground owner must be supplied by the
- * dedicated sync host before it is made selectable. Ordinary App/voice sessions cannot invoke it.
- */
+/** One QuickJS engine per registration. The host installs real adapters after validating the source. */
 internal class JsClipboardSyncSession private constructor(
     private val js: QuickJs,
     private val declaration: JsClipboardSyncMeta,
@@ -35,6 +36,9 @@ internal class JsClipboardSyncSession private constructor(
     enum class Callback { ON_LOCAL_ENTRY, ON_TICK, ON_REMOTE_DELETED }
 
     private val lock = Mutex()
+    // Lifecycle callbacks are ordered. While one waits on a Promise, an event can run a JS turn.
+    private val evaluationLock = Mutex()
+    private var eventJob: Job? = null
     private val closeLock = Mutex()
     private val lifecycleLock = Any()
     private var explicitlyRetired = false
@@ -62,7 +66,7 @@ internal class JsClipboardSyncSession private constructor(
                         } catch (error: Throwable) {
                             // A cancelled pending Promise must never resume in a later callback.
                             retire()
-                            runCatching { js.close() }
+                            withContext(NonCancellable) { dispose() }
                             throw error
                         }
                     }
@@ -91,6 +95,7 @@ internal class JsClipboardSyncSession private constructor(
         closeLock.withLock {
             val cleanStop = retired.compareAndSet(false, true)
             lifetime.cancel()
+            eventJob?.join()
             lock.withLock {
                 val shouldStop = synchronized(lifecycleLock) {
                     if (cleanStop && !explicitlyRetired && !stopStarted && !js.isClosed) {
@@ -101,7 +106,7 @@ internal class JsClipboardSyncSession private constructor(
                 try {
                     if (shouldStop) runCatching { invokeLocked("onStop", startArguments, STOP_TIMEOUT_MS) }
                 } finally {
-                    runCatching { js.close() }
+                    if (!js.isClosed) runCatching { js.close() }
                 }
             }
         }
@@ -118,6 +123,29 @@ internal class JsClipboardSyncSession private constructor(
         }
     }
 
+    private suspend fun dispose() {
+        eventJob?.join()
+        if (!js.isClosed) runCatching { js.close() }
+    }
+
+    private suspend fun evaluate(code: String): String = evaluationLock.withLock {
+        checkCurrent()
+        JsVoiceRuntime.withAppExecution(js) { js.evaluate<String>(code) }.also { checkCurrent() }
+    }
+
+    private suspend fun startEvents(signals: ReceiveChannel<Unit>) {
+        eventJob = CoroutineScope(currentCoroutineContext() + lifetime).launch {
+            try {
+                for (signal in signals) {
+                    withTimeout(callbackTimeoutMs) { evaluate(DISPATCH_EVENTS) }
+                }
+            } catch (error: Throwable) {
+                if (!isClosed) retire()
+                if (error is CancellationException) throw error
+            }
+        }
+    }
+
     private suspend fun invokeLocked(
         callback: String, arguments: JsonArray, timeoutMs: Long = callbackTimeoutMs,
     ): JsonElement {
@@ -127,31 +155,17 @@ internal class JsClipboardSyncSession private constructor(
             put("callback", callback)
             put("args", arguments)
         }.toString()
-        val outcome = JsVoiceRuntime.withAppExecution(js) {
-            JsVoiceInvoker.call(
-                evaluate = { code ->
-                    checkCurrent()
-                    js.evaluate<String>(code).also { checkCurrent() }
-                },
-                name = "clipboardSync",
-                argJson = argumentJson,
-                timeoutMs = timeoutMs,
-                // This session is poisoned and closed on failure: never evaluate plugin JS again
-                // from the NonCancellable cleanup path after source invalidation or cancellation.
-                cleanupEvaluate = null,
-            )
-        }
+        val outcome = JsVoiceInvoker.call(
+            evaluate = ::evaluate,
+            name = "clipboardSync",
+            argJson = argumentJson,
+            timeoutMs = timeoutMs,
+            // Failed callbacks retire the engine. Never execute cleanup JS after revocation.
+            cleanupEvaluate = null,
+        )
         checkCurrent()
         check(outcome.error == null) { "Clipboard sync callback failed: " + outcome.error?.take(512) }
         check(outcome.actions.isEmpty()) { "Voice actions are not allowed in a clipboard sync session" }
-        checkCurrent()
-        JsVoiceRuntime.withAppExecution(js) {
-            checkCurrent()
-            js.evaluate<Any?>("if (foxy.websocket && typeof foxy.websocket.dispatchPending === \"function\") foxy.websocket.dispatchPending();")
-            js.evaluate<Any?>("if (foxy.media && typeof foxy.media.dispatchPending === \"function\") foxy.media.dispatchPending();")
-            js.evaluate<Any?>("if (foxy.lan && typeof foxy.lan.dispatchPending === \"function\") foxy.lan.dispatchPending();")
-            checkCurrent()
-        }
         return outcome.result ?: JsonNull
     }
 
@@ -166,6 +180,12 @@ internal class JsClipboardSyncSession private constructor(
         const val MAX_ARGUMENT_BYTES = 64 * 1024
         const val CALLBACK_TIMEOUT_MS = 30_000L
         private const val STOP_TIMEOUT_MS = 1_000L
+        private const val DISPATCH_EVENTS = """
+            foxy.websocket.dispatchPending();
+            foxy.media.dispatchPending();
+            foxy.lan.dispatchPending();
+            'ok';
+        """
 
         suspend fun open(
             source: String, declaration: JsClipboardSyncMeta, declaredSettings: Set<String>,
@@ -173,6 +193,7 @@ internal class JsClipboardSyncSession private constructor(
             settings: Map<String, String> = emptyMap(), configuredSecretFields: Set<String> = emptySet(),
             ensureCurrent: () -> Unit,
             callbackTimeoutMs: Long = CALLBACK_TIMEOUT_MS,
+            eventSignals: ReceiveChannel<Unit>? = null,
             // Trusted host bindings are installed only after inert source/declaration validation.
             // Each effectful binding must independently check source, grant and resource ownership.
             installBindings: suspend (QuickJs, List<JsVoiceField>) -> Unit = { _, _ -> },
@@ -211,8 +232,17 @@ internal class JsClipboardSyncSession private constructor(
                 JsVoiceRuntime.prepareAppCallbacks(js)
                 installBindings(js, fields)
                 ensureCurrent()
-                val session = JsClipboardSyncSession(js, declaration, ensureCurrent, callbackTimeoutMs, invocationArguments)
-                session.invokeLocked("onStart", invocationArguments)
+                val session = JsClipboardSyncSession(
+                    js, declaration, ensureCurrent, callbackTimeoutMs, invocationArguments,
+                )
+                try {
+                    if (eventSignals != null) session.startEvents(eventSignals)
+                    session.invokeLocked("onStart", invocationArguments)
+                } catch (error: Throwable) {
+                    session.retire()
+                    withContext(NonCancellable) { session.eventJob?.join() }
+                    throw error
+                }
                 return session
             } catch (error: Throwable) {
                 runCatching { js.close() }

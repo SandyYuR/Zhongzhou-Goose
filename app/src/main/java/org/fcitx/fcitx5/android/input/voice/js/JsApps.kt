@@ -206,7 +206,8 @@ internal object JsApps {
 
         /** foxy.lan 事件由传输线程入队，消费协程再串行投递给插件；队列满了直接断开该句柄。 */
         private val lanEvents = Channel<JsonObject>(APP_LAN_QUEUE_CAPACITY)
-        private val lan = JsClipboardSyncLanHost(service.applicationContext)
+        private val lan = JsClipboardSyncLanHost(service.applicationContext, pluginId = spec.id)
+        private val lanHandlerReady = CompletableDeferred<Unit>()
 
 
         /** 同一引擎上的 JS 调用必须串行：对话框事件与 WebSocket 回调都从这里过。 */
@@ -388,7 +389,11 @@ internal object JsApps {
                 services.initialize()
                 services.install(engine)
                 installJsAppDelay(engine) { withContext(Dispatchers.Main.immediate) { ensureCurrent() } }
-                lan.setEventListener { event -> lanEvents.trySend(event) }
+                lan.setEventListener { event ->
+                    if (lanEvents.trySend(event).isFailure) {
+                        event["id"]?.jsonPrimitive?.contentOrNull?.let(lan::close)
+                    }
+                }
                 engine.hostAsyncFunction("__n_appEditor") { args -> withContext(Dispatchers.Main.immediate) {
                     requireNotNull(editor).call(args.getOrNull(0).toString(), args.getOrNull(1).toString())
                 } }
@@ -430,6 +435,7 @@ internal object JsApps {
                     }, sessionCookies = httpCookies).request(options)
                 }
                 engine.hostFunction("__n_appLanTakeEvents") { takeLanEvents() }
+                engine.hostFunction("__n_appLanHandlerReady") { lanHandlerReady.complete(Unit) }
                 engine.hostAsyncFunction("__n_appLanIdentity") { appLanIdentity() }
                 engine.hostAsyncFunction("__n_appLanUdpOpen") { args -> appLanUdpOpen(appText(args, 0)) }
                 engine.hostAsyncFunction("__n_appLanUdpSend") { args ->
@@ -716,6 +722,7 @@ internal object JsApps {
         }
 
         private suspend fun consumeLanEvents() {
+            lanHandlerReady.await()
             for (event in lanEvents) {
                 val engine = js ?: continue
                 JsAppCallbackDispatch.run {
@@ -842,8 +849,7 @@ internal object JsApps {
         private fun appBackgroundWake(): Boolean {
             requirePermission(JS_CLIPBOARD_SYNC_BACKGROUND_PERMISSION)
             ensureCurrent()
-            MainService.startSyncService(service.applicationContext, "app-background-wake")
-            return JsClipboardSyncSelection.current.selected() != null
+            return MainService.wakeJsSync(service.applicationContext)
         }
 
         private fun appCryptoHash(algorithm: String, text: String): String {

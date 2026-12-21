@@ -71,6 +71,18 @@ class JsClipboardSyncSelectionTest {
         assertTrue(grantPrefs.all.isEmpty())
     }
 
+    @Test fun pausePersistsAcrossReopenAndReselectingExplicitlyResumes() {
+        val identity = candidate().identity
+        assertTrue(selection.select(identity))
+        assertEquals(identity, selection.activeIdentity())
+        assertTrue(selection.setPaused(true))
+        selection = newSelection()
+        assertNull(selection.activeIdentity())
+        assertEquals(identity, selection.selected()?.identity)
+        assertTrue(selection.select(identity))
+        assertEquals(identity, selection.activeIdentity())
+    }
+
     @Test fun disabledAndRemovedChoicesAreClearedAndNeverFallBack() {
         assertTrue(selection.select(candidate().identity))
         assertNull(selection.selected(enabled = false))

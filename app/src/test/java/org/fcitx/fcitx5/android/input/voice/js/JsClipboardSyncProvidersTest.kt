@@ -60,6 +60,48 @@ class JsClipboardSyncProvidersTest {
         assertSame(sync, entries.first().spec)
     }
 
+    @Test fun defaultEndpointSettingsAreAvailableToThePermissionCatalog() {
+        val registration = JsClipboardSyncMeta(
+            id = "default",
+            label = "Default endpoint",
+            permissions = setOf("network.request"),
+            endpointSettings = listOf(JsClipboardSyncEndpointSetting("endpoint", buildJsonObject {
+                put("key", "enabled")
+                put("value", "true")
+            })),
+            callbacks = setOf("onStart", "onStop", "onTick"),
+        )
+        val metadata = meta("sync-defaults", listOf(registration), setOf("enabled", "endpoint")).copy(
+            clipboardSyncDefaults = JsVoiceFields.syncDefaults(listOf(
+                JsVoiceField("switch", "enabled", "", "", "true"),
+                JsVoiceField("text", "endpoint", "", "", "wss://sync.example/socket"),
+            )),
+        )
+        save(metadata, script = "throw new Error('catalog must not execute JavaScript');")
+        JsVoiceProviders.reload()
+
+        val candidate = JsClipboardSyncSelection.current.available().single {
+            it.identity.pluginId == metadata.providerId
+        }
+        assertEquals(setOf("sync.example"), candidate.declaration.hosts)
+    }
+
+    @Test fun removingAndReimportingTheSameBytesRequiresSelectionAndConsentAgain() {
+        val metadata = meta("sync-reimport", listOf(registration()))
+        save(metadata)
+        JsVoiceProviders.reload()
+        val store = JsClipboardSyncSelection.current
+        val identity = store.available().single { it.identity.pluginId == metadata.providerId }.identity
+        assertTrue(store.select(identity))
+        assertTrue(store.approve(requireNotNull(store.beginApproval(identity, setOf("clipboard.read")))))
+        assertEquals(setOf("clipboard.read"), store.grants(identity)?.permissions)
+        assertTrue(JsVoicePluginStore.delete(metadata.id))
+        save(metadata)
+        JsVoiceProviders.reload()
+        assertNull(store.selected())
+        assertEquals(emptySet<String>(), store.grants(identity)?.permissions)
+    }
+
     @Test fun stableIdsContainBothPluginAndRegistrationAndIgnoreDisplayMetadata() {
         val first = spec("js:first", listOf(registration(label = "Same label")))
         val second = spec("js:second", listOf(registration(label = "Same label")))

@@ -35,13 +35,11 @@ class JsClipboardSyncCryptoTest {
         )
         // FIPS 202 SHA3-512 of "abc", reached through the host helper.
         assertEquals(
-            "t1GFCxpXFopWk82SS2sJbgj2IYJ0RPcNiE9dAkDScS4Q4RbpGSrzyRp+xXZH45NAVzQLTPQI1aVlkvgnTuxT8A==",
+            "b751850b1a57168a5693cd924b6b096e08f621827444f70d884f5d0240d2712e" +
+                "10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0",
             JsClipboardSyncCrypto.sha3_512Secret(secretField) { "abc" }
         )
-        assertEquals(
-            64,
-            Base64.getDecoder().decode(JsClipboardSyncCrypto.sha3_512Secret(secretField) { "abc" }).size
-        )
+        assertEquals(128, JsClipboardSyncCrypto.sha3_512Hex("abc").length)
         assertNotEquals(
             JsClipboardSyncCrypto.sha3_512Secret(secretField) { "abc" },
             JsClipboardSyncCrypto.sha3_512Secret(secretField) { "abd" }
@@ -179,6 +177,8 @@ class JsClipboardSyncCryptoTest {
         val tag = jsonField(envelope, "tag")
         assertEquals(payloadBytes.size, Base64.getDecoder().decode(ciphertext).size)
         assertEquals(16, Base64.getDecoder().decode(tag).size)
+        val sealed = jsonField(envelope, "sealed")
+        assertEquals(payload, utf8(JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, sealed, "")))
         assertEquals(payload, utf8(JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, ciphertext, tag)))
         // A fixed nonce makes the envelope deterministic.
         assertEquals(envelope, JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), nonce, 16))
@@ -189,12 +189,12 @@ class JsClipboardSyncCryptoTest {
     }
 
     @Test fun aesGcmBlankNonceIsRandomPerCall() {
-        val first = JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), "", 16)
+        val first = JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), "", 12)
         val second = JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), "", 16)
         val firstNonce = jsonField(first, "nonce")
         val secondNonce = jsonField(second, "nonce")
         assertEquals(12, Base64.getDecoder().decode(firstNonce).size)
-        assertEquals(12, Base64.getDecoder().decode(secondNonce).size)
+        assertEquals(16, Base64.getDecoder().decode(secondNonce).size)
         assertNotEquals(firstNonce, secondNonce)
         assertNotEquals(jsonField(first, "ciphertext"), jsonField(second, "ciphertext"))
         // Each generated nonce is reported back and decrypts its own envelope.
@@ -211,9 +211,9 @@ class JsClipboardSyncCryptoTest {
         assertNotEquals(firstNonce, jsonField(blank, "nonce"))
     }
 
-    @Test fun aesGcmRejectsNonceThatIsNotTwelveBytes() {
+    @Test fun aesGcmRejectsNonceOutsideFoxyRange() {
         val envelope = JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), nonce, 16)
-        listOf(8, 11, 13, 16).forEach { size ->
+        listOf(8, 11, 17).forEach { size ->
             assertTrue("nonce=$size", assertThrows {
                 JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), base64(ByteArray(size)), 16)
             } is IllegalArgumentException)
@@ -228,16 +228,16 @@ class JsClipboardSyncCryptoTest {
         }
     }
 
-    @Test fun aesGcmRejectsUnsupportedTagLength() {
-        listOf(0, 12, 15, 17, 32).forEach { bits ->
-            assertTrue("tag=$bits", assertThrows {
-                JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), nonce, bits)
+    @Test fun aesGcmChecksGeneratedNonceLengthAndKeepsFullTag() {
+        listOf(0, 11, 17, 32).forEach { size ->
+            assertTrue("nonce=$size", assertThrows {
+                JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), "", size)
             } is IllegalArgumentException)
         }
         val envelope = JsClipboardSyncCrypto.aesGcmEncrypt(key, utf8Base64(payload), nonce, 16)
         val ciphertext = jsonField(envelope, "ciphertext")
         // Only a full 128-bit tag is accepted on the decrypt path.
-        listOf(0, 12, 15, 17).forEach { size ->
+        listOf(12, 15, 17).forEach { size ->
             assertTrue("tag=$size", assertThrows {
                 JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, ciphertext, base64(ByteArray(size)))
             } is IllegalArgumentException)
@@ -281,8 +281,11 @@ class JsClipboardSyncCryptoTest {
         val tag = jsonField(envelope, "tag")
         // Too large to decode at all.
         assertThrows { JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, oversized, tag) }
-        // Ciphertext plus tag must stay within the payload budget.
-        assertThrows { JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, base64(ByteArray(limit)), tag) }
+        // A full-size plaintext must decrypt in both formats including its authentication tag.
+        val maximum = base64(ByteArray(limit))
+        val full = JsClipboardSyncCrypto.aesGcmEncrypt(key, maximum, nonce, 12)
+        assertEquals(maximum, JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, jsonField(full, "sealed"), ""))
+        assertEquals(maximum, JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, jsonField(full, "ciphertext"), jsonField(full, "tag")))
         assertThrows { JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, ciphertext, oversized) }
         assertEquals(payload, utf8(JsClipboardSyncCrypto.aesGcmDecrypt(key, nonce, ciphertext, tag)))
     }

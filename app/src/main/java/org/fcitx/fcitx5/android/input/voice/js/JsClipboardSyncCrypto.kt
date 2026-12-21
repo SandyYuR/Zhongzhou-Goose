@@ -62,11 +62,18 @@ internal object JsClipboardSyncCrypto {
      * The digest covers the decrypted secret value itself; the field name is only used to look the
      * secret up and never becomes part of the input.
      */
-    fun sha3_512SecretHex(secretField: String, secretFor: (String) -> String?): String {
+    fun sha3_512Secret(secretField: String, secretFor: (String) -> String?): String {
         val field = requireSecretField(secretField)
         val secret = requireSecret(field, secretFor)
-        return sha3_512(secret.toByteArray(StandardCharsets.UTF_8))
-            .joinToString("") { byte -> "%02x".format(byte) }
+        return hex(sha3_512(secret.toByteArray(StandardCharsets.UTF_8)))
+    }
+
+    /** Foxy exposes SHA3-512 text hashes as lowercase hexadecimal. */
+    fun sha3_512Hex(value: String): String {
+        require(value.length <= MAX_PAYLOAD_BYTES) { "SHA3 input exceeds its limit" }
+        val bytes = value.toByteArray(StandardCharsets.UTF_8)
+        require(bytes.size <= MAX_PAYLOAD_BYTES) { "SHA3 input exceeds its limit" }
+        return hex(sha3_512(bytes))
     }
 
     /**
@@ -215,6 +222,7 @@ internal object JsClipboardSyncCrypto {
     internal fun sha3_512(bytes: ByteArray): ByteArray = Keccak512.digest(bytes)
 
     /** FIPS 202 Keccak-f[1600] with the SHA3-512 rate and padding. */
+    @OptIn(ExperimentalUnsignedTypes::class)
     private object Keccak512 {
         private const val RATE_BYTES = 72
         private const val OUTPUT_BYTES = 64
@@ -314,17 +322,8 @@ internal object JsClipboardSyncCrypto {
 
     private val FIELD = Regex("^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 
-    /**
-     * SHA3-512 digest of a host-provided secret, returned as standard Base64.
-     *
-     * Clipboard providers submit this value as the ClipCascade login password hash. Only the
-     * decrypted secret is digested; the field name is a lookup key and never part of the input.
-     */
-    fun sha3_512Secret(secretField: String, secretFor: (String) -> String?): String {
-        val field = requireSecretField(secretField)
-        val secret = requireSecret(field, secretFor)
-        return encodeBase64(sha3_512(secret.toByteArray(StandardCharsets.UTF_8)))
-    }
+    private fun hex(bytes: ByteArray): String =
+        bytes.joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
 
     /**
      * PBKDF2-HMAC-SHA256 derivation over a host-provided secret, returned as standard Base64.
@@ -401,24 +400,16 @@ internal object JsClipboardSyncCrypto {
     ): String {
         val key = decodeAesKey(keyBase64)
         val nonce = decodeGcmNonce(nonceBase64)
-        val ciphertext = decodeBase64(ciphertextBase64, MAX_PAYLOAD_BYTES, "ciphertext")
-        // Bounded by the largest tag this primitive accepts, so an oversized tag is refused
-        // before any large decode rather than after it.
-        val tag = decodeBase64(tagBase64, MAX_GCM_TAG_BYTES, "tag")
-        require(tag.size == GCM_TAG_BYTES) { "Invalid GCM tag length" }
-        require(ciphertext.size <= MAX_PAYLOAD_BYTES - GCM_TAG_BYTES) { "Ciphertext exceeds its limit" }
+        val combined = tagBase64.isEmpty()
+        val limit = if (combined) MAX_PAYLOAD_BYTES + GCM_TAG_BYTES else MAX_PAYLOAD_BYTES
+        val ciphertext = decodeBase64(ciphertextBase64, limit, "ciphertext")
+        val tag = decodeBase64(tagBase64, GCM_TAG_BYTES, "tag")
+        if (combined) require(ciphertext.size >= GCM_TAG_BYTES) { "Ciphertext is too short" }
+        else require(tag.size == GCM_TAG_BYTES) { "Invalid GCM tag length" }
         return try {
             val cipher = Cipher.getInstance(AES_GCM)
             cipher.init(Cipher.DECRYPT_MODE, SecretKeySpec(key, AES), GCMParameterSpec(GCM_TAG_BITS, nonce))
-            val plaintext = if (ciphertext.isEmpty()) {
-                cipher.doFinal(tag)
-            } else {
-                ByteArray(ciphertext.size).also { output ->
-                    val written = cipher.update(ciphertext, 0, ciphertext.size, output, 0)
-                    val size = written + cipher.doFinal(tag, 0, tag.size, output, written)
-                    if (size != output.size) throw IllegalStateException("Invalid decrypted payload length")
-                }
-            }
+            val plaintext = cipher.doFinal(if (combined) ciphertext else ciphertext + tag)
             encodeBase64(plaintext).also { plaintext.fill(0) }
         } catch (tagFailure: AEADBadTagException) {
             throw IllegalStateException("AES-GCM authentication failed")
@@ -430,16 +421,14 @@ internal object JsClipboardSyncCrypto {
     }
 
     /**
-     * AES-GCM encryption; returns `{"nonce","ciphertext","tag"}` as JSON text.
-     *
-     * A blank [nonceBase64] requests a fresh 12-byte random nonce, which the result reports back.
-     * [tagLengthBits] is the GCM tag length in bytes and must be 16 (128 bits).
+     * Foxy returns both sealed and split ciphertext. The generated nonce length is in bytes,
+     * independent of the fixed 128-bit authentication tag.
      */
-    fun aesGcmEncrypt(keyBase64: String, payloadBase64: String, nonceBase64: String, tagLengthBits: Int): String {
-        require(tagLengthBits == GCM_TAG_BYTES) { "Invalid GCM tag length" }
+    fun aesGcmEncrypt(keyBase64: String, payloadBase64: String, nonceBase64: String, nonceLength: Int): String {
+        require(nonceLength in GCM_NONCE_BYTES..MAX_GCM_NONCE_BYTES) { "Invalid GCM nonce length" }
         val key = decodeAesKey(keyBase64)
         val nonce = if (nonceBase64.isBlank()) {
-            ByteArray(GCM_NONCE_BYTES).also { secureRandom.nextBytes(it) }
+            ByteArray(nonceLength).also { secureRandom.nextBytes(it) }
         } else {
             decodeGcmNonce(nonceBase64)
         }
@@ -456,13 +445,14 @@ internal object JsClipboardSyncCrypto {
         val split = sealed.size - GCM_TAG_BYTES
         // Canonical Base64 never contains a quote or a backslash, so the fragment needs no
         // escaping even though the whole result is consumed by JSON.parse on the script side.
-        return "{\"nonce\":\"${encodeBase64(nonce)}\",\"ciphertext\":\"${encodeBase64(sealed.copyOfRange(0, split))}\"," +
+        return "{\"nonce\":\"${encodeBase64(nonce)}\",\"sealed\":\"${encodeBase64(sealed)}\"," +
+            "\"ciphertext\":\"${encodeBase64(sealed.copyOfRange(0, split))}\"," +
             "\"tag\":\"${encodeBase64(sealed.copyOfRange(split, sealed.size))}\"}"
     }
 
     private fun decodeGcmNonce(nonceBase64: String): ByteArray {
         val nonce = decodeBase64(nonceBase64, MAX_GCM_NONCE_BYTES, "nonce")
-        require(nonce.size == GCM_NONCE_BYTES) { "Invalid GCM nonce length" }
+        require(nonce.size in GCM_NONCE_BYTES..MAX_GCM_NONCE_BYTES) { "Invalid GCM nonce length" }
         return nonce
     }
 

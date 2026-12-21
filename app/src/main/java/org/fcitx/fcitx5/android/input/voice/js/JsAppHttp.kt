@@ -73,8 +73,11 @@ internal class JsAppHttp(
         val body = options.text("body")
         val bodyBase64 = options.text("bodyBase64")
         require(body.isEmpty() || bodyBase64.isEmpty()) { "Only one HTTP body format is allowed" }
-        val bodyBytes = if (bodyBase64.isEmpty()) body.toByteArray(Charsets.UTF_8) else decodeBase64(bodyBase64)
-        require(bodyBytes.size <= MAX_REQUEST_BYTES) { "Request body is too large" }
+        val bodyBytes = if (bodyBase64.isEmpty()) {
+            body.toByteArray(Charsets.UTF_8).also {
+                require(it.size <= MAX_REQUEST_BYTES) { "Request body is too large" }
+            }
+        } else decodeBase64(bodyBase64)
 
         val extra = options["headers"] as? JsonObject ?: JsonObject(emptyMap())
         val contentType = extra.entries.firstOrNull { it.key.equals("Content-Type", true) }
@@ -105,7 +108,7 @@ internal class JsAppHttp(
                             val responseBase64 = options["responseBase64"]?.let { value ->
                                 (value as? JsonPrimitive)?.booleanOrNull ?: error("Invalid responseBase64 option")
                             } ?: false
-                            val responseLimit = if (responseBase64) MAX_MEDIA_RESPONSE_BYTES else JsVoiceRuntime.RESPONSE_BYTES
+                            val responseLimit = if (responseBase64) MAX_MEDIA_BYTES else JsVoiceRuntime.RESPONSE_BYTES
                             val responseText = if (source == null) ""
                             else if (responseBase64) {
                                 source.request(responseLimit.toLong() + 1)
@@ -137,20 +140,19 @@ internal class JsAppHttp(
             })
         }
     }
-    // Keep the original SSE bytes, including comments and delimiters. Only a complete event
-    // can terminate a request, so text containing a marker in the middle of a delta is safe.
     private fun decodeBase64(value: String): ByteArray {
-        val maxChars = ((MAX_MEDIA_RESPONSE_BYTES.toLong() + 2) / 3) * 4
+        val maxChars = ((MAX_MEDIA_BYTES.toLong() + 2) / 3) * 4
         require(value.length.toLong() <= maxChars && value.all { it in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=" }) {
             "Invalid or oversized base64 request body"
         }
         val bytes = try { Base64.getDecoder().decode(value) } catch (error: IllegalArgumentException) {
             throw IllegalArgumentException("Invalid base64 request body", error)
         }
-        require(bytes.size <= MAX_REQUEST_BYTES) { "Request body is too large" }
+        require(bytes.size <= MAX_MEDIA_BYTES) { "Request body is too large" }
         return bytes
     }
 
+    // Keep the original SSE bytes, including comments and delimiters.
     private fun readAiEvents(source: okio.BufferedSource): String {
         val body = okio.Buffer()
         val reader = JsAppStreams.SseLineReader(source, body)
@@ -177,8 +179,8 @@ internal class JsAppHttp(
     }
 
     companion object {
-        private const val MAX_REQUEST_BYTES = 20 * 1024 * 1024
-        private const val MAX_MEDIA_RESPONSE_BYTES = 20 * 1024 * 1024
+        private const val MAX_REQUEST_BYTES = 1024 * 1024
+        private const val MAX_MEDIA_BYTES = 20 * 1024 * 1024
         internal val CLIENT = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
             .callTimeout(60, TimeUnit.SECONDS).readTimeout(45, TimeUnit.SECONDS).build()
     }

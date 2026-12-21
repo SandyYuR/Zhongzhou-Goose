@@ -3,6 +3,8 @@ package org.fcitx.fcitx5.android.utils
 
 import android.app.Application
 import android.net.Uri
+import android.content.ClipboardManager
+import org.fcitx.fcitx5.android.input.voice.js.JsClipboardSyncMediaPublish
 import kotlinx.coroutines.runBlocking
 import org.fcitx.fcitx5.android.data.clipboard.ClipboardFileProviderTestShadow
 import org.junit.Assert.assertEquals
@@ -31,6 +33,14 @@ import java.io.File
 class ClipboardStageBytesTest {
 
     private val context get() = RuntimeEnvironment.getApplication() as Application
+
+    @Test fun syncProductionTargetReturnsThePublishedContentUri() = runBlocking {
+        val manager = requireNotNull(context.getSystemService(ClipboardManager::class.java))
+        val target = JsClipboardSyncMediaPublish.production(context, manager)
+        val uri = target.stage(byteArrayOf(1, 2, 3), "test.png", "image/png")
+        assertTrue(JsClipboardSyncMediaPublish.isClipboardCacheUri(uri))
+        assertEquals("content", Uri.parse(uri).scheme)
+    }
 
     @Test
     fun sanitizedNamesKeepOnlySafeCharactersAndDeriveAnExtension() {

@@ -48,6 +48,20 @@ class JsClipboardSyncMetaTest {
     }
 
     @Test
+    fun stringAndKeyOnlyEndpointsAllowOnlyExplicitDeclaredSettings() {
+        val root = Json.parseToJsonElement(valid).jsonObject
+        val endpoints = Json.parseToJsonElement("""["profile1_endpoint", {"key":"profile1_enabled"}]""")
+        val value = JsonObject(root + ("endpointSettings" to endpoints)).toString()
+        val meta = requireNotNull(JsClipboardSyncMeta.parse(value, settings))
+        val policy = JsClipboardSyncEndpointPolicy(meta, mapOf(
+            "profile1_endpoint" to "https://sync.example/path", "profile1_backend" to "https://other.example/",
+        ))
+        assertEquals(setOf("sync.example"), policy.hosts)
+        assertEquals(meta, JsClipboardSyncMeta.parse(meta.toJsonObject().toString(), settings))
+        assertNull(JsClipboardSyncMeta.parse(value.replace("profile1_endpoint", "missing"), settings))
+    }
+
+    @Test
     fun rejectsUndeclaredSettingReferencesAndDuplicateKeys() {
         val undeclaredCondition = valid.replace("profile1_enabled", "missing_enabled")
         assertNull(JsClipboardSyncMeta.parse(undeclaredCondition, settings))
@@ -60,8 +74,10 @@ class JsClipboardSyncMetaTest {
     }
 
     @Test
-    fun requiresManagedLifecycleCallbacksAndValidConditionTrees() {
-        assertNull(JsClipboardSyncMeta.parse(valid.replace(",\"onStop\":true", ""), settings))
+    fun requiresEntryOrManagedLifecycleAndValidConditionTrees() {
+        assertNotNull(JsClipboardSyncMeta.parse(valid.replace(",\"onStop\":true", ""), settings))
+        val noEntry = valid.replace(",\"onLocalEntry\":true", "")
+        assertNull(JsClipboardSyncMeta.parse(noEntry.replace(",\"onStop\":true", ""), settings))
         val malformed = valid.replace("\"profile1_backend\",\"value\":\"syncclipboard\"", "\"missing\",\"value\":\"syncclipboard\"")
         assertNull(JsClipboardSyncMeta.parse(malformed, settings))
         val nonString = valid.replace("\"value\":\"true\"", "\"value\":true")

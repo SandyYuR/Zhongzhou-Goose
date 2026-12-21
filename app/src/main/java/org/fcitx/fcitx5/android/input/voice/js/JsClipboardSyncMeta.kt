@@ -74,12 +74,16 @@ internal data class JsClipboardSyncMeta(
             val endpointArray = root["endpointSettings"] as? JsonArray ?: error("Missing endpoint settings")
             require(endpointArray.size <= MAX_ENDPOINT_SETTINGS)
             val settings = endpointArray.map { element ->
-                val item = element as? JsonObject ?: error("Invalid endpoint setting")
-                require(item.keys == setOf("key", "activeWhen"))
-                val key = item["key"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                val item = when (element) {
+                    is JsonPrimitive -> JsonObject(mapOf("key" to element))
+                    is JsonObject -> element
+                    else -> error("Invalid endpoint setting")
+                }
+                require(item.keys.all { it == "key" || it == "activeWhen" })
+                val key = item.getValue("key").jsonPrimitive.also { require(it.isString) }.content
                 require(KEY_PATTERN.matches(key) && key in declaredSettings)
-                val activeWhen = item["activeWhen"] as? JsonObject ?: error("Missing activeWhen")
-                require(validCondition(activeWhen, declaredSettings))
+                val activeWhen = item["activeWhen"]?.jsonObject
+                if (activeWhen != null) require(validCondition(activeWhen, declaredSettings))
                 JsClipboardSyncEndpointSetting(key, activeWhen)
             }
             require(settings.map(JsClipboardSyncEndpointSetting::key).distinct().size == settings.size)
@@ -91,7 +95,8 @@ internal data class JsClipboardSyncMeta(
                     ?: error("Invalid callback declaration")
                 name.takeIf { enabled }
             }.toSet()
-            require("onStart" in callbacks && "onStop" in callbacks)
+            // Also accept existing providers with a managed start/stop pair and no local input.
+            require("onLocalEntry" in callbacks || ("onStart" in callbacks && "onStop" in callbacks))
 
             return JsClipboardSyncMeta(id, label, permissions.toSet(), settings, callbacks)
         }
@@ -130,7 +135,7 @@ internal fun JsClipboardSyncMeta.toJsonObject(): JsonObject = buildJsonObject {
         endpointSettings.forEach { setting ->
             add(buildJsonObject {
                 put("key", setting.key)
-                put("activeWhen", setting.activeWhen)
+                setting.activeWhen?.let { put("activeWhen", it) }
             })
         }
     })
@@ -143,5 +148,5 @@ internal fun JsClipboardSyncMeta.toJsonObject(): JsonObject = buildJsonObject {
 
 internal data class JsClipboardSyncEndpointSetting(
     val key: String,
-    val activeWhen: JsonObject,
+    val activeWhen: JsonObject?,
 )

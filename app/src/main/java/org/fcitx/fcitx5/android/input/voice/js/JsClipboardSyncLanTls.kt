@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.input.voice.js
 
-import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.math.BigInteger
 import java.security.KeyPair
@@ -95,21 +94,21 @@ internal object JsClipboardSyncLanTls {
     fun base64(bytes: ByteArray): String = java.util.Base64.getEncoder().encodeToString(bytes)
 
     fun publicKeyId(certificate: X509Certificate): String =
-        hex(MessageDigest.getInstance("SHA-256").digest(certificate.publicKey.encoded), false).lowercase(Locale.ROOT)
+        hex(MessageDigest.getInstance("SHA-256").digest(certificate.publicKey.encoded))
 
     fun fingerprint(certificate: X509Certificate): String =
-        hex(MessageDigest.getInstance("SHA-256").digest(certificate.encoded), true)
+        hex(MessageDigest.getInstance("SHA-256").digest(certificate.encoded))
 
     /** Accepts the KDE style `AA:BB:..` form and the bare 64 character form; anything else is empty. */
     fun normalizeFingerprint(value: String): String {
         val cleaned = value.filter { !it.isWhitespace() && it != ':' }
         if (cleaned.length != 64 || cleaned.any { it !in "0123456789abcdefABCDEF" }) return ""
-        return cleaned.uppercase(Locale.ROOT).chunked(2).joinToString(":")
+        return cleaned.lowercase(Locale.ROOT)
     }
 
-    fun serverSocketFactory(identity: Identity): SSLSocketFactory = upgradeSafe(context(identity).socketFactory)
+    fun serverSocketFactory(identity: Identity): SSLSocketFactory = upgradeSafe(context(identity).socketFactory, client = false)
 
-    fun clientSocketFactory(identity: Identity): SSLSocketFactory = upgradeSafe(context(identity).socketFactory)
+    fun clientSocketFactory(identity: Identity): SSLSocketFactory = upgradeSafe(context(identity).socketFactory, client = true)
 
     private fun context(identity: Identity): SSLContext {
         val store = KeyStore.getInstance("PKCS12").apply {
@@ -140,11 +139,13 @@ internal object JsClipboardSyncLanTls {
     }
 
     /** Only the layered upgrade is used, so a second implicit handshake cannot pick its own peer. */
-    private fun upgradeSafe(base: SSLSocketFactory): SSLSocketFactory = object : SSLSocketFactory() {
+    private fun upgradeSafe(base: SSLSocketFactory, client: Boolean): SSLSocketFactory = object : SSLSocketFactory() {
         override fun getDefaultCipherSuites(): Array<String> = base.defaultCipherSuites
         override fun getSupportedCipherSuites(): Array<String> = base.supportedCipherSuites
         override fun createSocket(socket: java.net.Socket, host: String, port: Int, autoClose: Boolean): java.net.Socket {
             val ssl = base.createSocket(socket, host, port, autoClose) as SSLSocket
+            ssl.useClientMode = client
+            if (!client) ssl.needClientAuth = true
             ssl.enabledProtocols = modernProtocols(ssl)
             return ssl
         }
@@ -162,10 +163,8 @@ internal object JsClipboardSyncLanTls {
         return if (available.isEmpty()) ssl.supportedProtocols else available.toTypedArray()
     }
 
-    private fun hex(bytes: ByteArray, separated: Boolean): String {
-        val text = bytes.joinToString(if (separated) ":" else "") { (it.toInt() and 0xFF).toString(16).uppercase(Locale.ROOT).padStart(2, '0') }
-        return text
-    }
+    private fun hex(bytes: ByteArray): String =
+        bytes.joinToString("") { (it.toInt() and 0xFF).toString(16).padStart(2, '0') }
 
     private fun normalizeCommonName(value: String): String {
         val cleaned = value.trim().replace(Regex("[^A-Za-z0-9._-]"), "-").trim('-')

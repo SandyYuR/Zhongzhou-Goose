@@ -47,6 +47,16 @@ internal class JsClipboardSyncEndpointPolicy(
     /** WSS only. Like the existing host helper, the returned OkHttp URL uses HTTPS internally. */
     fun checkWebSocketUrl(url: String): HttpUrl = checkEndpoint(url, "wss")
 
+    /** OkHttp normalizes WSS URLs to HTTPS when it reports a connected socket destination. */
+    fun checkWebSocketTransportUrl(url: String): HttpUrl {
+        val websocketUrl = if (url.startsWith("https://", ignoreCase = true)) {
+            "wss://" + url.substringAfter("://")
+        } else {
+            url
+        }
+        return checkWebSocketUrl(websocketUrl)
+    }
+
     private fun checkEndpoint(url: String, scheme: String): HttpUrl {
         val endpoint = requireNotNull(parseEndpoint(url)) { "Invalid secure clipboard sync endpoint" }
         require(endpoint.origin.scheme == scheme) { "Unexpected clipboard sync endpoint scheme" }
@@ -77,7 +87,8 @@ internal class JsClipboardSyncEndpointPolicy(
             ) return emptySet()
             val result = linkedSetOf<Origin>()
             for (endpoint in endpoints) {
-                val active = matches(endpoint.activeWhen, settings) ?: return emptySet()
+                val condition = endpoint.activeWhen
+                val active = if (condition == null) true else matches(condition, settings) ?: return emptySet()
                 if (!active) continue
                 // Do not enumerate settings.values: unrelated or inactive fields cannot add hosts.
                 val configured = settings[endpoint.key]?.let(::parseEndpoint) ?: continue

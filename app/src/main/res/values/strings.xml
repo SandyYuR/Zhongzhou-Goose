@@ -1442,7 +1442,7 @@
     <string name="js_voice_plugins_deleted">已移除 %1$s</string>
     <string name="js_voice_plugins_preferred_reset">它原是首选语音输入，该选项已被清空</string>
     <string name="js_voice_import">导入插件…</string>
-    <string name="js_voice_import_summary">选择语音或应用插件的 .js 文件</string>
+    <string name="js_voice_import_summary">选择语音、应用、服务或剪贴板同步插件的 .js 文件</string>
     <string name="js_voice_import_loading">正在识别插件…</string>
     <string name="js_voice_import_dialog_title">导入插件</string>
     <string name="js_voice_import_dialog_confirm">导入</string>
@@ -1457,14 +1457,14 @@
     <string name="js_voice_import_failed_too_large">脚本过大（上限 256 KiB）</string>
     <string name="js_voice_import_failed_load">脚本无法运行：%1$s</string>
     <string name="js_voice_import_failed_no_plugin">没有找到 foxy.plugin.register() 调用</string>
-    <string name="js_voice_import_failed_no_asr">脚本没有声明支持的语音、应用、服务或设置项</string>
+    <string name="js_voice_import_failed_no_asr">脚本没有声明支持的语音、应用、服务、剪贴板同步或设置项</string>
     <string name="js_voice_import_failed_invalid_id">插件 ID %1$s 不是合法 ID</string>
     <string name="js_voice_import_failed_reserved_id">插件 ID %1$s 已被内置插件占用</string>
     <string name="js_voice_import_failed_no_hosts">脚本没有声明任何合法域名</string>
     <string name="js_voice_import_failed_invalid_sync">剪贴板同步声明无效：权限、设置键或生命周期回调不符合宿主契约</string>
     <string name="js_clipboard_sync_title">剪贴板同步</string>
     <string name="js_clipboard_sync_provider">选择剪贴板同步提供方</string>
-    <string name="js_clipboard_sync_picker_summary">仅保存明确选择的插件与当前源码；选择本身不授予权限，授权后由内置同步服务运行。</string>
+    <string name="js_clipboard_sync_picker_summary">仅保存明确选择的插件与当前源码；选择本身不授予权限，授权后由内置同步服务运行。暂停后可重新选择以恢复。</string>
     <string name="keep_alive_notification_js_sync">插件剪贴板同步</string>
     <string name="js_clipboard_sync_disabled">不启用剪贴板同步</string>
     <string name="js_clipboard_sync_permissions">%1$s · 同步权限</string>
