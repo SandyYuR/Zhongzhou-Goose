@@ -5,6 +5,7 @@ import com.dokar.quickjs.QuickJs
 import android.util.Base64
 import java.net.URI
 import java.util.Locale
+import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.atomic.AtomicInteger
@@ -109,7 +110,8 @@ internal data class JsClipboardSyncBindingAccess(
 
 /** Reusable native bridge for one source-ticket-bound clipboard-sync session. */
 internal class JsClipboardSyncBindings(private val access: JsClipboardSyncBindingAccess) {
-    private val sockets = ConcurrentHashMap.newKeySet<String>()
+    // Collections.newSetFromMap keeps minSdk 23: ConcurrentHashMap.newKeySet() needs API 24 for clear().
+    private val sockets: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
     private val wsEvents = ConcurrentLinkedQueue<JsonObject>()
     private val wsEventCount = AtomicInteger()
     private val mediaEvents = ConcurrentLinkedQueue<JsonObject>()
