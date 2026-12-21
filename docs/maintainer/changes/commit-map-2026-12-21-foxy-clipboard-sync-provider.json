@@ -1,6 +1,6 @@
 {
   "base": "3f613198af3d6a969596c76b581c3485dcdb8c1f",
-  "head": "0029fa4892fb6c7ae502fa5d12d5e9aae1d3af89",
+  "head": "919d46cbd0d396c0ed4f4ba8fd91832ee00950c3",
   "documentation_baseline": "a1ae8ea3efcfce7a5d4d8d68a1669ab1fb51f7cf",
   "generated": "2026-12-21",
   "commits": [
@@ -101,6 +101,17 @@
         "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncPermissions.kt",
         "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncSourceGate.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncStoreInvalidationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-foxy-clipboard-sync-provider.md",
+        "maintainer/changes/commit-map-2026-12-21-foxy-clipboard-sync-provider.json"
+      ]
+    },
+    {
+      "sha": "919d46cbd0d396c0ed4f4ba8fd91832ee00950c3",
+      "subject": "修复(JS 宿主): WebSocket 资源集合不再要求 API 24",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncBindings.kt"
       ],
       "documentation": [
         "maintainer/changes/2026-12-21-foxy-clipboard-sync-provider.md",
