@@ -1,6 +1,6 @@
 {
   "base": "3f613198af3d6a969596c76b581c3485dcdb8c1f",
-  "head": "623e3fcd3a542faff72f2511d94419f8b3cefe16",
+  "head": "0029fa4892fb6c7ae502fa5d12d5e9aae1d3af89",
   "documentation_baseline": "a1ae8ea3efcfce7a5d4d8d68a1669ab1fb51f7cf",
   "generated": "2026-12-21",
   "commits": [
@@ -92,6 +92,19 @@
         "maintainer/changes/feature-coverage.md",
         "maintainer/changes/index.md",
         ".vitepress/navigation.ts"
+      ]
+    },
+    {
+      "sha": "0029fa4892fb6c7ae502fa5d12d5e9aae1d3af89",
+      "subject": "修复(JS 宿主): 配置助手保存不再触发同步来源失效",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncPermissions.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncSourceGate.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsClipboardSyncStoreInvalidationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-foxy-clipboard-sync-provider.md",
+        "maintainer/changes/commit-map-2026-12-21-foxy-clipboard-sync-provider.json"
       ]
     }
   ]
