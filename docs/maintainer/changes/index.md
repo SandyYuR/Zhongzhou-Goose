@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-21 Foxy 剪贴板同步提供方与局域网宿主](./2026-12-21-foxy-clipboard-sync-provider)记录剪贴板同步提供方注册与逐项授权、内置服务复用、媒体发布边界、`foxy.lan` 私网与指纹 pinning、自带 Keccak-512 以及 App 侧 `network.lan`/`background.task`；来源与门禁见[提交映射](./commit-map-2026-12-21-foxy-clipboard-sync-provider.json)。
+
 - [2026-12-20 PR #132 外部 URI 剪贴板标签异常兜底](./2026-12-20-pr132-clipboard-uri)记录外部 provider 查询失败时的文件名回退、图片条目快速路径与 `ClipboardAdapterUriLabelTest` 覆盖；来源与门禁见[提交映射](./commit-map-2026-12-20-pr132-clipboard-uri.json)。
 
 - [2026-12-17 每次打开键盘默认中文](./2026-12-17-start-in-chinese-mode)记录中州韵引擎设置新增默认关闭的启动中文开关、会话重置与 `user.yaml` 写回边界；来源与门禁见[提交映射](./commit-map-2026-12-17-start-in-chinese-mode.json)。

@@ -84,6 +84,7 @@
 | 面板与键盘入口 | 插件布局定义标题，键盘命令采用 `js.<appId>` | 可读取唯一匹配的短命令。工具栏和宏编辑器保存完整插件及 App ID。另有宿主标题、切换与关闭入口及 `header` / `actions` |
 | 布局容错 | 未知子节点和无效交互 ID 跳过 | 普通容器跳过未知子节点及缺少 ID 的交互控件。保留既有 ID 字符范围，重复 ID 报错。根节点必须可渲染 |
 | 条目管理 | 整页保存时应用修改 | 命名、改名、切换及确认删除时即时保存。删除等待正在写入的密钥完成 |
+| 剪贴板同步提供方 | 插件注册同步后端，宿主负责运行 | 已接入：注册与选择分离、能力与主机逐项授权、由内置同步服务承载，未配置云同步也能运行 |
 
 ## 插件定义
 
@@ -154,6 +155,14 @@ configure(ui) {
 
 设置键是存取用的稳定 ID，不是显示文本。回调里拿到的普通值都是字符串，开关是 `"true"`/`"false"`。密钥字段由宿主编排成密码输入框，**密钥值不会出现在任何回调的 context 里**，插件只能通过字段名引用它。
 
+
+### 剪贴板同步设置
+
+插件用 `foxy.clipboardSync.register` 声明提供方后，该插件的设置页出现「剪贴板同步」分组：「选择剪贴板同步提供方」列出当前目录里全部可用注册（同一 ID 多来源会整插件跳过），每个注册另有一项「同步权限」。
+
+- 选择只保存「插件 ID + 注册 ID + 当前源码 SHA-256」，不授予任何能力；选择成功后由内置同步服务启动，清空选择且未开云同步时服务随之停止。
+- 「同步权限」把声明的能力与端点主机合并成一个列表，逐项批准或撤销；主机授权不能替代 `network.request`，`network.lan` 也需单独批准。
+- 替换源码、恢复内置、移除插件、撤销任一能力或主机，都会让该注册的旧授权与旧会话失效，旧会话不能借目录刷新继续同步。
 ## 生命周期
 
 所有回调在同一个 QuickJS 会话里执行，同一时刻只有一个 JavaScript 片段求值。回调可以是 `async` 并返回 Promise。App 等待由 WebSocket／SSE 回调解决的纯 JavaScript Promise 时，宿主在 `__run`／`__pump` 两次求值之间释放会话锁，使网络回调可以交错执行。直接调用 editor／UI、`http.request`、授权或 `waitOpen` 等宿主异步 API 时，`QuickJs.evaluate` 仍会等待本次触发的宿主工作完成后才返回；主线程或传输负责独立完成该工作，等待期间不保证其他脚本回调可以进入。语音生命周期回调及每条连接、每条流内部的事件顺序仍保持。
@@ -321,6 +330,42 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 
 > 与 Foxy 上游文档的差异：本宿主**支持**二进制 WebSocket 帧（经 `onMessage({binaryBase64})` 交给插件），Foxy 当前文档写的是拒绝；`foxy.http.post` 没有自定义认证头参数，固定用 Bearer。`foxy.capabilities` 见下面的能力表，它是白名单而不是 Foxy 的原生桥对象转储。
 
+### 剪贴板同步提供方
+
+`foxy.clipboardSync.register({id, label, permissions, endpointSettings, callbacks})` 在插件顶层声明一个由内置同步服务承载的提供方：
+
+- `id` 匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`；一个插件最多注册 8 个，插件内 `id` 不可重复。
+- `permissions` 只能取 `clipboard.read`、`clipboard.write`、`network.request`、`network.lan`、`media.read`、`background.task`，其他名字使该注册作废。
+- `callbacks` 必须实现 `onStart` 与 `onStop`，可选 `onLocalEntry`、`onTick`、`onRemoteDeleted`。声明只是登记，导入阶段不执行任何回调。
+- `endpointSettings` 的键必须是同一插件 `configure()` 已声明的设置项，否则注册作废；拼错键不会静默跳过授权。
+
+授权后由内置同步服务（`MainService`）承载，即使没有配置云同步服务器也会启动，前台通知改报插件运行时。服务每 5 秒派发一次 `onTick()`；剪贴板变化派发 `onLocalEntry(entry)`，远端删除派发 `onRemoteDeleted(id)`。回调串行执行，同一会话最多 17 个在途回调，单次 30 秒（`onStop` 1 秒）。
+
+- `onStart`／`onStop` 的 context 含 `pluginId`、`providerId`、`settings` 与 `configuredSecrets`（只有字段名）。
+- `onLocalEntry(entry)` 收到的条目形如 `{type, text|uri, name, mimeType, timestamp, origin}`；单条文本上限 48 KiB、URI 上限 4096 字符。
+- 同步会话里 `foxy.clipboard`、`foxy.media`、`foxy.storage`、`foxy.http`、`foxy.websocket`、`foxy.crypto`、`foxy.lan`、`foxy.timing`、`foxy.background` 每次调用都按本次授权的权限、主机与源码代次重建校验。
+
+媒体写入：`foxy.clipboard.publishMedia(bytes, mimeType, name)` 与 `publishLocalMedia(...)` 直接把内容写进系统剪贴板，只接受 `image/*` 或 `application/pdf`、`application/zip`、`application/gzip`、`application/x-gzip`、`application/octet-stream`；单条不超过 20 MiB，文件名先降为 `[A-Za-z0-9._-]` 再按类型补扩展名。`foxy.media.watchImages()` 与 `foxy.media.onEvents(handler)` 监听新截图，队列最多 64 条。
+
+### 本地网络（foxy.lan）
+
+`foxy.lan` 提供受权限约束的局域网 socket，只在 App 会话与已授权的剪贴板同步提供方里存在，两者都要求 `network.lan`：
+
+- `await foxy.lan.identity()` 返回 `{id, certificate, publicKey, subject, fingerprint}`。身份由宿主生成并持久保存在应用私有目录的 PKCS12 里，`id` 是公钥 DER 的 SHA-256 小写十六进制。
+- `listen(firstPort, lastPort)` 开 TCP 监听，返回 `{id, port}`，端口区间最宽 129 个；`connect(host, port)` 返回连接句柄。
+- `startTls(id, client, expectedFingerprint)` 在已有连接上升级 TLS：`client` 为 `true` 时本端作客户端、`false` 时作服务端；`expectedFingerprint` 非空且与对端证书不符会直接关闭并报错。返回 `{id, fingerprint, certificate, publicKey, subject}`。
+- `readLine`／`sendLine`／`watchLines` 按行通讯（行不超过 64 KiB，UTF-16 与 UTF-8 双限，发送拒绝 CR/LF）；`readBytes(id, length)` 与 `serveBytes(firstPort, lastPort, bytes, peerFingerprint)` 交换二进制载荷（不超过 20 MiB）。
+- `udpOpen(port)`／`udpSend(id, host, port, text)` 收发 UDP，报文不超过 8 KiB；`host` 传 `broadcast` 时发往 `255.255.255.255`。
+- `onEvents(handler)` 注册事件回调，类型为 `datagram`、`accept`、`line`、`closed`、`error`、`sent`；`close(id)` 关闭单个句柄，会话结束时宿主统一 `closeAll`。同一会话最多 16 个活动句柄。
+
+地址约束：只允许 RFC 1918（`10/8`、`172.16/12`、`192.168/16`）与 IPv6 ULA（`fc00::/7`）地址或解析到这些地址的主机名，广播、组播、环回与链路本地一律拒绝。DNS 解析结果逐个校验，校验通过的那个 `InetAddress` 直接用于连接与发包，不在连接时二次解析，因此 DNS 重绑定无法把连接引向公网。
+
+### 后台与计时（foxy.background）
+
+- 剪贴板同步提供方会话可用 `foxy.background.sleep(ms)`（0–60 秒）、`foxy.background.every(ms)`（1 秒–24 小时，返回句柄，每会话最多 4 个计时器）与 `foxy.background.cancel(handle)`；`wake()` 立即触发一次 `onTick`。
+- 前台 App 声明 `background.task` 后只拿到 `wake()`：它唤醒当前已选中的同步提供方，但不能在 App 会话里新建计时器，也不表示同步已配置——没有选中提供方时返回 `false`。
+- `foxy.timing.now()` 与 `foxy.timing.sleep(ms)` 是普通计时，不受上述两个权限影响。App 侧的 `foxy.network.lanAllowed(url)` 只在装了 LAN 桥时为 `true`。
+
 ## 网络与安全
 
 - 语音连接和请求只允许 `wss://` 与 `https://`，且主机名必须同时满足「脚本声明」和「用户明确批准」。App HTTP 只用 HTTPS，App WebSocket 只用 WSS；普通设置中格式安全的对应端点可以贡献精确主机，仍需逐插件、逐主机授权。
@@ -330,6 +375,9 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 - `secretField` 必须是已声明的 `ui.secret` 字段。密钥由宿主在 Android Keystore 加密后保存，脚本只能给字段名，拿不到值。
 - 语音会话开始前宿主会核对脚本声明的域名是否都在批准清单内；不一致就直接报错。App 的能力授权与每次 HTTP 目标校验分别执行。
 
+
+- 剪贴板同步的授权单独存放在 `js_clipboard_sync_permissions`，与 App 能力、语音主机批准互不通用；记录精确绑定插件 ID、注册 ID、源码 SHA-256、能力集合与主机集合，任一不符即视为未授权。
+- `foxy.lan` 只解析与连接 RFC 1918 与 IPv6 ULA 地址；连接与 UDP 发送都用已校验过的 `InetAddress`，不重新解析主机名，因此第二次 DNS 应答无法把目标换成公网地址。TLS 由宿主自签并持久保存证书，`startTls` 的指纹比对失败会立即关闭连接。
 完整数据备份会包含自行导入的插件、插件普通设置和授权记录。`ui.secret` 保存的密钥在备份中仍是密文；Android Keystore 的解密密钥不会随备份导出，因此换设备、卸载重装或清除应用数据后，需要重新填写密钥。不要把密钥写进脚本源码或声明成 `ui.text` 普通设置。
 
 ## 运行时限制
@@ -352,6 +400,10 @@ const result = await foxy.services.call(provider.pluginId, provider.serviceId,
 | 同一 App 会话的流 | 最多 4 条 |
 | `settings.set` 普通设置 | 单值 64 KiB；会话合计 256 KiB |
 | 插件服务输入／输出 JSON | 各 256 KiB UTF-8 |
+| 剪贴板同步 LAN | UDP 报文 8 KiB、行 64 KiB、字节载荷 20 MiB、端口区间 129 个、每会话 16 个句柄、事件队列 64 |
+| 剪贴板同步计时器 | 每会话最多 4 个；间隔 1 秒–24 小时；`sleep` 上限 60 秒 |
+| 剪贴板同步回调 | 同一会话最多 17 个在途；单次 30 秒（`onStop` 1 秒）；单条参数 64 KiB |
+| 剪贴板同步媒体 | 单条 20 MiB；只接受清单内的 MIME；文件名先净化再补扩展名 |
 | 文字处理输入／输出 | 各最多 8192 UTF-16 code units；输入另取字段 maxLength 较小值 |
 
 这些预算分别约束脚本、宿主缓冲和传输，不能相互替代。
@@ -417,5 +469,7 @@ foxy.plugin.register({
 新增 API 必须同步 prelude、对应真实实现、describe stub 与三类 capability 测试，再让 `JsVoiceBridgeContractTest` 加载真实 bundled 脚本验证。测试既要证明 discovery 并集能发现全部入口，也要证明临时环境不能实际调用网络／编辑器，并防止运行会话误报能力。
 
 提供方以 `js:` 前缀注册到共用 `VoiceInputProviderRegistry`，复用 `VoiceInputProviderManager` 的会话、录音和回填。取消与旧会话回调必须失效，不能另造一套输入结果队列。
+
+剪贴板同步由 `JsClipboardSync*` 一组类承担：`JsClipboardSyncMeta` 解析注册声明，`JsClipboardSyncProviders` 合并目录，`JsClipboardSyncSelection` 保存选择，`JsClipboardSyncPermissions` 管授权，`JsClipboardSyncOwner` 持有会话，`JsClipboardSyncSession` 派发回调，`JsClipboardSyncBindings` 装宿主桥，`JsClipboardSyncLanHost` 与 `JsClipboardSyncImageWatcher` 提供 LAN 与截图监听。`MainService` 的 `MainServiceJsSyncGate` 决定服务是否自动启动、是否跑 tick 与是否进前台。改动这些类时要同步 `JsClipboardSyncBindingAccess` 的真实实现、App 侧的 `__n_appLan*` 桥、prelude 的条件挂载，以及 `JsClipboardSync*Test` 与 `JsAppLanBridgeTest`。
 
 运行目标 JVM 测试 `--tests 'org.fcitx.fcitx5.android.input.voice.*'`，再构建 Debug。测试通过不能替代真实云端服务联调；服务商鉴权与识别效果需在配置后单独确认。
