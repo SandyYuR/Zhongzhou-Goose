@@ -67,6 +67,61 @@ class JsAppSampleUiTest {
         } finally { dialog.dismiss() }
     }
 
+    @Test fun fixedHeightWebViewsFitTheFoxyDinosaurAndGomokuDialogBudgets() {
+        val service = Robolectric.buildService(FcitxInputMethodService::class.java).get()
+        val cases = listOf(Triple(350, 290, 6), Triple(420, 350, 4))
+
+        for ((maximumHeight, webViewHeight, gap) in cases) {
+            val dialog = JsAppDialog(service, { _, _ -> }, { service.jsAppInputConnection = null }, pluginId = "sample")
+            try {
+                dialog.render(buildJsonObject {
+                    put("maxHeight", maximumHeight)
+                    put("scrollable", false)
+                    put("layout", buildJsonObject {
+                        put("type", "column")
+                        put("gap", gap)
+                        put("children", buildJsonArray {
+                            add(buildJsonObject {
+                                put("type", "row")
+                                put("gap", 8)
+                                put("align", "center")
+                                put("children", buildJsonArray {
+                                    add(buildJsonObject {
+                                        put("type", "text")
+                                        put("text", "WebView 游戏")
+                                        put("size", 14)
+                                        put("bold", true)
+                                        put("weight", 1)
+                                    })
+                                    add(buildJsonObject {
+                                        put("type", "button")
+                                        put("id", "close")
+                                        put("label", "收起")
+                                        put("style", "text")
+                                    })
+                                })
+                            })
+                            add(buildJsonObject {
+                                put("type", "webview")
+                                put("html", "<html><body style='margin:0;height:100%'></body></html>")
+                                put("height", webViewHeight)
+                            })
+                        })
+                    })
+                })
+
+                val root = requireNotNull(dialog.findViewById<View>(android.R.id.content))
+                val page = descendants(root).filterIsInstance<JsAppWebView>().single()
+                val outerScroll = descendants(root).filterIsInstance<BoundedScrollView>().single()
+                val density = service.resources.displayMetrics.density
+                assertEquals((webViewHeight * density).toInt(), page.measuredHeight)
+                assertFalse("The fixed WebView must not overflow its non-scrollable viewport", outerScroll.canScrollVertically(1))
+            } finally {
+                dialog.dismiss()
+            }
+        }
+    }
+
     private fun webSpec(html: String, id: String? = "board") = buildJsonObject {
         put("fillHeight", true)
         put("scrollable", false)

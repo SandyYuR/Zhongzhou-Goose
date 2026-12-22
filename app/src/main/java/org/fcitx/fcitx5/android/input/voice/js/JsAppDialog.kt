@@ -128,7 +128,9 @@ internal class JsAppDialog(
     }
     private val sections = LinearLayout(uiContext).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
+        // Match Foxy's panel's 8 dp vertical content inset so fixed-height WebViews fit
+        // inside the maxHeight budgets used by its supplied plugins.
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         addView(header, LinearLayout.LayoutParams(-1, -2))
         addView(scroll, LinearLayout.LayoutParams(-1, -2))
         addView(status, LinearLayout.LayoutParams(-1, -2))
