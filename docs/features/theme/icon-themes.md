@@ -30,6 +30,7 @@
 | `keys.backspace` | 退格按钮 |
 | `toolbar.random_theme` | 工具栏或状态区的随机主题动作 |
 | `toolbar.ai_assistant` | 工具栏或状态区的 AI 助手动作，默认星形图标 |
+| `toolbar.text_processing` | 工具栏或状态区的文字处理动作（含已绑定的具体模式按钮），默认「T + 星芒」图标 |
 | `toolbar.js_tools` | 工具栏或状态区的通用 JS App 直达动作，供未配置专属图标的工具使用，默认代码图标 |
 | `toolbar.js_app.youdao_translate` | 有道翻译（网页版）直达动作，默认使用有道字标 |
 | `toolbar.js_app.bilibili_translate` | 哔哩哔哩翻译直达动作，默认使用哔哩哔哩标志 |
