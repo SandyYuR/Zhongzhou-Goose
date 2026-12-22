@@ -1,5 +1,11 @@
 # 2026-12-21 Foxy 剪贴板同步提供方与局域网宿主
 
+> **后续更正（2026-12-22 合入复核）** 代码 PR [#137](https://github.com/SandyYuR/Zhongzhou-Goose/pull/137) 已压缩合入默认分支，合入提交为 [`da9ca7c5842d819e23635f6cc1ae865a6c5c883a`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/da9ca7c5842d819e23635f6cc1ae865a6c5c883a)，原 PR 最终提交为 `1a102341a197d7d87b586852f5a85856b4f94fce`。下文“本地改动尚未提交”“没有提交、推送或更新 PR”及本机构建受限的描述分别记录当时的状态。
+>
+> 最终实现补充同步会话生命周期、来源授权回收与事件派发，并把 WebView 面板上下内边距对齐为 Foxy 的 8 dp，增加小恐龙与五子棋固定高度页面回归测试。本地全量 JVM 测试实际执行 4,740 项，失败、错误与跳过均为 0。Debug APK 构建、APK 白名单检查和 native 链接审计通过。[PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/50939937594) 的静态检查、全量 JVM 测试、Debug APK 构建及 Direct Rime 前端触摸与引擎测试均通过，三个条件性任务按工作流跳过。本机设备验证尚未执行。
+>
+> 本次文档站本地构建成功，目录含 350 篇正文与 46 条保留路由。链接检查覆盖 403 页、51,062 个页面链接与 5,973 个资源链接，错误为 0。历史完整性、目录、搜索、证据索引、源码覆盖、8 项文档门禁单测及 `git diff --check` 均通过。源码覆盖检查对照已合入的 `da9ca7c5842d819e23635f6cc1ae865a6c5c883a`。
+
 本轮对照 Foxy 参考实现，补齐五个 JS 插件实际依赖的宿主能力。代码提交为 [`623e3fcd3`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/623e3fcd3a542faff72f2511d94419f8b3cefe16) 与后续修复 [`0029fa489`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/0029fa4892fb6c7ae502fa5d12d5e9aae1d3af89)、[`919d46cbd`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/919d46cbd0d396c0ed4f4ba8fd91832ee00950c3)，基线为 [`3f613198a`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/3f613198af3d6a969596c76b581c3485dcdb8c1f)，文档基线为 [`a1ae8ea3e`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/a1ae8ea3efcfce7a5d4d8d68a1669ab1fb51f7cf)，代码 PR 见 [#137](https://github.com/SandyYuR/Zhongzhou-Goose/pull/137)。逐提交映射见[commit-map](./commit-map-2026-12-21-foxy-clipboard-sync-provider.json)。
 
 > **后续复核（本地工作区）** 以 PR #137 的 `919d46cbd0d396c0ed4f4ba8fd91832ee00950c3` 和 PR #138 的 `6bf97530bcfba2d30495823c68f32196e7ce3b87` 为基线，对照 Foxy `0.0.1-930-g5fc0fd54`。下文保留初次提交时的实现和验证记录。现行接口及最小示例以[宿主协议](/maintainer/implementation/js-voice-plugins#剪贴板同步提供方)为准。
