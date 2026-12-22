@@ -15,6 +15,7 @@
 - AI 首选保存完整的插件 ID 与 App ID 组合，不依赖名称、用途标签或列表顺序。短按运行与长按配置使用同一解析结果；所选插件或 App 消失时清除失效选择并回退到 `js:llm-assistant`，之后重新安装该外部插件不会自动恢复旧选择。选择其他 App 不转移插件之间的设置、密钥或权限。
 - App 回调收到 `event`、`values`、`appId`、`command`、`settings`、普通设置顶层别名及已配置的密钥字段 ID。按钮以控件 ID 触发事件。下拉框默认只更新值，对话框声明 `notifySelectChange: true` 时才以选择框 ID 通知脚本。
 - 支持 `column`、`row`、`scroll`、`text`、`input`、`select`、`button`、`spacer`，并扩展 App 对话框里的 `app` 切换节点；没有 `layout` 时按 Foxy 的字段规则把 `title`、`fields`、`buttons` 转成声明式布局，按钮保留原事件 ID 并使用本宿主的 `actions` 完整换行组件。标签默认在左侧，`labelPlacement: "top"` 放上方；字段的 `height` 只计控件，不计标签。`input.readOnly: true` 允许选择、复制和滚动，但不接收键盘输入。
+- 除标题行外的正文 `text` 由 `JsAppSelectableText` 渲染：它自绘选区、自行处理长按与短按，并在选中行下方用 `IME_PANEL_DROPDOWN_WINDOW_TYPE` 弹出「复制这段文字」「全选」，复制经 `plainTextClip` 写入系统剪贴板。面板是 `TYPE_APPLICATION_MEDIA` 非焦点窗口，不能使用系统文本 ActionMode，也不得改用会抢焦点或创建子窗口的方案。长按只在手指未越过 `scaledTouchSlop` 时触发，滑动仍交给 `BoundedScrollView`；`selectable: false`、标题行和 `textMenu` 在重绘、忙碌、权限提示、隐藏与关闭时必须清理。
 - `scroll` 用 `children`、`gap` 和 `maxHeight`（dp，默认 420，限制 1–600）声明纵向滚动区。设置对话框 `scrollable: false` 后，宿主先为滚动区外的全部控件预留高度，再约束滚动区；标题可拖动，滚动区保留滑动手势。权限提示、空间过矮或固定控件已超出可用高度时恢复外层滚动，保持所有操作可达。单个 `text` 最多 8192 个 UTF-16 code units，布局最多 256 个节点、深度最多 12。
 - `select` 使用不可聚焦的选项显示框与独立下拉箭头，点击整个选择框或箭头可打开列表。标题栏和底部操作区的留白由面板处理，编辑器保留焦点和选区。弹出列表沿用原输入连接，并按系统栏、刘海及键盘边界定位。
 - `select` 节点的初始 `value` 匹配选项值。选项只给 `label` 或 `value` 时，同时用它作为显示文字和选项值。忽略空白值和无效选项。默认模式下 `values` 和 `setValue` 读写显示文字，可写入自定义文字。对话框设置 `selectValueMode: "value"` 后以稳定值读写，可区分同名选项，写入未知值时保留当前选择。重绘保留相同 ID 并省略 `value` 时，仍有效的选择会延续。显式 `value` 优先。
