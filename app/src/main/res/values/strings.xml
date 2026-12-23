@@ -793,7 +793,7 @@
     <string name="upload">上传</string>
     <string name="split_words">分词</string>
     <string name="tokenized_clipboard">分词</string>
-    <string name="tokenized_clipboard_send">发送</string>
+    <string name="tokenized_clipboard_send">提交</string>
     <string name="tokenized_clipboard_select_all">全选</string>
     <string name="tokenized_clipboard_invert_selection">反选</string>
     <string name="tokenized_clipboard_clear_selection">取消选择</string>
