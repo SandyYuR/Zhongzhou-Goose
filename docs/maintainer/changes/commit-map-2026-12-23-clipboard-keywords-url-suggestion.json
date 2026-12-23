@@ -1,0 +1,67 @@
+{
+  "base": "9ad5b2ccf909b2cda1faf28312c27846a403aa54",
+  "head": "ed05e3fc7bcced8d9521f01e9a6db611af58759e",
+  "code_tree": "ed05e3fc7bcced8d9521f01e9a6db611af58759e",
+  "documentation_baseline": "203f16133021b8b8f0b8fcc376fd75dcd769bb5e",
+  "generated": "2026-12-23",
+  "commits": [
+    {
+      "sha": "36a4831883c5e089ce4ef004e55551135530f80b",
+      "subject": "修复(剪贴板同步): 前台服务改用 remoteMessaging 类型",
+      "files": [
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/MainService.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md"
+      ]
+    },
+    {
+      "sha": "dcd88d9e3bc1f4acaceb3a484c3119ef4e01f1c1",
+      "subject": "新增(剪贴板): 从复制的文字中提取网址、电邮、IP 与数字",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardCategory.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardKeywords.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardTextExtractor.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/db/ClipboardDao.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardContent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardExtractPopup.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardKeywordsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardTextExtractorTest.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md"
+      ]
+    },
+    {
+      "sha": "db7d5043843f289aa4b41728fca43f431f10c062",
+      "subject": "修复(剪贴板): 分词面板反向拖选恢复词元原选中状态",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/TokenizedClipboardAdapter.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/clipboard/TokenizedClipboardAdapterTest.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md"
+      ]
+    },
+    {
+      "sha": "ed05e3fc7bcced8d9521f01e9a6db611af58759e",
+      "subject": "新增(剪贴板): 聚焦浏览器地址栏时建议刚复制的网址",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardUrlSuggestion.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardUrlSuggestionTest.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md"
+      ]
+    }
+  ]
+}

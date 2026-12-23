@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-23 剪贴板字串提取、反向拖选与地址栏网址建议](./2026-12-23-clipboard-keywords-url-suggestion)记录网址／电邮／IP／数字提取与关键词分类、分词面板反向拖选、浏览器地址栏 15 秒网址建议以及前台服务改用 `remoteMessaging`，附[提交映射](./commit-map-2026-12-23-clipboard-keywords-url-suggestion.json)。
+
 - [2026-12-23 图标大小与一键重置](./2026-12-23-icon-scale)记录缩放范围、按键与共键的尺寸限制及验证结果，附[提交映射](./commit-map-2026-12-23-icon-scale.json)。
 
 - [2026-12-21 Foxy 剪贴板同步提供方与局域网宿主](./2026-12-21-foxy-clipboard-sync-provider)记录剪贴板同步提供方注册与逐项授权、内置服务复用、媒体发布边界、`foxy.lan` 私网与指纹 pinning、自带 Keccak-512 以及 App 侧 `network.lan`/`background.task`；来源与门禁见[提交映射](./commit-map-2026-12-21-foxy-clipboard-sync-provider.json)。
