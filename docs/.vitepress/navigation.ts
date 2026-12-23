@@ -107,8 +107,9 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-21 Foxy 剪贴板同步提供方与局域网宿主', link: '/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider' },
+    { text: '最新 · 12-23 图标大小与一键重置', link: '/maintainer/changes/2026-12-23-icon-scale' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '图标大小与一键重置 · 2026-12-23', link: '/maintainer/changes/2026-12-23-icon-scale' },
       { text: 'Foxy 剪贴板同步提供方与局域网宿主 · 2026-12-21', link: '/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider' },
       { text: 'PR #132 剪贴板 URI 标签兜底 · 2026-12-20', link: '/maintainer/changes/2026-12-20-pr132-clipboard-uri' },
       { text: '每次打开键盘默认中文 · 2026-12-17', link: '/maintainer/changes/2026-12-17-start-in-chinese-mode' },
