@@ -24,6 +24,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.clipboard.ClipboardKeywordType
+import org.fcitx.fcitx5.android.data.clipboard.ClipboardKeywords
 import org.fcitx.fcitx5.android.data.clipboard.db.ClipboardEntry
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.popup.ThemedPopupMenu
@@ -144,6 +146,7 @@ abstract class ClipboardAdapter(
     }
 
     private var popupMenu: ThemedPopupMenu? = null
+    private var extractPopup: ClipboardExtractPopup? = null
 
     internal data class PinnedMove(val id: Int, val adjacentId: Int, val after: Boolean)
 
@@ -329,6 +332,16 @@ abstract class ClipboardAdapter(
                     iconRes = R.drawable.ic_baseline_spellcheck_24
                 ))
             }
+            if (!isUriEntry) {
+                val keywords = ClipboardKeywords.extract(entry.text)
+                if (keywords.isNotEmpty()) {
+                    add(ThemedPopupMenu.Item.Action(
+                        label = context.getString(R.string.clipboard_extract),
+                        onClick = { showExtractPopup(anchor, entry, keywords) },
+                        iconRes = R.drawable.ic_baseline_filter_list_24
+                    ))
+                }
+            }
             imageUri?.let { uri ->
                 add(ThemedPopupMenu.Item.Action(
                     label = context.getString(R.string.view_image),
@@ -428,6 +441,30 @@ abstract class ClipboardAdapter(
         scope.cancel()
         popupMenu?.dismiss()
         popupMenu = null
+        extractPopup?.dismiss()
+        extractPopup = null
+    }
+
+    /** 打开“提取”面板；面板里点一项直接上屏，另一个按钮复制全部结果。 */
+    private fun showExtractPopup(
+        anchor: android.view.View,
+        entry: ClipboardEntry,
+        keywords: Map<ClipboardKeywordType, List<String>>
+    ) {
+        popupMenu?.dismiss()
+        extractPopup?.dismiss()
+        lateinit var popup: ClipboardExtractPopup
+        popup = ClipboardExtractPopup(
+            anchor = anchor,
+            keywords = keywords,
+            maskValues = entry.sensitive && maskSensitive,
+            colors = colors,
+            onPick = { value -> onPaste(entry.copy(text = value)) },
+            onCopyAll = { onCopyText(keywords.values.flatten().joinToString("\n"), entry.sensitive) },
+            onDismiss = { if (extractPopup === popup) extractPopup = null },
+        )
+        extractPopup = popup
+        if (!popup.show()) extractPopup = null
     }
 
     abstract fun onPaste(entry: ClipboardEntry)
@@ -457,6 +494,9 @@ abstract class ClipboardAdapter(
     abstract fun onViewImage(uri: Uri)
 
     abstract fun onDelete(id: Int)
+
+    /** 把“提取”面板里的结果写回系统剪贴板。 */
+    open fun onCopyText(text: String, sensitive: Boolean) = Unit
 
     private fun ClipboardEntry.openableLinkUri(): Uri? {
         if (isUriEntry()) return null
