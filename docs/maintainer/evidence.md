@@ -501,9 +501,9 @@
 
 ### changes
 
-说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui) · [2026-12-13 PR #117](/maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening) · [2026-12-21 Foxy 剪贴板同步提供方](/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider)
+说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui) · [2026-12-13 PR #117](/maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening) · [2026-12-21 Foxy 剪贴板同步提供方](/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider) · [2026-12-23 图标大小与一键重置](/maintainer/changes/2026-12-23-icon-scale)
 
-::: details 原始文件（43 个）
+::: details 原始文件（49 个）
 
 - <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
@@ -553,6 +553,7 @@
 - <a href="./changes/commit-map-2026-12-20-pr132-clipboard-uri.json" download>commit-map-2026-12-20-pr132-clipboard-uri.json</a>
 - <a href="./changes/commit-map-2026-12-17-start-in-chinese-mode.json" download>commit-map-2026-12-17-start-in-chinese-mode.json</a>
 - <a href="./changes/commit-map-2026-12-21-foxy-clipboard-sync-provider.json" download>commit-map-2026-12-21-foxy-clipboard-sync-provider.json</a>
+- <a href="./changes/commit-map-2026-12-23-icon-scale.json" download>commit-map-2026-12-23-icon-scale.json</a>
 
 :::
 
