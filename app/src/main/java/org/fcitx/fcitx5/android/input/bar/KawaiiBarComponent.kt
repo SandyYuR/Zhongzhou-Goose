@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.CapabilityFlag
 import org.fcitx.fcitx5.android.core.CapabilityFlags
@@ -767,6 +768,7 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
         oldHideKeyboard: ConfigurableButton = ConfigurableButton("hide_keyboard"),
         newHideKeyboard: ConfigurableButton = ConfigurableButton("hide_keyboard")
     ) {
+        if (runCatching { FcitxApplication.getInstance().isDirectBootMode }.getOrDefault(false)) return
         val oldIcons = extractIconFileNames(oldKawaiiButtons) +
             extractIconFileNames(listOf(oldToolbarToggle, oldHideKeyboard))
         val newLocalIcons = extractIconFileNames(newKawaiiButtons) +

@@ -12,6 +12,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
 import org.fcitx.fcitx5.android.input.popup.PopupProfiles
 import timber.log.Timber
@@ -25,6 +26,7 @@ internal class DirectBootLayoutSync(
     private val profile: ManagedPreference.PString,
     destination: File,
     popupDestination: File? = null,
+    buttonsDestination: File? = null,
     private val initialRetryMillis: Long = 1_000L
 ) : Closeable {
     init {
@@ -34,6 +36,13 @@ internal class DirectBootLayoutSync(
     private val store = DirectBootLayoutStore(destination)
     private val popupStore = popupDestination?.let {
         DirectBootLayoutStore(it) { json -> runCatching { PopupProfiles.validate(json) }.isSuccess }
+    }
+    private val buttonsStore = buttonsDestination?.let {
+        DirectBootLayoutStore(it, stripLineComments = false) { json ->
+            runCatching {
+                UserJsonConfigStore.parser.decodeFromJsonElement<ButtonsLayoutConfig>(json)
+            }.isSuccess
+        }
     }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val changes = Channel<Unit>(Channel.CONFLATED)
@@ -125,7 +134,8 @@ internal class DirectBootLayoutSync(
                     rewatch.set(true)
                     requestSync()
                 } else if (event == 0 || path == selectedFileName ||
-                    (popupStore != null && path == UserConfigFiles.POPUP_PRESET_FILE_NAME)) {
+                    (popupStore != null && path == UserConfigFiles.POPUP_PRESET_FILE_NAME) ||
+                    (buttonsStore != null && path == UserConfigFiles.BUTTONS_LAYOUT_FILE_NAME)) {
                     requestSync()
                 }
             }
@@ -145,6 +155,13 @@ internal class DirectBootLayoutSync(
         }
         try {
             popupStore?.syncFrom(File(config, UserConfigFiles.POPUP_PRESET_FILE_NAME))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (failure == null) failure = e else failure.addSuppressed(e)
+        }
+        try {
+            buttonsStore?.syncFrom(File(config, UserConfigFiles.BUTTONS_LAYOUT_FILE_NAME))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -7,9 +7,10 @@ import org.fcitx.fcitx5.android.utils.FileUtil
 import java.io.File
 import java.io.IOException
 
-/** Mirrors the active keyboard layout and popup preset snapshots. All calls run on the sync worker, never in a getter. */
+/** Mirrors the active keyboard layout, popup preset, and buttons layout snapshots. All calls run on the sync worker, never in a getter. */
 internal class DirectBootLayoutStore(
     private val destination: File,
+    private val stripLineComments: Boolean = true,
     private val validator: (JsonObject) -> Boolean = { true }
 ) {
     private var validatedContent: String? = null
@@ -25,7 +26,7 @@ internal class DirectBootLayoutStore(
         if (content != validatedContent) {
             val valid = try {
                 val parsed = UserJsonConfigStore.parser.parseToJsonElement(
-                    UserJsonConfigStore.stripLineComments(content)
+                    UserJsonConfigStore.cleanJson(content, stripLineComments)
                 )
                 parsed is JsonObject && validator(parsed)
             } catch (_: SerializationException) {

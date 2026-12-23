@@ -216,7 +216,8 @@ class FcitxApplication : Application(), androidx.work.Configuration.Provider {
                     this,
                     appPrefs.keyboard.textKeyboardLayoutProfile,
                     destination,
-                    popupDestination = UserConfigFiles.directBootPopupPresetJson()
+                    popupDestination = UserConfigFiles.directBootPopupPresetJson(),
+                    buttonsDestination = UserConfigFiles.directBootButtonsLayoutConfig()
                 )
             }
             BundledPresets.installAsync {

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.input.config
 
+import kotlinx.serialization.json.decodeFromJsonElement
 import org.fcitx.fcitx5.android.input.popup.PopupProfiles
 import org.junit.Assert.*
 import org.junit.Rule
@@ -112,6 +113,35 @@ class DirectBootLayoutStoreTest {
             source.writeText(invalid)
             store.syncFrom(source)
             assertFalse("Invalid popup preset: $invalid", popupDestination.exists())
+        }
+    }
+
+    @Test fun validatorAcceptsButtonsLayoutAndRemovesInvalidButtonsObjects() {
+        val buttonsDestination = File(temp.root, "de/ButtonsLayout.json")
+        val store = DirectBootLayoutStore(buttonsDestination, stripLineComments = false) { json ->
+            runCatching {
+                UserJsonConfigStore.parser.decodeFromJsonElement<ButtonsLayoutConfig>(json)
+            }.isSuccess
+        }
+        val valid = """{"kawaiiBarButtons":[{"id":"clipboard"},{"id":"folder_1","members":[{"id":"undo"},{"id":"redo"}],"tapFirst":true}],"statusAreaButtons":[{"id":"theme"}],"toolbarToggleButton":{"id":"toolbar_toggle","text":"M"},"hideKeyboardButton":{"id":"hide_keyboard","text":"H"},"kawaiiBarPosition":25}"""
+        val source = temp.newFile("ButtonsLayout.json").apply { writeText(valid) }
+        store.syncFrom(source)
+        assertEquals(valid, buttonsDestination.readText())
+
+        val invalidSamples = listOf(
+            """{}""",
+            """{"kawaiiBarButtons":[]}""",
+            """{"kawaiiBarButtons":123,"statusAreaButtons":[]}""",
+            """{"kawaiiBarButtons":[{"icon":"foo"}],"statusAreaButtons":[]}""",
+            "// comment unsupported by buttons reader\n$valid"
+        )
+        for (invalid in invalidSamples) {
+            source.writeText(valid)
+            store.syncFrom(source)
+            assertTrue(buttonsDestination.isFile)
+            source.writeText(invalid)
+            store.syncFrom(source)
+            assertFalse("Invalid buttons layout: $invalid", buttonsDestination.exists())
         }
     }
 }

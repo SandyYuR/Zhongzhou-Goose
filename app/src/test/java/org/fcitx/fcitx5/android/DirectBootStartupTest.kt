@@ -30,9 +30,12 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.config.ButtonIconFile
+import org.fcitx.fcitx5.android.input.config.ButtonsLayoutConfig
 import org.fcitx.fcitx5.android.input.config.ConfigProviders
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
 import org.fcitx.fcitx5.android.input.config.DefaultConfigProvider
+import org.fcitx.fcitx5.android.input.config.displayedKawaiiBarButtons
+import org.fcitx.fcitx5.android.input.config.visibleButtons
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardContent
 import org.fcitx.fcitx5.android.input.font.DefaultFontProvider
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
@@ -209,6 +212,8 @@ class DirectBootStartupTest {
         assertNull(UserConfigFiles.textKeyboardLayoutJson())
         assertNull(UserConfigFiles.popupPresetJson())
         assertNull(DefaultConfigProvider.popupPresetFile())
+        assertNull(UserConfigFiles.buttonsLayoutConfig())
+        assertNull(DefaultConfigProvider.buttonsLayoutConfigFile())
         assertNull(UserConfigFiles.fontsetJson())
         TextKeyboard.setPasswordDefaultLayout(true)
         try {
@@ -303,6 +308,7 @@ class DirectBootStartupTest {
         assertNull(app.directBootLayoutSync)
         assertNull(UserConfigFiles.directBootTextKeyboardLayoutJson())
         assertNull(UserConfigFiles.directBootPopupPresetJson())
+        assertNull(UserConfigFiles.directBootButtonsLayoutConfig())
     }
 
     @Test fun malformedSnapshotKeysFallBackToBuiltinPasswordKeyboard() {
@@ -449,6 +455,100 @@ class DirectBootStartupTest {
         JsApps.configure(app)
         assertNull(shadowOf(app).nextStartedActivity)
         assertEquals(app.getString(R.string.js_app_direct_boot), ShadowToast.getTextOfLatestToast())
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
+    }
+
+    @Test fun lockedStartupReadsButtonsLayoutSnapshotWithoutCredentialOrExternalStorage() {
+        val base = RuntimeEnvironment.getApplication()
+        val deviceContext = base.createDeviceProtectedStorageContext()
+        val snapshot = File(deviceContext.filesDir, "direct_boot_keyboard/ButtonsLayout.json").apply {
+            parentFile!!.mkdirs()
+            writeText(
+                """{
+                  "kawaiiBarButtons": [
+                    {"id": "clipboard", "icon": "file:button_icons/custom.png"},
+                    {"id": "voice_input"},
+                    {"id": "folder_1", "members": [{"id": "undo"}, {"id": "redo"}], "tapFirst": true}
+                  ],
+                  "statusAreaButtons": [
+                    {"id": "reload_config", "label": "重载"},
+                    {"id": "one_handed_keyboard"}
+                  ],
+                  "toolbarToggleButton": {"id": "toolbar_toggle", "text": "M"},
+                  "hideKeyboardButton": {"id": "hide_keyboard", "text": "H"},
+                  "kawaiiBarPosition": 30
+                }
+                """.trimIndent()
+            )
+        }
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        val app = startApplication(StorageContext(base, access))
+        assertNull(app.directBootLayoutSync)
+        assertEquals(snapshot, DefaultConfigProvider.buttonsLayoutConfigFile())
+        val config = ConfigProviders.readButtonsLayoutConfig<ButtonsLayoutConfig>()?.value
+        assertNotNull(config)
+        assertEquals(
+            listOf("clipboard", "folder_1"),
+            config!!.displayedKawaiiBarButtons(password = true).map { it.id }
+        )
+        assertEquals(
+            listOf("clipboard", "voice_input", "folder_1"),
+            config.displayedKawaiiBarButtons(password = false).map { it.id }
+        )
+        assertEquals(
+            listOf("reload_config", "one_handed_keyboard"),
+            config.statusAreaButtons.visibleButtons(password = true).map { it.id }
+        )
+        assertEquals("M", config.toolbarToggleButton.text)
+        assertEquals("H", config.hideKeyboardButton.text)
+        assertEquals(30, config.kawaiiBarPosition)
+        assertNull(ButtonIconFile.resolvePath("file:button_icons/custom.png"))
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
+    }
+
+    @Test fun malformedButtonsLayoutSnapshotFallsBackToDefaultsWithoutCredentialStorage() {
+        val base = RuntimeEnvironment.getApplication()
+        File(base.createDeviceProtectedStorageContext().filesDir,
+            "direct_boot_keyboard/ButtonsLayout.json").apply {
+            parentFile!!.mkdirs()
+            writeText("""{"kawaiiBarButtons":123}""")
+        }
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        startApplication(StorageContext(base, access))
+        val config = ConfigProviders.readButtonsLayoutConfig<ButtonsLayoutConfig>()?.value
+            ?: ButtonsLayoutConfig.default()
+        assertEquals(ButtonsLayoutConfig.default(), config)
+        assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
+        assertEquals(0, access.externalReads)
+    }
+
+    @Test fun buttonsLayoutListenerWatchesDeviceSnapshotWithoutCredentialOrExternalStorage() {
+        val base = RuntimeEnvironment.getApplication()
+        File(base.createDeviceProtectedStorageContext().filesDir,
+            "direct_boot_keyboard/ButtonsLayout.json").apply {
+            parentFile!!.mkdirs()
+            writeText("""{"kawaiiBarButtons":[{"id":"clipboard"}],"statusAreaButtons":[{"id":"theme"}]}""")
+        }
+        shadowOf(base.getSystemService(UserManager::class.java)).setUserUnlocked(false)
+        val access = StorageAccess()
+        startApplication(StorageContext(base, access))
+        val listener: () -> Unit = {}
+        ConfigProviders.addButtonsLayoutListener(listener)
+        try {
+            val config = ConfigProviders.readButtonsLayoutConfig<ButtonsLayoutConfig>()?.value
+            assertNotNull(config)
+            assertEquals(listOf("clipboard"), config!!.kawaiiBarButtons.map { it.id })
+            assertEquals(listOf("theme"), config.statusAreaButtons.map { it.id })
+            assertNull(ReflectionHelpers.getField<Any?>(ConfigProviders, "iconWatcher"))
+        } finally {
+            ConfigProviders.removeButtonsLayoutListener(listener)
+            // Drop the watcher opened for the device-protected snapshot directory.
+            ConfigProviders.provider = ConfigProviders.provider
+        }
         assertTrue("CE reads: ${access.credentialReads}", access.credentialReads.isEmpty())
         assertEquals(0, access.externalReads)
     }

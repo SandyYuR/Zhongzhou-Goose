@@ -36,10 +36,13 @@ class DirectBootLayoutSyncTest {
     private val config get() = File(root, "config")
     private val destination get() = File(context.createDeviceProtectedStorageContext().filesDir, "layout.json")
     private val popupDestination get() = File(context.createDeviceProtectedStorageContext().filesDir, "PopupPreset.json")
+    private val buttonsDestination get() = File(context.createDeviceProtectedStorageContext().filesDir, "ButtonsLayout.json")
     private val first = """{"default":[[{"type":"AlphabetKey","main":"a"}]]}"""
     private val second = """{"default":[[{"type":"AlphabetKey","main":"b"}]]}"""
     private val firstPopup = """{"a":["@","#"]}"""
     private val secondPopup = """{"a":["$","%"]}"""
+    private val firstButtons = """{"kawaiiBarButtons":[{"id":"clipboard"}],"statusAreaButtons":[{"id":"theme"}]}"""
+    private val secondButtons = """{"kawaiiBarButtons":[{"id":"undo"},{"id":"redo"}],"statusAreaButtons":[{"id":"reload_config"}],"kawaiiBarPosition":50}"""
 
     private open class TestProvider(private val directory: File?) : ConfigProvider {
         override fun textKeyboardLayoutFile() = directory?.let { File(it, "TextKeyboardLayout.json") }
@@ -94,12 +97,13 @@ class DirectBootLayoutSyncTest {
     private fun start(
         profileName: String = "default",
         syncContext: Context = context,
-        popupTarget: File? = null
+        popupTarget: File? = null,
+        buttonsTarget: File? = null
     ): ManagedPreference.PString {
         val prefs = context.getSharedPreferences("layout-sync", 0)
         val profile = ManagedPreference.PString(prefs, "profile", "default")
         profile.setValue(profileName)
-        sync = DirectBootLayoutSync(syncContext, profile, destination, popupTarget, initialRetryMillis = 25L)
+        sync = DirectBootLayoutSync(syncContext, profile, destination, popupTarget, buttonsTarget, initialRetryMillis = 25L)
         return profile
     }
 
@@ -430,5 +434,64 @@ class DirectBootLayoutSyncTest {
         popup.writeText(firstPopup)
         DirectoryFileObserverShadow.emit(config, FileObserver.CLOSE_WRITE, popup.name)
         awaitContent(firstPopup, popupDestination)
+    }
+
+    @Test fun buttonsLayoutSyncsUpdatesAtomicMovesInvalidationAndDeletion() {
+        val buttons = write(UserConfigFiles.BUTTONS_LAYOUT_FILE_NAME, firstButtons)
+        start(buttonsTarget = buttonsDestination)
+        awaitContent(firstButtons, buttonsDestination)
+        assertFalse(destination.exists())
+
+        val staged = write("ButtonsLayout.json.tmp", secondButtons)
+        DirectoryFileObserverShadow.emit(config, FileObserver.CLOSE_WRITE, staged.name)
+        // Negative assertion: a temp-file event must not publish the staged content.
+        Thread.sleep(100)
+        assertEquals(firstButtons, buttonsDestination.readText())
+
+        Files.move(staged.toPath(), buttons.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        DirectoryFileObserverShadow.emit(config, FileObserver.MOVED_TO, buttons.name)
+        awaitContent(secondButtons, buttonsDestination)
+
+        buttons.writeText("""{"kawaiiBarButtons":123}""")
+        DirectoryFileObserverShadow.emit(config, FileObserver.CLOSE_WRITE, buttons.name)
+        awaitCondition { !buttonsDestination.exists() }
+
+        buttons.writeText(firstButtons)
+        DirectoryFileObserverShadow.emit(config, FileObserver.CLOSE_WRITE, buttons.name)
+        awaitContent(firstButtons, buttonsDestination)
+
+        assertTrue(buttons.delete())
+        DirectoryFileObserverShadow.emit(config, FileObserver.DELETE, buttons.name)
+        awaitCondition { !buttonsDestination.exists() }
+    }
+
+    @Test fun layoutSyncFailureStillPublishesButtonsLayoutAndRetriesLayout() {
+        write()
+        write(UserConfigFiles.BUTTONS_LAYOUT_FILE_NAME, firstButtons)
+        val layoutStaging = File(destination.parentFile!!.apply { mkdirs() }, "${destination.name}.tmp")
+        assertTrue(layoutStaging.mkdir())
+        try {
+            start(buttonsTarget = buttonsDestination)
+            awaitContent(firstButtons, buttonsDestination)
+            assertFalse(destination.exists())
+        } finally {
+            assertTrue(layoutStaging.delete())
+        }
+        awaitContent(first)
+    }
+
+    @Test fun storageRecoveryPreservesAndRefreshesButtonsLayoutSnapshot() {
+        val buttons = write(UserConfigFiles.BUTTONS_LAYOUT_FILE_NAME, secondButtons)
+        buttonsDestination.parentFile?.mkdirs()
+        buttonsDestination.writeText(firstButtons)
+        val mount = MountContext(context)
+        start(syncContext = mount, buttonsTarget = buttonsDestination)
+        assertTrue(mount.firstLookup.await(5, TimeUnit.SECONDS))
+        assertEquals(firstButtons, buttonsDestination.readText())
+        mount.mounted.set(true)
+        awaitContent(secondButtons, buttonsDestination)
+        buttons.writeText(firstButtons)
+        DirectoryFileObserverShadow.emit(config, FileObserver.CLOSE_WRITE, buttons.name)
+        awaitContent(firstButtons, buttonsDestination)
     }
 }

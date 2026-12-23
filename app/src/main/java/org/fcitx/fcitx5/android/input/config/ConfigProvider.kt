@@ -39,7 +39,12 @@ object DefaultConfigProvider : ConfigProvider {
         return UserConfigFiles.popupPresetJson()
     }
     override fun fontsetFile(): File? = UserConfigFiles.fontsetJson()
-    override fun buttonsLayoutConfigFile(): File? = UserConfigFiles.buttonsLayoutConfig()
+    override fun buttonsLayoutConfigFile(): File? {
+        if (FcitxApplication.getInstance().isDirectBootMode) {
+            return UserConfigFiles.directBootButtonsLayoutConfig()?.takeIf { it.isFile }
+        }
+        return UserConfigFiles.buttonsLayoutConfig()
+    }
     override fun writeFontsetPathMap(pathMap: Map<String, List<String>>): Result<File> =
         UserJsonConfigStore.writeFontsetPathMap(pathMap)
 }
@@ -288,7 +293,10 @@ object ConfigProviders {
         }
 
         val hasIconWatcherListeners = hasButtonsListeners || iconChangeListeners.isNotEmpty()
-        val iconBaseDir = buttonsLayoutFile?.parentFile?.parentFile?.let { File(it, ButtonIconFile.DIR) }
+        val isDefaultDirectBoot = provider === DefaultConfigProvider &&
+            runCatching { FcitxApplication.getInstance().isDirectBootMode }.getOrDefault(false)
+        val iconBaseDir = if (isDefaultDirectBoot) null
+        else buttonsLayoutFile?.parentFile?.parentFile?.let { File(it, ButtonIconFile.DIR) }
         if (hasIconWatcherListeners && iconBaseDir != null) {
             val dirPath = iconBaseDir.absolutePath
             if (!(iconWatcher?.isWatching == true && watchedIconBaseDir == dirPath)) {
@@ -301,7 +309,7 @@ object ConfigProviders {
                 }
                 watchedIconBaseDir = dirPath
             }
-        } else if (!hasIconWatcherListeners) {
+        } else {
             iconWatcher?.close()
             iconWatcher = null
             watchedIconBaseDir = null

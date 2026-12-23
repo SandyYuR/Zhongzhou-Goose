@@ -18,6 +18,7 @@ object UserConfigFiles {
      */
     const val SYMBOL_CATALOG_BUILTIN = "__builtin__"
     const val POPUP_PRESET_FILE_NAME = "PopupPreset.json"
+    const val BUTTONS_LAYOUT_FILE_NAME = "ButtonsLayout.json"
     private const val TEXT_KEYBOARD_LAYOUT_DEFAULT_FILE_NAME = "TextKeyboardLayout.json"
     private const val TEXT_KEYBOARD_LAYOUT_PREFIX = "TextKeyboardLayout."
     private const val JSON_SUFFIX = ".json"
@@ -98,6 +99,13 @@ object UserConfigFiles {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
         return File(appContext.createDeviceProtectedStorageContext().filesDir,
             "$DIRECT_BOOT_SNAPSHOT_DIR/$POPUP_PRESET_FILE_NAME")
+    }
+
+    /** One snapshot of the unified toolbar/status-area buttons layout; Direct Boot reads it without touching external storage. */
+    fun directBootButtonsLayoutConfig(): File? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) return null
+        return File(appContext.createDeviceProtectedStorageContext().filesDir,
+            "$DIRECT_BOOT_SNAPSHOT_DIR/$BUTTONS_LAYOUT_FILE_NAME")
     }
 
     fun textKeyboardLayoutJson(): File? = textKeyboardLayoutJson(DEFAULT_TEXT_KEYBOARD_LAYOUT_PROFILE)
@@ -227,5 +235,5 @@ object UserConfigFiles {
      * Unified buttons layout configuration file.
      * Replaces separate KawaiiBarButtonsLayout.json and StatusAreaButtonsLayout.json files.
      */
-    fun buttonsLayoutConfig(): File? = configDir()?.let { File(it, "ButtonsLayout.json") }
+    fun buttonsLayoutConfig(): File? = configDir()?.let { File(it, BUTTONS_LAYOUT_FILE_NAME) }
 }
