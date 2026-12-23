@@ -1,0 +1,37 @@
+{
+  "base": "5c433d2ee03307de9ef579e53496e0d93e5127d5",
+  "head": "5d9da14f84a540df0aa77d9d9625c7cecf6a3a5f",
+  "code_tree": "5d9da14f84a540df0aa77d9d9625c7cecf6a3a5f",
+  "documentation_baseline": "d996b4b86188962ed61eb9255cd31d13aa0f3365",
+  "generated": "2026-12-23",
+  "commits": [
+    {
+      "sha": "5d9da14f84a540df0aa77d9d9625c7cecf6a3a5f",
+      "subject": "功能(主题): 支持调整图标大小并一键重置",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconScale.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemePrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/IconScaling.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/ui/ToolButton.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/editing/TextEditingButton.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyFaceIconLayer.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaEntryUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconThemeListActivity.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/IconScaleTest.kt"
+      ],
+      "documentation": [
+        "features/theme/icon-themes.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-23-icon-scale.md",
+        "maintainer/changes/commit-map-2026-12-23-icon-scale.json",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}
