@@ -1,7 +1,7 @@
 {
   "base": "9ad5b2ccf909b2cda1faf28312c27846a403aa54",
-  "head": "ed05e3fc7bcced8d9521f01e9a6db611af58759e",
-  "code_tree": "ed05e3fc7bcced8d9521f01e9a6db611af58759e",
+  "head": "ed1d9a7ce540c5de07d04d73f0c8151442f1225b",
+  "code_tree": "ed1d9a7ce540c5de07d04d73f0c8151442f1225b",
   "documentation_baseline": "203f16133021b8b8f0b8fcc376fd75dcd769bb5e",
   "generated": "2026-12-23",
   "commits": [
@@ -61,6 +61,21 @@
       ],
       "documentation": [
         "features/clipboard-sync.md"
+      ]
+    },
+    {
+      "sha": "ed1d9a7ce540c5de07d04d73f0c8151442f1225b",
+      "subject": "修复(剪贴板): 完善关键词提取与地址栏建议边界",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardKeywords.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/db/ClipboardDao.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/bar/KawaiiBarComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/clipboard/ClipboardAdapter.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md",
+        "maintainer/changes/2026-12-23-clipboard-keywords-url-suggestion.md"
       ]
     }
   ]
