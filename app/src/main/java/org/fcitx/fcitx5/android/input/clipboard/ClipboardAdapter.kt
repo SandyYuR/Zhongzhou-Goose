@@ -174,6 +174,7 @@ abstract class ClipboardAdapter(
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val entry = getItem(pagingPosition(position)) ?: return
         with(holder.entryUi) {
+            root.tag = entry.id
             val displayText = if (entry.isUriEntry()) {
                 ClipboardAdapter.compactUriLabel(ctx, entry)
             } else {
@@ -274,7 +275,7 @@ abstract class ClipboardAdapter(
         linkUri: Uri?,
         searchQuery: String?,
         dialNumber: String?,
-        splittableText: String?
+        splittableText: String?,
     ) {
         val context = anchor.context
         val isUriEntry = entry.isUriEntry()
@@ -332,15 +333,12 @@ abstract class ClipboardAdapter(
                     iconRes = R.drawable.ic_baseline_spellcheck_24
                 ))
             }
-            if (!isUriEntry) {
-                val keywords = ClipboardKeywords.extract(entry.text)
-                if (keywords.isNotEmpty()) {
-                    add(ThemedPopupMenu.Item.Action(
-                        label = context.getString(R.string.clipboard_extract),
-                        onClick = { showExtractPopup(anchor, entry, keywords) },
-                        iconRes = R.drawable.ic_baseline_filter_list_24
-                    ))
-                }
+            if (!isUriEntry && mayContainClipboardKeyword(entry.text)) {
+                add(ThemedPopupMenu.Item.Action(
+                    label = context.getString(R.string.clipboard_extract),
+                    onClick = { extractAndShowPopup(anchor, entry) },
+                    iconRes = R.drawable.ic_baseline_filter_list_24
+                ))
             }
             imageUri?.let { uri ->
                 add(ThemedPopupMenu.Item.Action(
@@ -388,6 +386,19 @@ abstract class ClipboardAdapter(
         popupMenu = popup
         popup.show(anchor, items)
     }
+
+    private fun extractAndShowPopup(anchor: android.view.View, entry: ClipboardEntry) {
+        scope.launch(Dispatchers.Default) {
+            val keywords = ClipboardKeywords.extract(entry.text)
+            launch(Dispatchers.Main.immediate) {
+                if (!anchor.isAttachedToWindow || anchor.tag != entry.id || keywords.isEmpty()) return@launch
+                showExtractPopup(anchor, entry, keywords)
+            }
+        }
+    }
+
+    private fun mayContainClipboardKeyword(text: String): Boolean =
+        text.any { it.isDigit() || it == '@' || it == '.' || it == ':' || it == '+' || it == '-' }
 
     override fun onViewRecycled(holder: ViewHolder) {
         holder.thumbnailJob?.cancel()
@@ -460,7 +471,19 @@ abstract class ClipboardAdapter(
             maskValues = entry.sensitive && maskSensitive,
             colors = colors,
             onPick = { value -> onPaste(entry.copy(text = value)) },
-            onCopyAll = { onCopyText(keywords.values.flatten().joinToString("\n"), entry.sensitive) },
+            onCopyAll = {
+                val copyOrder = listOf(
+                    ClipboardKeywordType.Url,
+                    ClipboardKeywordType.Email,
+                    ClipboardKeywordType.Ip,
+                    ClipboardKeywordType.Phone,
+                    ClipboardKeywordType.Number,
+                )
+                onCopyText(
+                    copyOrder.flatMap { keywords[it].orEmpty() }.joinToString("\n"),
+                    entry.sensitive,
+                )
+            },
             onDismiss = { if (extractPopup === popup) extractPopup = null },
         )
         extractPopup = popup

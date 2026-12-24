@@ -763,17 +763,22 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
     private fun extractedKeywords(entry: ClipboardEntry): List<String> {
         if (entry.sensitive || entry.isUriEntry() || !entry.type.startsWith("text/")) return emptyList()
         if (!shouldExtractKeywords()) return emptyList()
-        val keywords = ClipboardKeywords.extract(entry.text)
-        return keywords.entries.flatMap { (type, values) ->
-            when (type) {
-                ClipboardKeywordType.Url -> if (extractUrlPref.getValue()) values else emptyList()
-                ClipboardKeywordType.Email -> if (extractEmailPref.getValue()) values else emptyList()
-                ClipboardKeywordType.Ip -> if (extractIpPref.getValue()) values else emptyList()
-                ClipboardKeywordType.Phone,
-                ClipboardKeywordType.Number -> if (extractNumberPref.getValue()) values else emptyList()
+        return ClipboardKeywords.extractInOrder(entry.text)
+            .asSequence()
+            .filter { keyword ->
+                when (keyword.type) {
+                    ClipboardKeywordType.Url -> extractUrlPref.getValue()
+                    ClipboardKeywordType.Email -> extractEmailPref.getValue()
+                    ClipboardKeywordType.Ip -> extractIpPref.getValue()
+                    ClipboardKeywordType.Phone,
+                    ClipboardKeywordType.Number -> extractNumberPref.getValue()
+                }
             }
-        // 按原文字里的出现顺序排列，使拆出的条目顺序与整段文字一致（旧提取器的行为）。
-        }.sortedBy { entry.text.indexOf(it) }
+            // A complete URL already has its own ordinary clipboard row. Do not duplicate it
+            // in the keyword category when the source text consists of that URL alone.
+            .filter { it.value != entry.text.trim() }
+            .map { it.value }
+            .toList()
     }
 
     /**
@@ -783,7 +788,7 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
     private suspend fun insertExtractedEntries(entry: ClipboardEntry) {
         if (entry.sensitive || entry.isUriEntry() || !entry.type.startsWith("text/")) return
         val limit = if (entry.source == ClipboardEntry.SOURCE_REMOTE) remoteLimitPref else localLimitPref
-        val available = (limit.getValue() - 1).coerceAtLeast(0)
+        val available = limit.getValue().coerceAtLeast(0)
         if (available == 0) return
         val parts = extractedKeywords(entry).take(available)
         // History retention uses insertion IDs, so insert the first match last among the extras.

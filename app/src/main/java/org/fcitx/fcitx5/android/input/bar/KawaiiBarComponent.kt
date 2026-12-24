@@ -227,7 +227,8 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
      * 过期网址留得越久越可能被误上屏。返回 false 时调用方按普通预览继续。
      */
     private fun refreshAddressSuggestion(entry: ClipboardEntry): Boolean {
-        if (!addressField || entry.isUriEntry() || entry.sensitive ||
+        if (scopeTornDown || !clipboardSuggestion.getValue() || !addressField ||
+            entry.isUriEntry() || entry.sensitive ||
             entry.timestamp == dismissedClipboardTimestamp || clipboardItemTimeout.getValue() == 0
         ) return false
         val now = System.currentTimeMillis()
@@ -763,26 +764,33 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
             setOnClickListener {
                 val suggestedEntry = clipboardSuggestionEntry
                 val url = suggestedUrl
-                if (suggestedEntry != null && url != null) {
-                    // 网址已经过期就不再上屏，宁可什么都不做
-                    if (ClipboardKeywords.recentUrl(
-                            suggestedEntry.text, suggestedEntry.timestamp, System.currentTimeMillis()
-                        ) == null
-                    ) {
+                // 点击必须使用显示时捕获的条目。过期计时器或新的剪贴板事件清掉它后，
+                // 不能再回读 lastEntry 把整段原文误提交到地址栏。
+                if (!isClipboardFresh || suggestedEntry == null) {
+                    clearClipboardSuggestion()
+                    evalIdleUiState()
+                    return@setOnClickListener
+                }
+                if (ClipboardManager.lastEntry?.id != suggestedEntry.id) {
+                    clearClipboardSuggestion()
+                    evalIdleUiState()
+                    return@setOnClickListener
+                }
+                if (url != null) {
+                    val currentUrl = ClipboardKeywords.recentUrl(
+                        suggestedEntry.text, suggestedEntry.timestamp, System.currentTimeMillis()
+                    )
+                    if (currentUrl != url) {
                         clearClipboardSuggestion()
                         evalIdleUiState()
                         return@setOnClickListener
                     }
                     service.commitText(url)
                     dismissedClipboardTimestamp = suggestedEntry.timestamp
+                } else if (suggestedEntry.isUriEntry()) {
+                    windowManager.attachWindow(ClipboardWindow(ClipboardCategory.Media))
                 } else {
-                    ClipboardManager.lastEntry?.let {
-                        if (it.isUriEntry()) {
-                            windowManager.attachWindow(ClipboardWindow(ClipboardCategory.Media))
-                        } else {
-                            service.commitText(it.text)
-                        }
-                    }
+                    service.commitText(suggestedEntry.text)
                 }
                 clipboardTimeoutJob?.cancel()
                 clipboardTimeoutJob = null
@@ -1218,7 +1226,9 @@ class KawaiiBarComponent : UniqueViewComponent<KawaiiBarComponent, FrameLayout>(
         addressField = ClipboardUrlSuggestion.isAddressField(info, ::isBrowserPackage)
         // 换输入框绝不沿用上一条建议
         if (suggestedUrl != null) clearClipboardSuggestion()
-        ClipboardManager.lastEntry?.let(::refreshAddressSuggestion)
+        if (clipboardSuggestion.getValue()) {
+            ClipboardManager.lastEntry?.let(::refreshAddressSuggestion)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             idleUi.privateMode(info.imeOptions.hasFlag(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING))
         }
