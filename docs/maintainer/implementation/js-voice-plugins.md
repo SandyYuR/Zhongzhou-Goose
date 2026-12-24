@@ -40,7 +40,7 @@
 - `foxy.capabilities.http.aiEventStream` 表示 `request` 支持 `aiEventStream: true`。开启后仅对成功的 `text/event-stream` 响应识别完整终止事件，包括 `data: [DONE]`、`event: response.completed` 或数据对象顶层的 `type: "response.completed"`。返回的正文包含终止事件的原始字节所对应的文本，无需等待服务器断开连接。请求仍受授权、取消和响应大小限制。逐事件回调使用 `foxy.http.stream`。
 - App 可先检查 `foxy.capabilities.http.sessionCookies`，再为普通 HTTP 请求显式传入 `sessionCookies: true`。Cookie 只在当前 App 会话内由宿主按域名、路径、有效期和安全属性匹配，不暴露 `Set-Cookie` 给脚本，也不读取浏览器或其他插件的登录状态；默认请求、流式 HTTP 和 WebSocket 不使用这份 Cookie。每个会话最多保留 64 项、单项不超过 4096 字符；关闭或源码失效时清空，仍逐主机检查用户授权。
 - App HTTP 的主机须为静态声明项或当前普通设置中有效 HTTPS 地址的精确主机；App WebSocket 可使用静态声明项，或普通设置中有效 HTTPS／WSS 地址的精确主机，但实际连接仍必须是 WSS。读取密钥与发送前还需该插件对目标主机的用户批准；旧批准不能让已从配置删除的非声明主机继续可访问。内置助手使用空 `hosts` 与空默认地址。
-- 授权按插件及主机名记录；首次请求新主机再询问。URL 路径、端口、模型变化不另作域名授权，Host 和 HTTP/2 `:authority` 由 OkHttp 生成。撤销当前 App 能力或插件主机授权会关闭该插件的活动 App 会话。顶层初始化为 2 秒；App 回调及从 App／原生文字处理发起的服务调用另受 1.5 秒连续 JavaScript 预算和 180 秒异步总等待预算约束。宿主网络、授权等异步等待不占连续 JavaScript 时间，纯 JavaScript 循环或 Promise 微任务循环不能借调度续时。连续执行超限后该实例不可复用，App 会关闭并清理请求与未确认预览；普通 WebSocket／SSE 回调等待超时只结束本次调用，会话仍有效时可继续后续事件。取消流、关闭会话和撤销授权会停止相应投递。
+- 授权按插件及主机名记录；首次请求新主机再询问。URL 路径、端口、模型变化不另作域名授权，Host 和 HTTP/2 `:authority` 由 OkHttp 生成。撤销当前 App 能力或插件主机授权会关闭该插件的活动 App 会话。顶层初始化为 1.5 秒；App 回调及从 App／原生文字处理发起的服务调用另受 1.5 秒连续 JavaScript 预算和 180 秒异步总等待预算约束。宿主网络、授权等异步等待不占连续 JavaScript 时间，纯 JavaScript 循环或 Promise 微任务循环不能借调度续时。连续执行超限后该实例不可复用，App 会关闭并清理请求与未确认预览；普通 WebSocket／SSE 回调等待超时只结束本次调用，会话仍有效时可继续后续事件。取消流、关闭会话和撤销授权会停止相应投递。
 - 中州鹅扩展 `await foxy.app.sleep(milliseconds)`：App 与服务运行上下文可调用，接受 0–10000 的整数毫秒，通过可取消协程等待，等待前后检查当前会话／服务来源。QuickJS 不提供浏览器 `setTimeout`，不能用立即返回的替代函数假装完成退避。
 - App HTTP 可传 `timeoutMs`（1–60000 的整数，默认 60000），宿主限制整次网络调用；读取密钥后、真正发送前再次核对域名与授权。内置助手每次发送的生成、模型发现和模型纠正请求共享 60 秒预算及最多三次 HTTP 请求，不能在纠正模型后重新计时或重置次数。重试退避为 900/1800 ms；超过 20 秒的失败不自动重试。
 - APK 内置 `llm-assistant`、`youdao-free-translate` 与 `bilibili-translate`。两个翻译 App 只在用户点击翻译后发送文本：有道先访问 `fanyi.youdao.com` 建立匿名临时会话，再向 `dict.youdao.com` 发送文本；哔哩哔哩使用 `index-translate.bilibili.com`。哔哩哔哩翻译使用 `foxy.http.request` 的 `{status, ok, headers, body}` 信封；将返回的译文置于只读多行字段并标记原目标语言。原应用拒绝组合预览时仍显示译文但不开放上屏；成功预览后也必须经明确确认才 commit。清空、失败和关闭不会提交旧结果。接口地址与模型是普通设置，更换主机仍需单独批准。公开服务的限流、语言范围与可用性不是宿主保证。这些工具都作为 App 而不是语音提供方加载。另随包提供用户原版 **汉典**（`zdic-foxy` / `zdic_lookup`）与 **百度百科**（`baidu-baike-foxy` / `baidu_baike`），分别只声明 `zdic.net`、`baike.baidu.com`，均仅申请 `editor.read_selection` 和 `network.request`。有效选区在默认开启的 `autoLookup` 下会于打开工具时发送；关闭后只预填，点击查询才联网。两者只展示查询结果，不写原应用。内置 **Today**（`today-foxy` / `today`）只声明 `api.ankio.net` 并申请 `network.request`。它显示今日热点与往年今日，每栏最多 8 条，以 JavaScript 解析有效缓存，默认缓存 3 小时且最长 12 小时，跨日失效。设置仅含可选称谓、缓存小时数和内部缓存分块；不访问编辑器或剪贴板。水彩图标主题用红色日历图形，默认工具图标用黑色单色版。
@@ -80,8 +80,8 @@
 | 服务 `inputModes` | 接入键盘“Text processing”捕获流程和模式菜单 | 已接入“文字处理”：捕获、处理、预览与确认；按钮按完整插件／服务／模式身份保存 |
 | WebSocket 密钥帧 | `sendWithSecret` 在原生侧替换一个 JSON 字符串值 | App 与语音 WebSocket 已支持；唯一完整字符串占位、密钥声明、发送前授权及帧大小均由宿主核对 |
 | 网络主机 | 仅静态 `hosts` 中的精确主机可授权 | App 还可为已保存的精确 HTTPS/WSS 端点主机申请授权；仍须 `network.request`，不允许任意动态主机 |
-| 插件源码大小 | 2 MiB | 256 KiB |
-| QuickJS 预算 | 内存 16 MiB，同步求值 1.5 秒 | 内存 32 MiB，初始化 2 秒；App／原生文字服务连续 JavaScript 1.5 秒，异步总等待 180 秒；语音服务仍为 20 秒 |
+| 插件源码大小 | 2 MiB | 2 MiB |
+| QuickJS 预算 | 内存 16 MiB，同步求值 1.5 秒 | 内存 16 MiB，顶层初始化 1.5 秒；App／原生文字服务连续 JavaScript 1.5 秒，异步总等待 180 秒；语音服务仍为 20 秒 |
 | 面板与键盘入口 | 插件布局定义标题，键盘命令采用 `js.<appId>` | 可读取唯一匹配的短命令。工具栏和宏编辑器保存完整插件及 App ID。另有宿主标题、切换与关闭入口及 `header` / `actions` |
 | 布局容错 | 未知子节点和无效交互 ID 跳过 | 普通容器跳过未知子节点及缺少 ID 的交互控件。保留既有 ID 字符范围，重复 ID 报错。根节点必须可渲染 |
 | 条目管理 | 整页保存时应用修改 | 命名、改名、切换及确认删除时即时保存。删除等待正在写入的密钥完成 |
@@ -354,6 +354,7 @@ foxy.clipboardSync.register({
 - `id` 匹配 `[A-Za-z0-9][A-Za-z0-9._-]{0,63}`，`label` 默认使用 ID。中州鹅允许同一插件注册至多 8 个不同 ID，用户一次选择一个。
 - 回调直接写在注册对象上。`onLocalEntry` 是 Foxy 的常用入口，`onStart` 和 `onStop` 可省略。中州鹅还接受同时提供启动与停止回调的纯接收方。导入时只检查声明，宿主内部的 `callbacks` 布尔表由注册对象生成。
 - 省略 `permissions` 时声明 `clipboard.read` 与 `clipboard.write`。还可声明 `network.request`、`network.lan`、`media.read`、`background.task`。选择提供方后，声明的能力及当前活动主机均需逐项批准。
+- 注册对象声明了 `onTick` 却没有写 `background.task` 时，导入把定时回调视为对宿主调度后台工作的请求，有效权限补上 `background.task` 并记为推断权限。设置页的权限列表显示的是该有效集合，勾选后仍须按源码与注册 ID 逐项批准；未获批准时 `foxy.background.*` 与回调调度不生效。从声明中移除 `onTick` 即不再推断。
 - `endpointSettings` 默认是空数组。可写 `["endpoint"]`、`[{key:"endpoint"}]` 或 `[{key:"endpoint",activeWhen:{key:"enabled",value:"true"}}]`。条件支持嵌套 `all` 和 `any`，引用的键必须已在 `configure` 中声明。宿主按普通设置的默认值、依赖条件和已保存值计算活动端点。旧导入记录可在打开插件设置时补齐默认值。
 - 网络请求还要匹配活动端点的协议、主机和有效端口。HTTPS 请求用 `JSON.parse(await foxy.http.request(options))` 读取结果。WebSocket 使用 `wss://`，底层 OkHttp 的 HTTPS 表示只用于传输层复核。私网连接另需 `network.lan`。
 
@@ -363,9 +364,9 @@ foxy.clipboardSync.register({
 - `onLocalEntry(entry)` 收到 `type`、`timestamp`、`origin`，文本另有 `text`，图片或文件另有 `uri`、`name`、`mimeType`。文本上限 48 KiB，URI 上限 4096 字符。来源为 `system-clipboard` 或 `manual-capture`。宿主过滤敏感条目和远端回声。
 - `onRemoteDeleted(id)` 预留字符串 ID 参数。目前内置云服务的本地删除抑制操作没有提供方专属的远端 ID，因此不会触发此回调。
 - 生命周期回调按会话串行执行。WebSocket、LAN 与媒体到达时会唤醒会话，能在回调等待纯 JS Promise 期间处理事件。单次 QuickJS 求值仍串行，等待宿主异步调用时遵循上文的求值边界。
-- `foxy.crypto.sha3_512(text)` 和 `sha3_512Secret(field)` 返回 128 个字符的小写十六进制字符串。后者由宿主读取已声明的密钥。`aesGcmEncrypt(key, payload, nonce, nonceLength)` 返回包含 `nonce`、`sealed`、`ciphertext` 和 `tag` 的 JSON 字符串，二进制字段使用 Base64。空 nonce 时生成 12 至 16 字节随机值，默认 12 字节，认证标签固定 16 字节。`aesGcmDecrypt` 接受 `(key, nonce, sealed)` 或 `(key, nonce, ciphertext, tag)`。
+- `foxy.crypto.sha3_512(text)` 和 `sha3_512Secret(field)` 返回 128 个字符的小写十六进制字符串。后者由宿主读取已声明的密钥。`derivePbkdf2(secretField, saltBase64, rounds, keyLengthBits, username, saltText)` 用 PBKDF2WithHmacSHA256 派钥，盐依次为 username、密钥、saltText 的 UTF-8 字节加上 Base64 解码后的 saltBase64；`rounds` 与 `keyLengthBits` 不是数字时按 100000 与 256 处理，数字再分别夹取到 1–2000000 与 128–512，输出 Base64。`aesGcmEncrypt(key, payload, nonce, nonceLength)` 返回包含 `nonce`、`sealed`、`ciphertext` 和 `tag` 的 JSON 字符串，二进制字段使用 Base64。空 nonce 时生成 12 至 16 字节随机值，默认 12 字节，认证标签固定 16 字节。`aesGcmDecrypt` 接受 `(key, nonce, sealed)` 或 `(key, nonce, ciphertext, tag)`。
 
-媒体写入：`foxy.clipboard.publishMedia(bytes, mimeType, name)` 与 `publishLocalMedia(...)` 用 Base64 传入字节，宿主暂存文件并将应用自有的 `content://` URI 写入历史与系统剪贴板，只接受 `image/*` 或 `application/pdf`、`application/zip`、`application/gzip`、`application/x-gzip`、`application/octet-stream`；单条不超过 20 MiB，文件名先降为 `[A-Za-z0-9._-]` 再按类型补扩展名。`foxy.media.watchImages()` 与 `foxy.media.onEvents(handler)` 监听新截图，队列最多 64 条。也可以用 `foxy.media.drain()` 取出积压事件。
+媒体写入：`foxy.clipboard.publishMedia(bytes, mimeType, name)` 与 `publishLocalMedia(...)` 用 Base64 传入字节，宿主暂存文件并将应用自有的 `content://` URI 写入历史与系统剪贴板，只接受 image/ 前缀的类型（含对端用作通用图片标记的字面量 `image/*`）或 `application/pdf`、`application/zip`、`application/gzip`、`application/x-gzip`、`application/octet-stream`；单条不超过 20 MiB，文件名先降为 `[A-Za-z0-9._-]` 再按类型补扩展名。`foxy.media.watchImages()` 与 `foxy.media.onEvents(handler)` 监听新截图，队列最多 64 条。也可以用 `foxy.media.drain()` 取出积压事件。
 
 ### 本地网络（foxy.lan）
 
@@ -382,7 +383,7 @@ TCP 入站、UDP 来源和出站目标仅允许 RFC 1918（`10/8`、`172.16/12`�
 
 ### 后台与计时（foxy.background）
 
-- 同步提供方声明并获准 `background.task` 后，可调用 `foxy.background.sleep(ms)`（0 至 60 秒）、`every(ms)`（1 秒至 24 小时，每会话最多 4 个）、`cancel(handle)` 和 `wake()`。定时器与唤醒请求触发 `onTick`。回调本身仍受 30 秒预算约束。
+- 同步提供方声明并获准 `background.task` 后，可调用 `foxy.background.sleep(ms)`（0 至 60 秒）、`every(ms)`（间隔夹取到 1 秒至 24 小时，越界不报错，每会话最多 4 个）、`cancel(handle)` 和 `wake()`。定时器与唤醒请求触发 `onTick`。回调本身仍受 30 秒预算约束。
 - 前台 App 获准 `background.task` 后可用 `wake()` 请求唤醒当前选择。没有活动选择或已暂停时返回 `false`。唤醒请求仍受屏幕状态与提供方授权约束。
 - `foxy.timing.now()` 和 `foxy.timing.sleep(ms)` 用于普通计时。App 的 `foxy.network.lanAllowed()` 表示已装载 LAN 桥，实际请求仍需授权。
 
@@ -402,9 +403,9 @@ TCP 入站、UDP 来源和出站目标仅允许 RFC 1918（`10/8`、`172.16/12`�
 
 | 资源 | 当前上限 |
 | --- | --- |
-| 脚本源码 | 256 KiB |
-| QuickJS 堆 | 32 MiB |
-| 顶层初始化 | 2 秒 |
+| 脚本源码 | 2 MiB |
+| QuickJS 堆 | 16 MiB |
+| 顶层初始化 | 1.5 秒 |
 | App／原生文字服务连续 JavaScript | 1.5 秒；不以同步宿主调用或纯微任务循环续时 |
 | App 回调／App 与原生文字服务异步总等待 | 180 秒；仍受每次 HTTP 等接口自身超时约束 |
 | 二进制解码或音频拼接 | 4 MiB |
@@ -417,6 +418,7 @@ TCP 入站、UDP 来源和出站目标仅允许 RFC 1918（`10/8`、`172.16/12`�
 | SSE 单行／单个累计事件 | 各 2 MiB；事件含名称、各 `data` 行及连接换行 |
 | 同一 App 会话的流 | 最多 4 条 |
 | `settings.set` 普通设置 | 单值 64 KiB；会话合计 256 KiB |
+| `foxy.storage` 持久值 | 键名最多 64 个 UTF-16 code unit；字符串值按内容最多 16,384 个 UTF-16 code unit（不含 JSON 引号与转义），非字符串值按编码后的 JSON 文本长度计；每个稳定插件 ID 合计 1 MiB UTF-8 且最多 256 个键。值必须是完整 JSON，GET 返回解析后的值 |
 | 插件服务输入／输出 JSON | 各 256 KiB UTF-8 |
 | 剪贴板同步 LAN | UDP 报文 8 KiB、行 64 KiB、字节载荷 20 MiB、端口区间 129 个、每会话 16 个句柄、事件队列 64 |
 | 剪贴板同步计时器 | 每会话最多 4 个；间隔 1 秒–24 小时；`sleep` 上限 60 秒 |
