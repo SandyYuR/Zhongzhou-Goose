@@ -1,0 +1,116 @@
+{
+  "base": "3f613198af3d6a969596c76b581c3485dcdb8c1f",
+  "head": "3111c17e625b366b1f7a1a4ade7e56c9ce6cebfe",
+  "source": "PR #95 · 用户词管理与 WebDAV 同步",
+  "documentation_baseline": "a1ae8ea3efcfce7a5d4d8d68a1669ab1fb51f7cf",
+  "generated": "2026-12-21",
+  "commits": [
+    {
+      "sha": "5003fc5b09351e8083115c9ca8d060f112012b1c",
+      "subject": "功能(用户词管理): 添加词典备份恢复与同步标识管理",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/MaterialSettingsPagesTest.kt",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceCoordinator.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeUserDictionaries.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/common/WrappingActionRow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/InputMethodConfigFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeUserDictionariesActivity.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceCoordinatorTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeUserDictionariesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/common/WrappingActionRowTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-user-dictionaries-webdav.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "8c65b43b19ae7abbbd4a1bf1d830e537b77241d6",
+      "subject": "改进(WebDAV): 仅同步完整词库快照并在输入空闲后自动合并",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfig.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavRimeSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSchedule.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncEngine.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/DataBackupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavSyncActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavClientTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavScheduleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/PluginSettingsUiTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-user-dictionaries-webdav.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "0a244b27df814a8ad4466c0dc937d70bbbf0b0ac",
+      "subject": "测试(平台): 对齐 Android 11 并稳定异步目录刷新",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/input/CombinationKeyMetaStateTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/RecognitionServiceRegistryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/SpeechRecognizerRoutingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/VoiceInputChoicesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/SymbolSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-user-dictionaries-webdav.md"
+      ]
+    },
+    {
+      "sha": "195844e0bd4f050b36357ff26578fcc5329b8965",
+      "subject": "修复(备份): 恢复 WebDAV 移出后的备份页命名",
+      "files": [
+        "app/src/main/res/values/strings.xml"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-user-dictionaries-webdav.md",
+        "features/backup-restore.md"
+      ]
+    },
+    {
+      "sha": "1382e850a3ce41eac5d5aa2cc87420211462bf27",
+      "subject": "测试(候选): 使用可前移候选验证动态菜单",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-user-dictionaries-webdav.md",
+        "features/rime-enhancements.md",
+        "guide/concepts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "3111c17e625b366b1f7a1a4ade7e56c9ce6cebfe",
+      "subject": "修复(设置): 在首页恢复用户词管理入口",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-21-user-dictionaries-webdav.md",
+        "features/rime-enhancements.md",
+        "guide/concepts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    }
+  ]
+}
