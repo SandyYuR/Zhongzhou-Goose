@@ -1,0 +1,65 @@
+{
+  "base": "da9ca7c5842d819e23635f6cc1ae865a6c5c883a",
+  "head": "3dbe40cf3d49b43a25efa73ebe6b7c32f50c883f",
+  "source": "PR #95 · 万象 IME 单次编码筛选与主题图标恢复",
+  "documentation_baseline": "2f4784bec42bd8cfed49a422b1b60e1a5af18f86",
+  "generated": "2026-12-22",
+  "commits": [
+    {
+      "sha": "10988497c7ecff0e9e41a0a75d70fc4439fe88d3",
+      "subject": "修复(主题): 恢复亮暗切换按钮原版图标",
+      "files": [
+        "app/src/main/res/drawable/ic_theme_light_dark_24.xml"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-evo-single-choice-theme-icon.md"
+      ]
+    },
+    {
+      "sha": "e5433394f3ab3f537105c0a4e91b3af2cd0dfa3a",
+      "subject": "功能(EVO): 将拼音编码筛选改为单次点选",
+      "files": [
+        "app/src/main/assets/assistants/rime-evo/references/deployment.md",
+        "app/src/main/assets/assistants/rime-evo/references/evolution.md",
+        "app/src/main/assets/assistants/rime-evo/source-manifest.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesViewRecreatePolicy.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/CandidatesViewRecreatePolicyTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/code-choice-picker.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/evo.cpp"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-evo-single-choice-theme-icon.md",
+        "features/candidate-window.md"
+      ]
+    },
+    {
+      "sha": "282f8086b0c3a385cd0caecaff18b21b99bad9c9",
+      "subject": "测试(EVO): 对齐单次筛选的原生快照断言",
+      "files": [
+        "direct-rime/src/main/cpp/engine_test.cpp"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-evo-single-choice-theme-icon.md"
+      ]
+    },
+    {
+      "sha": "3dbe40cf3d49b43a25efa73ebe6b7c32f50c883f",
+      "subject": "测试(主题): 对齐恢复后的默认亮暗图标轮廓",
+      "files": [
+        "app/src/main/assets/bundled/icon_sources/theme-toggle-default.svg"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-evo-single-choice-theme-icon.md"
+      ]
+    }
+  ]
+}
