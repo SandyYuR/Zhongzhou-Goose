@@ -41,7 +41,7 @@
 | AI 文本助手操作流程 | [AI 文本助手](/features/ai-assistant) | JS 插件页只保留入口 |
 | 应用内配置助手的共用连接、主机确认与各自历史 | [应用内配置助手](/features/configuration-assistants) | 布局编辑器、Rime 设置与用户手册只写入口及各自的应用／保存流程，工具栏 JS 文本助手保持独立 |
 | 分体、浮动与单手键盘的开关、默认值与互斥关系 | [分体、浮动与单手键盘](/features/keyboard/keyboard-modes) | 三个形态页只写各自操作 |
-| 引擎变体、万象与自定义方案更新的细节 | [中州韵引擎变体](/features/rime-engine-variants) · [中州韵方案更新](/features/rime-scheme-updates) | 设置首页的「中州韵引擎」分栏保留设置和方案更新两个入口，引擎变体放在引擎设置页内，不重复细节 |
+| 引擎变体、万象与自定义方案更新的细节 | [中州韵引擎变体](/features/rime-engine-variants) · [方案与资源更新](/features/rime-scheme-updates) | 设置首页的「中州韵引擎」分栏提供输入方案、词库管理、用户词管理、方案、资源与部署和中州韵引擎变体；更新与数据部署在合并入口内直接分组显示。具体操作链接到对应功能页 |
 | 宏编辑器键名与 X11 键名的区别 | [Fcitx 键名速查](/features/keys/fcitx-keys#编辑器键名与手写键名) | MacroKey 页链接 |
 | 现行功能页与源码入口 | [覆盖表](/maintainer/changes/feature-coverage) | 对照页、索引只链接 |
 
@@ -51,7 +51,7 @@
 
 ## 提交对照的登记方式
 
-每轮代码核对新增 `maintainer/changes/YYYY-MM-DD-*.md`，并登记到[对照索引](/maintainer/changes/)与侧栏“代码与文档对照”的对应月份。逐提交核对同时提交 `commit-map-YYYY-MM-DD.json`，格式与校验规则见[对照索引的记录约定](/maintainer/changes/#记录约定)；`check-doc-catalog.mjs` 会检查每个提交都映射到现行文档。对照页记录的提交后来被改写或已合入时，只在页首加“后续更正／后续复核”引用块。
+每轮代码核对新增 `maintainer/changes/YYYY-MM-DD-*.md`，并登记到[对照索引](/maintainer/changes/)与侧栏“代码与文档对照”的对应月份。逐提交核对同时提交 `commit-map-YYYY-MM-DD.json` 或 `commit-map-YYYY-MM-DD-主题.json`。同日多轮核对可用主题区分。`check-doc-catalog.mjs` 会检查每个提交至少对应一篇目录收录的页面，字段与校验规则见[对照索引的记录约定](/maintainer/changes/#记录约定)。对照页记录的提交后来被改写或已合入时，只在页首加“后续更正／后续复核”引用块。
 
 ## 新页面与导航
 
