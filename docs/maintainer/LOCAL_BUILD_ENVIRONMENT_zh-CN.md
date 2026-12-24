@@ -6,13 +6,13 @@ CI 用的是 GitHub 托管的 Ubuntu，与这里无关；下面的路径是作�
 
 ## 工具链与一键脚本
 
-工具链统一在 `D:\GitHub\tools`：JDK 17、Android SDK、NDK `28.0.13004108`、CMake `3.31.6`、build-tools `36.1.0`、Python、Node、Git，以及独立的 `gradle-home`、`robolectric-home`、`tmp`。当前构建无需 ECM/gettext。引擎源码的 MSVC/Windows SDK 工具与使用方法见[Windows 本地引擎开发](local-engine-development.md)。
+工具链统一在 `D:\GitHub\tools`：JDK 17、Android SDK 37（`platforms;android-37.0`）、NDK `28.0.13004108`、CMake `3.31.6`、build-tools `36.1.0`、Python、Node、Git，以及独立的 `gradle-home`、`robolectric-home`、`tmp`。当前构建无需 ECM/gettext。引擎源码的 MSVC/Windows SDK 工具与使用方法见[Windows 本地引擎开发](local-engine-development.md)。
 
 2026-12-01 工具链跟随上游依赖提交升级到 Gradle `9.9.3`、AGP `9.5.3`、Kotlin `2.4.21`；KSP 使用修复并发库符号丢失的 `2.3.14`，而非该上游提交存在已知缺陷的 `2.3.13`。Java 主版本、Android SDK、NDK、CMake 和 Build Tools 的项目固定值不随默认值盲目上调。本机 `D:/GitHub/tools/jdk-17` 已替换为 Microsoft OpenJDK `17.0.21.1+2-LTS`（发行包 `17.0.21.1-1`），下载先核官方 SHA-256，再在占用任务结束后切换；`tools-env.ps1` 继续使用同一稳定目录，工具二进制摘要同步到 `D:/GitHub/tools/fx2-rime-toolchain.json`。
 
 新 Gradle 分发仍由仓库中的官方 URL 和 `distributionSha256Sum` 固定，实际存于共享 `gradle-home/wrapper/dists/`。直连超时可经授权代理下载同一发行归档、核对摘要后放入对应 Wrapper 缓存，最终让 Wrapper 自行校验及解压；不要伪造 `.ok` 或关闭校验。Gradle `9.6.1` 仍有其它项目引用，应保留其分发与缓存；不要连同 JDK 补丁替换而清空共享 Gradle、Robolectric、npm 或 Android 缓存。
 
-本轮验证后已精确清理旧 JDK 暂存、空解压目录、重复 JDK/Gradle 归档和裁图库检查临时 JAR，回收约 610 MiB；保留其它项目仍需的旧 Gradle 分发、性能工作流使用的 Build Tools 36.0.0 和全部共享缓存。版本映射、四 ABI 签名产物及实际验证范围见[本轮升级记录](changes/2026-12-01-toolchain-upgrade)。
+本轮验证后已精确清理旧 JDK 暂存、空解压目录、重复 JDK/Gradle 归档和裁图库检查临时 JAR，回收约 610 MiB；保留其它项目仍需的旧 Gradle 分发、性能工作流使用的 Build Tools 36.0.0 和全部共享缓存。版本映射、签名产物及实际验证范围见[本轮升级记录](changes/2026-12-01-toolchain-upgrade)。
 
 升级构建工具时，除了应用测试，还须执行完整构建约定测试：
 
@@ -38,7 +38,7 @@ pwsh -File build-debug.ps1              # debug APK(默认 arm64-v8a) + 出包�
 pwsh -File build-debug.ps1 -Test        # 只跑 JVM 单测
 pwsh -File build-debug.ps1 -Install     # 构建后 adb install -r
 pwsh -File build-debug.ps1 -SkipVerify  # 跳过 verify/audit 门禁
-pwsh -File build-debug.ps1 -Abi x86_64  # 其它 ABI（SDK 已包含四 ABI）
+pwsh -File build-debug.ps1 -Abi x86_64  # 另一个受支持的 64 位 ABI
 & .\build-debug.ps1 -Test -GradleArgs @('--tests', 'org.fcitx.fcitx5.android.DirectBootStartupTest')
 pwsh -File build-release.ps1 [-Install] [-VerifyOnly]   # 本地签名 Release
 pwsh -File build-engine-local.ps1 -BuildApp           # 本地引擎源码与 Debug APK
@@ -86,15 +86,15 @@ cmd.exe /c "gradlew.bat -Pkotlin.compiler.execution.strategy=in-process -PbuildA
 
 ## 引擎 SDK 与共享预设
 
-当前只有 `native/rime-prelude` 一个数据子模块；`native/prebuilt` 已移除。引擎由 `native/rime-sdk.lock.json` 固定，Gradle 的 `prepareRimeSdk` 自动下载、校验并提取到 `native/rime-sdk/`，无需为引擎处理浅克隆或稀疏检出。
+`native/rime-prelude` 提供共享预设。Linux 在线构建时会解析三个 EVO 仓库的 `main`，并校验 `native/rime-sdk.lock.json` 固定的 Android 依赖归档。Windows 使用发行 SDK 时，将 Linux 生成的 `native/rime-sdk/` 完整保存到独立目录，包含 `.locked-evo-build-inputs` 和 `evo-release.lock.json`。以下命令中的 `$evoSdk` 指向该目录。
 
 ```powershell
 git submodule update --init --depth 1 native/rime-prelude
-& .\gradlew.bat prepareRimeSdk
-Get-Content native/rime-sdk.lock.json
+& .\gradlew.bat "-PreleaseEvoSdkDir=$evoSdk" "-PevoSourceLock=$evoSdk/evo-release.lock.json" -PbuildABI=arm64-v8a prepareRimeSdk
+Get-Content native/rime-sdk/sdk-manifest.json
 ```
 
-下载器使用 Java，不受 WindowsApps 的 Python 占位程序影响。缓存位于 `GRADLE_USER_HOME/caches/rime-sdk/`；先在线准备成功，再使用 `--offline`。下载失败时排查 GitHub Release 访问和 Java 的代理/证书，不修改固定摘要或换成其他引擎版本。提取文件损坏时重新运行 Gradle 会校验并从缓存恢复。
+Debug 引擎开发仍可显式使用 `-PlocalRimeSdkDir`。离线复用前先完成所选 ABI 的准备，Gradle 复核 SDK 来源、构建标识和文件摘要。[引擎更新](engine-update.md#两条链路)
 
 从旧版本切换前，先保存旧 prebuilt 子模块内的本地修改；历史提交仍可从归档仓库检出重建。不要无条件删除 `.git/modules/...`，其中可能仍有历史 worktree。只有在已授权清理、检查修改和所有 worktree，并确认具体目标及内部链接后，才按工具权限处理对应的废弃目录，不能清空整个 `.git/modules`。若共享预设取不到 pin，先检查真实 SHA 与网络，再按固定 SHA 恢复该子模块。
 
@@ -125,7 +125,7 @@ Windows JVM 验证使用真正的原子文件替换；不要为了让测试变�
 
 符号链接测试会先实际尝试创建链接。仅 Windows 明确返回缺少符号链接权限时，该用例被标记为宿主不可执行；这不是功能验收通过。Linux JVM 与设备 CI 的 `tools/check-junit-results.py` 要求用例实际执行且失败、错误、跳过均为零。手势验收使用 `tools/test-settings-navigation.sh`，保持系统动画开启，并分别检查完成返回、取消返回、连续返回、搜索态、未保存主题和主题页横滑。
 
-系统边缘返回需要带 SystemUI 的完整系统镜像；当前 API 34/35/36 矩阵使用 `google_apis`，普通 Material 页面检查仍可使用 ATD。脚本先确认设备在线、SystemUI 存在并运行、手势导航模式已生效，再执行测试。XML、系统日志和实际屏幕截图随 CI 产物保存，不能用无 SystemUI 的 ATD 截图代替系统手势验收。
+系统边缘返回需要带 SystemUI 的完整系统镜像；当前 API 34/35/36/37.0 矩阵使用 `google_apis`，普通 Material 页面检查使用 API 35/37.0 ATD。API 37.0 启动前通过仓库复合 action 安装当前 Android 命令行工具并校验主版本至少为 22，避免旧 `avdmanager` 将 minor-versioned 镜像错误写成 `target=android-0`。脚本先确认设备在线、SystemUI 存在并运行、手势导航模式已生效，再执行测试。XML、系统日志和实际屏幕截图随 CI 产物保存，不能用无 SystemUI 的 ATD 截图代替系统手势验收。
 
 CI 先完成 APK 编译、停止构建守护进程，再启动完整镜像，避免首次开机与编译争用资源。测试前须确认桌面焦点连续稳定 10 秒：首次开机时，桌面可能短暂取得焦点，但此前输入超时产生的系统无响应弹窗仍在准备中。若尚未稳定，脚本保留截图、仅重启已解析的系统桌面一次，再次检查。测试开始后的应用无响应和手势失败仍直接判为失败。
 

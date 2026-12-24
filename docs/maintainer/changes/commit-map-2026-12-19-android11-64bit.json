@@ -1,0 +1,38 @@
+{
+  "base": "06cd654a40ab5e8f95d23a0ef4dda6a4aeb9aa0d",
+  "head": "982eef2e5173045fb46f6dff166ee6e7d5dba955",
+  "source": "PR #95 · Android 11 与 64 位 ABI",
+  "documentation_baseline": "959816ac813025409170afab43baa228c6b9aabb",
+  "generated": "2026-12-19",
+  "commits": [
+    {
+      "sha": "982eef2e5173045fb46f6dff166ee6e7d5dba955",
+      "subject": "升级(平台): 最低支持 Android 11 并改为两种 64 位 ABI",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/pr.yml",
+        ".github/workflows/prepare-evo-sdk.yml",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/engine/RimeEngineElf.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPendingStore.kt",
+        "build-logic/convention/src/main/kotlin/RimeSdkPlugin.kt",
+        "build-logic/convention/src/main/kotlin/Versions.kt",
+        "build-logic/convention/src/test/kotlin/BuildAbiSelectionTest.kt",
+        "build-logic/convention/src/test/kotlin/RimeSdkArchiveTest.kt",
+        "direct-rime/build.gradle.kts",
+        "native/rime-sdk.lock.json",
+        "tools/build-evo-sdk.py",
+        "tools/ci_pr_checks.py",
+        "tools/foxy-perf/prepare-release-assets.py",
+        "tools/verify-direct-rime-apk.py"
+      ],
+      "documentation": [
+        "guide/installation.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/engine-update.md",
+        "maintainer/local-engine-development.md"
+      ]
+    }
+  ]
+}
