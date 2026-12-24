@@ -1,6 +1,6 @@
 # 2026-12-23 空格划动移动输入框光标
 
-本页对照[代码 PR #95](https://github.com/SandyYuR/Zhongzhou-Goose/pull/95) 的提交 [`c9ab96550`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/c9ab96550cae2424214f662352de6f7214d01d2d)。代码基线为 [`da9ca7c58`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/da9ca7c5842d819e23635f6cc1ae865a6c5c883a)，文档基线为 [`203f16133`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/203f16133021b8b8f0b8fcc376fd75dcd769bb5e)。改动文件见[提交映射](./commit-map-2026-12-23-space-swipe-editor-caret.json)。
+本页记录 2026-12-23 交付的空格划动功能，并在 2026-12-24 随[代码 PR #95](https://github.com/SandyYuR/Zhongzhou-Goose/pull/95) 变基后更新提交与基线引用。对应提交 [`b145d472b`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/b145d472b1f98807580901eb76daed547e233376)。代码基线为 [`eede72024`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/eede72024cdfe20ca4d31a3f1754d0397dbb7852)，文档基线为 [`de187f774`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/de187f774ea27b568f9d96868e2f1bd20935eb00)。改动文件见[提交映射](./commit-map-2026-12-23-space-swipe-editor-caret.json)。
 
 ## 现象与原因
 
@@ -16,10 +16,10 @@
 
 ## 实现范围
 
-- [KeyboardWindow](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt) 在合并状态提前返回之前把编码区与候选栏的明细状态交给当前键盘，避免“状态没变就不下发”丢掉两者差异。[SpaceSwipeMode](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/SpaceSwipeMode.kt) 里的 `resolveSpaceCursorTarget` 用开关、编码区状态和候选状态判定该走编码区还是输入框，纯函数便于单测。
-- [BaseKeyboard](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt) 判定为输入框时改派新增的 `MoveEditorCaretAction`，按累计格数触发振动；编码区有内容、开关关闭或没有候选时仍发送原来的左右 / 上下方向键。[KeyAction](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyAction.kt) 与 [CommonKeyActionListener](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt) 只做分发，不参与判定。
-- [FcitxInputMethodService](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt) 的 `moveEditorCaret` 横纵按剩余格数取大者先走，逐格调用既有的 `handleArrowKey`，复用水平移动器与边界处理，不新增键码路径。
-- [AppPrefs](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt) 新增默认开启的开关，并用 `enableUiOn` 跟随光标模式置灰；[KeyboardGroupFragment](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/KeyboardGroupFragment.kt) 把它归入按键行为组，[SettingsSearchIndex](https://github.com/SandyYuR/Zhongzhou-Goose/blob/c9ab96550cae2424214f662352de6f7214d01d2d/app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SettingsSearchIndex.kt) 补上分组与关键词，设置页搜索能找到。
+- [KeyboardWindow](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt) 在合并状态提前返回之前把编码区与候选栏的明细状态交给当前键盘，避免“状态没变就不下发”丢掉两者差异。[SpaceSwipeMode](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/SpaceSwipeMode.kt) 里的 `resolveSpaceCursorTarget` 用开关、编码区状态和候选状态判定该走编码区还是输入框，纯函数便于单测。
+- [BaseKeyboard](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt) 判定为输入框时改派新增的 `MoveEditorCaretAction`，按累计格数触发振动；编码区有内容、开关关闭或没有候选时仍发送原来的左右 / 上下方向键。[KeyAction](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyAction.kt) 与 [CommonKeyActionListener](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt) 只做分发，不参与判定。
+- [FcitxInputMethodService](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt) 的 `moveEditorCaret` 横纵按剩余格数取大者先走，逐格调用既有的 `handleArrowKey`，复用水平移动器与边界处理，不新增键码路径。
+- [AppPrefs](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt) 新增默认开启的开关，并用 `enableUiOn` 跟随光标模式置灰；[KeyboardGroupFragment](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/KeyboardGroupFragment.kt) 把它归入按键行为组，[SettingsSearchIndex](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b145d472b1f98807580901eb76daed547e233376/app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SettingsSearchIndex.kt) 补上分组与关键词，设置页搜索能找到。
 
 ## 本地验证
 
@@ -29,4 +29,4 @@
 
 ## 文档验证
 
-本地构建生成 362 篇目录正文、46 条保留路由和 3,196 个下载附件。链接检查覆盖 415 页、56,795 条站内链接与 6,139 条资源链接，错误为 0；历史完整性、目录、搜索、证据索引与源码入口检查均通过。源码入口分别对照本页所列代码提交 `c9ab96550` 和代码基线 `da9ca7c58` 检查。
+2026-12-24 在合并后的分类历史上本地构建生成 365 篇目录正文、46 条保留路由和 3,199 个下载附件。链接检查覆盖 418 页、58,835 条站内链接与 6,183 条资源链接，错误为 0；历史完整性、目录（316 个提交映射）、搜索（8 个查询与 5 项范围检查）、证据索引与源码入口检查均通过。源码入口分别对照本页所列代码提交 `b145d472b` 和代码基线 `eede72024` 检查。

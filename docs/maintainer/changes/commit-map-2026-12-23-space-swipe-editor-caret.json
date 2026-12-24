@@ -1,12 +1,12 @@
 {
-  "base": "da9ca7c5842d819e23635f6cc1ae865a6c5c883a",
-  "head": "c9ab96550cae2424214f662352de6f7214d01d2d",
-  "code_tree": "c9ab96550cae2424214f662352de6f7214d01d2d",
-  "documentation_baseline": "203f16133021b8b8f0b8fcc376fd75dcd769bb5e",
-  "generated": "2026-12-23",
+  "base": "eede72024cdfe20ca4d31a3f1754d0397dbb7852",
+  "head": "b145d472b1f98807580901eb76daed547e233376",
+  "code_tree": "b145d472b1f98807580901eb76daed547e233376",
+  "documentation_baseline": "de187f774ea27b568f9d96868e2f1bd20935eb00",
+  "generated": "2026-12-24",
   "commits": [
     {
-      "sha": "c9ab96550cae2424214f662352de6f7214d01d2d",
+      "sha": "b145d472b1f98807580901eb76daed547e233376",
       "subject": "功能(键盘): 编码区为空时空格划动移动输入框光标",
       "files": [
         "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
