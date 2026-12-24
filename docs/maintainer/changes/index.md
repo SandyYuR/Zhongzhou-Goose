@@ -21,6 +21,8 @@
 
 ### 2026-12
 
+- [2026-12-24 Direct Boot 锁屏键盘默认回退](./2026-12-24-direct-boot-keyboard-rollback)记录回退自定义布局与弹出预设的设备保护快照读取，保留锁屏阶段的存储隔离、内置资源回退和无方案密码输入；来源与验证范围见[提交映射](./commit-map-2026-12-24-direct-boot-keyboard-rollback.json)。
+
 - [2026-12-23 剪贴板字串提取、反向拖选与地址栏网址建议](./2026-12-23-clipboard-keywords-url-suggestion)记录网址／电邮／IP／数字提取与关键词分类、分词面板反向拖选、浏览器地址栏 15 秒网址建议以及前台服务改用 `remoteMessaging`，附[提交映射](./commit-map-2026-12-23-clipboard-keywords-url-suggestion.json)。
 
 - [2026-12-23 图标大小与一键重置](./2026-12-23-icon-scale)记录缩放范围、按键与共键的尺寸限制及验证结果，附[提交映射](./commit-map-2026-12-23-icon-scale.json)。

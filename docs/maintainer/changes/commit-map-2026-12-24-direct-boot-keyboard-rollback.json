@@ -1,0 +1,35 @@
+{
+  "base": "c3fb5cc9879c4dafc56eec2cd7b7ac06dfe060a3",
+  "head": "eede72024cdfe20ca4d31a3f1754d0397dbb7852",
+  "code_tree": "eede72024cdfe20ca4d31a3f1754d0397dbb7852",
+  "documentation_baseline": "31ce17fd5e675d77c61c4e9ea3a133e3e6f00aff",
+  "generated": "2026-12-24",
+  "commits": [
+    {
+      "sha": "eede72024cdfe20ca4d31a3f1754d0397dbb7852",
+      "subject": "修复(Direct Boot): 回退自定义键盘快照读取",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/FcitxApplication.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/DirectBootLayoutStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/DirectBootLayoutSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/UserConfigFiles.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/DirectBootStartupTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputBindingStartupTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/DirectBootLayoutStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/DirectBootLayoutSyncTest.kt"
+      ],
+      "documentation": [
+        "features/editor/layout-editor.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "troubleshooting/oem-startup.md",
+        "maintainer/changes/2026-12-24-direct-boot-keyboard-rollback.md",
+        "maintainer/changes/commit-map-2026-12-24-direct-boot-keyboard-rollback.json",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md"
+      ]
+    }
+  ]
+}

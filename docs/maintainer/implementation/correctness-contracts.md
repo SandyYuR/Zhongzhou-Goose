@@ -242,13 +242,13 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 ## 首次解锁前启动
 
-`FcitxApplication.onCreate` 的所有设置初始化使用已选择的 `directBootAwareContext`。DE Context 的外部文件目录仍可能受凭据保护，`DirectRimeConfig` 在此模式只使用 DE 内部文件目录中的独立空 profile。解锁后的 `DirectBootLayoutSync` 在 IO worker 中把当前布局与 `PopupPreset.json` 分别同步为固定的 DE 快照，锁屏时由 `DefaultConfigProvider` 读取，不扫描 CE 或外部目录。自定义文件图标解析在锁屏时直接返回空；`JsVoiceProviders` 仅返回内置清单并在状态变化时重注册，`JsApps` 所有入口与 `CustomActionExecutor` 中指向非 `directBootAware` 页面或桥接服务的宏应用动作在锁屏阶段一律拦截提示。字体、图标资源和旧 CE 资产清理等待解锁；不把用户方案、词库、剪贴板历史或密钥搬到 DE。
+`FcitxApplication.onCreate` 的所有设置初始化使用已选择的 `directBootAwareContext`。DE Context 的外部文件目录仍可能受凭据保护，`DirectRimeConfig` 在此模式只使用 DE 内部文件目录中的独立空 profile。锁屏阶段 `DefaultConfigProvider` 不扫描 CE 或外部配置目录，布局、弹出预设、字体、图标、工具栏和符号表均回退到应用内置资源。自定义文件图标解析在锁屏时直接返回空；`JsVoiceProviders` 仅返回内置清单并在状态变化时重注册，`JsApps` 所有入口与 `CustomActionExecutor` 中指向非 `directBootAware` 页面或桥接服务的宏应用动作在锁屏阶段一律拦截提示。首次解锁后的正常进程再加载用户配置；不把用户方案、词库、剪贴板历史或密钥搬到 DE。
 
-布局与弹出预设快照均按内容比较并原子替换，两者同步异常相互独立；外部卷暂不可用时保留最后完整快照并退避重试，明确删除或无效 JSON（弹出预设另经 `PopupProfiles.validate` 校验）则清理对应快照。密码布局解析失败、为空或只有不可交互的占位键时，继续选择回退链中的下一项，最后回到内置 QWERTY；弹出预设失效时回退内置默认。`DirectBootLayoutStoreTest`、`DirectBootLayoutSyncTest` 与 `DirectBootStartupTest` 分别覆盖存储、监听同步、弹出预设回退和锁屏动作拦截，不能代替真机冷重启验证。
+密码键盘在 Direct Boot 下沿既有回退链使用内置 QWERTY 或数字盘，按键直接输入，不依赖中文方案。`DirectBootStartupTest` 覆盖设置存储边界、内置字体与图标回退、无方案输入和锁屏动作拦截，不能代替真机冷重启验证。
 
-`DirectoryObservers` 按规范路径共享唯一 `FileObserver`，布局快照与键盘热重载通过独立订阅使用它；最后一个订阅退出才停止监听。目录替换后重新挂载并拒绝旧代次事件，`DirectoryObserverRegistryTest` 守护这个约束。配置热重载订阅不把 `FileObserver.CREATE` 或 `MODIFY` 当成完成信号；`CLOSE_WRITE` 表示写关闭，`MOVED_TO` 表示已写好的目标被原子移入。新文件创建后尚未关闭写入时不读取半成品，原子移入无需再等目标文件的 `CLOSE_WRITE`；移出、删除及目录失效事件仍处理。
+`DirectoryObservers` 按规范路径共享唯一 `FileObserver`，配置提供器的热重载通过订阅使用它；最后一个订阅退出才停止监听。目录替换后重新挂载并拒绝旧代次事件，`DirectoryObserverRegistryTest` 守护这个约束。配置热重载订阅不把 `FileObserver.CREATE` 或 `MODIFY` 当成完成信号；`CLOSE_WRITE` 表示写关闭，`MOVED_TO` 表示已写好的目标被原子移入。新文件创建后尚未关闭写入时不读取半成品，原子移入无需再等目标文件的 `CLOSE_WRITE`；移出、删除及目录失效事件仍处理。
 
-布局选择变化后，`ConfigProviders.refreshConfigTargets()` 按当前实际目标重用或重定向订阅，保留路径未变化的字体、图标 watcher；不通过给 provider 自身重新赋值来重启全部监听。显式字体通知也只复核当前目标并通知字体监听器。`DirectBootLayoutSyncTest` 检查部分写入不触发读取、完成写入、原子移入、目标重定向及与 DE 快照同步共享监听。
+布局选择变化后，`ConfigProviders.refreshConfigTargets()` 按当前实际目标重用或重定向订阅，保留路径未变化的字体、图标 watcher；不通过给 provider 自身重新赋值来重启全部监听。显式字体通知也只复核当前目标并通知字体监听器。
 
 候选偏好监听通过 `CandidatesViewRecreatePolicy` 判断是否重建：`show_candidates_window` 和 `physical_keyboard_horizontal_candidate_bar` 由既有运行时更新路径处理，不额外重建整窗；方向、位置、宽度、字体、圆角、边距，以及果冻动效的启用、移动、强度和时长均在构造时读取，修改后重建。未来未知候选键默认重建。`CandidatesViewRecreatePolicyTest` 检查这两类、未知键及所有已登记候选偏好的分类覆盖。
 
