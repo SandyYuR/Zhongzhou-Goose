@@ -1,0 +1,131 @@
+{
+  "base": "2802f304367c54616906e0db8f44cb67fa8397f4",
+  "head": "526b31162e06bc0fd489a27c0692226156f75b33",
+  "source": "PR #95 · 万象 IME v0.1.29 与中州韵方案设置",
+  "documentation_baseline": "3330500367945e8df923cf8cf2ec74e31cd4ba4c",
+  "generated": "2026-12-17",
+  "commits": [
+    {
+      "sha": "9474c6502cb63105b83f2121743f1f3b0a4e7600",
+      "subject": "改进(万象更新): 首次选用 EVO 并合并组件和附加词库选项",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangSettingsUiTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdates.kt",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateFormTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-17-pr95-scheme-settings.md",
+        "features/rime-scheme-updates.md"
+      ]
+    },
+    {
+      "sha": "4bc69cc7eb4c276357781363ad5f158e81bd2de1",
+      "subject": "功能(中州韵): 从首页直达方案、词库、数据管理与引擎切换",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainViewModel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SettingsRoute.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/RimeSchemeUpdatesFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/group/SettingsGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/InputMethodConfigFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/RecyclerView.kt",
+        "app/src/main/res/drawable/ic_settings_archive_import.xml",
+        "app/src/main/res/drawable/ic_settings_folder.xml",
+        "app/src/main/res/drawable/ic_settings_folder_manage.xml",
+        "app/src/main/res/drawable/ic_settings_home_deploy_24.xml",
+        "app/src/main/res/drawable/ic_settings_line_database.xml",
+        "app/src/main/res/drawable/ic_settings_line_keyboard.xml",
+        "app/src/main/res/layout/settings_home_rime_actions.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-17-pr95-scheme-settings.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "dc1bf71dc0340624be7a461a8a88338ad132c63d",
+      "subject": "功能(键盘): 按方案 ID 绑定套装并跟随切换和文件变更",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeInputMethodEntryCache.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/Types.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/BundledPresets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/ConfigProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/config/SchemaKeyboardBindings.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboardLayoutState.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeInputMethodEntryCacheTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/SchemaKeyboardBindingsTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-17-pr95-scheme-settings.md",
+        "features/editor/layout-editor.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "1de1c557256a78f01cf1ebae596fbf9e441c67b2",
+      "subject": "功能(方案): 展开 EVO 选项并验证候选分页和部署回读",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsList.kt",
+        "app/src/main/res/values/rime_scheme_options.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsFeedbackTest.kt",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "tools/test-direct-rime-frontend.sh"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-17-pr95-scheme-settings.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "a66e0fb3f3d6695f127083fcd8d9c8ede6f84fc2",
+      "subject": "调整(设置): 移除首页底部操作栏，在数据管理中部署与同步",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/InputMethodConfigFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/utils/RecyclerView.kt",
+        "app/src/main/res/drawable/ic_settings_deploy_24.xml",
+        "app/src/main/res/drawable/ic_settings_home_deploy_24.xml",
+        "app/src/main/res/layout/settings_home_rime_actions.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-17-pr95-scheme-settings.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "526b31162e06bc0fd489a27c0692226156f75b33",
+      "subject": "修复(CI): 在独立设备目录收集万象更新与方案卡截图",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangSettingsUiTest.kt",
+        "tools/test-direct-rime-frontend.sh"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-17-pr95-scheme-settings.md",
+        "features/rime-scheme-updates.md",
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    }
+  ]
+}
