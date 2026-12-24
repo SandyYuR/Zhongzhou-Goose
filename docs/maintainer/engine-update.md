@@ -2,6 +2,10 @@
 
 本页说明中州鹅当前的构建与更新流程。这里的**引擎 SDK** 是提供给输入法链接的 librime 静态库开发包，包含四 ABI 的库、头文件、OpenCC 数据和来源清单；Android SDK、NDK、CMake 则是构建工具。
 
+## 内置 EVO 与发布来源
+
+默认 Zhongzhou 引擎按 `native/rime-sdk.lock.json` 固定的发行 SDK 构建。内置 librime-evo、三仓库源码快照及其发布来源由独立的内置 EVO 变更维护。
+
 ## 两条链路
 
 默认分支固定 `android-sdk-20261210-1`，定制源码为 `a0808155eac85ec6d573cc6b7691dc061d5fa091`，官方基线为 `f28b62310698ae07044892b21e35b19c227315a3`。正式 SDK ZIP 的 SHA-256 为 `2ff8ab368100864ccef72d93e5629f9523362e5f0e3cc0d6a7483a93af4cf7e0`。本版使用内置日志，并支持由前端启用的 `private_mode` 上屏学习保护。[正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261210-1) · [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b28240c0d9b76987c76d4b0839867cff6e75c6e1/native/rime-sdk.lock.json) · [隐私、日志与设备回归](changes/2026-12-10-rime-private-logging)
