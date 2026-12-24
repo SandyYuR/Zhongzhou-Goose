@@ -1,5 +1,7 @@
 # 2026-12-24 区分资源移除挂载与永久删除
 
+> **后续更正（2026-12-24）** 代码 PR #95 已变基到默认分支 `eede72024`，资源提交重写为 [`ed36b87ca`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/ed36b87ca965e7f405dd97fe4f4eb0d6d89dfbf7)，文档基线更新为 [`de187f774`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/de187f774ea27b568f9d96868e2f1bd20935eb00)。下方本地构建、设备用例与远端 CI 数字对应重写前的提交 `ce01ed72c` 与基线 `9ad5b2ccf`，作为当时验证的历史记录保留；提交映射已对齐重写后的提交与基线。
+
 本页对照[代码 PR #95](https://github.com/SandyYuR/Zhongzhou-Goose/pull/95) 的提交 [`ce01ed72c`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/ce01ed72c9195ba89cbef15f4c184d6ca38c8eb1)。代码基线为 [`9ad5b2ccf`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/9ad5b2ccf909b2cda1faf28312c27846a403aa54)，文档基线为 [`2ccc2228b`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/2ccc2228b50bf93054fe06dfd21a5b4433ad54d0)。改动文件见[提交映射](./commit-map-2026-12-24-resource-import-semantics.json)。
 
 ## 来源与行为
