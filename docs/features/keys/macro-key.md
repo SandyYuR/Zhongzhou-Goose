@@ -11,16 +11,21 @@
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|:----:|------|
 | `type` | string | ✓ | 固定为 `"MacroKey"` |
-| `label` | string | ✓ | 键面主标签 |
+| `label` | string | 普通宏键必填 | 键面主标签，共键可由成员生成 |
 | `altLabel` | string |  | 旧式单槽滑动副标签（按[旧字段规则](/features/keyboard/swipe-actions#单个划动槽位-swipe-swipelabel)解析） |
 | `longPressLabel` | string |  | 长按弹出菜单中的提示标签 |
 | `displayText` | string \| map |  | 与 [overview](/features/keys/overview#显示文本-displaytext-的多模式格式) 一致的多模式显示文本；**填了就按原样显示**，见下文「显示文本优先」 |
-| **`tap`** | object | ✓ | 点击时执行的 [MacroAction](#macroaction-结构) |
+| **`tap`** | object | 普通宏键必填 | 点击时执行的 [MacroAction](#macroaction-结构)，共键省略时使用第一成员 |
+| `sharedLetters` | string[] |  | 依次列出共键字母，决定默认点按、左右划和长按成员 |
 | `swipe` | object |  | 旧式单槽滑动 MacroAction（无方向，见[滑动操作](/features/keyboard/swipe-actions#单个划动槽位-swipe-swipelabel)） |
 | `swipeUp` / `swipeDown` | object |  | 上滑 / 下滑分别执行的 MacroAction（方向只由字段决定） |
 | `swipeUpLabel` / `swipeDownLabel` | string |  | 上滑 / 下滑标签（上滑在上、下滑在下，不受主题「标点位置」影响） |
 | `longPress` | object |  | 长按时执行的 MacroAction |
 | `weight` / `rowHeightPercent` / 颜色字段 | — |  | 与[共通字段](/features/keys/overview#几乎所有按键都通用的字段)相同 |
+
+## 共键字母
+
+在布局编辑器的 MacroKey 中，按顺序填写「共键字母」，用空格分隔。布局 JSON 用 `sharedLetters` 保存成员，例如 `{"type":"MacroKey","label":"q/w","sharedLetters":["q","w"]}`。未另设点按动作时，点按使用第一成员。只有两个成员时，左划发出第一个，右划发出第二个。默认长按会展开全部成员，按住滑到目标再松手即可输入。已设置的长按宏或显式弹出预设优先。
 
 ## MacroAction 结构
 
