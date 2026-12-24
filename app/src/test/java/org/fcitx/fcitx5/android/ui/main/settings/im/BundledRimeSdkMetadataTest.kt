@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [23, 35], application = Application::class, qualifiers = "en")
+@Config(sdk = [30, 35], application = Application::class, qualifiers = "en")
 class BundledRimeSdkMetadataTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private val unknown: String get() = context.getString(R.string.rime_engine_metadata_unknown)
