@@ -1,0 +1,228 @@
+{
+  "base": "3f613198af3d6a969596c76b581c3485dcdb8c1f",
+  "head": "364533cafca71935d59fddf90d7e041b44c45728",
+  "source": "PR #95 · 设置重排、关于页与 EVO 助手 skill",
+  "documentation_baseline": "a1ae8ea3efcfce7a5d4d8d68a1669ab1fb51f7cf",
+  "generated": "2026-12-22",
+  "commits": [
+    {
+      "sha": "bc1a328c433f236b8216a02acc52dbcb710a7c81",
+      "subject": "改进(设置): 按使用流程重排首页分组与子项目",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/group/SettingsGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/documentation.md"
+      ]
+    },
+    {
+      "sha": "d0e47c931c1b6ab9de2a9c74a3aeb4bec670b19b",
+      "subject": "改进(关于): 按应用、版本、来源三层整理页面并补齐图标",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/AboutFragment.kt",
+        "app/src/main/res/drawable/ic_baseline_download_24.xml",
+        "app/src/main/res/drawable/ic_baseline_help_outline_24.xml",
+        "app/src/main/res/drawable/ic_baseline_privacy_tip_24.xml",
+        "app/src/main/res/drawable/ic_baseline_update_24.xml"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md"
+      ]
+    },
+    {
+      "sha": "0db3747ed2a068e65a673666aca13ca7111bd422",
+      "subject": "功能(EVO助手): 内置引擎使用 EVO 专用方案 skill",
+      "files": [
+        "app/src/main/assets/assistants/rime-evo/SKILL.md",
+        "app/src/main/assets/assistants/rime-evo/agents/openai.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/evo-lua-types.lua",
+        "app/src/main/assets/assistants/rime-evo/assets/example/default.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example.dict.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example.schema.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example_english.dict.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example_fixed.dict.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example_table.dict.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example_table.schema.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/lua/evo_example.lua",
+        "app/src/main/assets/assistants/rime-evo/assets/example/notes.txt",
+        "app/src/main/assets/assistants/rime-evo/index.md",
+        "app/src/main/assets/assistants/rime-evo/references/configuration.md",
+        "app/src/main/assets/assistants/rime-evo/references/deployment.md",
+        "app/src/main/assets/assistants/rime-evo/references/diagnosis.md",
+        "app/src/main/assets/assistants/rime-evo/references/evolution.md",
+        "app/src/main/assets/assistants/rime-evo/references/gears.md",
+        "app/src/main/assets/assistants/rime-evo/references/lua.md",
+        "app/src/main/assets/assistants/rime-evo/references/plum.md",
+        "app/src/main/assets/assistants/rime-evo/references/spelling.md",
+        "app/src/main/assets/assistants/rime-evo/references/translation.md",
+        "app/src/main/assets/assistants/rime-evo/references/userdb.md",
+        "app/src/main/assets/assistants/rime-evo/references/weasel.md",
+        "app/src/main/assets/assistants/rime-evo/source-manifest.json",
+        "app/src/main/assets/assistants/rime-evo/system.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantKnowledge.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantWorkspace.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md",
+        "features/configuration-assistants.md"
+      ]
+    },
+    {
+      "sha": "799ab19811e61e4140341fa96e73d4c8c94db979",
+      "subject": "改进(设置): 合并方案更新与数据部署入口",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/MaterialSettingsPagesTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SettingsRoute.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/group/SettingsGroupSpecs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "guide/concepts.md",
+        "guide/installation.md",
+        "guide/quick-start.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/documentation.md"
+      ]
+    },
+    {
+      "sha": "539190b7b2b80affd43300dbc3b447665f821ed7",
+      "subject": "功能(EVO助手): 按引擎选择专用知识并隔离历史",
+      "files": [
+        ".gitattributes",
+        "app/build.gradle.kts",
+        "app/src/main/assets/assistants/rime-evo/LICENSE",
+        "app/src/main/assets/assistants/rime-evo/index.md",
+        "app/src/main/assets/assistants/rime-evo/source-manifest.json",
+        "app/src/main/assets/assistants/rime-evo/system.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantWorkspace.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantKnowledge.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantWorkspace.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperationsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantKnowledgeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantWorkspaceTest.kt"
+      ],
+      "documentation": [
+        "about/credits.md",
+        "features/configuration-assistants.md",
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "3432ad30bb7216d4c208fb0eb1cee86c23f69554",
+      "subject": "修复(EVO助手): 排除生成的辅助码数据表",
+      "files": [
+        "app/src/main/assets/assistants/rime-evo/system.md",
+        "app/src/main/assets/assistants/rime/system.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeAssistantFiles.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeAssistantFilesTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "526e4b1be66e7c43d572903f8c7337f38e7917e4",
+      "subject": "测试(设置): 在偏好树中核对关于页分组",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/MaterialSettingsPagesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md"
+      ]
+    },
+    {
+      "sha": "ebde0987990e4ed0fd6e8812a7c9e6348afac7ea",
+      "subject": "测试(设置): 收集关于页明暗截图",
+      "files": [
+        "tools/collect-material-screenshots.sh"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md"
+      ]
+    },
+    {
+      "sha": "f921eb658d781c8fe75661b89c913f837556624b",
+      "subject": "改进(设置): 将合并入口和键盘布局工具展开一级",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/MaterialSettingsPagesTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/SettingsPage.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/PreferenceScreenFactory.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SettingsRoute.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardEditorPreferences.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardSettingsFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/RimeDataUpdatesFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/group/SettingsGroupSpecs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/direct_rime.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt",
+        "tools/collect-material-screenshots.sh"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "features/editor/layout-editor.md",
+        "features/editor/popup-editor.md",
+        "features/online-editor.md",
+        "features/overview.md",
+        "features/rime-engine-variants.md",
+        "features/rime-enhancements.md",
+        "features/rime-scheme-updates.md",
+        "features/text-editor.md",
+        "features/theme/icon-themes.md",
+        "guide/concepts.md",
+        "guide/installation.md",
+        "guide/quick-start.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/documentation.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    },
+    {
+      "sha": "a28827a4d94e6e4e25eb6e5b32a877ba03f9c095",
+      "subject": "测试(设置): 验证展开入口的明暗截图",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/MaterialSettingsPagesTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md"
+      ]
+    },
+    {
+      "sha": "364533cafca71935d59fddf90d7e041b44c45728",
+      "subject": "修复(设置): 补回用户数据目录标题",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/PreferenceScreenFactory.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-22-settings-reorganization-evo-skill.md"
+      ]
+    }
+  ]
+}

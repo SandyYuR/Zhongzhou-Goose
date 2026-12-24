@@ -8,9 +8,10 @@
 | 功能 | 能做什么 | 详细说明 |
 | --- | --- | --- |
 | 内置 Rime 引擎 | 直接调用 librime，无需安装 Rime 引擎插件 APK；中文方案、完整词典与模型需自行导入 | [方案与部署](/features/rime-enhancements) |
+| 输入方案 | 勾选启用的方案，展开卡片调整候选数量、输入类型、辅助码和模糊音等选项 | [方案设置](/features/rime-enhancements#输入类型-evo-方案) |
 | 方案 ZIP 与数据目录 | 将完整方案导入应用目录或可访问的外部目录，管理多个独立工作目录 | [用户手册](/manual/DIRECT_RIME_USER_GUIDE_zh-CN#导入方案与万象) |
 | 万象更新与高级设置 | 仅万象用户：更新当前目录的方案、词库与模型，以补丁或直写模式编辑配置草稿 | [万象更新](/features/rime-scheme-updates#万象方案更新与高级设置) |
-| 中州韵方案更新 | 在设置首页「中州韵引擎」的「中州韵方案更新」中配置万象更新或自定义更新，按子目录、排除规则单项或批量更新 | [中州韵方案更新](/features/rime-scheme-updates) |
+| 方案与资源更新 | 在设置首页「中州韵引擎 → 方案、资源与部署」中直接配置万象更新或自定义更新，按子目录、排除规则单项或批量更新 | [方案与资源更新](/features/rime-scheme-updates) |
 | Rime AI 助手 | 根据当前工作目录中支持的 YAML 配置生成提案，预览确认后保存并重新部署 | [应用内配置助手](/features/configuration-assistants#rime-ai-助手) |
 | 语言、方案与开关 | 语言键短按交给方案切换中英文，长按打开方案菜单；状态区管理分组开关 | [语言键](/features/keys/language-key) |
 | 候选栏与窗口 | 调整字体、注释、序号、间距和圆角；长候选可横向浏览，展开候选与浮动窗口分别配置；浮动窗口可跟随光标，实体键盘另设位置 | [候选指南](/features/candidate-window) |
@@ -61,9 +62,10 @@
 | 功能 | 能做什么 | 详细说明 |
 | --- | --- | --- |
 | 剪贴板历史与搜索 | 保存、固定、分词选择与本机搜索；可连接 SyncClipboard、Oneclip、ClipCascade | [剪贴板](/features/clipboard-sync) |
-| 输入统计与键盘测试 | 从“设置 → 便捷功能”列表最下方进入统计，按方案和日期查看字数、速度、按频次区分字号与颜色的词云及按键热力；默认关闭，设置页工具栏另提供四种临时测试输入框 | [输入统计](/features/input-statistics) |
+| 输入统计与键盘测试 | 从“设置 → 工具与扩展”列表最下方进入统计，按方案和日期查看字数、速度、按频次区分字号与颜色的词云及按键热力；默认关闭，设置页工具栏另提供四种临时测试输入框 | [输入统计](/features/input-statistics) |
 | 完整备份与恢复 | 默认密码加密 `.fcbak`，可选兼容 ZIP；备份布局、偏好、Rime 数据与导入插件 | [备份](/features/backup-restore) |
-| WebDAV 用户词库同步 | 镜像当前 Rime 实际同步目录及所有设备 ID 子目录；可手动或定时运行 | [WebDAV 同步](/features/webdav-sync) |
+| 用户词管理 | 单个用户词典可备份、恢复、导入或导出；查看和修改同步 ID 及实际同步目录 | [用户词管理](/features/rime-user-dictionaries) |
+| WebDAV 用户词库同步 | 仅同步设备目录下已完成的词典快照，下载后自动由 Rime 合并；可手动或定时运行 | [WebDAV 同步](/features/webdav-sync) |
 | 更新与下载 | 本仓库 Release/Nightly、镜像与 hosts，受支持路径可后台下载和断点恢复 | [更新](/features/update-checker) |
 | 分享导入 | 从系统分享识别支持的布局、主题等文件，处理压缩包 | [共享导入](/features/shared-import) |
 | 文本编辑 | 光标、选择、复制粘贴；默认风格可选择编辑布局，Foxy 使用独立滑动底栏 | [文本编辑](/features/text-editor) |
