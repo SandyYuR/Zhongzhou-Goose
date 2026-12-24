@@ -1,0 +1,39 @@
+{
+  "base": "da9ca7c5842d819e23635f6cc1ae865a6c5c883a",
+  "head": "c9ab96550cae2424214f662352de6f7214d01d2d",
+  "code_tree": "c9ab96550cae2424214f662352de6f7214d01d2d",
+  "documentation_baseline": "203f16133021b8b8f0b8fcc376fd75dcd769bb5e",
+  "generated": "2026-12-23",
+  "commits": [
+    {
+      "sha": "c9ab96550cae2424214f662352de6f7214d01d2d",
+      "subject": "功能(键盘): 编码区为空时空格划动移动输入框光标",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/SpaceSwipeMode.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureViewSwipeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/SpaceSwipeEditorCaretPreferenceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/SpaceSwipeModeTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/swipe-actions.md",
+        "features/keys/space-key.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-23-space-swipe-editor-caret.md",
+        "maintainer/changes/commit-map-2026-12-23-space-swipe-editor-caret.json",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}
