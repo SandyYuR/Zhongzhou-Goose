@@ -27,7 +27,6 @@ fcitx5-android/fcitx5-android  (上游 / upstream)
 
 - **[Fcitx5](https://github.com/fcitx/fcitx5)** —— 项目历史输入法框架，直连 APK 已移除其原生后端
 - **[Rime / librime](https://github.com/rime/librime)** —— 中州韵输入法引擎（本版的唯一输入引擎）
-- **[amzxyz/librime-evo](https://github.com/amzxyz/librime-evo)** —— 内置 EVO 引擎、EVO Lua、EVO Octagram 与 Rime AI 助手的 rime-evo 专用知识，组件和 skill 按各自 BSD-3-Clause 许可分发
 - **[fcitx5-rime](https://github.com/fcitx5/fcitx5-rime)** —— 项目历史 Rime 适配层，直连 APK 已移除；保留贡献致谢
 - **[OpenCC](https://github.com/BYVoid/OpenCC)** —— 中文转换（保留在包内）
 - **[Foxy 输入法](https://github.com/fxliang/foxy)** —— 符号 / 表情 / 颜文字面板的布局与数据格式来源
