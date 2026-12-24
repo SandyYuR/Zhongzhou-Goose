@@ -1,0 +1,34 @@
+{
+  "base": "9ad5b2ccf909b2cda1faf28312c27846a403aa54",
+  "head": "ce01ed72c9195ba89cbef15f4c184d6ca38c8eb1",
+  "code_tree": "ce01ed72c9195ba89cbef15f4c184d6ca38c8eb1",
+  "documentation_baseline": "2ccc2228b50bf93054fe06dfd21a5b4433ad54d0",
+  "generated": "2026-12-24",
+  "commits": [
+    {
+      "sha": "ce01ed72c9195ba89cbef15f4c184d6ca38c8eb1",
+      "subject": "修复(资源): 区分解除挂载与删除资源文件",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceImports.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangUpdateTransaction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsActivity.kt",
+        "app/src/main/res/values/resource_import_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceImportsTest.kt"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-24-resource-import-semantics.md",
+        "maintainer/changes/commit-map-2026-12-24-resource-import-semantics.json",
+        "maintainer/changes/feature-coverage.md",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}
