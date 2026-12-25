@@ -3,6 +3,7 @@
 #include <rime_api.h>
 #include <cstddef>
 #include <cstring>
+#include <type_traits>
 
 /*
  * The Zhongzhou (slim) SDK and the EVO SDK describe different tails of RimeApi.
@@ -260,17 +261,23 @@ static_assert(sizeof(PublishedApi) >= rimeApiExtensionBytes(),
               "the published table must hold the whole extension tail");
 
 // Test/probe helper: publish a typed callback; pass a plain function pointer.
-// A null element pointer clears the slot, mirroring a table that omits the call.
+// Passing nullptr clears the slot, mirroring a table that omits the call. The
+// null case is a separate overload: comparing a lambda or function to nullptr
+// is always true and GCC rejects it under -Waddress.
 template<class F>
 inline void rimeApiSetHandler(RimeApi* api, size_t index, F handler) {
+    static_assert(!std::is_same_v<std::decay_t<F>, std::nullptr_t>,
+                  "pass nullptr to clear an extension slot");
+    // Unary plus decays a captureless lambda to the plain function pointer.
+    const auto entry = +handler;
+    static_assert(sizeof(entry) == sizeof(Ptr), "extension slots hold function pointers");
     Ptr slot = nullptr;
-    if (handler != nullptr) {
-        // Unary plus decays a captureless lambda to the plain function pointer.
-        const auto entry = +handler;
-        static_assert(sizeof(entry) == sizeof(Ptr), "extension slots hold function pointers");
-        std::memcpy(&slot, &entry, sizeof(slot));
-    }
+    std::memcpy(&slot, &entry, sizeof(slot));
     rimeApiSetSlot(api, index, slot);
+}
+
+inline void rimeApiSetHandler(RimeApi* api, size_t index, std::nullptr_t) {
+    rimeApiSetSlot(api, index, nullptr);
 }
 
 }  // namespace direct_rime
