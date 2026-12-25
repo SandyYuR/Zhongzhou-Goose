@@ -65,7 +65,7 @@
 python3 tools/check-junit-results.py
 ```
 
-按改动选择测试类。Windows 用 `gradlew.bat` 和 Python；无 Bash 时以 `git submodule update --init --depth 1 native/rime-prelude`、`./gradlew.bat prepareRimeSdk` 准备。非空 `BUILD_ABI` 优先于 `-PbuildABI`，均未设则构建全部 ABI。
+按改动选择测试类。Windows 使用 `gradlew.bat` 和 Python。先执行 `git submodule update --init --depth 1 native/rime-prelude`，再以 `-PreleaseEvoSdkDir=<目录>` 提供在 Linux 上按当前锁构建的 SDK，见 [native/README.md](native/README.md)。非空 `BUILD_ABI` 优先于 `-PbuildABI`，均未设则构建全部 ABI。
 
 SDK 按锁校验生成 `native/rime-sdk/`，首次准备后才离线，不改生成物／锁来绕过下载问题。开发 SDK 仅通过 `localRimeSdkDir` 接入 Debug，Release 拒绝；保留 `.debug` 后缀。`inputDiagnostics` 与用户统计独立。
 

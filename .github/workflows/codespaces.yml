@@ -17,6 +17,7 @@ on:
       - 'build-logic/**'
       - 'native/*.lock.json'
       - 'tools/*evo-sdk.py'
+      - 'tools/resolve_evo_sources.py'
       - 'tools/verify-direct-rime-apk.py'
       - 'tools/audit-direct-rime-link.py'
   push:
@@ -47,14 +48,20 @@ jobs:
       - name: Build the Codespaces image
         run: docker build --progress=plain -f .devcontainer/Dockerfile -t zhongzhou-codespaces .
 
+      - id: evo
+        run: python3 tools/resolve_evo_sources.py --github
+
       - name: Start the development container
         shell: bash
+        env:
+          EVO_SOURCE_SNAPSHOT: ${{ steps.evo.outputs.snapshot }}
         run: |
           set -euo pipefail
           docker volume create codespaces-gradle-cache
           docker run -d --init --name codespaces-smoke --user vscode \
             --workdir /workspaces/Zhongzhou-Goose \
             -e HOME=/home/vscode -e GRADLE_USER_HOME=/home/vscode/.gradle \
+            -e BUILD_ABI=arm64-v8a -e EVO_SOURCE_SNAPSHOT \
             --mount "type=bind,source=$GITHUB_WORKSPACE,target=/workspaces/Zhongzhou-Goose" \
             --mount type=volume,source=codespaces-gradle-cache,target=/home/vscode/.gradle \
             zhongzhou-codespaces sleep infinity

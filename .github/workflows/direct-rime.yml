@@ -9,6 +9,12 @@ on:
         default: all
   workflow_call:
     inputs:
+      snapshot:
+        type: string
+        required: true
+      shared_abis:
+        type: string
+        default: '[]'
       prototype:
         type: boolean
         required: true
@@ -24,8 +30,23 @@ concurrency:
   group: direct-rime-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  sources:
+    if: inputs.snapshot == ''
+    uses: ./.github/workflows/evo-sources.yml
+  # The manual full suite has two consumers per ABI. PR CI supplies its own
+  # SDKs, and the single-job smoke run builds x86_64 directly.
+  sdk:
+    needs: sources
+    if: inputs.scope == 'all'
+    uses: ./.github/workflows/prepare-evo-sdk.yml
+    with:
+      abis: '["arm64-v8a", "x86_64"]'
+      snapshot: ${{ needs.sources.outputs.snapshot }}
   prototype:
-    if: inputs.prototype || inputs.scope == 'all'
+    needs: [sources, sdk]
+    if: ${{ !cancelled() && !failure() && (inputs.prototype || inputs.scope == 'all') }}
+    env: &evo-env
+      EVO_SOURCE_SNAPSHOT: ${{ inputs.snapshot || needs.sources.outputs.snapshot }}
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
@@ -33,6 +54,13 @@ jobs:
         run: |
           git submodule init
           git submodule update --init --depth 1 native/rime-prelude
+      - uses: ./.github/actions/use-evo-sdk
+        if: needs.sdk.result == 'success' || contains(fromJSON(inputs.shared_abis || '[]'), 'arm64-v8a')
+        with:
+          abi: arm64-v8a
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -70,7 +98,11 @@ jobs:
             direct-rime/build/test-results/testDebugUnitTest/
             ${{ runner.temp }}/leveldb-open-contract/results.json
   android_smoke:
-    if: inputs.engine_device || inputs.scope == 'all' || inputs.scope == 'engine-smoke'
+    needs: [sources, sdk]
+    if: >-
+      !cancelled() && !failure() &&
+      (inputs.engine_device || inputs.scope == 'all' || inputs.scope == 'engine-smoke')
+    env: *evo-env
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
@@ -78,6 +110,13 @@ jobs:
         run: |
           git submodule init
           git submodule update --init --depth 1 native/rime-prelude
+      - uses: ./.github/actions/use-evo-sdk
+        if: needs.sdk.result == 'success' || contains(fromJSON(inputs.shared_abis || '[]'), 'x86_64')
+        with:
+          abi: x86_64
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -108,13 +147,18 @@ jobs:
   # PR CI already runs the app build, full JVM suite and APK audits. Keep this
   # job for manual end-to-end diagnostics only.
   frontend:
+    needs: [sources, sdk]
     if: inputs.scope == 'all'
+    env: *evo-env
     name: Full frontend ARM64 APK
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -124,6 +168,9 @@ jobs:
           packages: platform-tools
       - name: Fetch only the pinned Rime dependencies
         run: git submodule update --init --depth 1 native/rime-prelude
+      - uses: ./.github/actions/use-evo-sdk
+        with:
+          abi: arm64-v8a
       - name: Verify Fcitx sources are absent
         run: |
           test ! -f lib/fcitx5/src/main/cpp/fcitx5/CMakeLists.txt
@@ -146,11 +193,20 @@ jobs:
             app/build/test-results/testFxDebugUnitTest/
             native-link-audit.json
   frontend_android:
-    if: inputs.frontend_device || inputs.scope == 'all'
+    needs: [sources, sdk]
+    if: ${{ !cancelled() && !failure() && (inputs.frontend_device || inputs.scope == 'all') }}
+    env: *evo-env
     name: Full frontend touch and engine tests
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/use-evo-sdk
+        if: needs.sdk.result == 'success' || contains(fromJSON(inputs.shared_abis || '[]'), 'x86_64')
+        with:
+          abi: x86_64
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
       - uses: actions/setup-java@v5
         with:
           distribution: temurin

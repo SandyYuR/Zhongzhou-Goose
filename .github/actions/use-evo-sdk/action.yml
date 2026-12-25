@@ -1,0 +1,17 @@
+name: Use same-run locked EVO SDK
+description: Download the ABI built for this run and pass it through Gradle's release SDK verification.
+inputs:
+  abi:
+    required: true
+    description: Android ABI of the prepared SDK
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v7
+      with:
+        name: evo-sdk-${{ inputs.abi }}
+        path: ${{ runner.temp }}/shared-evo-sdk/${{ inputs.abi }}
+    - shell: bash
+      env:
+        ABI: ${{ inputs.abi }}
+      run: echo "ORG_GRADLE_PROJECT_releaseEvoSdkDir=$RUNNER_TEMP/shared-evo-sdk/$ABI" >> "$GITHUB_ENV"
