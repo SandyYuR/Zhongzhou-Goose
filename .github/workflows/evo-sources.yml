@@ -1,0 +1,22 @@
+name: EVO sources
+
+on:
+  workflow_call:
+    outputs:
+      snapshot:
+        value: ${{ jobs.resolve.outputs.snapshot }}
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    runs-on: ubuntu-22.04
+    outputs:
+      snapshot: ${{ steps.evo.outputs.snapshot }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: evo
+        run: python3 tools/resolve_evo_sources.py --github
