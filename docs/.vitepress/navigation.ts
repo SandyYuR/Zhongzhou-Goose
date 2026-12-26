@@ -109,7 +109,8 @@ const maintenance = [
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '对照索引', link: '/maintainer/changes/' },
-    { text: '最新 · 12-24 资源移除挂载与永久删除', link: '/maintainer/changes/2026-12-24-resource-import-semantics' },
+    { text: '最新 · 12-26 布局助手辅助栏与会话额度', link: '/maintainer/changes/2026-12-26-layout-assistant-aux-bar-tokens' },
+    { text: '12-24 资源移除挂载与永久删除', link: '/maintainer/changes/2026-12-24-resource-import-semantics' },
     { text: '12-24 Direct Boot 锁屏键盘默认回退', link: '/maintainer/changes/2026-12-24-direct-boot-keyboard-rollback' },
     { text: '12-23 空格划动移输入框光标', link: '/maintainer/changes/2026-12-23-space-swipe-editor-caret' },
     { text: '12-23 图标大小与一键重置', link: '/maintainer/changes/2026-12-23-icon-scale' },
@@ -119,6 +120,7 @@ const maintenance = [
     { text: '12-21 Foxy 剪贴板同步提供方与局域网宿主', link: '/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider' },
     { text: '12-21 PR #95 用户词管理与 WebDAV', link: '/maintainer/changes/2026-12-21-user-dictionaries-webdav' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '布局助手辅助栏编辑与会话输出额度 · 2026-12-26', link: '/maintainer/changes/2026-12-26-layout-assistant-aux-bar-tokens' },
       { text: '移除挂载与永久删除 · 2026-12-24', link: '/maintainer/changes/2026-12-24-resource-import-semantics' },
       { text: 'Direct Boot 锁屏键盘默认回退 · 2026-12-24', link: '/maintainer/changes/2026-12-24-direct-boot-keyboard-rollback' },
       { text: '空格划动移输入框光标 · 2026-12-23', link: '/maintainer/changes/2026-12-23-space-swipe-editor-caret' },
