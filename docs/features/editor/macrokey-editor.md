@@ -41,6 +41,7 @@
 | JS 工具 | `js_app:js:<plugin-id>/<app-id>` | 从当前插件目录打开已绑定的 App |
 | 分体键盘开关 | `split_keyboard` | 切换分体设置；实际显示仍受屏幕宽度阈值影响 |
 | 日夜主题切换 | `theme_toggle` | 切换已配置的日间、夜间主题 |
+| 按键副标签开关 | `key_alt_labels_toggle` | 切换主题设置里的「显示按键副标签」，键面小字提示即时隐藏或显示；手势判定不变 |
 | 随机主题 | `random_theme` | 随机选择主题 |
 | 键盘布局管理 | `text_keyboard_layout_profiles` | 打开完整布局管理页，与编辑当前布局、快速切换布局分别提供 |
 | JS 插件设置 | `settings_js_plugins` | 打开语音与工具插件管理页，进入页面不代表授予权限 |
