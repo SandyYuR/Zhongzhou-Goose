@@ -34,6 +34,7 @@ class RimeAssistantActivity : SettingsUiActivity() {
     private var loading: Job? = null
     private var engineObservation: Job? = null
     private var currentEngineBuiltinEvo: Boolean? = null
+    private var reloadAfterSave = false
     private var saving = false
     private lateinit var targetLabel: MaterialTextView
     private lateinit var body: LinearLayout
@@ -76,8 +77,21 @@ class RimeAssistantActivity : SettingsUiActivity() {
         load()
     }
 
+    private fun finishSave() {
+        saving = false
+        reload.isEnabled = true
+        if (reloadAfterSave && !isDestroyed) {
+            reloadAfterSave = false
+            load()
+        }
+    }
+
     private fun load() {
-        if (saving) return
+        if (saving) {
+            reloadAfterSave = true
+            return
+        }
+        engineObservation?.cancel()
         loading?.cancel()
         workspace?.invalidate()
         panel?.let { panelUiState = it.saveUiState(); it.close() }
@@ -102,6 +116,7 @@ class RimeAssistantActivity : SettingsUiActivity() {
                     (flow?.value ?: engineUsesBuiltinEvo) to flow
                 }
                 val usesBuiltinEvo = engine.first
+                check(usesBuiltinEvo == target.evo) { getString(R.string.rime_assistant_stale) }
                 observeEngineSelection(usesBuiltinEvo, engine.second)
                 val skillRoot = if (usesBuiltinEvo) RimeAssistantKnowledge.EVO_ROOT else RimeAssistantKnowledge.GENERIC_ROOT
                 check(currentTarget() == target && currentEngineIdentity() == engineIdentity) {
@@ -150,10 +165,12 @@ class RimeAssistantActivity : SettingsUiActivity() {
 
     private suspend fun currentTarget(): RimeAssistantFiles.Target {
         check(UserManagerCompat.isUserUnlocked(this@RimeAssistantActivity)) { getString(R.string.rime_assistant_locked) }
-        val raw = connection.runOnReady { getAddonSubConfig("rime", "profile-manager") }
+        val (raw, evo) = connection.runOnReady {
+            getAddonSubConfig("rime", "profile-manager") to engineUsesBuiltinEvo
+        }
         return withContext(Dispatchers.IO) {
             val target = WanxiangTarget.from(this@RimeAssistantActivity, raw)
-            RimeAssistantFiles.Target(target.profile, target.path)
+            RimeAssistantFiles.Target(target.profile, target.path, evo)
         }
     }
 
@@ -188,8 +205,7 @@ class RimeAssistantActivity : SettingsUiActivity() {
                 }
             }
         } finally {
-            saving = false
-            reload.isEnabled = true
+            finishSave()
         }
     }
 
@@ -217,8 +233,7 @@ class RimeAssistantActivity : SettingsUiActivity() {
                 }
             }
         } finally {
-            saving = false
-            reload.isEnabled = true
+            finishSave()
         }
     }
 

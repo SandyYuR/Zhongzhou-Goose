@@ -161,6 +161,9 @@ class RimeAssistantWorkspaceTest {
         val snapshot = workspace.capture()
         val response = response(write("new.yaml", JsonNull, "value: new\n"))
         val preview = workspace.propose(response, snapshot)!!
+        current = original.copy(evo = true)
+        assertFalse(workspace.isCurrent(snapshot))
+        assertTrue(runCatching { preview.apply() }.isFailure)
         current = original.copy(profile = "other")
         assertFalse(workspace.isCurrent(snapshot))
         assertTrue(runCatching { preview.apply() }.isFailure)
@@ -507,7 +510,7 @@ class RimeAssistantWorkspaceTest {
 
     @Test fun evoSkillHasItsOwnHistoryNamespaceAndReadsRootSkillKnowledge() = runBlocking {
         val user = temp.newFolder()
-        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath, evo = true)
         val workspace = RimeAssistantWorkspace(
             RuntimeEnvironment.getApplication(),
             target,
