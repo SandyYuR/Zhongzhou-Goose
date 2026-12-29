@@ -185,7 +185,7 @@ internal object LayoutAssistantPatch {
                         changes += "set_aux_bar: "+owner+" — cleared"
                     } else {
                         require(op.containsKey("position") || op.containsKey("sizePercent") || op.containsKey("tabVisibleCount") || op.containsKey("pinLastKey")) { "set_aux_bar needs a field or clear" }
-                        val current = auxConfigs[owner]
+                        val current = auxConfigs[owner]?.takeUnless { it.isDisabled }
                         val position = if (op.containsKey("position")) auxPosition(op["position"]) else current?.position ?: AuxBarPosition.Top
                         val sizePercent = when {
                             op.containsKey("sizePercent") -> auxSizePercent(op["sizePercent"], position)
@@ -456,7 +456,7 @@ internal object LayoutAssistantPatch {
 
     private fun requireAuxOwner(configs: Map<String, AuxBarConfig?>, entryKey: String): String {
         val owner = LayoutJsonUtils.auxBarOwnerKey(entryKey)
-        require(configs[owner] != null) { "Configure the auxiliary bar before editing its keys" }
+        require(configs[owner]?.let { !it.isDisabled } == true) { "Configure the auxiliary bar before editing its keys" }
         return owner
     }
 
