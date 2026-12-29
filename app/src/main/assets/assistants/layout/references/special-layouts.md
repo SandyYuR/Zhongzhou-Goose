@@ -32,7 +32,7 @@
 
 ```json
 {
-  "kawaiiBarButtons":[{"id":"clipboard"}],
+  "kawaiiBarButtons":[{"id":"clipboard"},{"id":"emoji"}],
   "statusAreaButtons":[{"id":"theme"}],
   "toolbarToggleButton":{"id":"toolbar_toggle"},
   "hideKeyboardButton":{"id":"hide_keyboard"}
