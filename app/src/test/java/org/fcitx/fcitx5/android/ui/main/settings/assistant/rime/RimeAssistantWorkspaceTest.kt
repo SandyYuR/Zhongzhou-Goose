@@ -240,6 +240,69 @@ class RimeAssistantWorkspaceTest {
         assertEquals("value: saved\n", File(user, "created.yaml").readText())
     }
 
+    @Test fun committedSaveKeepsItsReceiptWithoutAFalliblePostCommitIdentityRead() = runBlocking {
+        val user = temp.newFolder()
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var identityAvailable = true
+        var identityReads = 0
+        var undos = 0
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target },
+            { source, changes -> save(source, changes).also { identityAvailable = false } },
+            { record -> undos++; undo(record) }, engineIdentity = "original",
+            currentEngineIdentity = { identityReads++; check(identityAvailable); "original" })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("created.yaml", JsonNull, "value: saved\n")), snapshot)!!
+        val result = proposal.apply()
+        assertEquals(RuntimeEnvironment.getApplication().getString(
+            org.fcitx.fcitx5.android.R.string.rime_assistant_saved, 1), result)
+        assertEquals("value: saved\n", File(user, "created.yaml").readText())
+        assertTrue(workspace.canUndo())
+        val readsAfterCommit = identityReads
+        // A completed save is consumed as success; the retained receipt is not permission to
+        // write after identity becomes unavailable. The next operation must still fail closed.
+        assertTrue(runCatching { workspace.undoLastSave() }.isFailure)
+        assertTrue(identityReads > readsAfterCommit)
+        assertEquals(0, undos)
+        assertFalse(workspace.canUndo())
+        identityAvailable = true
+        assertFalse(proposal.canReapply!!())
+        assertEquals("value: saved\n", File(user, "created.yaml").readText())
+    }
+
+    @Test fun committedUndoDoesNotBecomeAFailureIfTheTargetChangesDuringItsCallback() = runBlocking {
+        val user = temp.newFolder()
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        var engine = "original"
+        val workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target },
+            { source, changes -> save(source, changes) },
+            { record -> undo(record); engine = "replacement" },
+            engineIdentity = engine, currentEngineIdentity = { engine })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("created.yaml", JsonNull, "value: saved\n")), snapshot)!!
+        proposal.apply()
+        assertTrue(workspace.canUndo())
+        assertEquals(RuntimeEnvironment.getApplication().getString(
+            org.fcitx.fcitx5.android.R.string.rime_assistant_undone), workspace.undoLastSave())
+        assertFalse(File(user, "created.yaml").exists())
+        assertFalse(workspace.canUndo())
+        assertFalse(proposal.canReapply!!())
+    }
+
+    @Test fun invalidationDuringACommittedSaveDoesNotReportAnUncommittedFailure() = runBlocking {
+        val user = temp.newFolder()
+        val target = RimeAssistantFiles.Target("rime", user.canonicalPath)
+        lateinit var workspace: RimeAssistantWorkspace
+        workspace = RimeAssistantWorkspace(RuntimeEnvironment.getApplication(), target, { target },
+            { source, changes -> save(source, changes).also { workspace.invalidate() } })
+        val snapshot = workspace.capture()
+        val proposal = workspace.propose(response(write("created.yaml", JsonNull, "value: saved\n")), snapshot)!!
+        assertEquals(RuntimeEnvironment.getApplication().getString(
+            org.fcitx.fcitx5.android.R.string.rime_assistant_saved, 1), proposal.apply())
+        assertEquals("value: saved\n", File(user, "created.yaml").readText())
+        assertFalse(workspace.canUndo())
+        assertFalse(proposal.canReapply!!())
+    }
+
     @Test fun sameFamilyDirectorySwitchRejectsAnUnchangedFileInventory() = runBlocking {
         val user = temp.newFolder()
         val other = temp.newFolder()

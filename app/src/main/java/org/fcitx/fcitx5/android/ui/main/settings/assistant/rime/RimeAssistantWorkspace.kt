@@ -55,7 +55,9 @@ internal class RimeAssistantWorkspace(
         withContext(Dispatchers.IO) { record.verify(File(target.path)) }
         requireTarget()
         undo(record)
-        requireTarget()
+        // The owner callback has already completed its reverse transaction. Do not turn a
+        // committed undo into a generic failure with a later, fallible identity read.
+        // The next read/apply/undo still has to pass requireTarget before it can start.
         // A failed reverse deploy leaves the record available for a safe retry.
         if (lastUndo === record) lastUndo = null
         baseline = null
@@ -249,7 +251,10 @@ internal class RimeAssistantWorkspace(
         return AssistantProposal(summary, diff, canReapply = { matches(copy, expected, generation) }, apply = {
             check(matches(copy, expected, generation)) { context.getString(R.string.rime_assistant_stale) }
             val record = save(copy, admitted)
-            requireTarget()
+            // A normal return is the owner's committed outcome, not a new admission point.
+            // Post-commit identity checks can fail after the files have been installed and
+            // would prevent pending-proposal consumption. Keep the receipt while this page
+            // is valid; every later use checks its original target again before any write.
             if (valid) lastUndo = record
             baseline = null
             readRanges.clear()
