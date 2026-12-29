@@ -40,7 +40,7 @@ shortcut 的 Fcitx 修饰名：Ctrl_L/R、Alt_L/R、Shift_L/R、Meta_L/R、Super
 
 | 键型 | 自定义 tap | swipeUp/Down | 自定义长按宏 | 备注 |
 | --- | --- | --- | --- | --- |
-| MacroKey | 必须 | 支持 | 支持 | 标签分别配置；长按宏候选可与 popup 共存 |
+| MacroKey | 普通宏必须；有效 sharedLetters 共键可省略 | 支持 | 支持 | 标签分别配置；长按宏候选可与 popup 共存 |
 | StickyModifierKey | 不支持 | 支持 | 支持 | 内置点击负责锁存修饰 |
 | CapsKey/LayoutSwitchKey/SymbolKey/ReturnKey/BackspaceKey | 不支持 | 支持 | 不替换预设长按 | 要全自定义点击/长按，改 MacroKey 并明确保留原动作 |
 | SpaceKey | 不支持 | 不走这套双槽 | 不替换预设 | 专用旧 swipe，受空格光标滑动设置影响 |
