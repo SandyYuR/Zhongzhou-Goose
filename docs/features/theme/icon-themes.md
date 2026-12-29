@@ -38,6 +38,7 @@
 | --- | --- |
 | `toolbar.virtual_keyboard` | 返回文字键盘的按钮 |
 | `keys.backspace` | 退格按钮 |
+| `toolbar.emoji` | 可选的工具栏表情按钮，默认图标为笑脸 |
 | `toolbar.theme_toggle` | 明暗切换，默认图案是太阳和月亮的线稿 |
 | `toolbar.random_theme` | 工具栏或状态区的随机主题动作 |
 | `toolbar.ai_assistant` | 工具栏或状态区的 AI 助手动作，默认星形图标 |

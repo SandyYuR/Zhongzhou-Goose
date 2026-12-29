@@ -108,6 +108,8 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
+    { text: '12-30 万象下载、WebDAV 与表情动作', link: '/maintainer/changes/2026-12-30-wanxiang-tools' },
+    { text: '12-29 EVO 运行时设置与输入修正', link: '/maintainer/changes/2026-12-29-evo-runtime-and-input' },
     { text: '对照索引', link: '/maintainer/changes/' },
     { text: '最新 · 12-29 PR154 配套责任修正', link: '/maintainer/changes/2026-12-29-pr154-responsibility-fixes' },
     { text: '12-29 布局与外观资源职责', link: '/maintainer/changes/2026-12-29-pr154-responsibilities' },

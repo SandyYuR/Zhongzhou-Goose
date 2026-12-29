@@ -110,7 +110,7 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 音节标签另用 `CandidateTabActionTarget` 保存 generation、`tabsRevision` 与发布列表中的索引。native 比较整组有效 label／span，任一变化都会推进 `tabsRevision`，因此文字相同但跨度变化也必须刷新点击目标。`CandidateAction`、`AuxBarAction`、键盘辅助条、回退辅助条与展开／固定 tabs 都保留该目标，经 `postCandidateTabAction` 进入原有服务队列，并在进入 owner 前后复查；不从最新快照给旧标签重新生成目标。JNI 展示复用与 `Snapshot.isUnchangedRelease` 同样核对 `tabsRevision`。
 
-内置 EVO 的拼音选择绑定原码、光标和显示修订。选择后可继续筛选当前音节之后的编码。预编辑着色由引擎 UTF-8 选区映射到 Android 文本区间。
+librime-evo 的拼音选择绑定原码、光标和显示修订。选择后可继续筛选当前音节之后的编码。预编辑着色由引擎 UTF-8 选区映射到 Android 文本区间。
 
 `PreeditUi` 先放置光标并追加笔画提示。`PreeditTextView` 在键盘和浮动窗口内把 `UnderlineSpan` 换成本地标记，按 `Layout` 的选区路径逐行裁剪，字形下沿预留 0.5 dp 间距，线宽 1 dp。行间和末行都预留空间，切换选区时高度稳定。传给编辑器的 `FormattedText` 保留 Android 下划线。`PreeditLayoutTest` 核对明暗配色、下伸笔画、选区边界及多行像素，`PreeditStrokeDisplayTest` 核对光标和笔画后缀。
 
@@ -224,13 +224,19 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 `gate()` 仍以 `deployFailed_` 为准；降级只解除输入门禁，不等于部署成功、方案完整、词典全部编译或模型能力可用。日志、缺失文件和失败通知保持原样，不自动补文件。回归 `engine_test.cpp` 的可用性用例（主词典、主 prism 解析、`input_types/reset`、`enabled/@0`、`fix_schema_list_order` 与缺文件拒绝）和 `RimeEngineVariantDeviceTest` 的原样方案部署；`ReviewNativeConfigDeviceTest` 在真实 librime 上另核对无会话选择的引号、注释、错误键路径及列表回退，主机 fake API 测试不代替真实 YAML 解析。
 
+### EVO 候选操作
+
+候选编辑先验证会话、版本和笔画筛选后的实际索引。每个引擎实例独立记录是否曾有候选通过查询。收到过有效查询结果，或扩展表超过 31 个指针槽时，严格使用该候选的查询结果。旧短表无法声明查询能力，所有查询均为零时先验证候选存在，再提供兼容菜单。扩展表已增加到 32 槽且尚未支持查询的过渡版本可能隐藏编辑操作。两代引擎都报告 1.18.0，版本号无法区分这项能力。
+
 ### EVO 输入类型
 
 内置槽的 EVO 能力取自 `Native.selectBuiltin()` 对实际链接引擎的识别。`Engine::schemaSelection` 在原有的首列 `0`（未启用）、`1`（已启用）之外，按 EVO 部署结果中明确列出的 `failed_schemas` 标出 `2`（已启用且部署失败）和 `3`（未启用且部署失败）。`SchemeSettingsList` 允许取消已启用的失败项，计算可用方案下限时排除失败项。勾选变更携带 `Target` 交给 `schema-selector`，以 `1` 和 `0` 编码启用状态。部署后从引擎重新加载列表。
 
-打开「输入方案」时，`GenericMultiSelectFragment` 先获取方案列表和当前方案。展开已启用的卡片后，按方案 ID 读取 `runtime-settings/<id>`。`SchemeSettingsList` 优先展示 `input_types`、`page_size`、`aux_types`、`fuzzy_types`，其他组沿用引擎顺序。单选、多选和只读状态依据各组声明。候选数量由方案给出可选值，分页由引擎处理。
+打开「输入方案」时，`GenericMultiSelectFragment` 先获取方案列表和当前方案。展开已启用的卡片后，按方案 ID 读取 `runtime-settings/<id>`。`SchemeSettingsList` 优先展示 `input_types`、`page_size`、`aux_types`、`fuzzy_types`，其他组沿用引擎顺序。单选、多选和只读状态依据各组声明。单选选择后立即提交该值；多选在复选对话框中只修改本地草稿，点确定才按方案声明顺序将所选值一次性提交，空集按方案允许范围处理，无变化不提交，取消或关闭丢弃草稿。回调须确认行仍附着且原设置对象未被回读重建，提交前还要核对对象仍属于当前卡片设置，过期草稿不写入。候选数量由方案给出可选值，分页由引擎处理；`SchemeSettingsListTest` 检查声明顺序和空集，`SchemeSettingsFeedbackTest` 检查确认前零写入、取消与无变化不提交、一次有序写入、过期与已关闭对话框丢弃草稿。
 
-写入 `runtime-setting` 前，`DirectRimeInputTypeOperations` 校验工作目录、引擎身份、部署修订及可选值。应用后回读该方案各组，刷新当前输入的候选展示。部署修订变化时，列表重新加载，旧卡片的异步结果失效。只有引擎返回的运行时设置组为空时，才查询下述旧式输入类型。回归见 `SchemeSettingsFeedbackTest`、`DirectRimeFrontendTest.candidatePageSizeChangesWithoutRedeployment` 和 `DirectRimeFrontendTest.evoSchemeCardSavesCandidatePageSize`。
+内置和外置 EVO 共用运行时设置路径。原生层检查当前引擎的扩展表长度和六个接口（获取组、释放组、获取值、释放值、获取描述和选择设置），缺少任一项就返回空组。引擎运行异常导致的读取失败沿用卡片的重试提示。
+
+写入 `runtime-setting` 前，`DirectRimeInputTypeOperations` 校验工作目录、引擎身份、部署修订及可选值。后端在调用原生写入前清理该方案的设置缓存，覆盖引擎已经修改部分状态又报告失败的情况。应用后回读该方案各组，刷新当前输入的候选展示。部署修订变化时，列表重新加载，旧卡片的异步结果失效。只有引擎返回的运行时设置组为空时，才查询下述旧式输入类型。回归见 `SchemeSettingsFeedbackTest`、`DirectRimeFrontendTest.candidatePageSizeChangesWithoutRedeployment` 和 `DirectRimeFrontendTest.evoSchemeCardSavesCandidatePageSize`。
 
 运行时设置通过页面已有连接写入，按方案 ID 和组 ID 阻止重复提交。写入和回读期间，进度显示在当前组内，其他组可以操作。全部回读结束后恢复方案启停。启停会切换已部署方案集合，沿用部署进度对话框。
 
@@ -288,6 +294,8 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 独立用户词管理页只列当前工作目录中的 Rime 用户词典。备份、恢复、TSV 导入和导出均通过当前引擎的用户词典接口完成；导入与恢复按 Rime 语义合并，不整库替换。操作开始前核对捕获的工作目录、同步目录和同步 ID，若引擎或目录在页面停留期间变化则拒绝写入。
 
+下载用户词典快照时，`UserDictionarySnapshotValidator` 在原子写入的临时文件阶段核对文件名、`/db_name` 和 `/db_type`。EVO 格式还要求 `/record_count` 与数据行数一致。旧格式的 `# no comment` 终止注释解析，之后以 `#@` 开头的词条按数据处理。校验失败保留本地副本并允许重试。
+
 修改同步 ID 时，先验证新 ID 与目标目录不存在大小写冲突；迁移本机设备目录中的完整 .userdb.tsv／旧 .userdb.txt 快照并更新快照所有者，再让引擎更新 installation ID。Rime 更新失败时回滚目录和文件；回滚失败需传播错误并保留恢复现场，不能静默报告成功。
 
 WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典快照，跳过临时文件、其他文件类型及更深层目录。路径须先按设备 ID 和快照名称校验，再通过 `FilePathGuard` 解析目标；远端不能任意写入实际同步根目录。比较记录兼容旧版只保存 `files` 的状态文件，新增的待合并标记缺省为 false。下载到快照后持久记录合并待办；Rime 合并成功后才清除。组字期间的自动与手动同步均推迟并重试，延期不推进下一次定时执行时间。同步连接与控制面租约覆盖镜像和下载后的合并，用户词典管理操作与 WebDAV 共用同步互斥锁。
@@ -305,6 +313,7 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 | 不在布局回调中同步重建视图树；自动形态不写手动偏好，切换后显式重建 | `input/keyboard/BaseKeyboard.kt`、`toggleFloatingMode(persist = false)` |
 | 工具栏尺寸统一换算，44 dp 足迹和 40 dp 最小宽度不随百分比变，候选字体/格子独立 | `input/bar/ToolbarMetrics.kt` |
 | `kawaiiBarPosition` 缺省时均分，0–100 按整组按钮的剩余宽度偏移。溢出时从起点滚动，运行时和预览共用测量逻辑 | `ButtonsLayoutConfig`、`KawaiiBarRowMetrics`、`KawaiiBarRowLayout` |
+| 表情面板是可选动作，使用独立图标槽 `toolbar.emoji`。在状态区打开面板后，动作完成回调只在原窗口仍附着时返回键盘 | `ButtonAction.EmojiAction`、`StatusAreaWindow` |
 | 文件夹限一层。固定按钮独立显示，成员参与重复检查、密码框语音过滤和图标引用检查。首项隐藏时禁止将短按动作转交下一项 | `ButtonsConfig.kt`、`ButtonsCustomizerActivity`、`KawaiiBarComponent` |
 | 文件夹执行前校验当前输入会话和锚点，关闭后沿按钮和宏的既有执行路径分发。取消返回手势保留面板，完成返回优先收起面板 | `ToolbarFolderPopup`、`FcitxInputMethodService`、`StatusAreaWindow` |
 | 浮动移动与四角缩放沿既有帧回调合并；宽、高、位置一次提交，结束同步落地，分离时取消；缩放不走完整工具栏刷新，纯移动不请求键盘布局 | `InputView.commitPendingSize`、`applyFloatingGeometry`、`input/floating/` |
@@ -343,6 +352,7 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 | “合成中”只作用于普通键盘布局预览，不修改保存内容或实际输入状态；常规文本编辑布局与 Foxy `text_editor` 的专用面板预览都不叠加合成态 | `KeyboardPreviewManager`、`TextKeyboardLayoutEditorActivity` |
 | 候选预设是写值动作，不切换模式，数值保持偏好允许范围 | `AppPrefs.Candidates`、`CandidatesPresetsTest` |
 | 符号、表情和颜文字面板固定用 `zh-CN` 选择目录组名，缺失时沿用目录的语言回退。面板独占键盘区，长按浮层在有效抬手时提交 | `SymbolCatalogs` 保留 `recentKey` 和 `Emoticon`。取消触摸时 `SymbolPanelUi` 派发 `DismissAction` 关闭浮层 |
+| 符号、表情、颜文字三类 JSON 独立导入导出；导入上限 4 MiB 原始字节，要求严格 UTF-8、可解析 JSON 和至少一个有效分组，兼容 BOM 与 `//` 行注释；重名追加序号不覆盖，失败不写入 | `SymbolCatalogs.importDocument`／`openDocument`、`UserConfigFiles`、`FileUtil.writeAtomically`；`SymbolCatalogDocumentTest`、`SymbolCatalogParseTest`、`SymbolSettingsFragmentTest` 覆盖导出模板与当前来源、原样内容、重名和边界 |
 | 天鹅风格在首次测量时按网格宽度确定表情列数。颜文字按每组或每批搜索结果的最宽条目与键帽边距统一排为一至三列，测宽沿用兼容语言配置 | `SymbolPanelUi` 的网格条目与底栏按钮沿用键帽外观，分组高亮和搜索按钮使用共享的主题圆角、边距及按压反馈。`SymbolPanelStyleTest` 核对第一轮布局、窄幅、分组换行、底栏外观和 API 30 的颜文字布局 |
 | 天鹅风格通过三个既有 picker 入口使用同一目录、最近记录和策略过滤。搜索只检索当前已过滤目录，按目录次序去重。替换结果后旧网格项失效 | `PickerSearch` 借用 IME 本地编辑器和文字键盘。进入、清空和退出搜索时更新引擎输入代次以拦截旧按键和事件。选择结果时先释放本地连接，再核对原编辑器代次和连接后上屏。关闭后只在当前编辑器及键盘仍有效时返回面板 |
 | 常规文本编辑按偏好解析当前 profile，Foxy 底栏固定读取 `text_editor`，两条读取路径独立 | `TextEditingLayoutResolver`、`TextEditingLayoutLoader.load` / `loadSwipeBar`；新动作仍须进入 `TextEditingWindow.executeTextEditingAction` |
@@ -351,7 +361,9 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 
 字段的用户说明见[按键参考](/features/keys/overview)和[布局编辑器](/features/editor/layout-editor)。特别注意：当前 SymbolKey 默认发送标准句号供方案处理，键面标签不等于上屏字符。
 
-应用正文的左右光标移动由 `HorizontalCursorMover` 读取实际 `InputConnection` 位置与最多两个相邻 UTF-16 码元后调用 `setSelection`，不得落到代理对中间。没有绝对快照且预测位置尚未确认时不继续预测；位置或邻文无效、文本边界、不完整代理对均停止，`setSelection` 拒绝时撤销预测，不退回 DPAD 焦点导航。该规则只保证代理对边界，不是组合音标或 ZWJ 字形簇分段；与 Rime 编码区 UTF-8 光标映射分开维护。
+应用正文的左右移动由 `HorizontalCursorMover`／`CharacterCursor` 读取编辑器快照或有界邻文，按 ICU 扩展字形簇调用 `setSelection`。emoji、肤色修饰、ZWJ 组合、国旗、键帽序列与组合附加符都作为完整字形簇一步跨过，不落在其内部。普通编辑器只接受自洽且可锚定的窗口：未锚定请求先尝试校准，仍不能确认、窗口内容与已知范围矛盾、光标落在代理对中间或字形簇边界内部时不发请求；编辑器明确不提供正文或抛出读取错误时才退回 UTF-16 单位相对移动。超过 1024 个 UTF-16 单元的选区收拢到方向边缘时直接定位，不读取选区正文或调用快照校准。`CursorTracker.reconcile` 只在编辑器快照与最新预测不一致时重置整段历史，快照吻合时保留仍需由迟到回调确认的预测；未知负位置不移动，`setSelection` 拒绝时恢复此前位置并撤销预测，不退回 DPAD 把焦点移出输入框。URI 与 `TYPE_NULL` 继续使用原始方向键；密码／敏感编辑器、Direct Boot 与 JS App 本地输入连接跳过系统 `InputConnection` 正文读取，已有选区先向对应边界收拢。Rime 编码区仍独立使用 UTF-8 光标映射。
+
+`applySelectionOffset` 用于退格滑动选取和文本编辑的选区动作，起点、终点同样按完整字形簇移动并保证起点不大于终点。对于可读取的普通编辑器，选区超过 1024 个 UTF-16 单元时只执行向外扩展：向左只读 `start` 左侧、向右只读 `end` 右侧的有界邻文，不能调用整段选区读取；向内收拢保持原位且不读取正文。窗口内的其他移动先校准选区，仍无法锚定或内容矛盾时不盲移；编辑器明确不可读、敏感编辑器与 Direct Boot 沿用 UTF-16 单位相对移动。`setSelection` 拒绝时恢复先前选区。`CharacterCursorMovementTest` 覆盖组合字形、快速方向输入、迟到回调、长选区外扩与向内收拢、敏感与 Direct Boot 跳过正文读取，`HorizontalCursorMoverTest` 覆盖大选区直接收拢、快照校准、截断窗口与延迟预测。
 
 标点键面与弹出项按布局和预设原文展示，`TextKeyboard.refreshSymbolKeyLabels` 保留样式刷新、辅助标签、字母大小写和显式显示文本的边界，`PopupComponent` 不再通过 Fcitx 标点映射替换标签。旧 `transformPunctuation` 字段继续兼容读取，但不能重接 `PunctuationComponent`、`PunctuationManager`、`chttrans` 页面或旧回调。Rime 的 `punctuator`、通用 YAML 预设和 OpenCC 数据继续保留；`TextKeyboardLabelsTest` 与真实 `DirectRimeFrontendTest.symbolKeysAndPopupsUseRimePunctuation` 分别验证键面和引擎上屏。
 
@@ -391,6 +403,8 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 
 `MainFragment` 首栏按工作流提供输入方案、词库管理、用户词管理、方案、资源与部署和中州韵引擎变体。「方案、资源与部署」由 `RimeDataUpdatesFragment` 直接分组显示「方案与资源更新」和「Rime 数据与部署」的子项，不再经过两个中间菜单。`SettingsRoute.rimeData` 保留为旧快捷方式入口，旧的 `InputMethodConfig` 路由默认打开完整引擎设置页；用户词管理从完整引擎设置页首项进入。合并页及旧数据页的重新部署、同步用户词典和干净部署共用 `MainViewModel` 的进行中状态。干净部署先读取 `clean-deploy-target`，确认后由 owner 再次核对目标。
 
+设置首页末尾的 `SettingsHomeAboutPreference` 以当前 `Const.versionName` 为摘要，点击标题或行区域进入关于页，摘要文字始终可点并直接打开 `UpdateCheckActivity`。`MainFragment` 在 RESUMED 生命周期中仅于 IO 读取 `UpdatePrefs.loadReleaseCache`，不主动联网；存在缓存且 `UpdateRepository.isUpdateAvailable` 为真时，在当前版本后追加主色“（有新版本）”，缓存缺失、损坏或版本不新时只显示当前版本，缓存变化在下次恢复显示时生效。关于页 `AboutFragment` 仍会独立获取最新 Release 并在当前版本摘要提示更新。`SettingsEntryNavigationTest.homeVersionOpensUpdaterAndOnlyNewerCachedReleasesGetABadge` 核对标题与版本的不同目标及缓存判断。
+
 「输入、预编辑与候选」通过 `MainViewModel.requestPreeditMode` 从引擎读取预编辑配置，经 `setImConfig` 保存并回读确认，`rime.conf` 中仍使用 `No`、`ComposingText` 和 `CommitPreview`。单一会话、默认中文和密码框开关沿用原有偏好键。方案名称由已安装方案提供。键盘工具栏和无方案时的「中州韵」使用应用资源，表情分类与 JS 插件宿主统一接收 `zh-CN`。
 
 界面规范与共用组件见[界面设计](./design-system)。AI 面板与设置页通过同一主题入口取色；窗口重新分配标题、正文和操作区时不能重建输入连接或丢掉草稿。授权提示期间隐藏原操作区，关闭后不得重新绑定已失效的编辑器。
@@ -427,6 +441,8 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 `input/bar/KawaiiBarComponent.kt` 继续保留独立的 generation／teardown 护栏：收到更新（含空文本）先使旧预览代次失效并取消预览与超时任务，再检查建议开关及作用域状态；缩略图读取完成后复查任务、代次、开关与 teardown。Inline suggestion 也保留自己的代次、任务取消与 teardown 检查，不能用通知发布身份替代这些视图生命周期约束。
 
 定向回归联合通知、URL 历史、编辑写入和 Kawaii 异步失效，完整入口及 Robolectric／设备覆盖边界见[维护手册](../DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md#剪贴板建议与历史回归)。
+
+`ClipboardEntry.fromClipData` 保存声明列表中的第一个 MIME 类型；`ClipDescription` 的类型列表为空时回退到 `text/plain`，不能直接读取第 0 项。非空列表继续保留首项，不按后续类型重排或猜扩展名。`ClipboardEntryMimeTypeTest` 覆盖空列表回退与首个声明类型保留。
 
 ## 输入统计与键盘测试
 
@@ -474,6 +490,7 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 - **EVO 资料：** 运行引擎识别为 EVO 家族时选择 `assistants/rime-evo`，来源固定为 `amzxyz/librime-evo@b73b55774d7fb79d3cdf8cfbd28fe093e51a7b2e` 的 `.agents/skills/rime-evo`，随包保留 23 个上游文件与 BSD-3-Clause 许可；根 `SKILL.md`、参考和示例均经独立 manifest 与原字节哈希校验。非 EVO 家族使用通用 `assistants/rime`。固定主线 `a3d9822` 的 `engineUsesBuiltinEvoFlow` 虽沿用旧命名，发布值实际来自 `configuredEvoFamily`；外部引擎也可通过已核验的 `evoFamily` 识别为 EVO，不以来源或方案名代替家族判断。Rime 历史与待应用记录使用 `rime`／`rime-evo` 分开的命名空间；家族布尔流变化会重建页面、失效工作区，不应描述为已具备同家族不同引擎身份的全程检查或原子并发隔离。
 - **模板与条目边界：** `数字`、`editor`、`text_editor` 由 `LayoutPurposeTemplates` 经布局管理／编辑器的显式入口加入未保存草稿，不自动切换全局／方案选择或用途偏好，不覆盖已占用名称。助手不能用当前 entry 的 `replace_rows` 伪装跨 entry 新建；模板创建后应重新选定条目并捕获上下文。重命名／复制粘贴与依赖处理沿原生结构操作，不扩大提案字段或 T9 修改权限。
 - **Rime 确认：** 用户配置读取使用 `read_file(path, startLine, endLine)`，每项最多 1000 行；批次与内容预算和资料共享，现有文件必须完整读取后才能替换。提案只允许 `write_file(path, expectedSha256, content)`；已有文件携带原 SHA-256，新建文件使用 `null`，拒绝删除、重复路径和读取／写入混合回复。先展示路径与差异；确认时复核目录、目标和内容指纹、YAML 及整批大小。由唯一 native owner 调用既有配置保存／部署事务；整批准备失败不写入，部署失败沿原事务恢复。模型输出及预览不是保存成功的证据。
+- **写入时核验引擎家族**　`engineUsesBuiltinEvoFlow` 在启动成功后发布实际家族，启动失败或停止时复位。保存和撤销进入维护线程后，再比较请求目标的 `evo` 与当前家族。排队期间切换了家族，即使工作目录相同也会拒绝写入。保存期间收到的重载请求在保存结束后处理。
 - **Rime 撤销：** 只有成功保存并部署后才签发 `RimeAssistantFiles.UndoRecord`，记录被替换文件的原始字节、本次新建集合与应用后完整清单／哈希，仅以页面内存凭据交给 owner。`rime-assistant-undo` 沿停写、恢复旧 journal、再次校验 profile／规范目录／完整内容与配额、反向事务、重启部署执行；失败恢复应用后状态，不签发撤销成功。删除能力只适用于该成功保存记录产生、且删除前仍符合应用后哈希的新建文件，不开放模型 delete 或通用文件删除接口。原文件按字节恢复，保留 BOM／CRLF；撤销记录只成功消费一次，刷新或关闭页面使旧记录失效。
 
 ## 万象方案更新与配置编辑
@@ -528,7 +545,11 @@ JVM与组件渲染不能代替设备上的文件提供方、真实网络续传�
 
 `RimeResourceImports` 从部署后的 `build` 配置识别资源类型和名称。清理失效挂载前会复查当前工作目录、部署代次及同名资源的所有声明。只有编译结果的方案也参与复查。读取失败时保留原挂载，待方案可完整读取后再判断。
 
-用户在资源库确认移除挂载后，清单与旧补丁列表中的对应引用经 `RimeProfileUpdateInstaller` 一起提交，部署失败则恢复。`Action.DELETE` 只移除绑定，不删除清单中的资源或其文件；同一个文件仍可重新挂载。只有显式 `Action.DELETE_ASSET` 才永久删除资源：要求该文件没有挂载、没有源配置或编译结果中的引用、没有残留补丁引用，并先核对辅助码备用文件。工作区原本已因残留补丁处于部分方案降级时，允许逐项解除失效挂载或删除未引用文件，直至失效补丁全部清完后恢复完整部署。其他挂载和导入文件都保留。辅助码还原前核对现用文件与导入内容，原备份缺失或现用文件有外部改动时拒绝覆盖。`RimeResourceImportsTest` 覆盖回滚、仅有编译结果、保留其他挂载、解除挂载与显式删除的区别及辅助码冲突。
+用户在资源库确认移除挂载后，清单与旧补丁列表中的对应引用经 `RimeProfileUpdateInstaller` 一起提交，部署失败则恢复。`Action.DELETE` 只移除绑定，不删除清单中的资源或其文件；同一个文件仍可重新挂载。只有显式 `Action.DELETE_ASSET` 才永久删除资源：要求该文件没有挂载、没有源配置或编译结果中的引用、没有残留补丁引用。工作区原本已因残留补丁处于部分方案降级时，允许逐项解除失效挂载或删除未引用文件，直至失效补丁全部清完后恢复完整部署。其他挂载和导入文件都保留。
+
+辅助码的导入、挂载、启停与解除只修改所属方案 `*.custom.yaml` 中 `build/<symbol>/source` 的标量补丁，值指向 `resource_imports/auxiliary/` 中的单一源文件，不再替换工作目录默认 `.yaml` 或创建新原始备份。新清单的辅助码绑定以 `sourcePatch = true` 标记补丁模式，禁用期间也保留该标记；旧清单缺少该字段时按物理覆盖迁移。一个资源只允许一个源文件；仅将已启用且带有补丁标记的挂载视为托管来源。对未声明托管的手写补丁，即使它与资源路径同值，也会拒绝接管或移除。列表、`source/+` 和映射同样受保护。取消启用或移除挂载会清除托管标量，让方案重新使用默认来源；新式补丁不阻止方案更新刷新默认辅助码文件。`editPatch` 保留其它补丁值，并通过原生部署输出核验实际生效值；覆盖共享辅助码文件时同时核对所有引用该文件的已启用目标。
+
+旧版物理覆盖在后续辅助码操作中尝试一次性迁移。旧版本地备份模式要求旧备份存在，且工作目录现用文件与资源库导入副本长度及摘要一致，校验通过后把备份原文件恢复回默认路径并移除旧备份，否则拒绝并保留现场。共享源模式要求共享原件存在；本地覆盖若存在，其长度及摘要也必须匹配导入副本，校验通过后移除这份覆盖，否则拒绝。迁移后的绑定记录 `sourcePatch = true` 并写入 `source` 标量补丁，手动补丁冲突继续拒绝。覆盖一个被多个辅助码目标共享的资源文件时，同一事务迁移其全部已启用旧绑定并逐个核对方案结果。迁移、替换与部署位于同一事务，失败一起回滚；`protectedPaths` 只保护尚未迁移的旧物理覆盖，防止方案更新先改写它们。`RimeResourceImportsTest` 覆盖回滚、仅有编译结果、挂载和删除区别、手动补丁保护、两种旧版迁移、共享资源批量迁移及冲突拒绝。
 
 `resource-imports-apply` 仅当变更计划没有删除文件、payload 唯一文件为 `resource_imports/manifest.json`、不存在待恢复的 `.wanxiang-update` 事务且当前部署核验通过时，由 `commitCatalogOnly` 原子更新清单，跳过停止引擎和重新部署。部署核验因过期编译结果或挂载不一致抛出 `IllegalArgumentException` 时返回 `false` 回退完整安装事务，其他异常继续传播；失败保留原清单和其他资源文件。通过万象附加包下载的资源在资源库保留「方案附加包」标记，移除挂载不改变该标记或文件。
 

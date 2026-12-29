@@ -18,6 +18,8 @@
 | 直连接入到 2026-10-30 的全部提交 | [2026-10-30 核对基线](./2026-10-30) · [直连版逐提交表](./direct-rime) · [继承与历史表](./inherited) |
 | 2026-10-30 当时的功能覆盖 | [当时的功能与源码覆盖](./feature-coverage-2026-10-30) |
 | 新版 SDK 怎样处理密码框学习与原生日志 | [2026-12-10 敏感输入学习与原生日志](./2026-12-10-rime-private-logging) · [提交映射](./commit-map-2026-12-10-rime-private-logging.json) |
+| 万象下载、WebDAV 与表情动作 | [2026-12-30 核对记录](./2026-12-30-wanxiang-tools) · [提交映射](./commit-map-2026-12-30-wanxiang-tools.json) |
+| EVO 运行时设置与输入修正 | [2026-12-29 核对记录](./2026-12-29-evo-runtime-and-input) · [提交映射](./commit-map-2026-12-29-evo-runtime-and-input.json) |
 
 ## 各轮对照与核对记录
 

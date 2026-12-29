@@ -1,0 +1,163 @@
+{
+  "base": "3583698d2ccf8ac66b26f1e11b25f38ff2558c19",
+  "head": "5f05af6137961579dbb31da0e10a6cd2d3473a34",
+  "code_tree": "ad6e98d89489fdce47c8086eadb13b20d3ee2d0e",
+  "documentation_baseline": "823d3902d18a3bb8dd110e6a8ce2bd0aea6b784b",
+  "generated": "2026-12-29",
+  "commits": [
+    {
+      "sha": "cf8035cb011ed987f5c439417a9a439f2b6fce65",
+      "subject": "修复(剪贴板): 未声明 MIME 类型时按纯文本记录",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/db/ClipboardEntry.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardEntryMimeTypeTest.kt"
+      ],
+      "documentation": [
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "b1090ffa1e2a211fc46facab2161ad2d5cc8a736",
+      "before_rebase": "f0f0944388eb3706b9d7fed533babe657f8167cd"
+    },
+    {
+      "sha": "c8dfa228f3dcdc7468ed9a1915730753c9eb2a07",
+      "subject": "功能(符号): 分别导入导出三类 JSON 数据源和内置模板",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolCatalog.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/SymbolSettingsFragment.kt",
+        "app/src/main/res/values/strings_symbol_catalog.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolCatalogDocumentTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolCatalogParseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/SymbolSettingsFragmentTest.kt"
+      ],
+      "documentation": [
+        "features/symbol-panel.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "8bcb8469023f83f01deaeee592aaf3f628d2d97c",
+      "before_rebase": "81693909741b1418cd1a48070eef1747dc42f735"
+    },
+    {
+      "sha": "42afe91e6fc0051ae8f185663abd666f7c1d5064",
+      "subject": "功能(方案): 多选设置确认后一次提交并检查选项是否过期",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsList.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsFeedbackTest.kt"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "deb3f49142b233c077bc8acbcc9c9958652e3a15",
+      "before_rebase": "dcfd849f2a13cd115903007bf03d9988c0e02703"
+    },
+    {
+      "sha": "941a42679c060a4ee4f2bcee320203606e1156ab",
+      "subject": "功能(关于): 首页显示当前版本与更新提示并支持直达更新",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/AboutFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/SettingsHomeAboutPreference.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/update/UpdateCheckActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/update/UpdateRepository.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "features/update-checker.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "c37b696289b04036f1d085125633951d3804d504",
+      "before_rebase": "2a6dd4900b3f9b09ac6d772746f531ac502dab64"
+    },
+    {
+      "sha": "e514c0ea291e8cf791e8000a97263406be6f84c9",
+      "subject": "修复(引擎): 按实际 EVO 能力适配方案助手、运行时设置与候选操作",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/engine/RimeInputTypes.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeAssistantFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantActivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeEngineOperationsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeInteractionContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputBindingStartupTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeAssistantFilesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeAssistantUndoTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantWorkspaceTest.kt",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/evo.cpp",
+        "direct-rime/src/main/cpp/rime-extensions.h"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "features/rime-enhancements.md",
+        "features/candidate-window.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "2db3eb63f507421d6b636ecaf5f961f7f9d19925",
+      "before_dedup": "63c20011f58a2973d1af5904db798eac08314189",
+      "before_rebase": "6ab46b4e7d20fb4cd53b25c76e26825f5b8553ce"
+    },
+    {
+      "sha": "64e250ee7e18251929d8c5c836e0d7d1e65f02c3",
+      "subject": "功能(光标): 按完整字符移动和扩选并校准连续滑动位置",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/cursor/CharacterCursor.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/cursor/CursorTracker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/cursor/HorizontalCursorMover.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/CharacterCursorMovementTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/cursor/HorizontalCursorMoverTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/swipe-actions.md",
+        "features/keys/backspace-key.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "2993a0b2d5f8f922b73cec0ecc2fa84544079afb",
+      "before_dedup": "23a11061de3433c0ddad2b4ff7c8153e3d9caae1",
+      "before_rebase": "e0b566a8014282e5123b0fa18c4f7d81b5798be7"
+    },
+    {
+      "sha": "3b9c05642d7a8598e5a079b017632818563f33a8",
+      "subject": "功能(辅助码): 用来源补丁切换挂载并迁移旧文件",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceImports.kt",
+        "app/src/main/res/values/resource_import_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceImportsTest.kt"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "previous_sha": "d65b33deeff2b8ca53cf31323e22f4b897aa0776",
+      "before_dedup": "896340781764531800f0308ab270b996420c032c",
+      "before_rebase": "ba492c2d144f1933c5bfbd25248de79ad5f44e33"
+    },
+    {
+      "sha": "5f05af6137961579dbb31da0e10a6cd2d3473a34",
+      "subject": "修复(主题): 解码后显式关闭贴图输入流",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeSurfaceImage.kt"
+      ],
+      "documentation": [
+        "maintainer/changes/2026-12-29-evo-runtime-and-input.md"
+      ],
+      "before_dedup": "d282218b10a06f751627a55f1e3fd2e153829b0c",
+      "before_rebase": "33b409638b0a0b02f4d99f0ee10216a47615192f"
+    }
+  ]
+}

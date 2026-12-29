@@ -37,6 +37,7 @@
 | --- | --- | --- |
 | 输入统计与字词云 | `settings_input_stats` | 打开[统计页](/features/input-statistics)，不自动开启记录 |
 | 语音输入 | `voice_input` | 使用当前语音输入入口，沿用录音权限流程 |
+| Emoji 表情面板 | `emoji` | 打开 Emoji 面板，与「表情和符号」设置入口分别配置 |
 | AI 助手 | `ai_assistant` | 打开或关闭当前助手，沿用插件授权和预览确认上屏 |
 | JS 工具 | `js_app:js:<plugin-id>/<app-id>` | 从当前插件目录打开已绑定的 App |
 | 分体键盘开关 | `split_keyboard` | 切换分体设置；实际显示仍受屏幕宽度阈值影响 |

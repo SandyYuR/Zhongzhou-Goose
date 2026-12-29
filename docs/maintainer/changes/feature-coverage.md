@@ -91,6 +91,12 @@
 | [设置与资源更新](/maintainer/implementation/correctness-contracts#设置与资源更新) | `DirectRimeMaintenanceFiles`、`RimeProfileUpdateInstaller`、`WanxiangUpdateTransaction`；`DirectRimeMaintenanceFilesTest`、`RimeProfileUpdateInstallerTest` |
 | [方案 ZIP 导入](/maintainer/implementation/correctness-contracts#方案-zip-导入) | `RimeProfileImportTransaction`、`DirectRimeProfileOperations.installImported`、后端 `import-profile` 维护入口；`RimeProfileImportTransactionTest`、`DirectRimeProfileOperationsTest`、`DirectRimeFrontendTest.profileImportSelectionAndMigration` |
 
+## 输入与工具更新
+
+[2026-12-30 万象下载、WebDAV 与表情动作](./2026-12-30-wanxiang-tools) 记录词典快照校验、端口提示、下载单位和可选表情动作。
+
+[2026-12-29 EVO 运行时设置与输入修正](./2026-12-29-evo-runtime-and-input) 记录引擎家族、方案多选、候选操作、辅助码来源、光标、符号、剪贴板及版本提示。
+
 ## 增量记录
 
 2026-12-29 PR #154 以固定主线 `a3d9822dac279b66bfc97f58fc2913915de63ba8` 复核布局、外观、图标与字体分工及快照边界；以下链接仅证明源码入口，不代表执行测试。详见[本轮复核](./2026-12-29-pr154-responsibilities)。

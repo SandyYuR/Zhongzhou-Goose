@@ -276,10 +276,11 @@ Windows 文件回归同样须实际覆盖旧文件并核对失败时原件保留
 
 ### 剪贴板建议与历史回归
 
-修改剪贴板建议通知、URL 入库、编辑保存或 Kawaii 异步预览时，在主代码工作区联合运行以下完整测试类；交付语义见[剪贴板建议通知](implementation/correctness-contracts.md#剪贴板建议通知)。
+修改剪贴板建议通知、条目 MIME 解析、URL 入库、编辑保存或 Kawaii 异步预览时，在主代码工作区联合运行以下完整测试类；交付语义见[剪贴板建议通知](implementation/correctness-contracts.md#剪贴板建议通知)。
 
 ```sh
 ./gradlew :app:testFxDebugUnitTest \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardEntryMimeTypeTest' \
   --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationTest' \
   --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardUrlHistoryTest' \
   --tests 'org.fcitx.fcitx5.android.ui.main.ClipboardEditActivityTest' \
@@ -290,6 +291,7 @@ Windows 本机先加载 `D:/GitHub/fx2-rime/tools-env.ps1`，并按[本机构建
 
 | 测试类 | 定向覆盖 | Robolectric SDK |
 | --- | --- | --- |
+| `ClipboardEntryMimeTypeTest` | 空 MIME 列表回退 `text/plain`，非空列表保留首项 | 23 |
 | `ClipboardNotificationTest` | Main 通知、排队更新／清空被新发布覆盖、同一条目引用再次发布、交付前移除监听器，以及真实 Room 重复复制导入与删除交错 | 23、28、35 |
 | `ClipboardUrlHistoryTest` | URL 过滤先于插件处理、URL／邮箱提取保留原文及排序、敏感文本不提取 | 23、28；其中提取用例仅 28 |
 | `ClipboardEditActivityTest` | 真实 Room 写入完成后再结束或复制、失败重试、重复确认、删除和过期加载／保存结果 | 23、28 |

@@ -1,0 +1,93 @@
+{
+  "base": "5f05af6137961579dbb31da0e10a6cd2d3473a34",
+  "head": "6c94bec8d6fe67c3ca0b3cc8e33fa8665bbf914f",
+  "code_tree": "6f580e9906339ecbea17973bdc2017ef33fbd19f",
+  "documentation_baseline": "823d3902d18a3bb8dd110e6a8ce2bd0aea6b784b",
+  "generated": "2026-12-30",
+  "commits": [
+    {
+      "sha": "4cfa3d28c8058b41348561d3f29ad36fb7c235bd",
+      "subject": "修复(WebDAV): 下载后核对用户词典快照身份和记录数",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/UserDictionarySnapshotValidator.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavClient.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavClientTest.kt"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "features/rime-user-dictionaries.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-30-wanxiang-tools.md"
+      ],
+      "before_dedup": "c9269c3a6fe7cfa180b58d7fbade4f180c5fe0aa",
+      "before_rebase": "38d9a62c42d1bf16e40ba1247e588ca0d43a4335"
+    },
+    {
+      "sha": "8d5c411d7d7d353e1f59e85cab1180b9a2ccdec9",
+      "subject": "改进(WebDAV): 提示默认端口并保留完整链接的服务路径",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfig.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavSyncActivity.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavSyncActivityTest.kt"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "maintainer/changes/2026-12-30-wanxiang-tools.md"
+      ],
+      "before_dedup": "4914b6f2878766592012b9ddac25d7c4c8861bb4",
+      "before_rebase": "ecf48c90fe49e53cb01d09ba10bdedea619d3016"
+    },
+    {
+      "sha": "47f27e1d33042cfcdd6298e80646f3f69ebb5cb4",
+      "subject": "改进(万象更新): 统一下载进度和速率的二进制单位",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangDownloadProgress.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivity.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangDownloadProgressTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivityTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "maintainer/changes/2026-12-30-wanxiang-tools.md"
+      ],
+      "before_dedup": "d6b9969db6ca6239714d712a0907ca3b271672b6",
+      "before_rebase": "c6dbcbc61b67ef341a21aad07a0b8cd2640fd125"
+    },
+    {
+      "sha": "6c94bec8d6fe67c3ca0b3cc8e33fa8665bbf914f",
+      "subject": "功能(工具栏): 支持添加表情面板动作与图标槽",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/editing/TextEditingDeviceTest.kt",
+        "app/src/main/assets/assistants/layout/SKILL.md",
+        "app/src/main/assets/assistants/layout/references/actions.md",
+        "app/src/main/assets/assistants/layout/references/configuration.md",
+        "app/src/main/assets/assistants/layout/references/sources.md",
+        "app/src/main/assets/assistants/layout/references/special-layouts.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconTheme.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/action/ButtonAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/status/StatusAreaWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantPatch.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/dialog/MacroEditorDialogFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/icon/IconSlotDefaults.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/BundledIconThemeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/config/ButtonsLayoutConfigTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/layout/LayoutAssistantPatchTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/MacroAppActionTest.kt"
+      ],
+      "documentation": [
+        "features/kawaii-bar.md",
+        "features/theme/icon-themes.md",
+        "features/editor/macrokey-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-30-wanxiang-tools.md"
+      ],
+      "before_dedup": "ae46f048267d5e3fbc0d6a2e2b4d29149868c045",
+      "before_rebase": "1905d472095b62f8ef80c1e886263f2f51ad12e7"
+    }
+  ]
+}
