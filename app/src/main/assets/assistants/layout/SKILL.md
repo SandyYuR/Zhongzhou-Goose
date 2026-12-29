@@ -28,7 +28,7 @@ description: Use when creating, editing, validating, configuring, or troubleshoo
 
 ## 新建一份布局
 
-1. 选择新 profile 或在现有 profile 内新增条目。profile 是一整份文件，方案与层是文件内部结构；不要混用。
+1. 选择新 profile 或在现有 profile 内新增条目。profile 是一整份文件，方案与层是文件内部结构；不要混用。手机已有用途模板：添加布局菜单 →「从模板新建布局…」可新建 `数字`、`editor`、`text_editor` 草稿，详见[原生流程](<references/configuration.md>)。应用内助手应主动引导用户在此创建并切到目标后再请求修改，不能提交新建或跨 entry 操作。
 2. 从完整示例复制，再按请求改。最小示例只证明文件结构；生产字母键盘通常需要完整字母、删除、空格、回车及必要切层入口。
 3. 给每行写二维数组，给每键写真实 `type`。默认功能键依键型自带行为，普通 MacroKey 要写 `tap` 对象；有效 `sharedLetters` 共键可用默认点击。字段和值精确区分大小写。
 4. 先决定输入语义：普通字母和控制键发送键事件；固定短语用宏 `text` 直接提交。显示文字不决定输入。

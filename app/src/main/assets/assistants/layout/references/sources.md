@@ -2,7 +2,7 @@
 
 ## baseline
 
-本次布局重构涉及以下规则时，优先看当前分支而非下方旧版行号：`LayoutObjects.validName/transform`、`LayoutTransferValidation`、`LayoutJsonUtils.resolveSubLayoutStorageLabel/resolveDisplayText/resolveCandidateFilterMode/convertToSaveJson`、`LayoutDataManager.loadSharedLayout`、`SchemaKeyboardBindings`、`CurrentLayoutSource`、`IconTheme.letterSlotOf/resolveEnabledIcon`、`KeyFaceIconLayer`、`LayoutAssistantPatch` 与 `LayoutAssistantWorkspace`。下方网页与上游测试数据只代表各自记录的历史版本。
+当前规则已按布局／主题职责重构后的应用源码复核；不以旧试用分支或“本地重构”作为通用能力基线。涉及以下规则时优先看当前代码而非下方旧版行号：`LayoutPurposeTemplates`、`TextKeyboardLayoutEditorActivity.showTemplateChooser`、`LayoutObjects.validName/transform`、`LayoutClipboard.capture/paste`、`LayoutTransferValidation`、`LayoutJsonUtils.resolveSubLayoutStorageLabel/resolveDisplayText/resolveCandidateFilterMode/convertToSaveJson`、`LayoutDataManager.loadSharedLayout`、`SchemaKeyboardBindings`、`CurrentLayoutSource`、`IconTheme.letterSlotOf/resolveEnabledIcon`、`KeyFaceIconLayer`、`LayoutAssistantPatch` 与 `LayoutAssistantWorkspace`。用途模板仅新增当前套装草稿，助手仍只改当前 entry；筛选、大小写槽、结构复制和主题／图标／字体职责以这些实际消费者为准。下方网页与上游测试数据只代表各自记录的历史版本。
 
 长按菜单、文件夹及布局助手查询依据 `PopupProfiles`、`PopupCandidate`、`PopupComponent`、`TextKeyboard`、`LayoutJsonUtils`、`LayoutMenuCapabilities` 与 `LayoutAssistantPatch`。字段与回退顺序见 [弹出菜单配置](<special-layouts.md#popup-presets>)，自动化覆盖 `PopupProfilesTest`、`LayoutMenuCapabilitiesTest` 和 `LayoutAssistantPatchTest`。
 

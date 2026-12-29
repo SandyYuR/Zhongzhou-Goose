@@ -23,6 +23,8 @@ internal class RimeAssistantWorkspace(
     private val save: suspend (RimeAssistantFiles.Snapshot, Map<String, String>) -> RimeAssistantFiles.UndoRecord?,
     private val undo: suspend (RimeAssistantFiles.UndoRecord) -> Unit = { error("Rime undo is unavailable") },
     private val skillRoot: String = "assistants/rime",
+    private val engineIdentity: String = "",
+    private val currentEngineIdentity: suspend () -> String = { engineIdentity },
 ) : AssistantWorkspace {
     override val kind = if (skillRoot == RimeAssistantKnowledge.EVO_ROOT) "rime-evo" else "rime"
     override val diffLanguage = "yaml"
@@ -32,6 +34,10 @@ internal class RimeAssistantWorkspace(
     private var lastUndo: RimeAssistantFiles.UndoRecord? = null
     private var proposalGeneration = 0L
     private val knowledge by lazy { RimeAssistantKnowledge(context, skillRoot) }
+    // Include backend identity in persisted targets as well as live checks. Family alone is
+    // insufficient: two imported engines can both use the generic knowledge bundle.
+    private val targetId = "rime:${target.profile}:${RimeAssistantFiles.digest(target.path.toByteArray())}:" +
+        RimeAssistantFiles.digest(engineIdentity.toByteArray())
 
     fun invalidate() {
         valid = false
@@ -49,6 +55,7 @@ internal class RimeAssistantWorkspace(
         withContext(Dispatchers.IO) { record.verify(File(target.path)) }
         requireTarget()
         undo(record)
+        requireTarget()
         // A failed reverse deploy leaves the record available for a safe retry.
         if (lastUndo === record) lastUndo = null
         baseline = null
@@ -57,7 +64,15 @@ internal class RimeAssistantWorkspace(
     }
 
     private suspend fun requireTarget() {
-        if (!valid || currentTarget() != target) {
+        val matches = try {
+            valid && currentTarget() == target && currentEngineIdentity() == engineIdentity
+        } catch (error: CancellationException) { throw error }
+        catch (error: Exception) {
+            // A failed identity read must not leave a capability that can revive later.
+            invalidate()
+            throw error
+        }
+        if (!matches) {
             invalidate()
             error(context.getString(R.string.rime_assistant_stale))
         }
@@ -83,11 +98,13 @@ internal class RimeAssistantWorkspace(
         proposalGeneration++
         readRanges.clear()
         return AssistantSnapshot(
-            target = "rime:${target.profile}:${RimeAssistantFiles.digest(target.path.toByteArray())}",
+            target = targetId,
             fingerprint = copy.fingerprint,
             context = buildJsonObject {
                 put("profile", target.profile)
                 put("canonicalPath", target.path)
+                put("engineIdentity", engineIdentity)
+                put("engineFamily", if (skillRoot == RimeAssistantKnowledge.EVO_ROOT) "evo" else "rime")
                 put("files", buildJsonArray {
                     copy.files.forEach { (name, document) -> add(buildJsonObject {
                         put("path", name); put("expectedSha256", document.sha256); put("bytes", document.bytes)
@@ -109,7 +126,7 @@ internal class RimeAssistantWorkspace(
     private fun bound(snapshot: AssistantSnapshot): RimeAssistantFiles.Snapshot {
         val copy = checkNotNull(baseline) { context.getString(R.string.rime_assistant_stale) }
         check(valid && snapshot.fingerprint == copy.fingerprint &&
-            snapshot.target == "rime:${target.profile}:${RimeAssistantFiles.digest(target.path.toByteArray())}") {
+            snapshot.target == targetId) {
             context.getString(R.string.rime_assistant_stale)
         }
         return copy
@@ -232,6 +249,7 @@ internal class RimeAssistantWorkspace(
         return AssistantProposal(summary, diff, canReapply = { matches(copy, expected, generation) }, apply = {
             check(matches(copy, expected, generation)) { context.getString(R.string.rime_assistant_stale) }
             val record = save(copy, admitted)
+            requireTarget()
             if (valid) lastUndo = record
             baseline = null
             readRanges.clear()
