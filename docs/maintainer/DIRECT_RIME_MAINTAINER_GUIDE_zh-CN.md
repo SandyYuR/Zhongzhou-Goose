@@ -153,7 +153,7 @@ cat native/rime-sdk/evo-release.lock.json
 cat native/rime-sdk/sdk-manifest.json
 ```
 
-发行 EVO SDK 只构建 `arm64-v8a` 和 `x86_64`。Windows 使用 `-PreleaseEvoSdkDir=<目录>` 和 `-PevoSourceLock=<清单路径>` 接入发行 SDK。Debug 开发 SDK 可用 `-PlocalRimeSdkDir=<目录>`。离线复用前需完成所选 ABI 的在线准备与校验。[构建与来源验证](engine-update.md#内置-evo-与发布来源)
+Windows 同样使用 Java 实现的下载器：先更新 `native/rime-prelude` 子模块，再执行 `gradlew.bat -PbuildABI=arm64-v8a prepareRimeSdk`，按锁下载并核验所选 ABI。不要把旧 `releaseEvoSdkDir`／`evoSourceLock` 接入步骤当作当前发行准备流程。应用发布 ABI 与 SDK 归档的覆盖范围并非同一概念，矩阵以[引擎与 SDK 更新](engine-update.md#内置-evo-与发布来源)为准。Debug 开发 SDK 可用 `-PlocalRimeSdkDir=<目录>`；离线复用前需完成在线准备与校验。
 
 ### 更新 librime
 

@@ -36,7 +36,7 @@
 
 | 功能 | 能做什么 | 详细说明 |
 | --- | --- | --- |
-| 键盘主题 | 自定义颜色、图片、圆角、磨砂与字体；内置水彩、普蓝成套主题可一并换上布局、图标与副字体；随机主题可复制为自定义主题 | [主题编辑器](/features/theme/theme-editor) · [Monet](/features/theme/monet) · [磨砂](/features/theme/frosted-blur) |
+| 键盘主题 | 自定义颜色、图片、圆角与磨砂；水彩、普蓝等外观可单向绑定图标主题和字体集，不切换键盘布局或音效；随机主题可复制为自定义主题 | [主题编辑器](/features/theme/theme-editor) · [Monet](/features/theme/monet) · [磨砂](/features/theme/frosted-blur) |
 | 图标主题 | 替换按键、工具栏、数字键盘、文本编辑栏与系统按钮图标，可导入导出和二维码分享 | [图标主题](/features/theme/icon-themes) |
 | 设置界面外观 | 明暗、纯黑、Monet、手动配色，Android 11+ 可跟随键盘取色；修改即时生效 | [设置外观](/features/theme/settings-appearance) |
 | 页面动画与返回 | MD3 共享轴为默认，也可选全屏横/纵向推拉；200/300/450 ms；Android 14+ 提供预测性返回，默认关闭 | [动画设置](/features/theme/settings-appearance#动画与返回手势) |

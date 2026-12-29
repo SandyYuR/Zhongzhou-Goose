@@ -70,7 +70,11 @@ API 密钥使用 AES-256-GCM 加密后保存在应用私有设置中，解密所
 
 布局助手使用中州鹅专用布局 skill 与随包语法说明。新增或更改 JS App 动作时，以当前已安装插件声明的 App 清单和稳定 ID 为准；不能用显示名称代替动作 ID，也不能把仅提供语音功能的插件当作 App。插件来源或 App 声明变化后，需要重新生成提案。
 
-布局助手的布局元数据上下文包含当前条目的高度归属、辅助栏配置（`position`、`sizePercent`、`tabVisibleCount`、`pinLastKey`）和普通辅助栏按键。除了按键、行列与高度操作，助手还可以用 `set_aux_bar` 修改辅助栏位置、尺寸、显示数量与 `pin_last_key`，用 `set_aux_keys`、`insert_aux_key`、`delete_aux_key` 增删普通辅助栏按键。写入辅助键要求该条目已有辅助栏配置，没有配置时先 `set_aux_bar`，避免隐式改变该布局的辅助栏回退行为。T9 符号、T9 功能键及其颜色仍不作为操作字段，助手不能通过 `operations` 创建、修改或删除 T9 内容。需要调整 T9 时，请在布局编辑器的「辅助选择栏」中编辑并由原有保存流程落盘。
+布局助手的上下文区分当前预览方案与真正写入的条目：`storageLabel` 标出存储目标，`editingBaseRows` 为真表示正在修改共享基础排列，会影响继承它的方案。布局高度只是既有全局键盘高度的可选覆盖，不是另一套必填设置，普通与分体排列共用所属 owner 的高度与辅助栏。
+
+候选筛选可独立用 `set_candidate_filter_mode` 设置 `pinyin`／`stroke`，`null` 表示删除当前 owner 的覆盖、恢复继承；不需要先创建辅助栏。上下文分别提供有效值、显式覆盖、基础值与禁用状态。该操作不等于写入 JSON `candidate_filter_mode:null`，后者在运行时按拼音处理。
+
+`set_aux_bar` 可修改 `position`、`sizePercent`、`tabVisibleCount` 和 `pinLastKey`（JSON 保存字段仍为下划线命名）；`set_aux_keys`、`insert_aux_key`、`delete_aux_key` 可编辑普通辅助栏按键，要求该 owner 已有配置，没有时先 `set_aux_bar`。T9 符号、功能键及颜色不开放单独的提案字段，普通修改保留现有 `t9`；但 `set_aux_bar` 的 `clear:true` 删除整个辅助栏配置，**也会一并清除其中的 T9**。要仅关闭 T9 使用 `pinLastKey:false`；具体字段按助手协议命名，普通辅助键不迁入 T9。T9 内容需到布局编辑器「辅助选择栏」单独编辑，最终仍由原保存流程落盘。
 
 可以直接说「查一下离线计算器需要哪些权限，把回车上滑设成全选后计算」。助手能按需查询插件、可绑定的 JS App、所需和已授予的权限、服务输入输出声明，以及支持某项能力的工具。它会给出布局修改预览。查询范围限于声明和授权状态，插件源码、设置与密钥均在范围外。应用后仍需保存布局，实际运行时由工具请求权限。详见[宏按键](./keys/macro-key)。
 

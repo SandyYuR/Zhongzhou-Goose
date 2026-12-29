@@ -274,7 +274,7 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 ## 备份与内置资产
 
-- 完整备份先通过 `FcitxDaemon.beginUserDataBackup` 暂停原生写入，再生成缓存归档；`save()` 不能证明 Rime/LevelDB 已停止写入。恢复同样使用已有停机与事务入口。
+- 完整备份先通过 `FcitxDaemon.beginUserDataBackup` 暂停原生写入，再生成缓存归档；`save()` 不能证明 Rime/LevelDB 已停止写入。恢复同样使用已有停机与事务入口。`UserDataManager.export` 在打包前等待默认偏好 `commit()` 成功，使已改名布局文件与方案绑定／全局选择同时进入归档；冲刷失败必须停止导出，不改既有备份格式。回归入口为 `LayoutBackupTest`。
 - 共享目录在归档期间被其他写入者修改时须报错。多个输入法各用独立工作库，不删数据库或 `LOCK` 绕过占用。
 - 更新 `app/src/main/assets/bundled/` 内布局或主题时，在 `data/BundledPresets.kt` 的 `assetSizes` 登记上一版字节数，并在 `originalAssetDigests` 登记已核实旧版内容的 SHA-256；只有长度和摘要同时匹配才能替换。退役资源也必须双重匹配才删除，同长用户改写和摘要未知的旧文件均保留。
 - 用实际旧 Git 对象或发布资产核对尺寸及摘要，不推测历史 APK 的换行字节。纠正登记时，安装器还记录本次更新所匹配的旧版 SHA-256，已有文件只更新可确认的未改原版，保留用户修改。目标文件缺失时不受旧处理记录阻止，按原名补装；删除内置主题不能作为长期禁用补装的标记。`BundledPresetsUpgradeTest` 使用真实旧谷歌图标 JSON 检查升级、同长修改保留、错误旧标记和缺失补装。
@@ -290,7 +290,11 @@ startup 每轮在原 try 外先重置 selection／newActivation，再进入 asse
 
 修改同步 ID 时，先验证新 ID 与目标目录不存在大小写冲突；迁移本机设备目录中的完整 .userdb.tsv／旧 .userdb.txt 快照并更新快照所有者，再让引擎更新 installation ID。Rime 更新失败时回滚目录和文件；回滚失败需传播错误并保留恢复现场，不能静默报告成功。
 
-WebDAV 只枚举各设备目录下完整的用户词典快照，跳过临时文件、其他文件类型及更深层目录。路径须先按设备 ID 和快照名称校验，再通过 `FilePathGuard` 解析目标；远端不能任意写入实际同步根目录。比较记录兼容旧版只保存 `files` 的状态文件，新增的待合并标记缺省为 false。下载到快照后持久记录合并待办；Rime 合并成功后才清除。组字期间的自动与手动同步均推迟并重试，延期不推进下一次定时执行时间。同步连接与控制面租约覆盖镜像和下载后的合并，用户词典管理操作与 WebDAV 共用同步互斥锁。
+WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典快照，跳过临时文件、其他文件类型及更深层目录。路径须先按设备 ID 和快照名称校验，再通过 `FilePathGuard` 解析目标；远端不能任意写入实际同步根目录。比较记录兼容旧版只保存 `files` 的状态文件，新增的待合并标记缺省为 false。下载到快照后持久记录合并待办；Rime 合并成功后才清除。组字期间的自动与手动同步均推迟并重试，延期不推进下一次定时执行时间。同步连接与控制面租约覆盖镜像和下载后的合并，用户词典管理操作与 WebDAV 共用同步互斥锁。
+
+`LayoutSnapshot` 是与上述词典通道独立的**手动布局快照**：仅用户明确确认的设置操作读写 `layouts-v1.json`，不进定时／自动词库任务。v1 包含 `profiles` 原始布局文本、`global`、按方案 ID 的 `bindings`、`numeric`、`editing`，总传输限制 16 MiB，不含主题／字体／词典。接收先整包检查版本、套装名、引用、每份布局的严格传输与编辑器校验，再发布同名同内容复用或另存的文件；选择和用途偏好随名称重映射一起提交。同名不同内容不覆盖本地文件，下载不自动删除其他套装。
+
+上传不存在的远端使用 `If-None-Match:*`，存在时使用 ETag 或修改时间条件；没有可用版本条件时拒绝覆盖，不把客户端确认当并发互斥。安装失败尝试恢复原选择并删除本次新建文件，但当前没有进程级 journal，回滚写盘／删除结果未形成完整恢复保证；存储持续失败或进程中断不在“全部撤回”的承诺内。相关源码／测试入口：`LayoutSnapshot`、`WebDavClient`、`WebDavSyncActivity`、`LayoutSnapshotTest`、`WebDavClientTest`。用户操作与宏隐私提示见[手动布局快照](/features/webdav-sync#手动布局快照)。
 
 ## 键盘形态与渲染
 
@@ -462,7 +466,7 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 - **待应用记录：** `AssistantPendingStore` 与文字历史分离，按助手种类放在本机 `noBackupFilesDir`。只保存经原工作区 `propose` 校验的最终 response、原始只读请求批次、target／源 fingerprint、非密钥连接身份及摘要／diff；不另存捕获时的上下文快照或读取结果，密钥、授权凭据与执行闭包不写入。连接身份仅含 endpoint、model、protocol、revision。存储使用同路径串行锁、UUID 代次与 `AtomicFile`；读取和写入均限制为 8 MiB，并校验字段与 UTF-8，损坏或 I/O 失败不得静默删除记录。关闭页面、离开标签与取消恢复不删除记录。新问题被接受后淘汰旧记录，即使后续捕获失败或取消也不能复活；应用成功仅消费对应代次，不能删除更新的记录。确认清空当前助手历史时也删除其待应用记录。
 - **待应用恢复：** 重进时先只读展示保存的摘要／diff，再通过 `captureForRestore()` 重新捕获工作区；布局恢复不得调用表单提交。核对 target、完整恢复指纹与当前连接授权，按原请求顺序重新执行只读读取，经原 `propose` 校验并重建原生预览，最后再次复核请求票据、存储代次、源与连接，才开放显式应用。恢复不请求模型、不自动执行 operations；源或连接变化时保留只读 diff。布局 `recoveryFingerprint` 仅忽略临时 Inspector 的 `selectedKey`，仍核对布局全文、Profile、entry、方向、compose、`textEditing` 与 JS App 来源；选中键按重新捕获的状态绑定后续应用。普通 `capture()` 与进行中的请求仍严格校验 `selectedKey`，恢复例外不放宽原请求及确认应用的源检查。
 - **布局应用：** 上下文限当前实际条目的布局内容、关联元数据、编辑状态和中州鹅专用布局说明，不聚合其他 Profile、方案或布局的内容。提案先校验，展示该条目及关联元数据的带上下文 JSON diff。用户可在顶部固定的原生键盘切换草稿和提案预览；差异展示不改变完整源指纹或修改范围。按键与排列只改当前条目，`set_height` 沿 `auxBarOwnerKey` 修改共享高度，固定高度的 `text_editor` 栏拒绝此操作。`set_aux_bar` 同样沿 `auxBarOwnerKey` 写入普通辅助栏的位置、尺寸、显示数量与 `pin_last_key`，`set_aux_keys`／`insert_aux_key`／`delete_aux_key` 增删普通辅助栏按键；写入辅助键要求该所有者已有辅助栏配置，缺失时先要求 `set_aux_bar`，不隐式创建配置改变回退行为。清除顶层配置时移除该所有者条目，子布局配置清除为 `null`。动态 JS App 动作只枚举当前插件的有效 App 与稳定 ID，提案还绑定插件声明及脚本来源摘要；来源变更使旧请求与内存提案失效。已有键上未涉及的原动作可以保留，新增或改变动作仍须完整验证。确认时复核 Profile、条目、选中按键、横竖屏、合成态、文本编辑状态、插件来源与全草稿指纹；应用作为一次可撤销的草稿操作，仍由原「保存布局」落盘。目标变化后撤销旧内存提案；同目标的草稿变化仍拒绝应用，只有撤销完整恢复原始源状态时才可能重新启用最后提案。内部历史恢复可恢复由助手清除的源选择，但不能复活外部目标变化或更早代次。离开助手标签须取消请求并撤销内存能力，保留的待应用记录只能按恢复流程重新核验。 `read` 支持 `plugins`、`pluginApps`、`pluginServices`、`pluginHostCapabilities`，省略 `name` 枚举标识，指定标识返回声明或权限状态。服务仅提供描述与输入输出结构。读取不授予权限，也不提供插件源文件、运行时设置或调用入口。
-- **布局提案字段：** `metadata.auxConfig` 只暴露 `position`、`sizePercent`、`tabVisibleCount`、`pinLastKey` 四个字段，`metadata.auxKeys` 指普通辅助栏按键。普通辅助栏按键与配置由 `set_aux_bar`、`set_aux_keys`、`insert_aux_key`、`delete_aux_key` 修改，字段白名单与行内按键校验一致（每栏最多 64 个键）。T9 符号列表、T9 功能键与其配色不作为布局提案字段，也没有对应 mutation operation；T9 内容由布局编辑器单独维护，设置辅助栏配置时保留既有 `t9`、`code_choices` 与 `fixed_symbols`。
+- **布局提案字段：** `storageLabel`／`editingBaseRows` 区分预览方案与实际基础行存储目标，不能把共享 base 的编辑伪装为方案专属修改。`metadata` 提供 `candidateFilterMode`、`candidateFilterModeOverride`、`baseCandidateFilterMode` 与 `auxBarDisabled`，无行的元数据 owner 也有效。`set_candidate_filter_mode(value)` 支持 `pinyin`／`stroke`，`null` 为删除当前 owner 覆盖，不写磁盘 null、不要求先有 aux 配置；普通／split 共用 owner。`metadata.auxConfig` 只暴露 `position`、`sizePercent`、`tabVisibleCount`、`pinLastKey`，`metadata.auxKeys` 为普通辅助键。普通辅助键的 mutation 与行内键白名单一致，每栏最多64键。T9 符号、功能键、颜色没有单独 mutation，普通配置修改保留既有 `t9`；`set_aux_bar(clear:true)` 则清除整个 owner 配置及其 T9，关闭 T9 而保留内容使用 `pinLastKey:false`。旧 `code_choices`／`fixed_symbols` 专用分支已退役，不承诺作为现行模型继续编辑。
 - **提案重用：** 首次应用只提供底部入口，回复中不重复应用按钮。成功应用会消费独立待应用记录；页面内仍只持有最后回复的一份内存提案，撤销回到完整原始状态后才可在该回复末尾重新应用，底部不再同时显示首次应用入口。每次应用重新核对请求票据、连接授权与不可变源快照，不向其他位置重放 JSON operations。新问题、最后回复没有修改、连接或目标失效、关闭页面均不得恢复更早回复的重用能力；已应用提案及撤销凭据不通过聊天历史或待应用存储复活。
 - **Rime 范围：** 打开页面锁定当前 Profile 和规范化的工作目录，读取和写入均限当前根目录中受支持的非词典 YAML 配置。用户词典、Lua、运行状态文件及子目录不进入写入范围，不能接受任意路径、Shell 或远端工具调用。可刷新后重新捕获上下文。
 - **生成数据排除：** 万象 EVO 的 `aux_code.yaml` 虽有 YAML 后缀，实际是大型 TSV 辅助码数据表，不属于助手配置工作区。文件名在允许列表之前排除，因此不会触发普通配置的 256 KiB 单文件上限，也不能被提案覆盖；其他超过上限的普通 YAML 仍失败关闭。

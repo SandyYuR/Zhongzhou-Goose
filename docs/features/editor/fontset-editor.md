@@ -51,8 +51,13 @@
 可在 MacroKey 的应用动作或工具栏按钮中选「字体设定」（`edit_fontset`），从键盘直接打开本编辑器，同样自动选中当前皮肤的绑定字体集；见 [MacroKey 编辑器](/features/editor/macrokey-editor)。切回未绑定字体集的皮肤后恢复使用全局字体，原有全局配置保留。
 :::
 
+## 网页编辑的边界
+
+[在线编辑器](/features/online-editor#字体集目录与角色)可在主题页管理字体集目录，复制并绑定有效集合、编辑及校验角色 JSON、改名、导出 ZIP，并阻止删除仍被网页全局或主题引用的集合；系统和内置集合只读，可先复制。网页按一套有效集合整体应用角色和字号，不逐字段混入全局；字符范围等未知配置随文件保留，不表示浏览器实现了 Android 全部字体匹配规则。网页本地选择不调用手机绑定 API，也不会安装或激活手机字体；手机上的管理与保存仍使用本页所述入口。
+
 ## 相关页面
 
+- [在线编辑器](/features/online-editor)
 - [键盘布局编辑器](/features/editor/layout-editor)
 - [MacroKey 编辑器](/features/editor/macrokey-editor)
 - [主题编辑器](/features/theme/theme-editor)
