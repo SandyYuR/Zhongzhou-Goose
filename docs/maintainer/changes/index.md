@@ -25,6 +25,8 @@
 
 ### 2026-12
 
+- [2026-12-30 编码区光标样式](./2026-12-30-preedit-cursor-style)记录键盘与浮动候选窗的三种样式、方案下游标兼容和验证范围。
+
 - [2026-12-30 librime 1.19.1 与 Android SDK 发布](./2026-12-30-librime-sdk)记录正式 ZIP、源码基线、清单字段与输入法双 ABI 接入验证。[提交映射](./commit-map-2026-12-30-librime-sdk.json)
 
 - [2026-12-30 配置助手 OpenCode 兼容](./2026-12-30-config-assistant-opencode-compat)为布局与 Rime 助手共用的连接增加按连接保存、默认关闭的 OpenCode 兼容开关：仅 Chat／Responses 附加 OpenCode 请求头、会话与消息 ID 及仅描述兼容的 `bash`／`read` 工具，Anthropic 禁用并清除；附[提交映射](./commit-map-2026-12-30-config-assistant-opencode-compat.json)。

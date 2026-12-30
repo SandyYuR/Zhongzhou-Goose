@@ -112,7 +112,9 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 librime-evo 的拼音选择绑定原码、光标和显示修订。选择后可继续筛选当前音节之后的编码。预编辑着色由引擎 UTF-8 选区映射到 Android 文本区间。
 
-`PreeditUi` 先放置光标并追加笔画提示。`PreeditTextView` 在键盘和浮动窗口内把 `UnderlineSpan` 换成本地标记，按 `Layout` 的选区路径逐行裁剪，字形下沿预留 0.5 dp 间距，线宽 1 dp。行间和末行都预留空间，切换选区时高度稳定。传给编辑器的 `FormattedText` 保留 Android 下划线。`PreeditLayoutTest` 核对明暗配色、下伸笔画、选区边界及多行像素，`PreeditStrokeDisplayTest` 核对光标和笔画后缀。
+键盘和浮动候选窗共用 `PreeditUi`。它用 `AppPrefs.keyboard.preeditCursorStyle` 选择当前段下划线（默认）、下游标或隐藏，缓存同时核对面板、字体代次和样式。先按编码的 UTF-16 光标处理插入点，再拼接辅助文字与笔画后缀。方案启用 `soft_cursor` 时只处理插入点处的 `U+2038`。分段着色、辅助文字格式和传给编辑器的 `FormattedText` 独立于样式。
+
+下划线模式中，`PreeditTextView` 把 `UnderlineSpan` 换成本地标记，按 `Layout` 的选区路径逐行裁剪，字形下沿预留 0.5 dp 间距，线宽 1 dp。行间和末行都预留空间，切换选区时高度稳定。`PreeditLayoutTest` 核对明暗配色、下伸笔画、选区边界及多行像素，`PreeditStrokeDisplayTest` 核对光标和笔画后缀，`SettingsEntryNavigationTest` 核对选择、保存和搜索定位。
 
 以下为中州韵定制 SDK 的兼容行为。九键完整音节栏的展示与选中后的候选筛选分别处理。自 SDK `android-sdk-20261120-1`（librime `7c61add0…`）起，音节栏只对九键数字输入显示：当前音节（跳过方案分隔符后）为字母时不生成音节栏，确认前缀后剩余的数字音节仍显示。`UseLiteralTabLabels` 仅在方案存在 `derive/fuzz`、跳过真实前导分隔符后的当前位置为数字且存在反向字母映射时启用字面过滤；没有 `derive/fuzz` 的方案保持原有音节栏和选中行为，包括既有补全与简拼标签。启用时，完整音节栏只显示本音节拼写能匹配当前输入边的 label；模糊派生、简拼、补全或纠错可让候选进入图中，不能据此把其他音节名放进完整音节栏。例如用户九键规则下 `9826` 显示 `zuan:4`，不显示经模糊规则得到的 `zhuan`／`zhuang`；`94826` 显示 `zhuan:5`，`948264` 的 `zhuang:6` 边不再提供派生的 `zuan` 标签。展示投影按原 algebra 顺序保留普通变换和删除语义，也保留 `NormalizeT9TabLabel` 前后相同的 normal、非 correction 派生编码分支，例如万象的“小写派生大写，再将大写映射为数字”。不能把全部 `derive` 都视为音变而跳过，否则会丢掉这条九键编码路径。匹配沿真实 delimiter、canonicalizer 和 prism 边界处理，不用 `isalnum` 猜测分隔符；非数字输入、单键简拼和原始按键标签沿原路径处理。自 SDK `android-sdk-20261125-3`（librime `8c92891f…`）起，音节栏按占用按键数降序排列、同跨度按标签字母序；只重排音节标签，简拼与原始按键标签仍在末尾，标签子集不变。
 
