@@ -25,6 +25,8 @@
 
 ### 2026-12
 
+- [2026-12-30 配置助手 OpenCode 兼容](./2026-12-30-config-assistant-opencode-compat)为布局与 Rime 助手共用的连接增加按连接保存、默认关闭的 OpenCode 兼容开关：仅 Chat／Responses 附加 OpenCode 请求头、会话与消息 ID 及仅描述兼容的 `bash`／`read` 工具，Anthropic 禁用并清除；附[提交映射](./commit-map-2026-12-30-config-assistant-opencode-compat.json)。
+
 - [2026-12-29 PR #154 配套责任修正](./2026-12-29-pr154-responsibility-fixes)逐项追原生契约、网页用户入口、资源完整性及助手／文档说明；记录本地未提交修复与证据边界，纠正此前路径登记／构建通过被当作语义闭环的问题，不代表已经合入或发布。
 
 - [2026-12-29 PR #154 布局、外观与资源职责复核](./2026-12-29-pr154-responsibilities)固定合并后的中性上游基线，覆盖对象依赖、主动模板、通用 T9、大小写与深色图标、单向资源绑定及手动布局快照；仅为本地文档修订，不代表发布或设备验收。附[提交映射](./commit-map-2026-12-29-pr154-responsibilities.json)。

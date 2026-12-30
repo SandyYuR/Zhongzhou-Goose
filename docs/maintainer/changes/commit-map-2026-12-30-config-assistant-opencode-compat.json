@@ -1,0 +1,33 @@
+{
+  "base": "6c94bec8d6fe67c3ca0b3cc8e33fa8665bbf914f",
+  "head": "1a1bea39f9378dbe5f19143d3851dea497a100f6",
+  "code_tree": "aa55c2071d9568495652bddafe824364acaab5ff",
+  "documentation_baseline": "b762ee3e8ed170eb502434a96eb583091553213b",
+  "generated": "2026-12-30",
+  "commits": [
+    {
+      "sha": "1a1bea39f9378dbe5f19143d3851dea497a100f6",
+      "subject": "功能(AI助手): 为配置助手增加 OpenCode 兼容模式",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantConfigStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanel.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPendingStore.kt",
+        "app/src/main/res/values/assistant_strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantClientTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantConfigStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPanelViewportTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantPendingStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/AssistantProtocolTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-30-config-assistant-opencode-compat.md",
+        "maintainer/changes/commit-map-2026-12-30-config-assistant-opencode-compat.json",
+        "maintainer/changes/index.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}
