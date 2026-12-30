@@ -8,13 +8,15 @@
 
 ## 两条链路
 
-默认分支固定 `android-sdk-20261210-1`，定制源码为 `a0808155eac85ec6d573cc6b7691dc061d5fa091`，官方基线为 `f28b62310698ae07044892b21e35b19c227315a3`。正式 SDK ZIP 的 SHA-256 为 `2ff8ab368100864ccef72d93e5629f9523362e5f0e3cc0d6a7483a93af4cf7e0`。本版使用内置日志，并支持由前端启用的 `private_mode` 上屏学习保护。[正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261210-1) · [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/b28240c0d9b76987c76d4b0839867cff6e75c6e1/native/rime-sdk.lock.json) · [隐私、日志与设备回归](changes/2026-12-10-rime-private-logging)
+构建使用所选代码版本的 `native/rime-sdk.lock.json`。标签、定制提交和正式 ZIP 的 SHA-256 以该锁为准。SDK 发布后，输入法需更新版本锁并重新构建 APK 才会带入新版引擎。[默认分支版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/Zhongzhou-Goose/native/rime-sdk.lock.json)
 
 历次 SDK 交付的源码、发布核验、默认分支消费与设备回归按日期记录，现行页只保留下表索引：
 
 | SDK 标签 | 定制源码 | 主要变化 | 交付与验证记录 |
 | --- | --- | --- | --- |
-| `android-sdk-20261210-1`（现行） | `a0808155…` | 隐私上屏学习保护、内置日志、词典查找与编码的内存分配优化 | [发布与适配记录](changes/2026-12-10-rime-private-logging) |
+| `android-sdk-20261230-1`（现行） | `34385224…` | librime 1.19.1，修复按键期间切换方案、切换器按键绑定和用户词典合并计数 | [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/2997f4790ee466f65698fcdba103b49757e65dfb/native/rime-sdk.lock.json) · [发布、来源与接入验证](changes/2026-12-30-librime-sdk) |
+| `android-sdk-20261224-1` | `538880cc…` | librime 1.19.0 | [正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261224-1) |
+| `android-sdk-20261210-1` | `a0808155…` | 隐私上屏学习保护、内置日志、词典查找与编码的内存分配优化 | [发布与适配记录](changes/2026-12-10-rime-private-logging) |
 | `android-sdk-20261207-1` | `5067bc12…` | 回退定制仓库 PR #4 | [正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261207-1) |
 | `android-sdk-20261201-1` | `3d94e2ee…` | 同步上游基线 `492eec0f`；字母输入音节栏、默认关闭的 `_single_first` 单字优先；PR #4 单提交合入并保留贡献署名 | 输入法提交 `ab38ae67c`；[2026-12-01 字母音节栏与 SDK 交付](changes/2026-12-01-letter-tabs-single-first-sdk.md) |
 | `android-sdk-20261125-4` | `83fbd081…` | 同步上游 1.18.0（基线 `1c0a468e`）；音节栏跨度降序、同跨度字母序；选中音节后保留方案模糊派生的音节 | 输入法提交 `1b8cbf2c0`（默认分支头 `f48ab5742`）；[2026-11-25 九键音节栏记录](changes/2026-11-25-t9-tab-fuzzy-order.md) |
@@ -201,15 +203,15 @@ git switch -c "$rime_update_branch" origin/zhongzhou
 
 `build/android-sdk-*` 前缀会自动触发 Android SDK CI；任意临时分支名不一定触发它。普通分支构建只上传 Actions 产物，不创建 SDK Release。
 
-若本次同步官方核心，先配置好 `upstream` 指向 `https://github.com/rime/librime.git`，再执行：
+同步官方核心前，先将 `upstream` 指向 `https://github.com/rime/librime.git`，补齐完整祖先历史。用 Git 共同祖先确定变基起点。部分 SDK 清单中的 `upstream_commit` 早于实际基线，应用锁仍需按发布清单填写该字段。[来源差异示例](changes/2026-12-30-librime-sdk)
 
 ```sh
 git fetch upstream master
-rime_old_upstream=$(python3 -c 'import json; print(json.load(open("downstream/manifest.json"))["upstream_commit"])')
+rime_old_upstream=$(git merge-base HEAD upstream/master)
 git rebase --onto upstream/master "$rime_old_upstream"
 ```
 
-逐项核对被重放的独有补丁。官方已包含或代码等效的改动不再重复合入；同一补丁仍有独有部分时只保留那部分。处理冲突后更新 `downstream/manifest.json` 的官方基线与现行补丁说明；原迁移记录中的历史 SHA 不应假装成新提交。变基需要完整祖先历史，浅克隆须先补齐。
+逐项核对被重放的独有补丁。官方已包含或代码等效的改动不再重复合入；同一补丁仍有独有部分时只保留那部分。处理冲突后更新 `downstream/manifest.json` 的官方基线与现行补丁说明；原迁移记录中的历史 SHA 不应假装成新提交。
 
 ## 二、升级选定的依赖或插件
 

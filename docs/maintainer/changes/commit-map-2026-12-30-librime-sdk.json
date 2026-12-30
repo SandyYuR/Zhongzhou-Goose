@@ -1,0 +1,24 @@
+{
+  "base": "1a1bea39f9378dbe5f19143d3851dea497a100f6",
+  "head": "2997f4790ee466f65698fcdba103b49757e65dfb",
+  "code_tree": "34b7ad3f94eaa9f150397b01d16200e30d2ae651",
+  "documentation_baseline": "fbf4c30de78e77ac66facd7cc4ec663fbecf0700",
+  "generated": "2026-12-30",
+  "commits": [
+    {
+      "sha": "2997f4790ee466f65698fcdba103b49757e65dfb",
+      "subject": "构建(引擎): 更新 librime 1.19.1 Android SDK 锁",
+      "files": [
+        "native/rime-sdk.lock.json"
+      ],
+      "documentation": [
+        "maintainer/engine-update.md",
+        "maintainer/changes/2026-12-30-librime-sdk.md",
+        "maintainer/changes/commit-map-2026-12-30-librime-sdk.json",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}

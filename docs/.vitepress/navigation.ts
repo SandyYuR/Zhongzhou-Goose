@@ -125,6 +125,7 @@ const maintenance = [
     { text: '12-21 Foxy 剪贴板同步提供方与局域网宿主', link: '/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider' },
     { text: '12-21 PR #95 用户词管理与 WebDAV', link: '/maintainer/changes/2026-12-21-user-dictionaries-webdav' },
     { text: '2026-12', collapsed: true, items: [
+      { text: 'librime 1.19.1 与 SDK 发布 · 2026-12-30', link: '/maintainer/changes/2026-12-30-librime-sdk' },
       { text: '配置助手 OpenCode 兼容 · 2026-12-30', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },
       { text: 'PR #154 配套责任修正 · 2026-12-29', link: '/maintainer/changes/2026-12-29-pr154-responsibility-fixes' },
       { text: 'PR #154 布局、外观与资源职责 · 2026-12-29', link: '/maintainer/changes/2026-12-29-pr154-responsibilities' },
