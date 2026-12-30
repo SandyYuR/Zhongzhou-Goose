@@ -163,7 +163,9 @@ Markdown 表格以 `colorSurfaceContainerLow` 为连续整行底色，表头混�
 
 集合包的根 `manifest.json` 可位于任意条目位置；只要清单存在，就交给集合包解析器校验，错误版本或损坏清单不会退回单主题解析。压缩输入上限 128 MiB，文件数含目录最多 512，单条目最多 64 MiB、JSON 最多 4 MiB、清单最多 1 MiB、解压合计最多 192 MiB；拒绝越界路径与规范化后重复的文件名。导出字体只打包配置实际引用的文件。
 
-`Theme.Custom.boundIconTheme` 与 `boundFontSet` 在主题生效时统一同步。图标绑定保留全局选择，切回无绑定主题时恢复；`disabled_categories` 在取文字或解析 SVG／文件图标前生效。绑定字体位于 `fonts/theme-fontsets/<name>/fontset.json`，`ConfigProviders` 的有效文件入口同时用于读取、监听和刷新；`FontsetEditorActivity` 捕获打开时的文件并在保存时使用，避免皮肤切换后写错配置。未绑定或文件不存在时回退全局字体。
+主题资源绑定由 `ThemeResource`、`ThemeManager` 与相应资源管理器维护，不能继续通过已删除的 `Theme.Custom.boundIconTheme` 字段推断有效选择。包默认、用户绑定和当前有效值分开；图标主题／字体集两类各自整体选取，显式解除采用最新全局选择，不覆盖全局也不逐槽／逐字号混合。布局与音效旧字段只作兼容数据，不再提供主题切换入口；`CustomThemeSerializer` 忽略旧图标绑定字段。
+
+`disabled_categories` 在取文字或解析 SVG／文件图标前生效。绑定字体配置仍位于 `fonts/theme-fontsets/<name>/fontset.json`，文件优先本集目录、再回共享 `fonts/`；共享水彩字体不成为只能私用的附件。`ConfigProviders` 的有效文件入口用于读取、监听和刷新；`FontsetEditorActivity` 锁定打开时文件，防止换主题后写错。集合切换整体替换角色／字号并清理旧字体，不把上个主题空缺角色残留进来。字体集改名更新引用，被引用时拒绝删除；用户主动删改内置集合后不因下次安装擅自重建。相关入口与测试：`ThemeResourceBindingTest`、`FontSetTest`、`FontSetIntegrationTest`、`FontSets`、`BundledPresets`。
 
 本轮未移植 Tigcitr 独立的布局／音效集管理与字符范围字体系统，因此相关集合包组件明确拒绝；`file:` 图标仍使用既有图标 ZIP 单独传递。没有将 TigerClaw 引擎、专有配置或第三方皮肤素材加入代码 PR。20 份来源皮肤只通过本地 `TIGCITR_SKINS_DIR` 参与兼容验收，不作为仓库 fixture。
 

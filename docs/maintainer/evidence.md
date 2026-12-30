@@ -556,6 +556,7 @@
 - <a href="./changes/commit-map-2026-12-23-icon-scale.json" download>commit-map-2026-12-23-icon-scale.json</a>
 - <a href="./changes/commit-map-2026-12-23-space-swipe-editor-caret.json" download>commit-map-2026-12-23-space-swipe-editor-caret.json</a>
 - <a href="./changes/commit-map-2026-12-23-clipboard-keywords-url-suggestion.json" download>commit-map-2026-12-23-clipboard-keywords-url-suggestion.json</a>
+- <a href="./changes/commit-map-2026-12-29-pr154-responsibilities.json" download>commit-map-2026-12-29-pr154-responsibilities.json</a>
 - <a href="./changes/commit-map-2026-12-24-resource-import-semantics.json" download>commit-map-2026-12-24-resource-import-semantics.json</a>
 - <a href="./changes/commit-map-2026-12-24-direct-boot-keyboard-rollback.json" download>commit-map-2026-12-24-direct-boot-keyboard-rollback.json</a>
 - <a href="./changes/commit-map-2026-12-17-pr95-scheme-settings.json" download>commit-map-2026-12-17-pr95-scheme-settings.json</a>
