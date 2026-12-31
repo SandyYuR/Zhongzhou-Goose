@@ -1,5 +1,7 @@
 # 2026-12-31 辅助选择栏预览直接编辑
 
+> **后续复核（2026-12-31）** 代码已合入默认分支 `Zhongzhou-Goose`，手册已合入 `docs` 并部署到 GitHub Pages。ARM64 和 x86_64 签名构建、单元测试、设置页面测试以及 API 34、35、36 的导航测试均已通过。下文记录推送前的本地验证。 [代码提交](https://github.com/SandyYuR/Zhongzhou-Goose/commit/bf344edcc08876ca57f652b3463109c058160fe8) · [手册提交](https://github.com/SandyYuR/Zhongzhou-Goose/commit/7e2e4391966cca4f2904f66aef36a0d35ad68d83) · [Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/52866037401) · [Material settings UI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/52866037325) · [Docs](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/52866037414)
+
 本轮代码提交于本地分支 `feat/aux-bar-preview-selection`，提交为 `bf344edcc08876ca57f652b3463109c058160fe8`，尚未推送。文档从 `docs` 分支 `6727ab90b3293e564494ddb86e70c700857d4ca1` 建立独立 worktree，并在该分支单独提交。本页记录当前本机工作区的实现与验证，不代表已合入默认分支或发布。
 
 ## 编辑器行为
