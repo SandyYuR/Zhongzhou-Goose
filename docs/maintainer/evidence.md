@@ -503,7 +503,7 @@
 
 说明：[direct-rime](/maintainer/changes/direct-rime) · [feature-coverage](/maintainer/changes/feature-coverage) · [index](/maintainer/changes/) · [2026-10-30](/maintainer/changes/2026-10-30) · [inherited](/maintainer/changes/inherited) · [2026-11-05](/maintainer/changes/2026-11-05) · [2026-11-22](/maintainer/changes/2026-11-22-code-doc-gap-review) · [2026-11-26](/maintainer/changes/2026-11-26-sticky-modifier-key) · [2026-11-27](/maintainer/changes/2026-11-27-sticky-modifier-polish) · [2026-12-01 WebDAV](/maintainer/changes/2026-12-01-webdav-sync) · [2026-12-08 虎鹅主题、图标与字体模块同步](/maintainer/changes/2026-12-08-icon-font-ui) · [2026-12-13 PR #117](/maintainer/changes/2026-12-13-pr117-input-perf-and-editor-hardening) · [2026-12-21 Foxy 剪贴板同步提供方](/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider) · [2026-12-23 空格划动移动输入框光标](/maintainer/changes/2026-12-23-space-swipe-editor-caret) · [2026-12-23 图标大小与一键重置](/maintainer/changes/2026-12-23-icon-scale) · [2026-12-23 剪贴板字串提取与地址栏网址建议](/maintainer/changes/2026-12-23-clipboard-keywords-url-suggestion) · [2026-12-24 资源移除挂载与永久删除](/maintainer/changes/2026-12-24-resource-import-semantics) · [2026-12-24 Direct Boot 锁屏键盘默认回退](/maintainer/changes/2026-12-24-direct-boot-keyboard-rollback) · [万象下载、WebDAV 与表情动作](/maintainer/changes/2026-12-30-wanxiang-tools) · [EVO 运行时设置与输入修正](/maintainer/changes/2026-12-29-evo-runtime-and-input)
 
-::: details 原始文件（66 个）
+::: details 原始文件（68 个）
 
 - <a href="./changes/candidate-coalescing-experiment-2026-12-06.patch" download>candidate-coalescing-experiment-2026-12-06.patch</a>
 - <a href="./changes/commit-map-2026-10-30.json" download>commit-map-2026-10-30.json</a>
@@ -571,6 +571,8 @@
 - <a href="./changes/commit-map-2026-12-30-config-assistant-opencode-compat.json" download>commit-map-2026-12-30-config-assistant-opencode-compat.json</a>
 - <a href="./changes/commit-map-2026-12-30-librime-sdk.json" download>commit-map-2026-12-30-librime-sdk.json</a>
 - <a href="./changes/commit-map-2026-12-30-wanxiang-tools.json" download>commit-map-2026-12-30-wanxiang-tools.json</a>
+- <a href="./changes/commit-map-2026-12-31-config-assistant-codex-compat.json" download>commit-map-2026-12-31-config-assistant-codex-compat.json</a>
+- <a href="./changes/commit-map-2026-12-31-grid-keyboard.json" download>commit-map-2026-12-31-grid-keyboard.json</a>
 
 :::
 
