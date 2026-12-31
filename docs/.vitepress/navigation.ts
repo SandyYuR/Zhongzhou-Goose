@@ -110,6 +110,7 @@ const maintenance = [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
     { text: '最新 · 12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
     { text: '最新 · 12-31 配置助手 Codex 兼容', link: '/maintainer/changes/2026-12-31-config-assistant-codex-compat' },
+    { text: '最新 · 12-31 Foxy LLM 助手适配与 Codex 兼容', link: '/maintainer/changes/2026-12-31-foxy-llm-assistant-codex-adaptation' },
     { text: '12-30 配置助手 OpenCode 兼容', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },
     { text: '12-30 万象下载、WebDAV 与表情动作', link: '/maintainer/changes/2026-12-30-wanxiang-tools' },
     { text: '12-29 EVO 运行时设置与输入修正', link: '/maintainer/changes/2026-12-29-evo-runtime-and-input' },
@@ -129,6 +130,7 @@ const maintenance = [
     { text: '2026-12', collapsed: true, items: [
       { text: '辅助选择栏预览直接编辑 · 2026-12-31', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
       { text: '配置助手 Codex 兼容 · 2026-12-31', link: '/maintainer/changes/2026-12-31-config-assistant-codex-compat' },
+      { text: 'Foxy LLM 助手适配与 Codex 兼容 · 2026-12-31', link: '/maintainer/changes/2026-12-31-foxy-llm-assistant-codex-adaptation' },
       { text: '编码区光标样式 · 2026-12-30', link: '/maintainer/changes/2026-12-30-preedit-cursor-style' },
       { text: 'librime 1.19.1 与 SDK 发布 · 2026-12-30', link: '/maintainer/changes/2026-12-30-librime-sdk' },
       { text: '配置助手 OpenCode 兼容 · 2026-12-30', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },

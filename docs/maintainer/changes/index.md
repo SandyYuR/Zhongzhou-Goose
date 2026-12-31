@@ -22,10 +22,13 @@
 | EVO 运行时设置与输入修正 | [2026-12-29 核对记录](./2026-12-29-evo-runtime-and-input) · [提交映射](./commit-map-2026-12-29-evo-runtime-and-input.json) |
 | 辅助选择栏预览直接编辑 | [2026-12-31 核对记录](./2026-12-31-aux-bar-preview-editor) |
 | 配置助手 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-config-assistant-codex-compat) |
+| Foxy LLM 助手适配与 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-foxy-llm-assistant-codex-adaptation) |
 
 ## 各轮对照与核对记录
 
 ### 2026-12
+
+- [2026-12-31 Foxy LLM 助手适配与 Codex 兼容](./2026-12-31-foxy-llm-assistant-codex-adaptation)记录宿主把 Foxy 尾部普通按钮行固定为操作区，以及随包 LLM 助手移植 Codex 兼容请求形态、保留面板内只读回复框；附验证范围与未提交说明。
 
 - [2026-12-31 配置助手 Codex 兼容](./2026-12-31-config-assistant-codex-compat)为布局与 Rime 助手共用的连接增加按连接保存、默认关闭且与 OpenCode 互斥的 Codex 兼容开关：仅 Chat／Responses 附加 Codex CLI 请求头、同一会话 UUID 与 Responses 流式扩展字段；记录验证范围。
 

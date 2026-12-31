@@ -97,6 +97,10 @@ Chat Completions 同样检查 `finish_reason` 和 `refusal`，不会把达到长
 
 开启后，助手附加 OpenCode 请求头并请求流式响应。宿主缓冲响应正文，脚本在接收完成后解析 SSE，再一次性显示回复和临时预览；面板不逐字刷新。主机授权、密钥归属和确认上屏流程继续使用当前服务的规则。
 
+### Codex 兼容
+
+每个服务配置另有独立的 **Codex 兼容模式** 开关，默认关闭。它同样只适用于 Chat Completions 和 Responses；Anthropic Messages 忽略此开关并保持普通请求。开启后，助手发送 `User-Agent: codex_cli_rs/0.178.0`、`originator: codex_cli_rs`，并让 `session-id`、`thread-id`、`x-client-request-id` 共用本次运行生成的一个会话 UUID；请求头改用 `Accept: application/json, text/event-stream`，请求体 `stream` 为 `true`，附带 `bash`、`read` 两个仅作兼容占位的工具描述（宿主不会执行模型工具）。Responses 还会发送 `tool_choice: "auto"`、`parallel_tool_calls: false`、`include: ["reasoning.encrypted_content"]`，并以该会话 UUID 作为 `prompt_cache_key`。回复仍在宿主缓冲后一次性解析和显示。若同一服务同时打开 OpenCode 与 Codex 兼容，以 Codex 为准，不附加 OpenCode 请求头。
+
 ### 自定义地址改在哪里
 
 这个功能需要两层配合：
@@ -129,11 +133,12 @@ Chat Completions 同样检查 `finish_reason` 和 `refusal`，不会把达到长
 `foxy.editor`、`foxy.credentials.list`、`foxy.http.request` 和增量对话框操作。
 语音插件仍仅按 `voice.asr` 注册，不会把文本助手加入语音服务列表。
 
-内置脚本合入用户提供的 `llm-assistant-1.23.js` 新增用途和三种语言文案，
-当前适配保留三协议、动态端点和确认上屏流程；对齐了参考脚本的命名服务槽和纯文本回复，打开面板时不会批量授权主机。OpenCode 请求头由上文的兼容开关按服务配置启用。
+内置脚本合入用户提供的 `llm-assistant-1.23.js` 新增用途和三种语言文案，以及 Foxy 1.8 的 Codex 兼容请求形态，
+当前适配保留三协议、动态端点和确认上屏流程；对齐了参考脚本的命名服务槽和纯文本回复，打开面板时不会批量授权主机。OpenCode 与 Codex 请求头由上文的兼容开关按服务配置启用。
 没有主动替换时，内置助手继续优先于历史同 ID 导入记录，已有设置和密钥沿用。只有从插件设置确认的同 ID 替换才会启用自定义版本；普通“导入插件…”仍保护内置 ID，防止误覆盖。
 
-内置助手默认使用以上三种协议的非流式文本请求；Chat Completions 和 Responses 可按需启用 [OpenCode 兼容](#opencode-兼容)，处理缓冲后的流式响应。
+内置助手默认使用以上三种协议的非流式文本请求；Chat Completions 和 Responses 可按需启用 [OpenCode 兼容](#opencode-兼容) 或 [Codex 兼容](#codex-兼容)，处理缓冲后的流式响应。
+原版 Foxy 的 LLM 助手把生成结果只写入原应用编辑框的临时预览，并依赖 Foxy 在面板输入框内显示该预览；中州鹅的面板浮在键盘上方，原应用编辑框可能被遮住。随包适配版在面板内提供只读回复框和固定操作区，应优先使用随包版本；从上游导入的同 ID 脚本需在插件设置中明确替换。宿主也会把 Foxy 布局末尾的普通按钮行固定为底部操作区，避免紧凑高度下按钮被裁切。
 宿主还提供 JS App 的 SSE 流式 HTTP（`foxy.http.stream`）、App WebSocket（含 `foxy.websocket.authorize()`）、`foxy.capabilities`、`foxy.settings.set` 及旧版 flat `fields` / `buttons` 布局，自定义插件可按需使用；支持范围见[中文接口参考](./voice-input-js-reference-zh-CN)。
 任意 `js.*` 布局命令仍未实现。已注册的 App 可通过助手选择设置，或在“编辑按钮”中从“JS 工具”模板绑定成直达动作。未加入图像输入、多轮对话和工具执行。
 
