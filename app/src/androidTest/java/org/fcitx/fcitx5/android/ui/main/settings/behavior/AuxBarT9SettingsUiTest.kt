@@ -5,17 +5,20 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.PointF
 import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.EditText
 import android.widget.TextView
 import androidx.core.view.children
 import androidx.core.view.descendants
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.filters.SdkSuppress
@@ -37,6 +40,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.dialog.KeyEditorActivi
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.dialog.AuxBarT9SymbolsDialog
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_KEY_ROW
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_SYMBOLS_ROW
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyBounds
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardCanvasOverlay
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridSettings
@@ -45,6 +49,8 @@ import org.junit.Assert.*
 import org.junit.Test
 import splitties.dimensions.dp
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Device regression tests for the auxiliary bar editor. */
 @SdkSuppress(minSdkVersion = 30)
@@ -240,6 +246,15 @@ class AuxBarT9SettingsUiTest {
         }
     }
 
+    private fun KeyboardCanvasOverlay.touch(down: Long, action: Int, x: Float, y: Float) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+        try {
+            dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
+    }
+
     private fun tapPreview(page: TextKeyboardLayoutEditorActivity, position: EditorKeyPosition, fraction: Float = 0.5f) {
         instrumentation.waitForIdleSync()
         onMain {
@@ -250,17 +265,42 @@ class AuxBarT9SettingsUiTest {
             val rect = target.single().rect
             val down = SystemClock.uptimeMillis()
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, rect.centerX(),
-                    rect.top + fraction * rect.height(), 0)
-                try {
-                    overlay.dispatchTouchEvent(event)
-                } finally {
-                    event.recycle()
-                }
+                overlay.touch(down, action, rect.centerX(), rect.top + fraction * rect.height())
             }
             assertEquals(position, overlay.selected)
             assertEquals(position, field(page, "selectedKey"))
         }
+    }
+
+    private fun dragPreview(
+        page: TextKeyboardLayoutEditorActivity,
+        source: EditorKeyPosition,
+        destination: (List<EditorKeyBounds>) -> PointF
+    ) {
+        instrumentation.waitForIdleSync()
+        val timeout = ViewConfiguration.getLongPressTimeout().toLong()
+        val longPress = CountDownLatch(1)
+        val frame = CountDownLatch(1)
+        lateinit var overlay: KeyboardCanvasOverlay
+        var down = 0L
+        onMain {
+            overlay = call(page, "getCanvasOverlay") as KeyboardCanvasOverlay
+            val rect = overlay.boundsProvider().single { it.position == source }.rect
+            down = SystemClock.uptimeMillis()
+            overlay.touch(down, MotionEvent.ACTION_DOWN, rect.centerX(), rect.centerY())
+            // Queue behind GestureDetector's long press on the same looper.
+            overlay.postDelayed({ longPress.countDown() }, timeout)
+        }
+        assertTrue("Preview long press timed out", longPress.await(timeout + 5_000, TimeUnit.MILLISECONDS))
+        onMain {
+            assertEquals(source, overlay.selected)
+            val point = destination(overlay.boundsProvider())
+            overlay.touch(down, MotionEvent.ACTION_MOVE, point.x, point.y)
+            overlay.touch(down, MotionEvent.ACTION_UP, point.x, point.y)
+            overlay.doOnPreDraw { frame.countDown() }
+            overlay.postInvalidateOnAnimation()
+        }
+        assertTrue("Preview did not redraw after drag", frame.await(5, TimeUnit.SECONDS))
     }
 
     @Test fun gridAndAuxiliaryKeysKeepSeparateSelectionAndDraftState() =
@@ -270,7 +310,8 @@ class AuxBarT9SettingsUiTest {
             tapPreview(page, gridKey, 0.9f)
             onMain {
                 val bounds = (call(page, "getCanvasOverlay") as KeyboardCanvasOverlay).boundsProvider()
-                assertFalse(bounds.single { it.position == gridKey }.movable)
+                assertTrue(bounds.single { it.position == gridKey }.movable)
+                assertFalse(bounds.single { it.position == auxiliary }.movable)
                 assertTrue(bounds.single { it.position == EditorKeyPosition(0, 0) }.movable)
                 assertEquals(2, (call(page, "selectedKeyData") as Map<*, *>)["rowSpan"])
             }
@@ -285,6 +326,33 @@ class AuxBarT9SettingsUiTest {
             onMain {
                 assertEquals("q", (call(page, "selectedKeyData") as Map<*, *>)["main"])
                 assertEquals("y", manager.getLayoutAuxBarT9Config("rime").keys[1]["main"])
+                assertFalse(manager.hasChanges())
+            }
+            val enter = EditorKeyPosition(gridKey.row, 1)
+            dragPreview(page, enter) { bounds ->
+                val target = bounds.single { it.position == auxiliary }.rect
+                PointF(target.centerX(), target.centerY())
+            }
+            onMain { assertFalse("Dropping on an auxiliary key changed the draft", manager.hasChanges()) }
+            dragPreview(page, enter) { bounds ->
+                val source = bounds.single { it.position == enter }.rect
+                val tall = bounds.single { it.position == gridKey }.rect
+                // The lower-right cell is empty and has no preview key of its own.
+                PointF(source.centerX(), tall.top + 0.75f * tall.height())
+            }
+            onMain {
+                val bounds = (call(page, "getCanvasOverlay") as KeyboardCanvasOverlay).boundsProvider()
+                val moved = bounds.single { it.position == enter }.rect
+                val tall = bounds.single { it.position == gridKey }.rect
+                assertTrue(moved.centerY() > tall.centerY())
+                val grid = manager.entries.getValue("rime")[gridKey.row]
+                assertEquals(2, grid[0]["rowSpan"])
+                assertEquals("ReturnKey", grid[1]["type"])
+                assertEquals(1, grid[1]["column"])
+                assertEquals(1, grid[1]["row"])
+                assertEquals(listOf("x", "y"), manager.getLayoutAuxBarT9Config("rime").keys.map { it["main"] })
+                assertTrue(manager.hasChanges())
+                call(page, "restoreHistory", false)
                 assertFalse(manager.hasChanges())
             }
         }

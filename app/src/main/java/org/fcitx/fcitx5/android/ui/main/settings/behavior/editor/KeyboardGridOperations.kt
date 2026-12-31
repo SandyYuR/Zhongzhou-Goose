@@ -6,14 +6,55 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils.
 
 /** Geometry operations for an explicit grid section in the layout editor. */
 internal object KeyboardGridOperations {
+    data class Cell(val column: Int, val row: Int, val columnSpan: Int, val rowSpan: Int) {
+        fun at(anchor: Cell) = copy(column = anchor.column, row = anchor.row)
+
+        fun overlaps(other: Cell) = column < other.column + other.columnSpan && other.column < column + columnSpan &&
+            row < other.row + other.rowSpan && other.row < row + rowSpan
+    }
+
+    /** Snapshot once per drag. Hovering only checks the two affected rectangles. */
+    class Grid(val settings: KeyboardGridSettings, val cells: List<Cell>, val owners: IntArray) {
+        fun owner(column: Int, row: Int) = owners[row * settings.columns + column]
+
+        fun dropAt(index: Int, column: Int, row: Int): Cell? {
+            val source = cells.getOrNull(index) ?: return null
+            if (column !in 0 until settings.columns || row !in 0 until settings.rows) return null
+            val target = owner(column, row)
+            // A long press anywhere inside the original key must leave it in place.
+            if (target == index) return null
+            val other = cells.getOrNull(target)
+            val moved = if (other == null) source.copy(column = column, row = row) else source.at(other)
+            if (!fits(moved, index, target)) return null
+            if (other != null) {
+                val swapped = other.at(source)
+                if (moved.overlaps(swapped) || !fits(swapped, index, target)) return null
+            }
+            return moved
+        }
+
+        private fun fits(cell: Cell, source: Int, target: Int): Boolean {
+            if (cell.column + cell.columnSpan > settings.columns || cell.row + cell.rowSpan > settings.rows) return false
+            for (y in cell.row until cell.row + cell.rowSpan) {
+                for (x in cell.column until cell.column + cell.columnSpan) {
+                    val occupied = owner(x, y)
+                    if (occupied >= 0 && occupied != source && occupied != target) return false
+                }
+            }
+            return true
+        }
+    }
+
     /** Each slot owns a source key index, or -1 for an empty slot. */
-    fun owners(keys: List<Map<String, Any?>>): IntArray? {
+    fun owners(keys: List<Map<String, Any?>>): IntArray? = grid(keys)?.owners
+
+    fun grid(keys: List<Map<String, Any?>>): Grid? {
         if (keys.size !in 1..512 || !LayoutJsonUtils.isGridRow(keys)) return null
         val settings = KeyboardGridSettings.from(keys.first()) ?: return null
         val columns = settings.columns
         val rows = settings.rows
         val slots = IntArray(columns * rows) { -1 }
-        keys.forEachIndexed { index, key ->
+        val cells = keys.mapIndexed { index, key ->
             if (KeyboardGridSettings.from(key)?.rowHeights != settings.rowHeights) return null
             val column = gridInt(key, "column") ?: return null
             val row = gridInt(key, "row") ?: return null
@@ -30,8 +71,9 @@ internal object KeyboardGridOperations {
                     slots[offset] = index
                 }
             }
+            Cell(column, row, width, height)
         }
-        return slots
+        return Grid(settings, cells, slots)
     }
 
     /** Move to an empty cell or swap anchors. Reject collisions before changing the draft. */
@@ -41,20 +83,16 @@ internal object KeyboardGridOperations {
         column: Int,
         row: Int
     ): List<MutableMap<String, Any?>>? {
-        val source = keys.getOrNull(index) ?: return null
-        val settings = KeyboardGridSettings.from(source) ?: return null
-        if (column !in 0 until settings.columns || row !in 0 until settings.rows) return null
-        val target = owners(keys)?.get(row * settings.columns + column) ?: return null
+        val grid = grid(keys) ?: return null
+        val moved = grid.dropAt(index, column, row) ?: return null
+        val target = grid.owner(column, row)
         val planned = keys.map { it.toMutableMap() }
-        if (target >= 0 && target != index) {
-            planned[index]["column"] = keys[target]["column"]
-            planned[index]["row"] = keys[target]["row"]
-            planned[target]["column"] = source["column"]
-            planned[target]["row"] = source["row"]
-        } else {
-            planned[index]["column"] = column
-            planned[index]["row"] = row
+        planned[index]["column"] = moved.column
+        planned[index]["row"] = moved.row
+        if (target >= 0) {
+            planned[target]["column"] = keys[index]["column"]
+            planned[target]["row"] = keys[index]["row"]
         }
-        return planned.takeIf { owners(it) != null }
+        return planned
     }
 }

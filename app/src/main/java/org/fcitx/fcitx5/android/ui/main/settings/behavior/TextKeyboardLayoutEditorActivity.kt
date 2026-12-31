@@ -579,6 +579,9 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             onSelect = { selectKey(it, reveal = false) }
             onShowInspector = ::revealKeyProperties
             onMove = { source, target -> moveCanvasKey(source, target) }
+            onGridDrop = { source, column, row ->
+                if (moveGridKey(source, column, row)) selectKey(source, reveal = false)
+            }
         }
     }
     private val previewFrame by lazy {
@@ -3116,19 +3119,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                 }
 
                 override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int) {
-                    if (!finishInlineEdit()) return
-                    val target = currentRowsRef.getOrNull(rowIndex) ?: return
-                    val planned = KeyboardGridOperations.planDrop(target, keyIndex, column, row)
-                    if (planned == null) {
-                        showToast(getString(R.string.layout_editor_grid_geometry_invalid))
-                        return
-                    }
-                    target.clear()
-                    target.addAll(planned)
-                    clearKeySelection()
-                    rowsAdapter?.notifyRowChanged(rowIndex)
-                    currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
-                    updateSaveButtonState()
+                    moveGridKey(EditorKeyPosition(rowIndex, keyIndex), column, row)
                 }
 
                 override fun onAddGridClick() {
@@ -3478,6 +3469,17 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                 applyGridChanges(rowIndex, row.map { it.toMutableMap().also(next::applyTo) })
             }
         }
+    }
+
+    private fun moveGridKey(source: EditorKeyPosition, column: Int, row: Int): Boolean {
+        if (!finishInlineEdit()) return false
+        val keys = currentRowsRef.getOrNull(source.row) ?: return false
+        val planned = KeyboardGridOperations.planDrop(keys, source.key, column, row)
+        if (planned == null || !applyGridChanges(source.row, planned)) {
+            showToast(getString(R.string.layout_editor_grid_geometry_invalid))
+            return false
+        }
+        return true
     }
 
     private fun applyGridChanges(rowIndex: Int, candidate: List<MutableMap<String, Any?>>): Boolean {

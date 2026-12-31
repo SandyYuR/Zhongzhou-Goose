@@ -12,6 +12,7 @@ import android.util.SparseArray
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -158,6 +159,62 @@ class KeyboardEditorWorkspaceTest {
         val restoredBar = restored.findViewById<AppBarLayout>(R.id.layout_editor_app_bar)
         assertTrue(restoredBar.totalScrollRange > 0)
         assertEquals(-restoredBar.totalScrollRange, restoredBar.top)
+    }
+
+    @Test fun previewDragUsesGridTracksAndTheFinalVisibleDropPoint() = page { activity ->
+        val settings = KeyboardGridSettings(3, 2, listOf(1f, 2f))
+        val keys = listOf(settings.keyAt(0, 0).apply { put("rowSpan", 2) }, settings.keyAt(1, 0))
+        val grid = EditorGridBounds(intArrayOf(40, 140, 241, 341), intArrayOf(60, 100, 180), keys)
+        val tall = EditorKeyPosition(1, 0)
+        val short = EditorKeyPosition(1, 1)
+        val ordinary = EditorKeyPosition(0, 0)
+        val bounds = listOf(
+            EditorKeyBounds(ordinary, RectF(40f, 0f, 341f, 60f), "A", false),
+            EditorKeyBounds(tall, RectF(40f, 60f, 140f, 180f), "B", false, grid = grid),
+            EditorKeyBounds(short, RectF(140f, 60f, 241f, 100f), "C", false, grid = grid),
+            EditorKeyBounds(EditorKeyPosition(AUX_BAR_KEY_ROW, 0), RectF(0f, 0f, 40f, 180f), "D", false, movable = false)
+        )
+        val drops = mutableListOf<Triple<EditorKeyPosition, Int, Int>>()
+        val moves = mutableListOf<Pair<EditorKeyPosition, EditorKeyPosition>>()
+        val overlay = KeyboardCanvasOverlay(activity).apply {
+            boundsProvider = { bounds }
+            onSelect = { true }
+            onGridDrop = { key, column, row -> drops.add(Triple(key, column, row)) }
+            onMove = { key, target -> moves.add(key to target) }
+        }
+        val viewport = FrameLayout(activity).apply { addView(overlay, FrameLayout.LayoutParams(341, 180)) }
+        activity.setContentView(viewport, ViewGroup.LayoutParams(341, 150))
+        layout(viewport, 341, 150)
+        fun drag(source: EditorKeyPosition, x: Float, y: Float, end: Int = MotionEvent.ACTION_UP) {
+            val from = bounds.single { it.position == source }.rect
+            val down = SystemClock.uptimeMillis()
+            fun touch(action: Int, atX: Float, atY: Float) {
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, atX, atY, 0)
+                try { overlay.dispatchTouchEvent(event) } finally { event.recycle() }
+            }
+            touch(MotionEvent.ACTION_DOWN, from.centerX(), from.centerY())
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ViewConfiguration.getLongPressTimeout() + 10L))
+            assertEquals(source, overlay.selected)
+            touch(MotionEvent.ACTION_MOVE, 270f, 80f)
+            touch(end, x, y)
+        }
+
+        drag(tall, 50f, 130f) // Within its own lower half.
+        drag(tall, 280f, 135f) // Insufficient rows for its span.
+        drag(short, 190f, 160f) // Empty but clipped by the viewport.
+        drag(short, 20f, 90f) // Auxiliary bar.
+        drag(short, 190f, 20f) // Ordinary row.
+        drag(short, 280f, 110f, MotionEvent.ACTION_CANCEL)
+        drag(ordinary, 230f, 120f) // An empty grid slot is not an insertion point.
+        assertTrue(drops.isEmpty())
+        assertTrue(moves.isEmpty())
+
+        drag(short, 240.75f, 100f) // Weighted row boundary, just left of the rounded column edge.
+        drag(short, 241f, 100f)
+        drag(short, 50f, 135f) // Swapping with the bottom half resolves to the tall key's anchor.
+        drag(ordinary, 330f, 25f)
+        assertEquals(listOf(Triple(short, 1, 1), Triple(short, 2, 1), Triple(short, 0, 0)), drops)
+        assertEquals(listOf(ordinary to EditorKeyPosition(0, 1)), moves)
     }
 
     @Test fun overlayDoesNotConsumeTheSpaceReservedForTheInspector() = page { activity ->

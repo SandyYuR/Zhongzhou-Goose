@@ -26,9 +26,35 @@ internal data class EditorKeyBounds(
     val rect: RectF,
     val label: String,
     val splitAfter: Boolean,
-    /** Only ordinary row keys can be reordered by insertion index on the canvas. */
-    val movable: Boolean = true
+    val movable: Boolean = true,
+    val grid: EditorGridBounds? = null
 )
+
+/** All keys in one section share its preview-local track edges, including unused slots. */
+internal class EditorGridBounds(
+    private val columns: IntArray,
+    private val rows: IntArray,
+    keys: List<Map<String, Any?>>
+) {
+    private val grid by lazy(LazyThreadSafetyMode.NONE) {
+        KeyboardGridOperations.grid(keys)?.takeIf {
+            it.settings.columns == columns.lastIndex && it.settings.rows == rows.lastIndex
+        }
+    }
+
+    fun contains(x: Float, y: Float) = x >= columns.first() && x < columns.last() &&
+        y >= rows.first() && y < rows.last()
+
+    fun dropAt(index: Int, x: Float, y: Float): KeyboardGridOperations.Cell? {
+        if (!contains(x, y)) return null
+        return grid?.dropAt(index, columns.indexOfLast { it <= x }, rows.indexOfLast { it <= y })
+    }
+
+    fun rect(cell: KeyboardGridOperations.Cell) = RectF(
+        columns[cell.column].toFloat(), rows[cell.row].toFloat(),
+        columns[cell.column + cell.columnSpan].toFloat(), rows[cell.row + cell.rowSpan].toFloat()
+    )
+}
 
 /** Captures editor gestures above the real preview; never sends input actions to the IME. */
 internal class KeyboardCanvasOverlay(context: Context) : View(context) {
@@ -36,13 +62,21 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     var onSelect: (EditorKeyPosition) -> Boolean = { false }
     var onShowInspector: () -> Unit = {}
     var onMove: (EditorKeyPosition, EditorKeyPosition) -> Unit = { _, _ -> }
+    var onGridDrop: (EditorKeyPosition, Int, Int) -> Unit = { _, _, _ -> }
     var selected: EditorKeyPosition? = null
-        set(value) { field = value; refresh() }
+        set(value) {
+            if (dragging != null && dragging != value) cancelDrag()
+            field = value
+            refresh()
+        }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val selectionRect = RectF()
     private val accent = context.settingsColor(android.R.attr.colorAccent)
     private var dragging: EditorKeyPosition? = null
+    private var dragBounds: List<EditorKeyBounds>? = null
+    private val visibleRect = Rect()
     private var destination: EditorKeyPosition? = null
+    private var gridDestination: KeyboardGridOperations.Cell? = null
     private var insertion: RectF? = null
     private var touchX = 0f
     private var touchY = 0f
@@ -119,8 +153,17 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     }
 
     fun refresh() {
+        dragBounds = null
         invalidate()
         accessibility.invalidateRoot()
+    }
+
+    // A dense grid may have hundreds of key views. Reuse their bounds until the preview changes.
+    private fun currentBounds() = dragBounds ?: boundsProvider().also { if (dragging != null) dragBounds = it }
+
+    override fun onDetachedFromWindow() {
+        if (dragging != null) cancelDrag()
+        super.onDetachedFromWindow()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -141,43 +184,55 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         detector.onTouchEvent(event)
-        if (dragging != null) {
-            when (event.actionMasked) {
-                MotionEvent.ACTION_MOVE -> updateDrop(event.x, event.y)
-                MotionEvent.ACTION_UP -> {
-                    val from = dragging
-                    val to = destination
-                    cancelDrag()
-                    if (from != null && to != null) onMove(from, to)
-                }
-                MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> cancelDrag()
+        val from = dragging ?: return true
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> updateDrop(event.x, event.y)
+            MotionEvent.ACTION_UP -> {
+                // The final pointer coordinates can differ from the last MOVE.
+                updateDrop(event.x, event.y)
+                val to = destination
+                val cell = gridDestination
+                cancelDrag()
+                if (cell != null) onGridDrop(from, cell.column, cell.row)
+                else if (to != null) onMove(from, to)
             }
+            MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> cancelDrag()
         }
         return true
     }
 
     private fun cancelDrag() {
         dragging = null
+        dragBounds = null
         destination = null
+        gridDestination = null
         insertion = null
-        parent.requestDisallowInterceptTouchEvent(false)
+        parent?.requestDisallowInterceptTouchEvent(false)
         invalidate()
     }
 
     private fun updateDrop(x: Float, y: Float) {
         touchX = x
         touchY = y
-        val allBounds = boundsProvider()
-        val bounds = allBounds.filter { it.movable }
-        if (bounds.isEmpty() || allBounds.any { !it.movable && it.rect.contains(x, y) }) {
-            destination = null
-            insertion = null
-            invalidate()
+        destination = null
+        gridDestination = null
+        insertion = null
+        invalidate()
+        if (!getLocalVisibleRect(visibleRect) || x < visibleRect.left || x >= visibleRect.right ||
+            y < visibleRect.top || y >= visibleRect.bottom) return
+        val allBounds = currentBounds()
+        val source = allBounds.firstOrNull { it.position == dragging && it.movable } ?: return
+        if (allBounds.any { !it.movable && it.rect.contains(x, y) }) return
+        val grid = source.grid
+        if (grid != null) {
+            val cell = grid.dropAt(source.position.key, x, y) ?: return
+            gridDestination = cell
+            insertion = grid.rect(cell)
             return
         }
-        if (x !in 0f..width.toFloat() || y !in 0f..height.toFloat()) {
-            destination = null; insertion = null; invalidate(); return
-        }
+        // Even an empty slot belongs to its grid, never to the nearest ordinary row.
+        if (allBounds.any { it.grid?.contains(x, y) == true }) return
+        val bounds = allBounds.filter { it.movable && it.grid == null }
         val nearest = bounds.minByOrNull { abs(it.rect.centerY() - y) } ?: return
         val row = bounds.filter { it.position.row == nearest.position.row }.sortedBy { it.rect.left }
         val after = row.firstOrNull { x < it.rect.centerX() }
@@ -186,12 +241,11 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         destination = EditorKeyPosition(key.position.row, index)
         val edge = if (after == null) key.rect.right else key.rect.left
         insertion = RectF(edge - context.dp(2), key.rect.top, edge + context.dp(2), key.rect.bottom)
-        invalidate()
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val bounds = boundsProvider()
+        val bounds = currentBounds()
         paint.color = accent
         paint.strokeWidth = context.dp(2).toFloat()
         paint.style = Paint.Style.STROKE
@@ -204,11 +258,17 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         bounds.filter { it.splitAfter }.forEach {
             canvas.drawLine(it.rect.right, it.rect.top + context.dp(4), it.rect.right, it.rect.bottom - context.dp(4), paint)
         }
+        if (gridDestination != null) {
+            insertion?.let { canvas.drawRoundRect(it, context.dp(2).toFloat(), context.dp(2).toFloat(), paint) }
+            paint.alpha = 56
+        }
         paint.style = Paint.Style.FILL
         insertion?.let { canvas.drawRoundRect(it, context.dp(2).toFloat(), context.dp(2).toFloat(), paint) }
         if (dragging != null) {
             paint.alpha = 28
-            bounds.filter { it.position.row == destination?.row }.forEach { canvas.drawRect(it.rect, paint) }
+            destination?.let { target ->
+                bounds.filter { it.position.row == target.row }.forEach { canvas.drawRect(it.rect, paint) }
+            }
             paint.alpha = 210
             canvas.drawCircle(touchX, touchY - context.dp(24), context.dp(14).toFloat(), paint)
             paint.alpha = 255

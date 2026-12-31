@@ -180,6 +180,10 @@ internal class GridRowLayout(context: Context, definitions: List<KeyDef>) : Cons
     val lastRowFraction: Float
         get() = (1.0 - rowFractions[rowFractions.lastIndex - 1]).toFloat().coerceIn(0f, 1f)
 
+    // Empty slots have no child view. Share the same rounded track boundaries with the editor.
+    fun columnEdgesForEditor(left: Int) = IntArray(columnEdges.size) { left + columnEdges[it] }
+    fun rowEdgesForEditor(top: Int) = IntArray(rowEdges.size) { top + rowEdges[it] }
+
     private fun updateEdges(width: Int, height: Int) {
         for (index in 1 until columnEdges.lastIndex) {
             columnEdges[index] = (width.toDouble() * index / columnCount).roundToInt()

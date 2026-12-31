@@ -39,6 +39,20 @@ class KeyboardGridOperationsTest {
         assertEquals(1, original[1]["column"])
     }
 
+    @Test fun dragUsesTheEntireSourceAndTargetAndChecksBothSwappedRectangles() {
+        val original = listOf(key(0, rowSpan = 2), key(2, columnSpan = 2), key(3, 1))
+        val grid = requireNotNull(KeyboardGridOperations.grid(original))
+        assertNull(grid.dropAt(0, 0, 1)) // Second cell of the source.
+        assertEquals(KeyboardGridOperations.Cell(2, 0, 1, 2), grid.dropAt(0, 3, 0))
+        val swapped = requireNotNull(KeyboardGridOperations.planDrop(original, 0, 3, 0))
+        assertEquals(listOf(1, 1, 0, -1, -1, -1, 0, 2, -1, -1, -1, -1),
+            KeyboardGridOperations.owners(swapped)?.toList())
+        assertNull(grid.dropAt(2, 2, 0)) // The wide key would cross the right edge.
+        assertNull(grid.dropAt(1, 2, 1)) // The empty anchor is beside an occupied slot.
+        val adjacent = listOf(key(0), key(1, columnSpan = 2))
+        assertNull(KeyboardGridOperations.planDrop(adjacent, 0, 2, 0)) // The swapped keys would overlap each other.
+    }
+
     @Test fun copiedKeyKeepsItsSpanAndMovesToTheFirstEmptyCompleteRectangle() {
         val settings = KeyboardGridSettings.from(key(0, rowSpan = 2))!!
         val keys = listOf(key(0, rowSpan = 2), key(1, columnSpan = 2))

@@ -57,7 +57,7 @@ read 结果中 totalChars / truncated 表示内容边界；截断的段落不能
 
 普通键盘显式网格在 `context.rows` 中占一个逻辑行。操作的 `row` 是逻辑行下标，`column` 是该行按键数组下标。请按上下文定位按键。例如 05-mixed-grid.json 中回车位于网格坐标 (3,0)，操作下标为 row 1、column 0。
 
-- 已有网格优先用 `update_key` 改可写字段。`gridColumns`、`gridRows`、`gridRowHeights`、键的 `row`、`column` 和跨度、`__layoutRowMetadata` 为只读。不得把它们写进 `set`、`remove` 或 `composeOverride`。不向显式网格插键或跨区移动键。同段 `move_key` 仅调整记录顺序。新建、改跨度、调位置和行高比例或单段超过 64 键时，引导用户用「键盘结构」。
+- 已有网格优先用 `update_key` 改可写字段。`gridColumns`、`gridRows`、`gridRowHeights`、键的 `row`、`column` 和跨度、`__layoutRowMetadata` 为只读。不得把它们写进 `set`、`remove` 或 `composeOverride`。不向显式网格插键或跨区移动键。同段 `move_key` 仅调整记录顺序。要移动或交换同一网格内的按键，引导用户在顶部预览或「键盘结构」中长按拖动。新建网格、改跨度和行高比例或编辑单段超过 64 键的网格时，引导用户用「键盘结构」。
 - 普通数组行在提案中接受数值权重 0..1。对象行按份数计算，省略按 1 份，提案可写 `0 < weight ≤ 1`。网格不靠权重调宽。调整 `totalWeight`、`auto`、大于 1 的权重或无字宏键请用原生编辑器。不得通过改写为普通行、删权重或补可见标签绕过校验。`hide_keyboard` 可在手机宏编辑器添加，提案中仅保留已有动作。
 
 - `update_key`：`{"type":"update_key","row":0,"column":0,"set":{"weight":0.15},"remove":["displayText"]}`。set 必需；remove 可省略。只能使用 skill 声明的键字段；未涉及的现有字段必须保留，禁止以整键重写来删掉未知字段。
