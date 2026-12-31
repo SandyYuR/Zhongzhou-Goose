@@ -108,8 +108,8 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
-    { text: '最新 · 12-31 网格键盘布局与键盘结构', link: '/maintainer/changes/2026-12-31-grid-keyboard' },
-    { text: '12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
+    { text: '12-31 网格键盘布局与键盘结构', link: '/maintainer/changes/2026-12-31-grid-keyboard' },
+    { text: '最新 · 12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
     { text: '12-30 配置助手 OpenCode 兼容', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },
     { text: '12-30 万象下载、WebDAV 与表情动作', link: '/maintainer/changes/2026-12-30-wanxiang-tools' },
     { text: '12-29 EVO 运行时设置与输入修正', link: '/maintainer/changes/2026-12-29-evo-runtime-and-input' },
