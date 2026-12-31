@@ -1,6 +1,8 @@
 # 2026-12-31 网格键盘布局与键盘结构
 
-本地代码分支 `feat/grid-keyboard` 以辅助选择栏预览直选提交 `bf344edcc08876ca57f652b3463109c058160fe8` 为基线。手册分支 `doc/grid-keyboard` 以 `7e2e4391966cca4f2904f66aef36a0d35ad68d83` 为基线。本轮验证对象为两个工作树中的本地改动。
+[代码 PR #157](https://github.com/SandyYuR/Zhongzhou-Goose/pull/157) 从辅助选择栏预览直选提交 `bf344edcc08876ca57f652b3463109c058160fe8` 开始，网格功能提交为 [`556cb05b8`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/556cb05b815a38ac8a693fcd575567b06d669b5a)。首轮和实际布局复测使用功能提交前的本地工作树。
+
+[文档 PR #158](https://github.com/SandyYuR/Zhongzhou-Goose/pull/158) 的初始工作树基于辅助选择栏手册 `7e2e4391966cca4f2904f66aef36a0d35ad68d83`。开 PR 前变基到 `docs` 的 `6482694265a1a8aaf4b0896faa69b1f6d9a9c688`，保留辅助栏合入记录，网格说明提交为 [`43a1f8622`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/43a1f86222d49858aac192c7cfd24e900313f19c)。
 
 ## 行为核对
 
@@ -35,3 +37,19 @@ Foxy 的 `cc_grid_4` 主键盘为 48 列 15 行。将 `ascii_mode` 条件展开�
 | --- | --- |
 | arm64-v8a | `b992fb58892a24c1d79e1913073e3d07a02d40291c4206b1436661da14db5f37` |
 | x86_64 | `37118b6209bc43ee19bb1cdb3daaa73672cb3d2a0b99bfb0ecea2a3f8d37e973` |
+
+## 布局 skill 与混排示例
+
+[`691068d38`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/691068d38555c621a790e524edda5d68c9c41cad) 更新[随包布局 skill](https://github.com/SandyYuR/Zhongzhou-Goose/blob/691068d38555c621a790e524edda5d68c9c41cad/app/src/main/assets/assistants/layout/SKILL.md)、系统提示和示例回归。手册的[混排示例](/features/editor/layout-editor#混排示例)与 [`05-mixed-grid.json`](https://github.com/SandyYuR/Zhongzhou-Goose/blob/691068d38555c621a790e524edda5d68c9c41cad/app/src/main/assets/assistants/layout/examples/05-mixed-grid.json) 的 JSON 逐字一致。示例包含普通数组行、4 列 2 行的显式网格和对象行，覆盖跨行回车、跨列退格、可点击的无字键、空槽及自动权重。
+
+- 本机 skill 与仓库清单的 15 个文件按统一换行后计算的 SHA-256 一致。`tools/sync-layout-assistant-skill.py --check` 和指定技能源的核对均通过，同步工具的 16 项测试通过。
+- 本机脚本校验了 9 篇 Markdown、226 个链接、166 个锚点和 6 份 JSON。前 5 份示例通过网页编辑器函数检查，第 6 份单独检查网格占位、动作和权重。
+- 布局助手相关定向测试 197 项通过。`LayoutAssistantWorkspaceTest` 对六份示例执行严格导入、条目校验和导出重载，并按示例名读取新文件。更新网格中 `keys[0]` 的回车底色时使用 `row: 1, column: 0`，保留文件中的坐标 `(3,0)` 和跨行高度。用 `replace_rows` 从普通行创建网格的提案被拒绝。
+- 最终资源通过 `:app:verifyAssistantAssets`。`:app:testFxDebugUnitTest` 生成 571 份报告，`tools/check-junit-results.py` 核对 4,898 项测试，失败、错误、跳过均为 0。`:app:assembleFxDebug` 和 `:app:assembleFxDebugAndroidTest` 构建通过。
+
+打包时 HEAD 为 `556cb05b8`，工作树包含上述 skill 提交的改动。两个 Debug 包均通过白名单和链接审计，解包核对的 17 个布局助手资源（15 个清单条目、清单文件和系统提示）与仓库逐字节一致。模拟器上的输入与结构页验证使用上一节列出的 x86_64 包。
+
+| 架构 | 更新 skill 后的 Debug APK SHA-256 |
+| --- | --- |
+| arm64-v8a | `86f9e1c4ba84b610ce159e70e97613db3c05ab7fcf14292a9f8c2ee87353fc8f` |
+| x86_64 | `ac2907d7e8074411709e7f36f468006a1570098a30941eec1ae99fef6b56b484` |
