@@ -46,6 +46,8 @@ API 密钥使用 AES-256-GCM 加密后保存在应用私有设置中，解密所
 
 每个模型连接还有独立的 **OpenCode 兼容** 开关，默认关闭。仅当 Chat Completions 或 Responses 端点要求 OpenCode 的请求头（`User-Agent: opencode/2.3.2`、`x-opencode-client`、`x-opencode-session`、`x-opencode-request`）和流式响应时开启；普通 API 无需开启。开启后，请求会附带上述请求头与 `bash`、`read` 两个仅描述兼容能力的 `tools`，`Accept` 改为 `application/json, text/event-stream`，`stream` 仍为 `true`；应用只解析文本回复，不执行工具。同一页面每次请求复用同一会话 ID，但每个请求使用自己的消息 ID。Anthropic Messages 不使用此模式，选中该协议时开关禁用，保存时也会清除。与 JS 文本助手按服务保存的同类开关互不影响。
 
+每个模型连接另有独立的 **Codex 兼容** 开关，默认关闭，与 OpenCode 兼容互斥（勾选一个会取消另一个）。仅当 Chat Completions 或 Responses 端点要求 Codex CLI 的请求头与 Responses 流式扩展字段时开启。开启后，请求附带 `User-Agent: codex_cli_rs/0.178.0`、`originator: codex_cli_rs`，以及取值相同的 `session-id`、`thread-id`、`x-client-request-id`（同一页面复用同一会话 UUID），`Accept` 改为 `application/json, text/event-stream`；`tools` 与 OpenCode 相同（`bash`、`read`），描述为「Unavailable in this client. Never call this tool; use the other tools instead.」。Responses 请求另带 `tool_choice: "auto"`、`parallel_tool_calls: false`、`include: ["reasoning.encrypted_content"]` 与同会话的 `prompt_cache_key`；Chat 请求只附加 `tools`。应用仍只解析文本回复，不执行工具。Anthropic Messages 不使用此模式，选中该协议时两个开关都禁用，保存时清除。
+
 正常结束的回复通过校验后才会生成提案。助手可能先解释做法或请你补充信息，这时可以直接回答。若服务只返回可读文字，页面会保留说明，也可以手动重发来获取修改预览。
 
 回复提前中断或超时时，只要编辑目标和连接仍有效，已收到的文字会留在页面上。三种协议都以 8,192 个输出 Token 发起请求（Chat Completions 显式发送 `max_tokens`），达到上限时页面保留本轮已收到的可读片段，并提示把较大的修改拆成几次。页面会单独提示本机大小限制、格式错误或服务拒绝。点 **重新发送上一条** 会结合当前工作区再请求一次，输入框里的新草稿会保留。
