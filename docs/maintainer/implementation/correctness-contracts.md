@@ -351,6 +351,7 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 | 分体行标记只位于行首，首键隐藏或被移动/删除/替换时仍保留；复制单键不复制整行设置 | `SplitRowLayoutPolicy`、`LayoutKeyOperations`、`LayoutJsonUtils.parseKeyJsonArray` |
 | 编辑器按键／整行互换上下滑时，动作与副标签分别按方向成对交换，单侧移到另一侧；只修改当前条目里的有效方向字段和对应合成态覆盖，不改行元数据、默认手势或保存时序 | `LayoutKeyOperationsTest`、`LegacySwipeEditorRoundTripTest` |
 | 向下浏览编辑列表时可收起应用标题栏，反向立即可找回保存/返回，系统状态栏保留；预览只随标题让出的高度上移，继续滚动列表时不动。预览内部的滑动与编辑列表独立，短窗不压扁键帽，点击仍按原始键索引选中 | `KeyboardEditorWorkspace`、`KeyboardEditorWorkspaceTest`、`LayoutSwipeWorkspaceDeviceTest` |
+| 普通键盘和数字盘的显式 `grid` 区段按物理行数参与高度分配，内部按 `rowHeights` 划分。跨行跨列按键保留源索引，空槽不命中，分体时保持整个网格。行数组与网格混排须经编辑、导入、保存、重载往返校验，旧文本编辑行数组继续按原几何解析 | `LayoutJsonUtils`、`LayoutDataManager`、`BaseKeyboard`、`KeyboardLayoutAdapter`、`BaseKeyboardGridRenderingTest`、`KeyboardGridStructureTest` |
 | “合成中”只作用于普通键盘布局预览，不修改保存内容或实际输入状态；常规文本编辑布局与 Foxy `text_editor` 的专用面板预览都不叠加合成态 | `KeyboardPreviewManager`、`TextKeyboardLayoutEditorActivity` |
 | 候选预设是写值动作，不切换模式，数值保持偏好允许范围 | `AppPrefs.Candidates`、`CandidatesPresetsTest` |
 | 符号、表情和颜文字面板固定用 `zh-CN` 选择目录组名，缺失时沿用目录的语言回退。面板独占键盘区，长按浮层在有效抬手时提交 | `SymbolCatalogs` 保留 `recentKey` 和 `Emoticon`。取消触摸时 `SymbolPanelUi` 派发 `DismissAction` 关闭浮层 |
