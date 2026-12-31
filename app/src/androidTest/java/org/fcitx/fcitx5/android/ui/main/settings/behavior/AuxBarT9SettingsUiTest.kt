@@ -39,6 +39,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_KEY_ROW
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_SYMBOLS_ROW
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardCanvasOverlay
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridSettings
 import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeColorEditorActivity
 import org.junit.Assert.*
 import org.junit.Test
@@ -177,6 +178,7 @@ class AuxBarT9SettingsUiTest {
         configured: Boolean = true,
         previewKeys: Boolean = false,
         coloredT9: Boolean = false,
+        includeGrid: Boolean = false,
         block: (TextKeyboardLayoutEditorActivity, LayoutDataManager) -> Unit
     ) {
         val context = instrumentation.targetContext
@@ -195,6 +197,17 @@ class AuxBarT9SettingsUiTest {
                 for (label in listOf("b", "c", "d")) {
                     entries.getValue("rime").add(mutableListOf(mutableMapOf("type" to "AlphabetKey", "main" to label)))
                 }
+            }
+            if (includeGrid) {
+                val grid = KeyboardGridSettings(2, 2)
+                entries.getValue("rime").add(mutableListOf(
+                    grid.keyAt(0, 0).apply {
+                        put("type", "AlphabetKey")
+                        put("main", "q")
+                        put("rowSpan", 2)
+                    },
+                    grid.keyAt(1, 0).apply { put("type", "ReturnKey") }
+                ))
             }
             if (coloredT9) {
                 val config = getLayoutAuxBarConfig("rime")!!
@@ -249,6 +262,32 @@ class AuxBarT9SettingsUiTest {
             assertEquals(position, field(page, "selectedKey"))
         }
     }
+
+    @Test fun gridAndAuxiliaryKeysKeepSeparateSelectionAndDraftState() =
+        exercise(previewKeys = true, includeGrid = true) { page, manager ->
+            val gridKey = EditorKeyPosition(manager.entries.getValue("rime").lastIndex, 0)
+            val auxiliary = EditorKeyPosition(AUX_BAR_KEY_ROW, 1)
+            tapPreview(page, gridKey, 0.9f)
+            onMain {
+                val bounds = (call(page, "getCanvasOverlay") as KeyboardCanvasOverlay).boundsProvider()
+                assertFalse(bounds.single { it.position == gridKey }.movable)
+                assertTrue(bounds.single { it.position == EditorKeyPosition(0, 0) }.movable)
+                assertEquals(2, (call(page, "selectedKeyData") as Map<*, *>)["rowSpan"])
+            }
+            tapPreview(page, auxiliary)
+            onMain {
+                val inspector = call(page, "getInspector") as ViewGroup
+                inspector.descendants.filterIsInstance<EditText>().first { it.text.toString() == "y" }.setText("w")
+                assertEquals("w", manager.getLayoutAuxBarT9Config("rime").keys[1]["main"])
+                call(page, "cancelInlineEdit")
+            }
+            tapPreview(page, gridKey, 0.1f)
+            onMain {
+                assertEquals("q", (call(page, "selectedKeyData") as Map<*, *>)["main"])
+                assertEquals("y", manager.getLayoutAuxBarT9Config("rime").keys[1]["main"])
+                assertFalse(manager.hasChanges())
+            }
+        }
 
     @Test fun previewSelectsWholeSymbolStripAndIndividualKeysWithInlineProperties() = exercise(previewKeys = true) { page, manager ->
         val symbols = EditorKeyPosition(AUX_BAR_SYMBOLS_ROW, 0)

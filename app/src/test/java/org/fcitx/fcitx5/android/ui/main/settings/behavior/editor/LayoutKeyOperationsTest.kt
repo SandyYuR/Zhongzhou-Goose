@@ -211,4 +211,18 @@ class LayoutKeyOperationsTest {
         assertEquals(true, rows.single().first()["splitRowDisabled"])
         assertTrue(rows.single().drop(1).all { !it.containsKey("splitRowDisabled") })
     }
+
+    @Test fun foxyRowMetadataStaysWithItsRowWhenKeysChange() {
+        val rows = mutableListOf(
+            row("a", "b", "c").also { LayoutJsonUtils.setRowMetadata(it, mapOf("objectForm" to true, "width" to 0.9f)) },
+            row("x")
+        )
+        LayoutKeyOperations.replaceKey(rows[0], 0, row("replacement").single())
+        assertEquals(0.9f, LayoutJsonUtils.rowMetadata(rows[0])!!["width"])
+        LayoutKeyOperations.move(rows, EditorKeyPosition(0, 0), EditorKeyPosition(1, 1))
+        assertEquals(0.9f, LayoutJsonUtils.rowMetadata(rows[0])!!["width"])
+        assertNull(LayoutJsonUtils.rowMetadata(rows[1]))
+        LayoutKeyOperations.removeKey(rows[0], 0)
+        assertEquals(0.9f, LayoutJsonUtils.rowMetadata(rows[0])!!["width"])
+    }
 }

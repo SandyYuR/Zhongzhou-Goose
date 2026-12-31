@@ -149,6 +149,16 @@ class KeyboardStatisticsTest {
             val last = captured.geometry.single { it.label == "粘贴" }
             assertEquals("Side bar keys snap to the row they join", 140f, last.y, 0.001f)
             assertEquals(6, captured.geometry.size)
+
+            val grid = GridRowLayout(activity, listOf(AlphabetKey("a", "", weight = 1f).apply {
+                gridColumns = 1
+                gridRows = 3
+            }))
+            root.addView(grid, FrameLayout.LayoutParams(300, rowHeight * 3))
+            measure(root, rowWidth, rowHeight * 3)
+            val besideGrid = KeyboardStatisticsLayout.capture(root, auxiliary, listOf(grid))
+            assertEquals(listOf(0), besideGrid.geometry.map { it.row }.distinct())
+            assertEquals(listOf(0f, 70f, 141f), besideGrid.geometry.map { it.y }.sorted())
         } finally { controller.get().finish(); controller.pause().stop().destroy() }
     }
 

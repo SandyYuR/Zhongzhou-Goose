@@ -35,16 +35,20 @@ internal object LayoutKeyOperations {
     ): Boolean {
         if (index !in row.indices) return false
         val splitDisabled = isSplitRowDisabled(row)
+        val rowMetadata = LayoutJsonUtils.rowMetadata(row)
         row[index] = key
         setSplitRowDisabled(row, splitDisabled)
+        LayoutJsonUtils.setRowMetadata(row, rowMetadata)
         return true
     }
 
     fun removeKey(row: MutableList<MutableMap<String, Any?>>, index: Int): MutableMap<String, Any?>? {
         if (index !in row.indices) return null
         val splitDisabled = isSplitRowDisabled(row)
+        val rowMetadata = LayoutJsonUtils.rowMetadata(row)
         val removed = row.removeAt(index)
         setSplitRowDisabled(row, splitDisabled)
+        LayoutJsonUtils.setRowMetadata(row, rowMetadata)
         return removed
     }
 
@@ -56,15 +60,23 @@ internal object LayoutKeyOperations {
     ): EditorKeyPosition? {
         val from = rows.getOrNull(source.row) ?: return null
         val to = rows.getOrNull(target.row) ?: return null
+        // Explicit grid sections have geometry rather than an insertion order. Their
+        // movement is handled by KeyboardGridOperations and the grid adapter so a
+        // canvas/ordinary-row drag cannot silently flatten or overlap a grid.
+        if (LayoutJsonUtils.isGridRow(from) || LayoutJsonUtils.isGridRow(to)) return null
         if (source.key !in from.indices || target.key !in 0..to.size) return null
         val insertion = target.key - if (source.row == target.row && source.key < target.key) 1 else 0
         if (source.row == target.row && source.key == insertion) return source
         val sourceSplitDisabled = isSplitRowDisabled(from)
         val targetSplitDisabled = if (from === to) sourceSplitDisabled else isSplitRowDisabled(to)
+        val sourceMetadata = LayoutJsonUtils.rowMetadata(from)
+        val targetMetadata = if (from === to) sourceMetadata else LayoutJsonUtils.rowMetadata(to)
         val key = from.removeAt(source.key)
         to.add(insertion, key)
         setSplitRowDisabled(from, sourceSplitDisabled)
         if (from !== to) setSplitRowDisabled(to, targetSplitDisabled)
+        LayoutJsonUtils.setRowMetadata(from, sourceMetadata)
+        if (from !== to) LayoutJsonUtils.setRowMetadata(to, targetMetadata)
         return EditorKeyPosition(target.row, insertion)
     }
 

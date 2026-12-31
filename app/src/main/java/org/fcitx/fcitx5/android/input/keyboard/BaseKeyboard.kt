@@ -117,6 +117,111 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
 
+/** Keep allocation and layout in sync for incomplete grid metadata. */
+private fun resolvedGridTrackCounts(definitions: List<KeyDef>): Pair<Int, Int> {
+    val grid = definitions.firstOrNull { it.isGridKey }
+    val columns = grid?.gridColumns?.takeIf { it in 1..128 }
+        ?: definitions.size.coerceIn(1, 128)
+    val rows = grid?.gridRows?.takeIf { it in 1..32 }
+        ?: ((definitions.size + columns - 1) / columns).coerceIn(1, 32)
+    return columns to rows
+}
+
+/** One logical keyboard row whose keys share rounded grid boundaries, including across spans. */
+internal class GridRowLayout(context: Context, definitions: List<KeyDef>) : ConstraintLayout(context) {
+    private val grid = definitions.firstOrNull { it.isGridKey }
+    private val tracks = resolvedGridTrackCounts(definitions)
+    private val columnCount = tracks.first
+    private val rowCount = tracks.second
+    private val columnEdges = IntArray(columnCount + 1)
+    private val rowEdges = IntArray(rowCount + 1)
+    private val rowFractions = DoubleArray(rowCount + 1)
+
+    // A compose override may replace the actual child in place. Keep only cell coordinates
+    // in source order, never a reference to the original key view.
+    private val cells = definitions.mapIndexed { index, def ->
+        val fallbackColumn = index % columnCount
+        val fallbackRow = index / columnCount
+        val column = (def.column ?: fallbackColumn).coerceIn(0, columnCount - 1)
+        val row = (def.row ?: fallbackRow).coerceIn(0, rowCount - 1)
+        val columnSpan = (def.columnSpan ?: 1).coerceIn(1, columnCount)
+        val rowSpan = (def.rowSpan ?: 1).coerceIn(1, rowCount)
+        val right = column + columnSpan.coerceAtMost(columnCount - column)
+        val bottom = row + rowSpan.coerceAtMost(rowCount - row)
+        Rect(
+            column,
+            row,
+            right,
+            bottom
+        )
+    }
+
+    init {
+        id = View.generateViewId()
+        clipChildren = false
+        clipToPadding = false
+        var total = 0.0
+        for (index in 0 until rowCount) {
+            val weight = grid?.gridRowHeights?.getOrNull(index)
+                ?.takeIf { it.isFinite() && it > 0f }
+                ?.toDouble() ?: 1.0
+            total += weight
+            rowFractions[index + 1] = total
+        }
+        if (total <= 0.0 || !total.isFinite()) {
+            for (index in rowFractions.indices) rowFractions[index] = index.toDouble() / rowCount
+        } else {
+            for (index in rowFractions.indices) rowFractions[index] /= total
+        }
+        rowFractions[rowFractions.lastIndex] = 1.0
+    }
+
+    /** Fraction occupied by the final physical track of this grid. */
+    val lastRowFraction: Float
+        get() = (1.0 - rowFractions[rowFractions.lastIndex - 1]).toFloat().coerceIn(0f, 1f)
+
+    private fun updateEdges(width: Int, height: Int) {
+        for (index in 1 until columnEdges.lastIndex) {
+            columnEdges[index] = (width.toDouble() * index / columnCount).roundToInt()
+        }
+        columnEdges[0] = 0
+        columnEdges[columnEdges.lastIndex] = width
+        for (index in 1 until rowEdges.lastIndex) {
+            rowEdges[index] = (height * rowFractions[index]).roundToInt()
+        }
+        rowEdges[0] = 0
+        rowEdges[rowEdges.lastIndex] = height
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        // Grid rows have no intrinsic minimum.  Adopt the available AT_MOST size instead of
+        // collapsing to zero when the parent uses a bounded measure specification.
+        val width = View.getDefaultSize(suggestedMinimumWidth, widthMeasureSpec)
+        val height = View.getDefaultSize(suggestedMinimumHeight, heightMeasureSpec)
+        setMeasuredDimension(width, height)
+        updateEdges(width, height)
+        for (index in cells.indices) {
+            val child = getChildAt(index) ?: continue
+            if (child.visibility == View.GONE) continue
+            val cell = cells[index]
+            child.measure(
+                MeasureSpec.makeMeasureSpec(columnEdges[cell.right] - columnEdges[cell.left], MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(rowEdges[cell.bottom] - rowEdges[cell.top], MeasureSpec.EXACTLY)
+            )
+        }
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        updateEdges(right - left, bottom - top)
+        for (index in cells.indices) {
+            val child = getChildAt(index) ?: continue
+            if (child.visibility == View.GONE) continue
+            val cell = cells[index]
+            child.layout(columnEdges[cell.left], rowEdges[cell.top], columnEdges[cell.right], rowEdges[cell.bottom])
+        }
+    }
+}
+
 abstract class BaseKeyboard(
     context: Context,
     protected var theme: Theme,
@@ -637,6 +742,7 @@ abstract class BaseKeyboard(
     private val keyRippleLocation = IntArray(2)
     private val keyRippleOriginLocation = IntArray(2)
     private var rowHeightPercents: List<Float> = emptyList()
+    private var physicalRowCount: Int = 0
     private var horizontalGapScale = 1f
     private var composing = false
     // 合成态明细（编码区是否为空 / 候选栏是否有内容）：只用于决定空格划动的落点。
@@ -968,7 +1074,11 @@ abstract class BaseKeyboard(
         editorDisplayIndices = effectiveRows.mapIndexed { rowIndex, row ->
             row.map { def -> rows[rowIndex].indexOfFirst { it === def } }
         }
-        rowHeightPercents = resolveRowHeightPercents(effectiveRows)
+        val rowCounts = effectiveRows.map { row ->
+            if (row.any { it.isGridKey }) resolvedGridTrackCounts(row).second else 1
+        }
+        physicalRowCount = rowCounts.sum()
+        rowHeightPercents = resolveRowHeightPercents(effectiveRows, rowCounts)
 
         rowsFontGeneration = FontProviders.fontGeneration
         val rowsSignature = currentRowsSignature(currentLayoutVariant, splitKeyAreaScale)
@@ -993,7 +1103,9 @@ abstract class BaseKeyboard(
                     // Batch apply fontset mappings for all key labels.
                     forEach(::applyConfiguredFonts)
                 }
-                if (splitLayout && SplitRowLayoutPolicy.shouldSplit(row)) {
+                if (row.any { it.isGridKey }) {
+                    buildGridRow(row, keyViews)
+                } else if (splitLayout && SplitRowLayoutPolicy.shouldSplit(row)) {
                     buildSplitRow(row, keyViews, splitKeyAreaScale)
                 } else {
                     buildRegularRow(row, keyViews)
@@ -1395,7 +1507,8 @@ abstract class BaseKeyboard(
         auxBarScrollableItemViews.clear()
         auxBarScrollableItemRowHeights.clear()
 
-        val visibleCustomKeys = customKeys.take(keyRows.size)
+        // A multi-row grid has one view container but room for a side key per track.
+        val visibleCustomKeys = customKeys.take(physicalRowCount)
         val keyAdapter = auxBarKeyAdapter
         if (visibleCustomKeys.isNotEmpty() && keyAdapter != null) {
             for ((index, key) in visibleCustomKeys.withIndex()) {
@@ -1574,9 +1687,10 @@ abstract class BaseKeyboard(
     ): Boolean {
         val holder = auxBarLastKeyHolder ?: return false
         if (holder.visibility != View.VISIBLE || holder.childCount == 0 || total <= 0) return false
+        val lastRowFraction = (keyRows.lastOrNull() as? GridRowLayout)?.lastRowFraction ?: 1f
         val heights = AuxBarT9Layout.functionKeyHeights(
-            total, keyRows.size, auxBarCustomRowHeights,
-            rowHeightPercents.lastOrNull() ?: defaultRowHeightPercent(keyRows.size)
+            total, physicalRowCount, auxBarCustomRowHeights,
+            rowHeightPercents.lastOrNull()?.times(lastRowFraction) ?: defaultRowHeightPercent(physicalRowCount)
         )
         var changed = false
         for (index in 0 until holder.childCount) {
@@ -1683,39 +1797,36 @@ abstract class BaseKeyboard(
 
     fun auxBarPosition(): AuxBarPosition? = auxBarConfig?.position
 
-    private fun resolveRowHeightPercents(rows: List<List<KeyDef>>): List<Float> =
+    private fun resolveRowHeightPercents(rows: List<List<KeyDef>>, rowCounts: List<Int>): List<Float> =
         resolveHeightPercents(
             rows.map { row ->
                 row.mapNotNull { it.rowHeightPercent }
                     .maxOrNull()
                     ?.takeIf { it in 1f..100f }
-            }
+            },
+            rowCounts
         )
 
     /**
-     * 把每个 item 的行高百分比归一化到总和 100：未配置（null）的项平分剩余
-     * 比例；没有任何有效比例时退回 [defaultRowHeightPercent] 的等分值。
+     * 显式行高占整个区段。其余高度按物理行数平分，网格内部再按轨道比例分配。
+     * 辅助栏未提供行数时，每个按键占一行。
      */
-    private fun resolveHeightPercents(percents: List<Float?>): List<Float> {
+    private fun resolveHeightPercents(
+        percents: List<Float?>,
+        rowCounts: List<Int> = List(percents.size) { 1 }
+    ): List<Float> {
         if (percents.isEmpty()) return emptyList()
 
         val definedSum = percents.filterNotNull().sum()
-        val undefinedCount = percents.count { it == null }
-
-        val distributed = if (undefinedCount == 0) {
-            percents.map { it ?: 0f }
-        } else {
-            val remaining = (100f - definedSum).coerceAtLeast(0f)
-            val avg = remaining / undefinedCount
-            percents.map { it ?: avg }
-        }
-
+        val undefinedCount = percents.indices.sumOf { if (percents[it] == null) rowCounts[it] else 0 }
+        val remaining = (100f - definedSum).coerceAtLeast(0f)
+        val perRow = if (undefinedCount > 0) remaining / undefinedCount else 0f
+        val distributed = percents.mapIndexed { index, percent -> percent ?: perRow * rowCounts[index] }
         val sum = distributed.sum()
         if (sum <= 0f) {
-            val fallback = defaultRowHeightPercent(percents.size)
-            return List(percents.size) { fallback }
+            val fallback = defaultRowHeightPercent(rowCounts.sum())
+            return rowCounts.map { it * fallback }
         }
-
         return distributed.map { it * 100f / sum }
     }
 
@@ -2099,6 +2210,14 @@ abstract class BaseKeyboard(
             })
         }
     }
+
+    private fun buildGridRow(row: List<KeyDef>, keyViews: List<KeyView>): ConstraintLayout =
+        GridRowLayout(context, row).apply {
+            keyViews.forEach { view ->
+                bindKeyDecorations(view)
+                addView(view)
+            }
+        }
 
     private fun buildRegularRow(row: List<KeyDef>, keyViews: List<KeyView>): ConstraintLayout = constraintLayout Row@{
         clipChildren = false
@@ -3629,13 +3748,23 @@ abstract class BaseKeyboard(
         return result
     }
 
+    /**
+     * Test a local touch coordinate against the window-space key rectangle without rounding it.
+     * MotionEvent coordinates can fall between pixels, and rounding a point just before a key's
+     * edge changes which half-open rectangle receives it.
+     */
+    private fun findKeyAt(x: Float, y: Float): KeyView? {
+        val xInWindow = x + bounds.left
+        val yInWindow = y + bounds.top
+        return keyRows.asSequence().flatMap { it.children }.filterIsInstance<KeyView>().find {
+            it.isEnabled && xInWindow >= it.bounds.left && xInWindow < it.bounds.right &&
+                yInWindow >= it.bounds.top && yInWindow < it.bounds.bottom
+        }
+    }
+
     private fun findTargetChild(x: Float, y: Float): View? {
         updateBounds()
-        val x1 = x.roundToInt() + bounds.left
-        val y1 = y.roundToInt() + bounds.top
-        return keyRows.asSequence().flatMap { it.children }.find {
-            if (it !is KeyView) false else it.isEnabled && it.bounds.contains(x1, y1)
-        }
+        return findKeyAt(x, y)
     }
 
     /**
@@ -3654,12 +3783,7 @@ abstract class BaseKeyboard(
 
     private fun findTouchTarget(event: MotionEvent, pointerIndex: Int): TouchTarget? {
         updateBounds()
-        val x = event.getX(pointerIndex).roundToInt() + bounds.left
-        val y = event.getY(pointerIndex).roundToInt() + bounds.top
-        val key = keyRows.asSequence()
-            .flatMap { it.children }
-            .filterIsInstance<KeyView>()
-            .find { it.isEnabled && it.bounds.contains(x, y) }
+        val key = findKeyAt(event.getX(pointerIndex), event.getY(pointerIndex))
             ?: return null
         return TouchTarget(key)
     }

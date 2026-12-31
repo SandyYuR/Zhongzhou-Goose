@@ -26,7 +26,7 @@ internal data class EditorKeyBounds(
     val rect: RectF,
     val label: String,
     val splitAfter: Boolean,
-    /** Auxiliary-bar surfaces are selectable but are not reorderable canvas keys. */
+    /** Only ordinary row keys can be reordered by insertion index on the canvas. */
     val movable: Boolean = true
 )
 

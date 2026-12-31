@@ -96,7 +96,11 @@ class KeyboardPreviewManager(
             previewContainer.offsetDescendantRectToMyCoords(key.view, rect)
             val label = (data["displayText"] as? String) ?: (data["label"] as? String)
                 ?: (data["main"] as? String) ?: (data["type"] as? String).orEmpty()
-            EditorKeyBounds(EditorKeyPosition(key.row, key.key), RectF(rect), label, data["splitAfter"] == true)
+            // The canvas reorders ordinary keys by insertion index. Grid positions are
+            // edited by cell in the structure tab, including slots without a preview view.
+            val gridKey = LayoutJsonUtils.hasGridDimensions(data)
+            EditorKeyBounds(EditorKeyPosition(key.row, key.key), RectF(rect), label,
+                splitAfter = !gridKey && data["splitAfter"] == true, movable = !gridKey)
         }
         val auxBounds = previewKeyboard?.auxBarViewsForEditor().orEmpty().mapNotNull { aux ->
             val rect = Rect()
@@ -540,13 +544,7 @@ class KeyboardPreviewManager(
 
     /** 编辑器内部的行集合转成 JSON 数组（预览用的临时布局）。 */
     private fun rowsArrayOf(rows: List<List<Map<String, Any?>>>?): JsonArray =
-        JsonArray((rows ?: emptyList()).map { row ->
-            JsonArray(row.map { key ->
-                JsonObject(key.entries.associate { (k, v) ->
-                    k to LayoutJsonUtils.convertToJsonProperty(v)
-                })
-            })
-        })
+        LayoutJsonUtils.layoutRowsToJson(rows ?: emptyList())
 
     /**
      * Show error message in preview container.

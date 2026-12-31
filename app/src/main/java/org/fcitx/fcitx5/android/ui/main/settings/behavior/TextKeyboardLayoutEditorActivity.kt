@@ -59,6 +59,9 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_KEY_ROW
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_PROPERTIES
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_SYMBOLS_ROW
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.isAuxBarSelection
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridDialogs
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridOperations
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridSettings
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.LayoutKeyOperations
 import com.google.android.material.tabs.TabLayout
 import android.text.InputType
@@ -79,8 +82,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.Action
@@ -529,6 +530,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private val inspector: KeyboardKeyInspector by lazy {
         KeyboardKeyInspector(this).apply {
             resultHost = inlineKeyResults
+            onEditGeometry = { openSelectedGridGeometryEditor() }
             onDraft = { draft ->
                 val position = selectedKey
                 if (position?.row == AUX_BAR_KEY_ROW) {
@@ -910,6 +912,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             putExtra(KeyEditorActivity.EXTRA_LAYOUT_NAME, currentLayout)
             putExtra(KeyEditorActivity.EXTRA_IS_EDITING_SUBMODE_LAYOUT, selectedLayoutKey != currentLayout)
             putExtra(KeyEditorForm.EXTRA_IS_TEXT_EDITING_LAYOUT, isTextEditingLayoutKey(selectedLayoutKey))
+            putExtra(KeyEditorForm.EXTRA_FOXY_OBJECT_ROW,
+                currentRowsRef.getOrNull(position.row)?.let(LayoutJsonUtils::rowMetadata)?.get("objectForm") == true)
             putExtra(KeyEditorActivity.EXTRA_CURRENT_SUBMODE_LABEL, previewSubModeLabel)
             putExtra(KeyEditorActivity.EXTRA_HAS_MULTI_SUBMODE_SUPPORT,
                 subModeManager.isCurrentLayoutRime(currentLayout.orEmpty()) || subModeSpinnerSelectionMap.size > 2)
@@ -1032,11 +1036,29 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         if (!finishInlineEdit()) return
         val row = currentRowsRef.getOrNull(position.row) ?: return
         val key = row.getOrNull(position.key) ?: return
+        if (LayoutJsonUtils.isGridRow(row)) {
+            val settings = KeyboardGridSettings.from(key)
+            val copy = settings?.copyIntoEmpty(row, position.key)
+            if (copy == null) {
+                showToast(getString(R.string.layout_editor_grid_no_space))
+                return
+            }
+            row.add(copy)
+            clearKeySelection()
+            rowsAdapter?.notifyRowChanged(position.row)
+            currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
+            updateSaveButtonState()
+            selectKey(EditorKeyPosition(position.row, row.lastIndex))
+            return
+        }
         val copy = copyKeyData(key).apply {
             remove("splitAfter")
             remove("splitRowDisabled")
+            remove(LayoutJsonUtils.ROW_METADATA_FIELD)
         }
+        val rowMetadata = LayoutJsonUtils.rowMetadata(row)
         row.add(position.key + 1, copy)
+        LayoutJsonUtils.setRowMetadata(row, rowMetadata)
         clearKeySelection()
         rowsAdapter?.notifyRowChanged(position.row)
         currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
@@ -1112,6 +1134,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         inlineTransactionActive = false
         val row = currentRowsRef.getOrNull(position.row) ?: return
         if (position.key !in row.indices) return
+        if (LayoutJsonUtils.isGridRow(row) && row.size == 1) {
+            confirmDeleteRow(position.row)
+            return
+        }
         LayoutKeyOperations.removeKey(row, position.key)
         clearKeySelection()
         rowsAdapter?.notifyRowChanged(position.row)
@@ -1347,26 +1373,48 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             data.getIntExtra(KeyEditorActivity.EXTRA_KEY_INDEX, -1).takeIf { it >= 0 } ?: return
         } else null
         val rows = entries[entry] ?: return
-        if (rowIndex !in rows.indices || keyIndex != null && keyIndex !in rows[rowIndex].indices) return
+        val addingGrid = keyIndex == null && rowIndex == rows.size
+        val target = if (addingGrid) mutableListOf<MutableMap<String, Any?>>() else rows.getOrNull(rowIndex) ?: return
+        if (keyIndex != null && keyIndex !in target.indices) return
         val visible = entry == currentEditingLayoutKey()
         when (action) {
             KeyEditorActivity.RESULT_ACTION_SAVE -> {
                 val key = data.serializable<HashMap<String, Any?>>(KeyEditorActivity.EXTRA_RESULT_KEY_DATA)
                     ?.toMutableMap() ?: return
+                // A returned edit may have outlived its target. Validate before publishing it
+                // so a stale grid slot cannot turn an ordinary row into a partial grid.
+                val grid = addingGrid || LayoutJsonUtils.isGridRow(target)
+                if (grid != LayoutJsonUtils.hasGridDimensions(key)) return
+                if (grid) {
+                    val candidate = target.toMutableList()
+                    if (keyIndex == null) candidate.add(key) else candidate[keyIndex] = key
+                    if (runCatching { LayoutJsonUtils.layoutRowToJson(candidate) }.isFailure) {
+                        if (visible) showToast(getString(R.string.layout_editor_grid_geometry_invalid))
+                        return
+                    }
+                }
                 if (visible) clearKeySelection()
-                if (keyIndex == null) rows[rowIndex].add(key)
-                else LayoutKeyOperations.replaceKey(rows[rowIndex], keyIndex, key)
-                normalizeRowHeightPercent(rows[rowIndex])
+                if (keyIndex == null) target.add(key) else LayoutKeyOperations.replaceKey(target, keyIndex, key)
+                normalizeRowHeightPercent(target)
+                if (addingGrid) rows.add(target)
             }
             KeyEditorActivity.RESULT_ACTION_DELETE -> {
                 if (keyIndex == null) return
+                if (target.size == 1 && LayoutJsonUtils.isGridRow(target)) {
+                    if (visible) confirmDeleteRow(rowIndex)
+                    return
+                }
                 if (visible) clearKeySelection()
-                LayoutKeyOperations.removeKey(rows[rowIndex], keyIndex)
+                LayoutKeyOperations.removeKey(target, keyIndex)
             }
             else -> return
         }
         if (visible) {
-            rowsAdapter?.notifyRowChanged(rowIndex)
+            if (addingGrid) {
+                rowsAdapter?.notifyRowInserted(rowIndex)
+            } else {
+                rowsAdapter?.notifyRowChanged(rowIndex)
+            }
             currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
         }
         updateSaveButtonState()
@@ -3051,8 +3099,40 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
             // Create adapter with listener
             rowsAdapter = KeyboardLayoutAdapter(this, rows, object : KeyboardLayoutAdapter.Listener {
+                override fun allowGrid(): Boolean = !isTextEditingLayoutKey(currentEditingLayoutKey())
+
                 override fun onKeyClick(rowIndex: Int, keyIndex: Int) {
                     selectKey(EditorKeyPosition(rowIndex, keyIndex))
+                }
+
+                override fun onGridSlotClick(rowIndex: Int, column: Int, row: Int) {
+                    val keys = currentRowsRef.getOrNull(rowIndex) ?: return
+                    if (keys.size >= 512) {
+                        showToast(getString(R.string.layout_editor_grid_full))
+                        return
+                    }
+                    val settings = KeyboardGridSettings.fromRow(keys) ?: return
+                    openKeyEditor(rowIndex, null, settings.keyAt(column, row))
+                }
+
+                override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int) {
+                    if (!finishInlineEdit()) return
+                    val target = currentRowsRef.getOrNull(rowIndex) ?: return
+                    val planned = KeyboardGridOperations.planDrop(target, keyIndex, column, row)
+                    if (planned == null) {
+                        showToast(getString(R.string.layout_editor_grid_geometry_invalid))
+                        return
+                    }
+                    target.clear()
+                    target.addAll(planned)
+                    clearKeySelection()
+                    rowsAdapter?.notifyRowChanged(rowIndex)
+                    currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
+                    updateSaveButtonState()
+                }
+
+                override fun onAddGridClick() {
+                    openGridSettings()
                 }
 
                 override fun onAddKeyClick(rowIndex: Int) {
@@ -3372,7 +3452,47 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         dialog.show()
     }
 
-    private fun openKeyEditor(rowIndex: Int, keyIndex: Int?) {
+    private fun openSelectedGridGeometryEditor() {
+        if (!finishInlineEdit()) return
+        val position = selectedKey ?: return
+        val row = currentRowsRef.getOrNull(position.row) ?: return
+        val key = row.getOrNull(position.key) ?: return
+        KeyboardGridDialogs(this, ::styleDialogTypography).geometry(key) { replacement ->
+            val candidate = row.toMutableList()
+            candidate[position.key] = replacement
+            applyGridChanges(position.row, candidate)
+        }
+    }
+
+    private fun openGridSettings(rowIndex: Int? = null) {
+        if (!finishInlineEdit() || isTextEditingLayoutKey(currentEditingLayoutKey())) return
+        val row = rowIndex?.let { currentRowsRef.getOrNull(it) ?: return }
+        val settings = row?.let { KeyboardGridSettings.fromRow(it) ?: return }
+        val delete = rowIndex?.let { index -> { confirmDeleteRow(index) } }
+        KeyboardGridDialogs(this, ::styleDialogTypography).settings(settings, delete) { next ->
+            if (rowIndex == null || row == null) {
+                // A section only enters the document after its first key is saved.
+                openKeyEditor(currentRowsRef.size, null, next.keyAt(0, 0))
+                true
+            } else {
+                applyGridChanges(rowIndex, row.map { it.toMutableMap().also(next::applyTo) })
+            }
+        }
+    }
+
+    private fun applyGridChanges(rowIndex: Int, candidate: List<MutableMap<String, Any?>>): Boolean {
+        if (KeyboardGridOperations.owners(candidate) == null) return false
+        val row = currentRowsRef.getOrNull(rowIndex) ?: return false
+        row.clear()
+        row.addAll(candidate)
+        clearKeySelection()
+        rowsAdapter?.notifyRowChanged(rowIndex)
+        currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
+        updateSaveButtonState()
+        return true
+    }
+
+    private fun openKeyEditor(rowIndex: Int, keyIndex: Int?, initialKey: Map<String, Any?> = emptyMap()) {
         if (!stateLoaded) return
         if (!finishInlineEdit()) return
         val layoutName = currentLayout ?: return
@@ -3381,9 +3501,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         val editingLayoutKey = currentEditingLayoutKey() ?: return
         val row = entries[editingLayoutKey] ?: return
 
-        if (rowIndex !in row.indices || (keyIndex != null && keyIndex !in row[rowIndex].indices)) return
+        val appendingGridKey = keyIndex == null && rowIndex == row.size && LayoutJsonUtils.hasGridDimensions(initialKey)
+        if (!appendingGridKey && (rowIndex !in row.indices || (keyIndex != null && keyIndex !in row[rowIndex].indices))) return
 
-        val keyData = keyIndex?.let { row[rowIndex][keyIndex] }?.toMap() ?: mutableMapOf()
+        val keyData = keyIndex?.let { row[rowIndex][keyIndex] }?.toMap() ?: initialKey.toMap()
         val isEditingSubModeLayout = editingLayoutKey != layoutName
 
         // Check if the current IME supports multiple submodes
@@ -3400,6 +3521,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         val launchIntent = Intent(this, KeyEditorActivity::class.java).apply {
             putExtra(KeyEditorActivity.EXTRA_LAYOUT_NAME, layoutName)
             putExtra(KeyEditorForm.EXTRA_IS_TEXT_EDITING_LAYOUT, isTextEditingLayoutKey(editingLayoutKey))
+            putExtra(KeyEditorForm.EXTRA_FOXY_OBJECT_ROW,
+                row.getOrNull(rowIndex)?.let { LayoutJsonUtils.rowMetadata(it) }?.get("objectForm") == true)
             putExtra(KeyEditorActivity.EXTRA_KEY_DATA, KeyEditorActivity.toSerializableMap(keyData.toMutableMap()))
             putExtra(KeyEditorActivity.EXTRA_ROW_INDEX, rowIndex)
             keyIndex?.let { putExtra(KeyEditorActivity.EXTRA_KEY_INDEX, it) }
@@ -3421,7 +3544,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         fun currentIndex() = if (layoutKey == currentEditingLayoutKey()) currentRowsRef.indexOfFirst { it === row } else -1
         val targetsUp = legacySwipeTargetsUp()
         PopupMenu(this, anchor).apply {
-            menu.add(Menu.NONE, R.string.layout_editor_row_settings, Menu.NONE, R.string.layout_editor_row_settings).setOnMenuItemClickListener {
+            val settings = if (LayoutJsonUtils.isGridRow(row)) R.string.layout_editor_grid_settings else R.string.layout_editor_row_settings
+            menu.add(Menu.NONE, settings, Menu.NONE, settings).setOnMenuItemClickListener {
                 currentIndex().takeIf { it >= 0 }?.let(::openRowSettings)
                 true
             }
@@ -3445,6 +3569,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private fun openRowSettings(rowIndex: Int) {
         if (!finishInlineEdit()) return
         val row = currentRowsRef.getOrNull(rowIndex) ?: return
+        if (LayoutJsonUtils.isGridRow(row)) {
+            openGridSettings(rowIndex)
+            return
+        }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(8), dp(20), dp(8))
@@ -3465,6 +3593,18 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             textSize = 13f
             setTextColor(settingsColor(android.R.attr.textColorSecondary))
         })
+        val rowMetadata = LayoutJsonUtils.rowMetadata(row)
+        val totalWeight = if (rowMetadata?.get("objectForm") == true) {
+            form.addView(TextView(this).apply { setText(R.string.layout_editor_row_total_weight) })
+            EditText(this).apply {
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                minHeight = dp(48)
+                setSingleLine()
+                hint = getString(R.string.layout_editor_row_total_hint)
+                setText(rowMetadata["totalWeight"]?.toString().orEmpty())
+                form.addView(this)
+            }
+        } else null
         val keepSplitRowTogether = com.google.android.material.checkbox.MaterialCheckBox(this).apply {
             text = getString(R.string.layout_editor_split_row_keep_together)
             isChecked = LayoutKeyOperations.isSplitRowDisabled(row)
@@ -3525,6 +3665,11 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     height.error = getString(R.string.layout_editor_height_invalid)
                     return@setOnClickListener
                 }
+                if (totalWeight != null && !LayoutJsonUtils.updateRowTotalWeight(row, totalWeight.text.toString())) {
+                    totalWeight.error = getString(R.string.layout_editor_row_total_invalid)
+                    totalWeight.requestFocus()
+                    return@setOnClickListener
+                }
                 row.forEach { key ->
                     key.remove("rowHeightPercent")
                     if (value != null) key["rowHeightPercent"] = value
@@ -3545,9 +3690,16 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     private fun confirmDeleteRow(rowIndex: Int) {
         if (!finishInlineEdit()) return
+        val keys = currentRowsRef.getOrNull(rowIndex) ?: return
+        val isGrid = LayoutJsonUtils.isGridRow(keys)
+        val message = when {
+            isGrid && keys.size == 1 -> getString(R.string.layout_editor_grid_last_key)
+            isGrid -> getString(R.string.layout_editor_grid_delete_confirm, keys.size)
+            else -> getString(R.string.text_keyboard_layout_delete_row_confirm, rowIndex + 1)
+        }
         val dialog = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.delete)
-            .setMessage(getString(R.string.text_keyboard_layout_delete_row_confirm, rowIndex + 1))
+            .setTitle(if (isGrid) R.string.layout_editor_grid_delete else R.string.delete)
+            .setMessage(message)
             .setPositiveButton(R.string.delete) { _, _ ->
                 val layoutName = currentLayout ?: return@setPositiveButton
 
@@ -4439,30 +4591,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun textEditingLayoutJson(): JsonObject {
-        val baseRows = linkedMapOf<String, JsonElement>()
-        val subRows = linkedMapOf<String, LinkedHashMap<String, JsonElement>>()
-        entries.forEach { (entryKey, rows) ->
-            val base = LayoutJsonUtils.baseLayoutNameFromEntryKey(entryKey)
-            val jsonRows = JsonArray(rows.map { row ->
-                JsonArray(row.map { key ->
-                    JsonObject(key.entries.associate { (name, value) ->
-                        name to LayoutJsonUtils.convertToJsonProperty(value)
-                    })
-                })
-            })
-            if (entryKey == base) {
-                baseRows[base] = jsonRows
-            } else {
-                subRows.getOrPut(base) { linkedMapOf() }[entryKey.substringAfter(":")] = jsonRows
-            }
-        }
-        val bases = linkedSetOf<String>().apply { addAll(baseRows.keys); addAll(subRows.keys) }
-        return JsonObject(bases.associateWith { base ->
-            val layouts = linkedMapOf<String, JsonElement>()
-            baseRows[base]?.let { layouts["default"] = it }
-            subRows[base]?.let(layouts::putAll)
-            JsonObject(layouts)
-        })
+        // Reuse the canonical serializer so a split entry such as
+        // `rime:倉頡五代:__variant__:split` is nested as
+        // `rime -> 倉頡五代 -> __variant__:split`. A one-level substring map
+        // would make the editor resolver look for the literal key
+        // `倉頡五代:__variant__:split` and silently lose this layout.
+        return LayoutJsonUtils.convertToSaveJson(entries)
     }
 
     private fun currentEditingLayoutKey(): String? {

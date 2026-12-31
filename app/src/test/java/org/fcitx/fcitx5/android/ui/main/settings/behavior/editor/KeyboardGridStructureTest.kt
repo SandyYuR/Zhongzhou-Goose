@@ -1,0 +1,370 @@
+/*
+ * SPDX-License-Identifier: LGPL-2.1-or-later
+ * SPDX-FileCopyrightText: Copyright 2026 Fcitx5 for Android Contributors
+ */
+package org.fcitx.fcitx5.android.ui.main.settings.behavior.editor
+
+import android.app.Activity
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButton
+import org.fcitx.fcitx5.android.FcitxApplication
+import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.DraggableFlowLayout
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.adapter.KeyboardLayoutAdapter
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.utils.LayoutJsonUtils
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import splitties.dimensions.dp
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
+class KeyboardGridStructureTest {
+    private fun page(block: (Activity) -> Unit) {
+        val controller = Robolectric.buildActivity(Activity::class.java)
+        controller.get().setTheme(R.style.Theme_FcitxSettings_Base_Light)
+        controller.setup()
+        try {
+            block(controller.get())
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun attachedGridShowsCrossRowAndColumnKeyAndRoutesKeyAndEmptySlotClicks() = page { activity ->
+        val callbacks = mutableListOf<String>()
+        val listener = object : NoOpListener() {
+            override fun onKeyClick(rowIndex: Int, keyIndex: Int) {
+                callbacks += "key:$rowIndex:$keyIndex"
+            }
+
+            override fun onGridSlotClick(rowIndex: Int, column: Int, row: Int) {
+                callbacks += "slot:$rowIndex:$column:$row"
+            }
+        }
+        val row = mutableListOf(
+            gridKey("Tall wide key", columns = 3, rows = 2, column = 0, row = 0, columnSpan = 2, rowSpan = 2,
+                rowHeights = listOf(1f, 2f)),
+            gridKey("Upper right", columns = 3, rows = 2, column = 2, row = 0,
+                rowHeights = listOf(1f, 2f))
+        )
+        val recycler = recycler(activity, mutableListOf(row), listener)
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        assertTrue(holder.itemView.isAttachedToWindow)
+        assertEquals(View.GONE, holder.keysFlow.visibility)
+        assertEquals(View.VISIBLE, holder.gridScroll.visibility)
+        assertEquals(View.VISIBLE, holder.gridHost.visibility)
+        assertTrue(holder.gridHost.isShown)
+        assertEquals(3, holder.gridHost.childCount)
+
+        val spanningKey = holder.gridHost.getChildAt(0) as TextView
+        assertEquals(activity.getString(R.string.structure_grid_span, 2, 2), spanningKey.text.lines().last())
+        assertTrue(spanningKey.contentDescription.contains("Tall wide key"))
+        val upperRightKey = holder.gridHost.getChildAt(1) as TextView
+        val emptySlot = (0 until holder.gridHost.childCount)
+            .map(holder.gridHost::getChildAt)
+            .filterIsInstance<TextView>()
+            .single { it.text == "+" }
+        assertTrue(spanningKey.width > upperRightKey.width)
+        assertTrue(spanningKey.height > upperRightKey.height)
+        assertTrue(emptySlot.isShown)
+        assertTrue(upperRightKey.width > 0 && upperRightKey.height > 0)
+        assertEquals(upperRightKey.top, spanningKey.top)
+        assertEquals(upperRightKey.left, emptySlot.left)
+        assertEquals(upperRightKey.width, emptySlot.width)
+        assertEquals(2f, emptySlot.height.toFloat() / upperRightKey.height, 0.1f)
+        assertTrue(spanningKey.right <= emptySlot.left)
+        assertTrue(upperRightKey.bottom <= emptySlot.top)
+        assertEquals(emptySlot.bottom, spanningKey.bottom)
+
+        assertTrue(spanningKey.performClick())
+        assertTrue(emptySlot.performClick())
+        assertEquals(listOf("key:0:0", "slot:0:2:1"), callbacks)
+    }
+
+    @Test fun rowAndGridShareCompactCellSizeAndKeepDetailsOnSeparateLines() = page { activity ->
+        val row = MutableList(10) { mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "q") }
+        val grid = MutableList(48) { gridKey("Q", columns = 48, rows = 1, column = it, row = 0) }
+        val recycler = recycler(activity, mutableListOf(row, grid), NoOpListener())
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(360), activity.dp(800))
+        val first = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val second = recycler.findViewHolderForAdapterPosition(1) as KeyboardLayoutAdapter.RowViewHolder
+        val letter = first.keysFlow.getChildAt(0) as TextView
+        val macro = second.gridHost.getChildAt(0) as TextView
+        assertEquals(activity.dp(48), macro.width)
+        assertEquals(macro.width, letter.width)
+        assertEquals(macro.height, letter.height)
+        assertEquals(first.keysFlow.getChildAt(1).left, second.gridHost.getChildAt(1).left)
+        assertTrue(second.gridHost.getChildAt(5).right <= second.gridScroll.width)
+        assertEquals(listOf("q", activity.getString(R.string.text_keyboard_layout_key_type_alphabet), "0.1"),
+            letter.text.lines())
+        assertEquals(listOf("Q", activity.getString(R.string.text_keyboard_layout_key_type_macro)), macro.text.lines())
+    }
+
+    @Test fun unlabeledGridMacroIsDistinctFromAnEmptySlotAndAnActualLetterM() = page { activity ->
+        val blank = gridKey("", columns = 3, rows = 1, column = 0, row = 0).apply {
+            put("tap", mapOf("macro" to listOf(mapOf("type" to "text", "text" to "q"))))
+        }
+        val row = mutableListOf(blank, gridKey("M", columns = 3, rows = 1, column = 1, row = 0))
+        val recycler = recycler(activity, mutableListOf(row), NoOpListener())
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(360), activity.dp(800))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val grid = holder.gridHost
+        val marker = activity.getString(R.string.structure_grid_unlabeled_key)
+        assertEquals(listOf(marker, "M", "+"), (0..2).map { (grid.getChildAt(it) as TextView).text.lines().first() })
+        assertTrue(grid.getChildAt(0).contentDescription.contains(marker))
+        assertEquals("", blank["label"])
+    }
+
+    @Test fun attachedHolderRebindsLargeGridToSmallGridAndThenOrdinaryRow() = page { activity ->
+        val initial = mutableListOf(gridKey("Large grid", columns = 5, rows = 3, column = 0, row = 0))
+        val rows = mutableListOf(initial)
+        val clicks = mutableListOf<Pair<Int, Int>>()
+        val recycler = recycler(activity, rows, object : NoOpListener() {
+            override fun onKeyClick(rowIndex: Int, keyIndex: Int) {
+                clicks += rowIndex to keyIndex
+            }
+        })
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        val originalHolder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        assertTrue(originalHolder.itemView.isAttachedToWindow)
+        assertEquals(15, originalHolder.gridHost.childCount)
+
+        rows[0] = mutableListOf(gridKey("Small grid", columns = 2, rows = 1, column = 0, row = 0))
+        recycler.adapter!!.notifyItemChanged(0)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        val smallHolder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        assertSame(originalHolder, smallHolder)
+        assertEquals(View.VISIBLE, smallHolder.gridScroll.visibility)
+        assertEquals(2, smallHolder.gridHost.columnCount)
+        assertEquals(1, smallHolder.gridHost.rowCount)
+        assertEquals(2, smallHolder.gridHost.childCount)
+        assertTrue(smallHolder.gridHost.getChildAt(0).contentDescription.contains("Small grid"))
+
+        rows[0] = mutableListOf(
+            mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "q"),
+            mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "w")
+        )
+        recycler.adapter!!.notifyItemChanged(0)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        val ordinaryHolder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        assertSame(originalHolder, ordinaryHolder)
+        assertEquals(View.VISIBLE, ordinaryHolder.keysFlow.visibility)
+        assertEquals(View.GONE, ordinaryHolder.gridScroll.visibility)
+        assertEquals(2, ordinaryHolder.keysFlow.childCount)
+        assertEquals("0.1", (ordinaryHolder.keysFlow.getChildAt(0) as TextView).text.lines().last())
+        assertFalse(ordinaryHolder.keysFlow.getChildAt(0) is MaterialButton)
+        assertEquals("q", (ordinaryHolder.keysFlow.getChildAt(0) as TextView).text.lines().first())
+        assertEquals("w", (ordinaryHolder.keysFlow.getChildAt(1) as TextView).text.lines().first())
+        assertTrue(ordinaryHolder.keysFlow.getChildAt(1).performClick())
+        assertEquals(listOf(0 to 1), clicks)
+    }
+
+    @Test fun objectRowLabelsUseSourceWeightsAndWidthsShareTheRemainder() = page { activity ->
+        val row = mutableListOf(
+            mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "a"),
+            mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "b", "weight" to 2f),
+            mutableMapOf<String, Any?>("type" to "SpaceKey", "weight" to "auto")
+        )
+        LayoutJsonUtils.setRowMetadata(row, mapOf("objectForm" to true, "totalWeight" to 10))
+        val recycler = recycler(activity, mutableListOf(row), NoOpListener())
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(360), activity.dp(800))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val chips = row.indices.map { holder.keysFlow.getChildAt(it) as TextView }
+        assertEquals(listOf("1", "2.0", "auto"), chips.map { it.text.lines().last() })
+        assertEquals(chips[0].width * 2, chips[1].width)
+        assertEquals(chips[0].width * 7, chips[2].width)
+        assertTrue(holder.rowScroll.canScrollHorizontally(1))
+    }
+
+    @Test fun ordinaryStripReleasesLongPressWithoutAnyMoveAndCancelsCrossRowDrop() = page { activity ->
+        val rows = mutableListOf("a", "b").map { main ->
+            mutableListOf(mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to main))
+        }.toMutableList()
+        val recycler = recycler(activity, rows, NoOpListener())
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(360), activity.dp(800))
+        fun flowAt(index: Int) = (recycler.findViewHolderForAdapterPosition(index)
+            as KeyboardLayoutAdapter.RowViewHolder).keysFlow as DraggableFlowLayout
+        val flow = flowAt(0)
+        val chip = flow.getChildAt(0)
+        val origin = IntArray(2).also(flow::getLocationOnScreen)
+        val other = IntArray(2).also(flowAt(1)::getLocationOnScreen)
+        val down = SystemClock.uptimeMillis()
+        fun dispatch(action: Int, offset: Int = 0) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                origin[0] + chip.width / 2f, origin[1] + offset + chip.height / 2f, 0)
+            event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
+            try {
+                flow.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+        dispatch(MotionEvent.ACTION_DOWN)
+        assertTrue(chip.performLongClick())
+        assertTrue(flow.isDragging)
+        dispatch(MotionEvent.ACTION_UP)
+        assertFalse(flow.isDragging)
+        dispatch(MotionEvent.ACTION_DOWN)
+        assertTrue(chip.performLongClick())
+        dispatch(MotionEvent.ACTION_MOVE, other[1] - origin[1])
+        dispatch(MotionEvent.ACTION_CANCEL, other[1] - origin[1])
+        assertFalse(flow.isDragging)
+        assertEquals(listOf("a", "b"), rows.map { it.single()["main"] })
+    }
+
+    @Test fun gridDragCommitsTheReleaseSlotEvenWhenTheLastMoveWasElsewhere() = page { activity ->
+        val callbacks = mutableListOf<String>()
+        val listener = object : NoOpListener() {
+            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int) {
+                callbacks += "drop:$rowIndex:$keyIndex:$column:$row"
+            }
+
+            override fun onKeyClick(rowIndex: Int, keyIndex: Int) {
+                callbacks += "key:$rowIndex:$keyIndex"
+            }
+        }
+        val row = mutableListOf(gridKey("Move", columns = 3, rows = 1, column = 0, row = 0))
+        val recycler = recycler(activity, mutableListOf(row), listener)
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val source = holder.gridHost.getChildAt(0)
+        val middle = holder.gridHost.getChildAt(1)
+        val last = holder.gridHost.getChildAt(2)
+        val downTime = SystemClock.uptimeMillis()
+        fun touch(action: Int, at: View) {
+            val target = IntArray(2).also(at::getLocationOnScreen)
+            val origin = IntArray(2).also(source::getLocationOnScreen)
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
+                target[0] + at.width / 2f, target[1] + at.height / 2f, 0)
+            try {
+                event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
+                assertTrue(source.dispatchTouchEvent(event))
+            } finally {
+                event.recycle()
+            }
+        }
+        touch(MotionEvent.ACTION_DOWN, source)
+        assertTrue(source.performLongClick())
+        touch(MotionEvent.ACTION_MOVE, middle)
+        assertTrue(callbacks.isEmpty())
+        touch(MotionEvent.ACTION_UP, last)
+        assertEquals(listOf("drop:0:0:2:0"), callbacks)
+        assertEquals(0f, source.translationX, 0f)
+        assertEquals(1f, source.alpha, 0f)
+        assertFalse(middle.isPressed || last.isPressed)
+    }
+
+    @Test fun gridChipKeepsParentUntilSwipeLeavesTouchSlop() = page { activity ->
+        val row = mutableListOf(gridKey("Hold", columns = 2, rows = 1, column = 0, row = 0))
+        val recycler = recycler(activity, mutableListOf(row), NoOpListener())
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val source = holder.gridHost.getChildAt(0)
+        val parent = object : FrameLayout(activity) {
+            var lastDisallow: Boolean? = null
+
+            override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+                lastDisallow = disallowIntercept
+            }
+        }
+        (source.parent as ViewGroup).removeView(source)
+        parent.addView(source, FrameLayout.LayoutParams(source.width, source.height))
+        source.layout(0, 0, source.width, source.height)
+
+        val downTime = SystemClock.uptimeMillis()
+        fun dispatch(action: Int, x: Float) {
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, 10f, 0)
+            try {
+                source.dispatchTouchEvent(event)
+            } finally {
+                event.recycle()
+            }
+        }
+
+        dispatch(MotionEvent.ACTION_DOWN, source.width / 2f)
+        assertEquals(true, parent.lastDisallow)
+        dispatch(MotionEvent.ACTION_MOVE, source.width / 2f + 1f)
+        assertEquals(true, parent.lastDisallow)
+        dispatch(MotionEvent.ACTION_MOVE, source.width / 2f + 100f)
+        assertEquals(false, parent.lastDisallow)
+        dispatch(MotionEvent.ACTION_UP, source.width / 2f + 100f)
+    }
+
+    private fun recycler(
+        activity: Activity,
+        rows: MutableList<MutableList<MutableMap<String, Any?>>>,
+        listener: KeyboardLayoutAdapter.Listener
+    ) = RecyclerView(activity).apply {
+        layoutManager = LinearLayoutManager(activity)
+        itemAnimator = null
+        adapter = KeyboardLayoutAdapter(activity, rows, listener).also { it.setupRowDragTrigger(this, null) }
+    }
+
+    private fun layout(recycler: RecyclerView, width: Int, height: Int) {
+        recycler.measure(
+            View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
+        )
+        recycler.layout(0, 0, width, height)
+    }
+
+    private fun gridKey(
+        label: String,
+        columns: Int,
+        rows: Int,
+        column: Int,
+        row: Int,
+        columnSpan: Int = 1,
+        rowSpan: Int = 1,
+        rowHeights: List<Float> = emptyList()
+    ) = mutableMapOf<String, Any?>(
+        "type" to "MacroKey",
+        "label" to label,
+        "gridColumns" to columns,
+        "gridRows" to rows,
+        "column" to column,
+        "row" to row,
+        "columnSpan" to columnSpan,
+        "rowSpan" to rowSpan,
+        "gridRowHeights" to rowHeights
+    )
+
+    private open class NoOpListener : KeyboardLayoutAdapter.Listener {
+        override fun onKeyClick(rowIndex: Int, keyIndex: Int) {}
+        override fun onAddKeyClick(rowIndex: Int) {}
+        override fun onDeleteRowClick(rowIndex: Int) {}
+        override fun onEditRowClick(rowIndex: Int) {}
+        override fun onMoveRowUpClick(rowIndex: Int) {}
+        override fun onMoveRowDownClick(rowIndex: Int) {}
+        override fun onAddRowClick() {}
+        override fun onRowPositionChanged(from: Int, to: Int) {}
+        override fun onRowDragEnded() {}
+        override fun onKeyPositionChanged(rowIndex: Int, from: Int, to: Int) {}
+        override fun onKeyDragEnded(rowIndex: Int) {}
+        override fun onKeyMovedAcrossRows(fromRow: Int, fromIndex: Int, toRow: Int, toIndex: Int) {}
+    }
+}

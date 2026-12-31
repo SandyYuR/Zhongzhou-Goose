@@ -76,8 +76,12 @@ internal object KeyboardStatisticsLayout {
                     val top = parentTops.getOrPut(parent ?: root) { parentOrRootTop(parent, root, location, rowLocation) }
                     10_000 + top.coerceAtLeast(0)
                 }
-                val y = if (index >= 0) (rowTops[index] / density).coerceAtLeast(0f) else
-                    (parentTops[parent ?: root] ?: rawTop).coerceAtLeast(0) / density
+                // Several side keys can join one grid. Keep their vertical offsets too.
+                val y = when {
+                    rowViews.getOrNull(index) is GridRowLayout || parent is GridRowLayout -> bounds.top
+                    index >= 0 -> rowTops[index]
+                    else -> parentTops[parent ?: root] ?: rawTop
+                }.coerceAtLeast(0) / density
                 buckets.getOrPut(bucket) { mutableListOf() } += StatsKeyGeometry(key.statisticsKeyLabel!!,
                     bounds.left.toFloat() / root.width, y, bounds.width().toFloat() / root.width,
                     bounds.height() / density, if (index >= 0) index else -1)
