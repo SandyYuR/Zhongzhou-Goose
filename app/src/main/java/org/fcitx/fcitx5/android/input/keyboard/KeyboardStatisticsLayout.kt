@@ -23,7 +23,10 @@ internal object KeyboardStatisticsLayout {
             is LayoutSwitchKey, is ImageLayoutSwitchKey -> "Layout"
             is CommaKey -> ","
             is SymbolKey -> "."
-            is MacroKey -> definition.displayText?.takeIf(String::isNotBlank) ?: definition.label
+            // Shared keys can have an empty label. Their keycap already resolved the
+            // explicit caption, label and shared letters without reading the macro.
+            is MacroKey -> (definition.appearance as? KeyDef.Appearance.Text)?.displayText
+                ?.takeIf(String::isNotBlank) ?: definition.label
             else -> (definition.appearance as? KeyDef.Appearance.Text)?.displayText
                 ?: definition.iconSlot ?: "Key"
         }

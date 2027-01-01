@@ -196,6 +196,40 @@ class KeyboardStatisticsTest {
         } finally { controller.get().finish(); controller.pause().stop().destroy() }
     }
 
+    @Test fun sharedGridKeyUsesItsGeneratedCaptionAndFullRowSpan() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        try {
+            val activity = controller.get()
+            fun shared(caption: String? = null) = MacroKey(
+                label = "", displayText = caption, sharedLetters = listOf("w", "e"),
+                tap = MacroAction(listOf(MacroStep.Text("private payload")))
+            )
+            assertEquals("自定义", KeyboardStatisticsLayout.label(shared("自定义")))
+            val definition = shared().apply {
+                gridColumns = 1
+                gridRows = 2
+                rowSpan = 2
+                row = 0
+                column = 0
+            }
+            val grid = GridRowLayout(activity, listOf(definition))
+            val key = TextKeyView(activity, ThemePreset.PixelLight,
+                KeyDef.Appearance.Text("we", 20f, margin = false)).apply {
+                statisticsKeyLabel = KeyboardStatisticsLayout.label(definition)
+            }
+            grid.addView(key)
+            val root = FrameLayout(activity)
+            root.addView(grid, FrameLayout.LayoutParams(100, 120))
+            activity.setContentView(root)
+            measure(root, 100, 120)
+            val snapshot = KeyboardStatisticsLayout.capture(root, listOf(key), listOf(grid))
+            assertEquals(listOf("we"), snapshot.rows.single())
+            assertEquals(120f, snapshot.geometry.single().height)
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test fun labelsUseKeyNamesAndNeverExpandMacroContentsOrDecorations() {
         assertEquals("a", KeyboardStatisticsLayout.label(AlphabetKey("A", "!", displayText = "Custom cap")))
         assertEquals("Space", KeyboardStatisticsLayout.label(SpaceKey()))
