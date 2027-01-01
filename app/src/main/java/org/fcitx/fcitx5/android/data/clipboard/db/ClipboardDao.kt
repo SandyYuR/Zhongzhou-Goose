@@ -11,6 +11,11 @@ import androidx.room.Insert
 import androidx.room.Query
 import org.fcitx.fcitx5.android.data.clipboard.ClipboardKeywords
 
+// Keep the new arrival even if its peer's clock lags. Otherwise use the same order as
+// history. Select the overflow in SQLite so a large limit change cannot exhaust bind slots.
+private const val HISTORY_OVERFLOW =
+    "ORDER BY (id=:insertedId) DESC, timestamp DESC, id DESC LIMIT -1 OFFSET :keep"
+
 @Dao
 interface ClipboardDao {
     @Insert
@@ -209,6 +214,20 @@ interface ClipboardDao {
             "WHERE uriEntry=1 AND deleted=0"
     )
     suspend fun getAllMediaEntries(): List<ClipboardEntry>
+
+    @Query(
+        "UPDATE ${ClipboardEntry.TABLE_NAME} SET deleted=1 WHERE id IN (" +
+            "SELECT id FROM ${ClipboardEntry.TABLE_NAME} WHERE pinned=0 AND deleted=0 " +
+            "AND uriEntry=0 AND source=:source $HISTORY_OVERFLOW)"
+    )
+    suspend fun trimTextHistory(source: String, keep: Int, insertedId: Long?): Int
+
+    @Query(
+        "UPDATE ${ClipboardEntry.TABLE_NAME} SET deleted=1 WHERE id IN (" +
+            "SELECT id FROM ${ClipboardEntry.TABLE_NAME} WHERE pinned=0 AND deleted=0 " +
+            "AND uriEntry=1 $HISTORY_OVERFLOW)"
+    )
+    suspend fun trimMediaHistory(keep: Int, insertedId: Long?): Int
 
     @Query("UPDATE ${ClipboardEntry.TABLE_NAME} SET deleted=1 WHERE id in (:ids)")
     suspend fun markAsDeleted(vararg ids: Int)
