@@ -111,3 +111,20 @@ Foxy 的 `cc_grid_4` 主键盘为 48 列 15 行。将 `ascii_mode` 条件展开�
 | --- | --- |
 | arm64-v8a | `e1c2ee86f7db7eb9450d7b29ba2ec7ff280156492db218c9e24ac7a1c12af4be` |
 | x86_64 | `c190af1791065535a8ee65500e77488b69ce8926f9441bbf57382738ed7d93a1` |
+
+## 内置套装复测
+
+2027-01-01，[`a915a2df5`](https://github.com/SandyYuR/Zhongzhou-Goose/commit/a915a2df519a2831d08856c57c073241cafbc1bd) 加入[内置套装 cc_grid_4](/features/editor/layout-editor#cc-grid-4-网格套装)，同步[布局 skill](https://github.com/SandyYuR/Zhongzhou-Goose/blob/a915a2df519a2831d08856c57c073241cafbc1bd/app/src/main/assets/assistants/layout/SKILL.md) 和提案校验。构建时 HEAD 为 `2dbd6f16b`，工作树包含本次提交的改动。[布局原件](https://github.com/SandyYuR/Zhongzhou-Goose/blob/a915a2df519a2831d08856c57c073241cafbc1bd/app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.cc_grid_4.json) 的 SHA-256 为 `aba7874c25d23d1026862926a0f3a540423fc7d1ebf6a01553a9785fabe58ad0`。
+
+- Robolectric 在 API 30 和 35 验证首次补装、同名且等长的用户改版文件保护与套装选择。内置套装通过严格导入、导出和重载。默认层和英文层各 194 键、720 格，数字盘 19 键，文本编辑底栏 7 键。
+- 审阅修复了错误嵌套的网格被当作普通行、空对象行阻断回退、删除高度来源键后丢失区段高度、普通行拖动取消与权重冲突等问题。对象行提案按最终整行校验剩余权重。热力布局超出 128 键或 32 个逻辑行时改用频次图。
+- API 35、x86_64 模拟器已有同名套装。首包首次打开英文层时发生输入分发超时，主线程栈显示逐个键面解析字体目录。改为每批键盘初始化一次字体环境，并移除重复的预览重建。`TextKeyboard.reloadLayout` 首次构建的单次日志分别为修复前 5,400 毫秒、修复后定向构建 738 毫秒、最终包 349 毫秒。最终包首次打开仍记录到 39 帧跳帧，本次复测未再触发无响应。
+- 最终包覆盖安装后，当前套装仍为 `cc_grid_4`。在 `rime.abc` 将 Q 拖到 R 中央，逐键比对确认 4 枚字母键和 9 枚小键移动，撤销后 194 枚键全部回位。将 Q 分别拖到零基坐标 `(3,10)` 和 `(23,10)`，底栏超出 6 列和 14 列。红框内保存禁用，单击右侧越界的「小狐狸」打开第 194 键的宏键表单。两次将 Q 拖回 `(0,3)` 后，红框均消失，全部按键位置与测试前一致。退出编辑器后文件摘要一致。
+- 定向 JVM 测试 401 项通过。全量 571 份报告、4,937 项测试，失败、错误、跳过均为 0，含 `CandidateBroadcastTest`、`CandidateRenderingStateTest`、密集网格字体目录查询及宽键回位回归。Lint 为 0 个错误、869 个警告。`:app:verifyAssistantAssets`、Debug 与 AndroidTest APK 构建通过。
+- 工作区与内置布局 skill 的 15 项清单一致。9 篇 Markdown、238 条链接、178 个锚点、6 份 JSON 示例和 16 项同步工具测试通过。两个架构的 Debug 包均通过 APK 白名单与原生链接审计，每包 17 份助手资源和内置布局与代码树逐字节一致。
+- 本机设备验证使用已有数据和临时编辑草稿。前端 AndroidTest 设备套件、保存重开、旋转重建、注音方案组字及剪贴板写入仍待独立验证。
+
+| 架构 | 内置套装复测 Debug APK SHA-256 |
+| --- | --- |
+| arm64-v8a | `76d444b7a88ab4a9e495fd129df541cf873fd8ed7da7a6f673d9a1afeecd1fb0` |
+| x86_64 | `cf8f86cdb481089f1e1fc112e1f2fd777db10172381aac7996dbc03640f31d37` |

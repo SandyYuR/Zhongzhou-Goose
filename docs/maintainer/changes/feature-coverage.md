@@ -99,6 +99,8 @@
 
 ## 增量记录
 
+2027-01-01 [内置 cc_grid_4](https://github.com/SandyYuR/Zhongzhou-Goose/blob/a915a2df519a2831d08856c57c073241cafbc1bd/app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.cc_grid_4.json) 与[布局 skill](https://github.com/SandyYuR/Zhongzhou-Goose/blob/a915a2df519a2831d08856c57c073241cafbc1bd/app/src/main/assets/assistants/layout/SKILL.md) 对应[启用方法与四个布局条目](/features/editor/layout-editor#cc-grid-4-网格套装)。同排小键让位、宽键回位和首次预览验证见[内置套装复测](./2026-12-31-grid-keyboard#内置套装复测)。
+
 2026-12-31 [PR #157](https://github.com/SandyYuR/Zhongzhou-Goose/pull/157) 的 [布局 skill](https://github.com/SandyYuR/Zhongzhou-Goose/blob/691068d38555c621a790e524edda5d68c9c41cad/app/src/main/assets/assistants/layout/SKILL.md) 和 [混排示例](https://github.com/SandyYuR/Zhongzhou-Goose/blob/691068d38555c621a790e524edda5d68c9c41cad/app/src/main/assets/assistants/layout/examples/05-mixed-grid.json) 覆盖普通行、显式网格和对象行。示例用跨行回车说明文件坐标与助手按键下标的对应关系。验证结果见[网格键盘布局与键盘结构](./2026-12-31-grid-keyboard#布局-skill-与混排示例)。
 
 2026-12-29 PR #154 以固定主线 `a3d9822dac279b66bfc97f58fc2913915de63ba8` 复核布局、外观、图标与字体分工及快照边界；以下链接仅证明源码入口，不代表执行测试。详见[本轮复核](./2026-12-29-pr154-responsibilities)。
