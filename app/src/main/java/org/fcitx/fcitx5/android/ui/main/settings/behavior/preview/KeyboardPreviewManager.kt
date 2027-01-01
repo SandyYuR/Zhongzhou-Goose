@@ -8,6 +8,9 @@ import android.graphics.Rect
 import android.graphics.RectF
 import androidx.core.view.children
 import org.fcitx.fcitx5.android.input.keyboard.BaseKeyboard
+import org.fcitx.fcitx5.android.input.keyboard.GridRowLayout
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorGridBounds
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridOperations
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyBounds
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_KEY_ROW
@@ -87,8 +90,12 @@ class KeyboardPreviewManager(
     private var previewTextEditingView: View? = null
     private var textEditorKeys: List<BaseKeyboard.EditorKeyView> = emptyList()
 
-    internal fun keyBounds(rows: List<List<Map<String, Any?>>>): List<EditorKeyBounds> {
+    internal fun keyBounds(
+        rows: List<List<Map<String, Any?>>>,
+        pendingGrid: Pair<Int, KeyboardGridOperations.Grid>? = null
+    ): List<EditorKeyBounds> {
         val keys = previewKeyboard?.keyViewsForEditor(rows.map { it.size }) ?: textEditorKeys
+        val grids = mutableMapOf<Int, EditorGridBounds>()
         val layoutBounds = keys.mapNotNull { key ->
             val data = rows.getOrNull(key.row)?.getOrNull(key.key) ?: return@mapNotNull null
             if (key.view.width <= 0 || key.view.height <= 0 || !key.view.isShown) return@mapNotNull null
@@ -96,7 +103,17 @@ class KeyboardPreviewManager(
             previewContainer.offsetDescendantRectToMyCoords(key.view, rect)
             val label = (data["displayText"] as? String) ?: (data["label"] as? String)
                 ?: (data["main"] as? String) ?: (data["type"] as? String).orEmpty()
-            EditorKeyBounds(EditorKeyPosition(key.row, key.key), RectF(rect), label, data["splitAfter"] == true)
+            val gridKey = LayoutJsonUtils.hasGridDimensions(data)
+            val parent = key.view.parent as? GridRowLayout
+            val grid = if (gridKey && parent != null) grids.getOrPut(key.row) {
+                val origin = Rect(0, 0, parent.width, parent.height)
+                previewContainer.offsetDescendantRectToMyCoords(parent, origin)
+                EditorGridBounds(parent.columnEdgesForEditor(origin.left), parent.rowEdgesForEditor(origin.top),
+                    rows[key.row], pendingGrid?.takeIf { it.first == key.row }?.second)
+            } else null
+            grid?.bind(key.key, key.view)
+            EditorKeyBounds(EditorKeyPosition(key.row, key.key), grid?.projectedBounds(key.key) ?: RectF(rect), label,
+                splitAfter = !gridKey && data["splitAfter"] == true, movable = !gridKey || grid != null, grid = grid)
         }
         val auxBounds = previewKeyboard?.auxBarViewsForEditor().orEmpty().mapNotNull { aux ->
             val rect = Rect()
@@ -468,7 +485,7 @@ class KeyboardPreviewManager(
 
             onInputMethodUpdate(previewIme)
             setTextScale(1.0f)
-            refreshStyle()
+            refreshStyleLight()
             updateAuxBarActions(emptyList<AuxBarAction>())
             previewBlurMask.applyTheme(theme, ThemeManager.prefs.keyBorder.getValue())
             previewBlurMask.bindKeyboard(this)
@@ -540,13 +557,7 @@ class KeyboardPreviewManager(
 
     /** 编辑器内部的行集合转成 JSON 数组（预览用的临时布局）。 */
     private fun rowsArrayOf(rows: List<List<Map<String, Any?>>>?): JsonArray =
-        JsonArray((rows ?: emptyList()).map { row ->
-            JsonArray(row.map { key ->
-                JsonObject(key.entries.associate { (k, v) ->
-                    k to LayoutJsonUtils.convertToJsonProperty(v)
-                })
-            })
-        })
+        LayoutJsonUtils.layoutRowsToJson(rows ?: emptyList())
 
     /**
      * Show error message in preview container.

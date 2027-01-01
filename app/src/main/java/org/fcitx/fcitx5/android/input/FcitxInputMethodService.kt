@@ -800,7 +800,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     internal fun isStatisticsRecordingEnabled(): Boolean = activeStatistics() != null
 
-    internal fun recordStatisticsHeat(label: String, layout: StatsLayout) {
+    internal fun recordStatisticsHeat(label: String, layout: StatsLayout?) {
         val store = activeStatistics() ?: return
         if (!::fcitx.isInitialized) return
         val epoch = store.recordingEpoch
@@ -818,8 +818,11 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 find(actions)?.let { it.name to it.shortText }.also { statisticsSchema = it }
             } ?: return
             store.recordHeat(schema.first, schema.second, label, expectedEpoch = epoch)
+            // Null means capture is still pending. A captured empty layout intentionally
+            // replaces stale geometry when the current keyboard exceeds the archive budget.
+            if (layout == null) return
             val current = schema.first to layout
-            if (layout.geometry.isNotEmpty() && (current != lastStatisticsLayout || epoch != lastStatisticsLayoutEpoch)) {
+            if (current != lastStatisticsLayout || epoch != lastStatisticsLayoutEpoch) {
                 lastStatisticsLayout = current
                 lastStatisticsLayoutEpoch = epoch
                 lifecycleScope.launch {

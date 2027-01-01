@@ -5,17 +5,21 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.content.res.Configuration
+import android.graphics.PointF
 import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.inspector.WindowInspector
 import android.widget.EditText
 import android.widget.TextView
 import androidx.core.view.children
 import androidx.core.view.descendants
+import androidx.core.view.doOnPreDraw
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.filters.SdkSuppress
@@ -37,13 +41,17 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.dialog.KeyEditorActivi
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.dialog.AuxBarT9SymbolsDialog
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_KEY_ROW
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_SYMBOLS_ROW
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyBounds
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardCanvasOverlay
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridSettings
 import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeColorEditorActivity
 import org.junit.Assert.*
 import org.junit.Test
 import splitties.dimensions.dp
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Device regression tests for the auxiliary bar editor. */
 @SdkSuppress(minSdkVersion = 30)
@@ -177,6 +185,7 @@ class AuxBarT9SettingsUiTest {
         configured: Boolean = true,
         previewKeys: Boolean = false,
         coloredT9: Boolean = false,
+        gridKeys: List<MutableMap<String, Any?>> = emptyList(),
         block: (TextKeyboardLayoutEditorActivity, LayoutDataManager) -> Unit
     ) {
         val context = instrumentation.targetContext
@@ -196,6 +205,7 @@ class AuxBarT9SettingsUiTest {
                     entries.getValue("rime").add(mutableListOf(mutableMapOf("type" to "AlphabetKey", "main" to label)))
                 }
             }
+            if (gridKeys.isNotEmpty()) entries.getValue("rime").add(gridKeys.toMutableList())
             if (coloredT9) {
                 val config = getLayoutAuxBarConfig("rime")!!
                 val t9 = getLayoutAuxBarT9Config("rime").copy(textColor = 0xff123456.toInt())
@@ -227,6 +237,15 @@ class AuxBarT9SettingsUiTest {
         }
     }
 
+    private fun KeyboardCanvasOverlay.touch(down: Long, action: Int, x: Float, y: Float) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+        try {
+            dispatchTouchEvent(event)
+        } finally {
+            event.recycle()
+        }
+    }
+
     private fun tapPreview(page: TextKeyboardLayoutEditorActivity, position: EditorKeyPosition, fraction: Float = 0.5f) {
         instrumentation.waitForIdleSync()
         onMain {
@@ -237,16 +256,155 @@ class AuxBarT9SettingsUiTest {
             val rect = target.single().rect
             val down = SystemClock.uptimeMillis()
             for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, rect.centerX(),
-                    rect.top + fraction * rect.height(), 0)
-                try {
-                    overlay.dispatchTouchEvent(event)
-                } finally {
-                    event.recycle()
-                }
+                overlay.touch(down, action, rect.centerX(), rect.top + fraction * rect.height())
             }
             assertEquals(position, overlay.selected)
             assertEquals(position, field(page, "selectedKey"))
+        }
+    }
+
+    private fun dragPreview(
+        page: TextKeyboardLayoutEditorActivity,
+        source: EditorKeyPosition,
+        destination: (List<EditorKeyBounds>) -> PointF
+    ) {
+        instrumentation.waitForIdleSync()
+        val timeout = ViewConfiguration.getLongPressTimeout().toLong()
+        val longPress = CountDownLatch(1)
+        val frame = CountDownLatch(1)
+        lateinit var overlay: KeyboardCanvasOverlay
+        var down = 0L
+        onMain {
+            overlay = call(page, "getCanvasOverlay") as KeyboardCanvasOverlay
+            val rect = overlay.boundsProvider().single { it.position == source }.rect
+            down = SystemClock.uptimeMillis()
+            overlay.touch(down, MotionEvent.ACTION_DOWN, rect.centerX(), rect.centerY())
+            // Queue behind GestureDetector's long press on the same looper.
+            overlay.postDelayed({ longPress.countDown() }, timeout)
+        }
+        assertTrue("Preview long press timed out", longPress.await(timeout + 5_000, TimeUnit.MILLISECONDS))
+        onMain {
+            assertEquals(source, overlay.selected)
+            val point = destination(overlay.boundsProvider())
+            overlay.touch(down, MotionEvent.ACTION_MOVE, point.x, point.y)
+            overlay.touch(down, MotionEvent.ACTION_UP, point.x, point.y)
+            overlay.doOnPreDraw { frame.countDown() }
+            overlay.postInvalidateOnAnimation()
+        }
+        assertTrue("Preview did not redraw after drag", frame.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test fun gridAndAuxiliaryKeysKeepSeparateSelectionAndDraftState() {
+        val settings = KeyboardGridSettings(2, 2)
+        val keys = listOf(
+            settings.keyAt(0, 0).apply {
+                put("type", "AlphabetKey")
+                put("main", "q")
+                put("rowSpan", 2)
+            },
+            settings.keyAt(1, 0).apply { put("type", "ReturnKey") }
+        )
+        exercise(previewKeys = true, gridKeys = keys) { page, manager ->
+            val gridKey = EditorKeyPosition(manager.entries.getValue("rime").lastIndex, 0)
+            val auxiliary = EditorKeyPosition(AUX_BAR_KEY_ROW, 1)
+            tapPreview(page, gridKey, 0.9f)
+            onMain {
+                val bounds = (call(page, "getCanvasOverlay") as KeyboardCanvasOverlay).boundsProvider()
+                assertTrue(bounds.single { it.position == gridKey }.movable)
+                assertFalse(bounds.single { it.position == auxiliary }.movable)
+                assertTrue(bounds.single { it.position == EditorKeyPosition(0, 0) }.movable)
+                assertEquals(2, (call(page, "selectedKeyData") as Map<*, *>)["rowSpan"])
+            }
+            tapPreview(page, auxiliary)
+            onMain {
+                val inspector = call(page, "getInspector") as ViewGroup
+                inspector.descendants.filterIsInstance<EditText>().first { it.text.toString() == "y" }.setText("w")
+                assertEquals("w", manager.getLayoutAuxBarT9Config("rime").keys[1]["main"])
+                call(page, "cancelInlineEdit")
+            }
+            tapPreview(page, gridKey, 0.1f)
+            onMain {
+                assertEquals("q", (call(page, "selectedKeyData") as Map<*, *>)["main"])
+                assertEquals("y", manager.getLayoutAuxBarT9Config("rime").keys[1]["main"])
+                assertFalse(manager.hasChanges())
+            }
+            val enter = EditorKeyPosition(gridKey.row, 1)
+            dragPreview(page, enter) { bounds ->
+                val target = bounds.single { it.position == auxiliary }.rect
+                PointF(target.centerX(), target.centerY())
+            }
+            onMain { assertFalse("Dropping on an auxiliary key changed the draft", manager.hasChanges()) }
+            dragPreview(page, enter) { bounds ->
+                val source = bounds.single { it.position == enter }.rect
+                val tall = bounds.single { it.position == gridKey }.rect
+                // The lower-right cell is empty and has no preview key of its own.
+                PointF(source.centerX(), tall.top + 0.75f * tall.height())
+            }
+            onMain {
+                val bounds = (call(page, "getCanvasOverlay") as KeyboardCanvasOverlay).boundsProvider()
+                val moved = bounds.single { it.position == enter }.rect
+                val tall = bounds.single { it.position == gridKey }.rect
+                assertTrue(moved.centerY() > tall.centerY())
+                val grid = manager.entries.getValue("rime")[gridKey.row]
+                assertEquals(2, grid[0]["rowSpan"])
+                assertEquals("ReturnKey", grid[1]["type"])
+                assertEquals(1, grid[1]["column"])
+                assertEquals(1, grid[1]["row"])
+                assertEquals(listOf("x", "y"), manager.getLayoutAuxBarT9Config("rime").keys.map { it["main"] })
+                assertTrue(manager.hasChanges())
+                call(page, "restoreHistory", false)
+                assertFalse(manager.hasChanges())
+            }
+        }
+    }
+
+    @Test fun overflowSelectionEditsTheProjectedKeyAndKeepsItsDraftWhenDraggedBack() {
+        val settings = KeyboardGridSettings(2, 2)
+        fun letter(column: Int, row: Int, label: String) = settings.keyAt(column, row).apply {
+            put("type", "AlphabetKey")
+            put("main", label)
+        }
+        val keys = listOf(letter(0, 0, "q"), letter(0, 1, "w"), letter(1, 1, "e"))
+        exercise(gridKeys = keys) { page, manager ->
+            val section = manager.entries.getValue("rime").lastIndex
+            val first = EditorKeyPosition(section, 0)
+            val second = EditorKeyPosition(section, 1)
+            val displaced = EditorKeyPosition(section, 2)
+            dragPreview(page, first) { bounds ->
+                val target = bounds.single { it.position == second }.rect
+                PointF(target.centerX(), target.centerY())
+            }
+            tapPreview(page, displaced)
+            val frame = CountDownLatch(1)
+            onMain {
+                assertNotNull(field(page, "pendingGrid"))
+                val inspector = call(page, "getInspector") as ViewGroup
+                inspector.descendants.filterIsInstance<EditText>().first { it.text.toString() == "e" }.setText("r")
+                assertEquals("r", (call(page, "selectedKeyData") as Map<*, *>)["main"])
+                assertFalse((field(page, "saveMenuItem") as MenuItem).isEnabled)
+                (call(page, "getCanvasOverlay") as KeyboardCanvasOverlay).doOnPreDraw { frame.countDown() }
+            }
+            assertTrue("Preview did not redraw after editing the key", frame.await(5, TimeUnit.SECONDS))
+            tapPreview(page, second)
+            dragPreview(page, displaced) { bounds ->
+                val left = bounds.single { it.position == first }.rect
+                PointF(left.centerX(), left.centerY() - left.height())
+            }
+            onMain {
+                assertNull(field(page, "pendingGrid"))
+                val key = manager.entries.getValue("rime")[section][displaced.key]
+                assertEquals("r", key["main"])
+                assertEquals(0, key["column"])
+                assertEquals(0, key["row"])
+                assertTrue((field(page, "saveMenuItem") as MenuItem).isEnabled)
+                call(page, "restoreHistory", false)
+                assertNotNull(field(page, "pendingGrid"))
+                assertEquals("r", manager.entries.getValue("rime")[section][displaced.key]["main"])
+                call(page, "restoreHistory", false)
+                assertNotNull(field(page, "pendingGrid"))
+                assertFalse((field(page, "saveMenuItem") as MenuItem).isEnabled)
+                assertEquals("e", manager.entries.getValue("rime")[section][displaced.key]["main"])
+            }
         }
     }
 
