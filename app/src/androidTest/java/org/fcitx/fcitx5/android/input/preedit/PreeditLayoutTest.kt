@@ -77,6 +77,41 @@ class PreeditLayoutTest {
     }
 
     @Test
+    fun singleLineFollowsHiddenCursorAndKeepsTheStripIndependent() = onMain {
+        val ui = PreeditUi(instrumentation.targetContext, ThemePreset.PixelLight,
+            singleLine = true, gradient = true, cursorStyleProvider = { PreeditCursorStyle.Hidden })
+        val words = List(12) { AuxiliaryCandidate("emoji", "😀", "", AuxiliaryTarget(4, 2, it)) }
+        fun render(code: String, cursor: Int) {
+            ui.update(FcitxEvent.InputPanelEvent.Data().copy(
+                preedit = FormattedText(arrayOf(code), intArrayOf(0), cursor),
+                auxiliary = AuxiliaryPanel(emptyList(), words)
+            ))
+            layout(ui, 480)
+        }
+        val code = "nihao".repeat(50)
+        render(code, code.length)
+        val scroll = content(ui).getChildAt(0) as HorizontalScrollView
+        val text = scroll.getChildAt(0) as TextView
+        val strip = wrapper(ui).getChildAt(1) as ViewGroup
+        val choices = strip.getChildAt(1) as HorizontalScrollView
+        assertEquals(1, text.lineCount)
+        assertTrue(scroll.scrollX > 0)
+        choices.scrollTo(60, 0)
+        render(code + "z", code.length + 1)
+        assertEquals(text.width, scroll.scrollX + scroll.width)
+        assertEquals(60, choices.scrollX)
+        assertEquals(content(ui).height, strip.height)
+        render(code + "z", 0)
+        assertEquals(0, scroll.scrollX)
+        assertEquals(60, choices.scrollX)
+        render("ni", 2)
+        assertEquals(0, scroll.scrollX)
+        ui.update(FcitxEvent.InputPanelEvent.Data().copy(auxUp = FormattedText(arrayOf(code), intArrayOf(0), -1)))
+        layout(ui, 480)
+        assertTrue(textViews(ui).first().lineCount > 1)
+    }
+
+    @Test
     fun auxiliaryChoicesFollowEncodingHeightAndTrailingCorners() = onMain {
         val ui = createUi()
         update(ui, "ni")

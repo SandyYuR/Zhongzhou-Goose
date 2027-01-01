@@ -130,7 +130,8 @@ class InputDeviceManager(
         setupCandidatesViewEvents(this.isVirtualKeyboard)
     }
 
-    private var startedInputView = false
+    var startedInputView = false
+        private set
     private var isNullInputType = true
 
     private var candidatesViewMode by AppPrefs.getInstance().candidates.mode

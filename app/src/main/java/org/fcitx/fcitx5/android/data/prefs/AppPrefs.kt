@@ -16,6 +16,7 @@ import org.fcitx.fcitx5.android.input.candidates.CandidateIndexBadgeContent
 import org.fcitx.fcitx5.android.input.candidates.CandidateIndexBadgePosition
 import org.fcitx.fcitx5.android.input.candidates.expanded.ExpandedCandidateStyle
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
+import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesPosition
 import org.fcitx.fcitx5.android.input.candidates.horizontal.HorizontalCandidateMode
@@ -505,6 +506,18 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.auxiliary_candidate_bar,
             "auxiliary_alignment",
             AuxiliaryAlignment.Follow
+        )
+        val candidateAccent = enumList(
+            R.string.candidate_accent, "candidate_accent", CandidateAccent.ThemeColor
+        )
+        val auxiliaryGradient = switch(
+            R.string.auxiliary_gradient, "auxiliary_gradient", false, R.string.auxiliary_gradient_summary
+        )
+        val preeditSingleLine = switch(
+            R.string.preedit_single_line, "preedit_single_line", false, R.string.preedit_single_line_summary
+        )
+        val preeditIdleDate = switch(
+            R.string.preedit_idle_date, "preedit_idle_date", false, R.string.preedit_idle_date_summary
         )
         val horizontalCandidateOverflowScroll = switch(
             R.string.horizontal_candidate_overflow_scroll,

@@ -194,6 +194,10 @@ object SettingsSearchIndex {
         /* 键盘 · 候选栏样式 */
         R.string.horizontal_candidate_style to "horizontal_candidate_style",
         R.string.auxiliary_candidate_bar to "auxiliary_alignment",
+        R.string.candidate_accent to "candidate_accent",
+        R.string.auxiliary_gradient to "auxiliary_gradient",
+        R.string.preedit_single_line to "preedit_single_line",
+        R.string.preedit_idle_date to "preedit_idle_date",
         R.string.horizontal_candidate_overflow_scroll to
             "horizontal_candidate_overflow_scroll",
         R.string.highlight_first_candidate to "highlight_first_candidate",
@@ -970,6 +974,22 @@ object SettingsSearchIndex {
         SettingsSearchEntry(
             R.string.auxiliary_candidate_bar, P_INPUT,
             listOf("auxiliary candidate", "辅助候选栏", "简码", "跟随编码", "尾部紧凑"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.candidate_accent, P_INPUT, listOf("候选颜色", "高亮色", "accent"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.auxiliary_gradient, P_INPUT, listOf("辅助栏", "渐变", "gradient"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.preedit_single_line, P_INPUT, listOf("预编辑", "横向滚动", "自动换行", "光标"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.preedit_idle_date, P_INPUT, listOf("编码区", "日期上屏", "今天", "date"),
             route = keyboard(CANDIDATE)
         ),
         SettingsSearchEntry(

@@ -20,6 +20,9 @@ import android.text.style.DynamicDrawableSpan
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextClock
 import android.widget.TextView
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils
@@ -33,6 +36,7 @@ import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.bar.ContinuousCornerGeometry
 import org.fcitx.fcitx5.android.input.bar.PreeditShapeDrawable
+import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.input.font.FontFaceSpans
 import org.fcitx.fcitx5.android.input.font.FontRole
@@ -58,6 +62,9 @@ open class PreeditUi(
     private val alignmentProvider: () -> AuxiliaryAlignment = {
         AppPrefs.getInstance().keyboard.auxiliaryAlignment.getValue()
     },
+    singleLine: Boolean = AppPrefs.getInstance().keyboard.preeditSingleLine.getValue(),
+    private val gradient: Boolean = AppPrefs.getInstance().keyboard.auxiliaryGradient.getValue(),
+    initialSurface: Int = theme.backgroundColor,
     private val onStatusHintPresented: (Long, Long) -> Unit = { _, _ -> }
 ) : Ui {
 
@@ -121,6 +128,7 @@ open class PreeditUi(
         appliedFontGeneration = generation
         applyConfiguredFont(upView)
         applyConfiguredFont(downView)
+        dateView?.let(::applyConfiguredFont)
         // 度量变了，光标条重建；两个视图都要重新测高。
         cursorSpanCache = null
         upView.requestLayout()
@@ -136,6 +144,57 @@ open class PreeditUi(
     private val content = verticalLayout {
         add(upView, lParams())
         add(downView, lParams())
+    }
+
+    // A status hint without a composition still wraps. Only parent the code row in
+    // the viewport while composing, so neither the hint nor the strip scrolls with it.
+    private val viewport = if (singleLine) CodeViewport(ctx, upView) else null
+
+    private class CodeViewport(context: Context, private val code: TextView) : HorizontalScrollView(context) {
+        private var cursor = 0
+        private var reveal = false
+
+        init {
+            isHorizontalScrollBarEnabled = false
+        }
+
+        fun follow(offset: Int) {
+            cursor = offset
+            reveal = true
+            requestLayout()
+        }
+
+        override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+            super.onLayout(changed, left, top, right, bottom)
+            val textLayout = code.layout ?: return
+            if ((!reveal && !changed) || width == 0) return
+            val x = code.totalPaddingLeft + ceil(textLayout.getPrimaryHorizontal(
+                cursor.coerceIn(0, textLayout.text.length)
+            )).toInt()
+            val margin = minOf(dp(12), width / 3)
+            scrollTo(scrollX.coerceIn(x + margin - width, x - margin), 0)
+            reveal = false
+        }
+    }
+
+    private fun scrollEncoding(offset: Int?) {
+        val scroll = viewport ?: return
+        if (offset != null) {
+            if (scroll.parent == null) {
+                content.removeView(upView)
+                scroll.addView(upView, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                content.addView(scroll, 0, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+            }
+            scroll.follow(offset)
+        } else if (scroll.parent != null) {
+            content.removeView(scroll)
+            scroll.removeView(upView)
+            content.addView(upView, 0, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
     }
 
     /**
@@ -334,8 +393,34 @@ open class PreeditUi(
         })
     }
 
-    var visible = false
-        private set
+    private var panelVisible = false
+    private var dateView: TextClock? = null
+    internal val showingDate: Boolean get() = dateView?.isShown == true
+    val visible: Boolean get() = panelVisible || dateView != null
+
+    // Keep the clock out of both preedit strings and candidate indexing. Removing it
+    // also cancels an in-flight touch and detaches its time/date receiver.
+    internal fun setIdleDate(show: Boolean, commit: (String) -> Unit) {
+        val needed = show && !panelVisible
+        if (needed == (dateView != null)) return
+        if (!needed) {
+            content.removeView(dateView)
+            dateView = null
+            return
+        }
+        val clock = TextClock(ctx).apply {
+            format12Hour = "yyyy年M月d日"
+            format24Hour = format12Hour
+            setTextColor(theme.candidateTextColor)
+            setupTextView?.invoke(this)
+            applyConfiguredFont(this)
+            setOnClickListener {
+                if (dateView === this) commit(text.toString())
+            }
+        }
+        dateView = clock
+        content.addView(clock, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+    }
 
     /**
      * 胶囊在**根视图坐标系**里可见的宽度（含两侧反向圆角与外扩出去的部分），
@@ -347,11 +432,16 @@ open class PreeditUi(
             return (wrapper.left + wrapper.decoratedWidth).coerceAtMost(root.width)
         }
 
-    private var decorationColor = theme.backgroundColor
+    private var decorationColor = initialSurface
+
+    init {
+        if (gradient) strip.configureGradient(CandidateAccent.current(), initialSurface)
+    }
 
     fun configureDecoration(@ColorInt color: Int) {
         decorationColor = color
         if (surface == null) wrapper.configureDecoration(color)
+        if (gradient) strip.configureGradient(CandidateAccent.current(), color)
     }
 
     private fun updateTextView(view: PreeditTextView, str: CharSequence, visible: Boolean) {
@@ -440,16 +530,27 @@ open class PreeditUi(
         } else ""
         val hasUp = upString.isNotEmpty() || strokeGlyphs.isNotEmpty()
         val hasDown = downString.isNotEmpty()
-        visible = hasUp || hasDown || strip.visibility == View.VISIBLE
-        if (!visible) {
+        panelVisible = hasUp || hasDown || strip.visibility == View.VISIBLE
+        if (!panelVisible) {
+            scrollEncoding(null)
             updateTextView(upView, "", false)
             updateTextView(downView, "", false)
             return
         }
+        if (dateView != null) setIdleDate(false) {}
         val upStringWithStrokes = if (strokeGlyphs.isEmpty()) upString else buildSpannedString {
             append(upString)
             if (isNotEmpty()) append(' ')
             append(strokeGlyphs)
+        }
+        if (viewport != null) {
+            val cursor = inputPanel.preedit.cursor
+            val offset = when {
+                marked.isEmpty() -> null
+                cursor !in preedit.indices -> upStringWithStrokes.length
+                else -> inputPanel.auxUp.length + cursor.coerceAtMost(marked.length)
+            }
+            scrollEncoding(offset)
         }
         updateTextView(upView, upStringWithStrokes, hasUp)
         updateTextView(downView, downString, hasDown)

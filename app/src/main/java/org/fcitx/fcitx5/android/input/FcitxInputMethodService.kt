@@ -104,6 +104,7 @@ import org.fcitx.fcitx5.android.data.prefs.ManagedPreferenceProvider
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.input.clipboard.ClipboardSearchController
+import org.fcitx.fcitx5.android.input.preedit.isIdleForDate
 import org.fcitx.fcitx5.android.data.clipboard.ClipboardCategory
 import org.fcitx.fcitx5.android.input.cursor.CharacterCursor
 import org.fcitx.fcitx5.android.input.cursor.CharacterCursorRead
@@ -474,6 +475,13 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         prefs.advanced.ignoreSystemWindowInsets,
     )
 
+    private val candidateAppearancePrefs = arrayOf(
+        prefs.keyboard.candidateAccent,
+        prefs.keyboard.auxiliaryGradient,
+        prefs.keyboard.preeditSingleLine,
+        prefs.keyboard.preeditIdleDate
+    )
+
     private val voiceInputCommitReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val message = intent ?: return
@@ -583,6 +591,12 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         if (!this::contentView.isInitialized) return@OnThemeChangeListener
         pendingThemeUpdate = theme
         applyPendingThemeIfPossible()
+    }
+
+    // Rebuild both the docked and floating renderers at the same safe point as a theme change.
+    @Keep
+    private val candidateAppearanceListener = ManagedPreference.OnChangeListener<Any> { _, _ ->
+        onThemeChangeListener.onThemeChange(ThemeManager.activeTheme)
     }
 
     /**
@@ -901,6 +915,36 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     /** Page turns belong to the editor and key ticket captured before queueing them, like selections. */
     fun postCandidatePaging(delta: Int): Job = postFcitxKeyJob("candidate-page") { offsetCandidatePage(delta) }
 
+    internal fun canOfferIdleDate(): Boolean {
+        if (!inputDeviceManager.startedInputView || !inputDeviceManager.isVirtualKeyboard ||
+            !canUseTextProcessing() || isPrivateEditor ||
+            ClipboardSearchController.isActive || textProcessing.needsOrderedKeys ||
+            VoiceInputProviderManager.isActive() || speechVoice.isActive() ||
+            speechPreviewComposing || composing.isNotEmpty()) return false
+        return try {
+            fcitx.runImmediately { isIdleForDate() }
+        } catch (_: FcitxDisconnectedException) {
+            false
+        }
+    }
+
+    internal fun commitIdleDate(date: String) {
+        val view = inputView ?: return
+        if (!view.showingIdleDate || date.isEmpty()) return
+        val editor = editorSession.capture() ?: return
+        val connection = applicationInputConnection ?: return
+        // Never finish or reset a composition which started while this tap was queued.
+        postFcitxKeyJobWithTicket("literal") { ticket ->
+            awaitTextProcessingEvents(this)
+            withContext(Dispatchers.Main.immediate) {
+                if (editor.isCurrent() && applicationInputConnection === connection &&
+                    FcitxDaemon.canDeliverInputKey(ticket) && inputView === view && view.showingIdleDate) {
+                    dispatchCommitText(date, -1)
+                }
+            }
+        }
+    }
+
     /** A character pick belongs to the editor and key ticket captured before queueing it. */
     fun commitCandidateCharacter(character: String): Job {
         val token = editorSession.capture() ?: return Job().apply { complete() }
@@ -1019,6 +1063,17 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             startInputSession(engineGeneration, program)
             setCapFlags(flags)
             if (shouldFocus) focus(true)
+            refreshIdleDateAfterFocus(inputSessionGeneration)
+        }
+    }
+
+    // The first empty panel can arrive before the engine starts accepting keys.
+    private suspend fun refreshIdleDateAfterFocus(generation: Int) {
+        if (!prefs.keyboard.preeditIdleDate.getValue()) return
+        withContext(Dispatchers.Main.immediate) {
+            if (generation == inputSessionGeneration && inputDeviceManager.startedInputView) {
+                inputView?.refreshIdleDate()
+            }
         }
     }
 
@@ -1065,6 +1120,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             it.registerOnChangeListener(recreateInputViewListener)
         }
         prefs.candidates.registerOnChangeListener(recreateCandidatesViewListener)
+        candidateAppearancePrefs.forEach { it.registerOnChangeListener(candidateAppearanceListener) }
         // Register listener for floating mode changes to reset state when switching away from "Always" mode
         prefs.candidates.mode.registerOnChangeListener(onFloatingModeChangeListener)
         ThemeManager.addOnChangedListener(onThemeChangeListener)
@@ -2559,6 +2615,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         toolbarFolderPopup.dismiss()
         textProcessing.detach()
         inputView?.onEditorInputSessionStarting()
+        inputView?.refreshIdleDate(false)
         inputView?.clearTypingEffects()
         statisticsStore?.endSession()
         jsAppDismiss?.invoke()
@@ -2614,6 +2671,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 focus(true)
                 // Keep paged candidate mode enabled so candidate cursor/highlight is available.
                 applyCandidatePagingModeIfNeeded(1)
+                refreshIdleDateAfterFocus(inputSessionGeneration)
             }
             if (inputDeviceManager.evaluateOnStartInputView(info, this) ||
                 inputDeviceManager.isPhysicalCandidateBarMode
@@ -3031,6 +3089,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         decorLocationUpdated = false
         anchorPosition.fill(0f)
         inputDeviceManager.onFinishInputView()
+        inputView?.refreshIdleDate(false)
         currentInputConnection?.apply {
             finishComposingText()
             monitorCursorAnchor(false)
@@ -3094,6 +3153,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             it.unregisterOnChangeListener(recreateInputViewListener)
         }
         prefs.candidates.unregisterOnChangeListener(recreateCandidatesViewListener)
+        candidateAppearancePrefs.forEach { it.unregisterOnChangeListener(candidateAppearanceListener) }
         prefs.candidates.mode.unregisterOnChangeListener(onFloatingModeChangeListener)
         ThemeManager.removeOnChangedListener(onThemeChangeListener)
         runCatching { unregisterReceiver(voiceInputCommitReceiver) }
@@ -3113,6 +3173,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 inputView?.clearTypingEffects()
             }
             field = value
+            inputView?.refreshIdleDate()
         }
     internal var jsAppDismiss: (() -> Unit)? = null
     internal val applicationInputConnection get() = super.getCurrentInputConnection()

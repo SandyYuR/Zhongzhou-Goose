@@ -13,20 +13,26 @@ import android.text.style.UnderlineSpan
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
+import android.widget.TextClock
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.descendants
+import kotlinx.coroutines.flow.MutableSharedFlow
+import org.fcitx.directrime.Snapshot
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.core.AuxiliaryCandidate
 import org.fcitx.fcitx5.android.core.AuxiliaryPanel
 import org.fcitx.fcitx5.android.core.AuxiliaryTarget
+import org.fcitx.fcitx5.android.core.DirectRimePresentation
 import org.fcitx.fcitx5.android.core.FcitxEvent
+import org.fcitx.fcitx5.android.core.FcitxImmediateState
 import org.fcitx.fcitx5.android.core.PanelTip
 import org.fcitx.fcitx5.android.core.FormattedText
 import org.fcitx.fcitx5.android.core.StrokeFilterState
 import org.fcitx.fcitx5.android.core.TextFormatFlag
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
+import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
 import org.fcitx.fcitx5.android.input.font.FontProviderApi
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
@@ -39,6 +45,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 /** Exercise the shared ordinary/floating renderer, not a copy of its string-building logic. */
 @RunWith(RobolectricTestRunner::class)
@@ -359,6 +366,146 @@ class PreeditStrokeDisplayTest {
         assertFalse(ui.visible)
         currentView.performClick()
         assertEquals(listOf(next), picks)
+    }
+
+    @Test fun idleDateIsSeparateFromCompositionAndOldClicksExpire() = fixture { f ->
+        val ui = f.ui
+        val commits = mutableListOf<String>()
+        fun clocks() = (ui.root as ViewGroup).descendants.filterIsInstance<TextClock>().toList()
+        ui.update(FcitxEvent.InputPanelEvent.Data())
+        assertTrue(clocks().isEmpty())
+        assertFalse(ui.visible)
+        ui.setIdleDate(true) { commits.add(it) }
+        val clock = clocks().single()
+        assertTrue(ui.visible)
+        assertEquals("yyyy年M月d日", clock.format24Hour)
+        assertTrue(clock.text.isNotEmpty())
+        clock.performClick()
+        ui.update(panel())
+        ui.setIdleDate(true) { commits.add(it) }
+        assertTrue(clocks().isEmpty())
+        f.assertDisplay("ni")
+        ui.update(FcitxEvent.InputPanelEvent.Data())
+        ui.setIdleDate(true) { commits.add(it) }
+        clock.performClick()
+        ui.setIdleDate(false) {}
+        assertFalse(ui.visible)
+        assertEquals(listOf(clock.text.toString()), commits)
+    }
+
+    @Test fun idleDateRequiresAnEmptyReadyEngineIncludingClientPreeditAndCandidates() {
+        val state = object : FcitxImmediateState {
+            override val eventFlow = MutableSharedFlow<FcitxEvent<*>>()
+            override var isReady = true
+            override var acceptsInput = true
+            override val inputMethodEntryCached get() = error("unused")
+            override val statusAreaActionsCached get() = error("unused")
+            override var clientPreeditCached = FormattedText.Empty
+            override var inputPanelCached = FcitxEvent.InputPanelEvent.Data()
+            override var candidateEventCached: FcitxEvent<*>? = null
+        }
+        assertTrue(state.isIdleForDate())
+        state.clientPreeditCached = plain("ni")
+        assertFalse(state.isIdleForDate())
+        state.clientPreeditCached = FormattedText.Empty
+        val empty = FcitxEvent.InputPanelEvent.Data()
+        for (busy in listOf(panel(), empty.copy(auxUp = plain("提示")),
+            empty.copy(auxiliary = AuxiliaryPanel(listOf(PanelTip("info", "提示")), emptyList())),
+            empty.copy(stroke = StrokeFilterState(sequence = "h")))) {
+            state.inputPanelCached = busy
+            assertFalse(state.isIdleForDate())
+        }
+        state.inputPanelCached = empty
+        state.candidateEventCached = FcitxEvent.CandidateListEvent(FcitxEvent.CandidateListEvent.Data(total = 1))
+        assertFalse(state.isIdleForDate())
+        state.candidateEventCached = FcitxEvent.PagedCandidateEvent(FcitxEvent.PagedCandidateEvent.Data.Empty)
+        assertTrue(state.isIdleForDate())
+        // A successful native get_context without a menu leaves the entire menu zeroed.
+        fun firstPage(words: Array<String>): FcitxEvent<*> {
+            val snapshot = Snapshot(
+                generation = 1, revision = 1, optionsRevision = 1, handled = true, gate = 0,
+                commit = "", preedit = "", schema = "test", ascii = false, page = 0, lastPage = false,
+                cursorBytes = 0, candidates = words, comments = emptyArray(), tabs = emptyArray(),
+                schemaName = "test", highlighted = 0, preview = "", labels = emptyArray()
+            )
+            return DirectRimePresentation.candidateEvent(snapshot, 1, DirectRimePresentation.candidates(snapshot))
+        }
+        state.candidateEventCached = firstPage(arrayOf("选项"))
+        assertFalse(state.isIdleForDate())
+        state.candidateEventCached = firstPage(emptyArray())
+        assertTrue(state.isIdleForDate())
+        state.acceptsInput = false
+        assertFalse(state.isIdleForDate())
+        state.acceptsInput = true
+        state.isReady = false
+        assertFalse(state.isIdleForDate())
+    }
+
+    @Test fun optionalGradientKeepsLegibleTextAndDoesNotChangeDefaultTargets() = fixture { f ->
+        for (theme in listOf(ThemePreset.PixelLight, ThemePreset.PixelDark)) {
+            for (accent in CandidateAccent.entries) {
+                val base = ColorUtils.setAlphaComponent(theme.backgroundColor, 255)
+                val palette = accent.capsule(theme, base)
+                for (surface in listOf(base, ColorUtils.compositeColors(palette.start, base))) {
+                    assertTrue(ColorUtils.calculateContrast(palette.ink, surface) >= 4.5)
+                    assertTrue(ColorUtils.calculateContrast(palette.error, surface) >= 4.5)
+                    assertTrue(ColorUtils.calculateContrast(palette.arrow, surface) >= 3.0)
+                }
+                assertEquals(theme.genericActiveForegroundColor, accent.foreground(theme, highlightImage = true))
+            }
+        }
+        val target = AuxiliaryTarget(3, 9, 0)
+        for (gradient in listOf(false, true)) {
+            val picks = mutableListOf<AuxiliaryTarget>()
+            val ui = PreeditUi(f.ui.ctx, ThemePreset.PixelLight, gradient = gradient,
+                onAuxiliarySelected = { picks += it })
+            ui.update(panel().copy(auxiliary = AuxiliaryPanel(emptyList(),
+                listOf(AuxiliaryCandidate("emoji", "😀", "", target)))))
+            val strip = (ui.root as ViewGroup).descendants.filterIsInstance<AuxiliaryStrip>().single()
+            val choice = strip.descendants.filterIsInstance<TextView>().single()
+            assertEquals(gradient, strip.background != null)
+            assertEquals(!gradient, choice.background != null)
+            choice.performClick()
+            assertEquals(listOf(target), picks)
+        }
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun singleLineRevealsAppendedLettersWithoutScrollingAuxiliaryOptionsOrWrappingHints() = fixture { f ->
+        val ui = PreeditUi(f.ui.ctx, ThemePreset.PixelLight, singleLine = true, gradient = true,
+            cursorStyleProvider = { PreeditCursorStyle.Hidden })
+        val root = ui.root as ViewGroup
+        val choices = List(30) { AuxiliaryCandidate("lookup", "查词", "", AuxiliaryTarget(7, 2, it)) }
+        fun render(value: FcitxEvent.InputPanelEvent.Data) {
+            ui.update(value)
+            root.measure(View.MeasureSpec.makeMeasureSpec(480, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            root.layout(0, 0, 480, root.measuredHeight)
+        }
+        fun compose(code: String, cursor: Int = code.length) = render(
+            panel(preedit = plain(code, cursor)).copy(auxiliary = AuxiliaryPanel(emptyList(), choices))
+        )
+        val code = "nihao".repeat(50)
+        compose(code)
+        val strip = root.descendants.filterIsInstance<AuxiliaryStrip>().single()
+        val options = strip.descendants.filterIsInstance<HorizontalScrollView>().single()
+        val viewport = root.descendants.filterIsInstance<HorizontalScrollView>().single { it !== options }
+        val text = viewport.getChildAt(0) as TextView
+        assertEquals(1, text.lineCount)
+        assertTrue(viewport.scrollX > 0)
+        options.scrollTo(60, 0)
+        compose(code + "z")
+        assertEquals(text.width, viewport.scrollX + viewport.width)
+        assertEquals(viewport.height, strip.height)
+        compose(code + "z", 0)
+        assertEquals(0, viewport.scrollX)
+        assertEquals(60, options.scrollX)
+        compose(code)
+        compose("ni")
+        assertEquals(0, viewport.scrollX)
+        render(panel(preedit = FormattedText.Empty, auxUp = plain(code)))
+        assertTrue(text.lineCount > 1)
     }
 
     @Test fun compactAlignmentMovesTheWholeStripAndLongListsCanScroll() = fixture { f ->

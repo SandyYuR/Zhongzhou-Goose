@@ -4,6 +4,7 @@ package org.fcitx.fcitx5.android.input.preedit
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.HorizontalScrollView
@@ -13,6 +14,8 @@ import androidx.core.graphics.ColorUtils
 import org.fcitx.fcitx5.android.core.AuxiliaryPanel
 import org.fcitx.fcitx5.android.core.AuxiliaryTarget
 import org.fcitx.fcitx5.android.data.theme.Theme
+import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
+import org.fcitx.fcitx5.android.input.candidates.CapsuleColors
 import org.fcitx.fcitx5.android.input.font.FontFaceSpans
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.input.font.FontRole
@@ -30,6 +33,30 @@ internal class AuxiliaryStrip(
     private var panel: AuxiliaryPanel? = null
     private var fontGeneration = FontProviders.fontGeneration
     private var mainSize = 0f
+    private var colors: CapsuleColors? = null
+
+    fun configureGradient(accent: CandidateAccent, surface: Int) {
+        val palette = accent.capsule(theme, surface)
+        if (palette == colors) return
+        colors = palette
+        background = GradientDrawable(gradientDirection(), intArrayOf(
+            palette.start, ColorUtils.setAlphaComponent(palette.start, 0)
+        ))
+        // Reuse the binding rules, including stale-target invalidation, on a surface change.
+        panel?.let { current ->
+            panel = null
+            bind(current)
+        }
+    }
+
+    private fun gradientDirection() = if (layoutDirection == LAYOUT_DIRECTION_RTL) {
+        GradientDrawable.Orientation.RIGHT_LEFT
+    } else GradientDrawable.Orientation.LEFT_RIGHT
+
+    override fun onRtlPropertiesChanged(layoutDirection: Int) {
+        super.onRtlPropertiesChanged(layoutDirection)
+        (background as? GradientDrawable)?.orientation = gradientDirection()
+    }
 
     init {
         gravity = Gravity.CENTER_VERTICAL
@@ -38,12 +65,12 @@ internal class AuxiliaryStrip(
         // It is not part of the preedit, the selectable list or TalkBack order.
         val marker = object : View(ctx) {
             private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = ColorUtils.blendARGB(theme.candidateTextColor, theme.accentKeyBackgroundColor, 0.5f)
                 strokeWidth = 1.7f * resources.displayMetrics.density
                 strokeCap = Paint.Cap.ROUND
             }
 
             override fun onDraw(canvas: Canvas) {
+                ink.color = colors?.arrow ?: ColorUtils.blendARGB(theme.candidateTextColor, theme.accentKeyBackgroundColor, 0.5f)
                 val x = width / 2f
                 val y = height / 2f
                 val dx = if (layoutDirection == LAYOUT_DIRECTION_RTL) -dp(5) / 2f else dp(5) / 2f
@@ -79,13 +106,15 @@ internal class AuxiliaryStrip(
         }
         for (tip in value.tips) {
             row.addView(label(tip.text).apply {
-                if (tip.level == "error") setTextColor(ColorUtils.blendARGB(theme.candidateTextColor, 0xffdf413b.toInt(), 0.7f))
+                if (tip.level == "error") {
+                    setTextColor(colors?.error ?: ColorUtils.blendARGB(theme.candidateTextColor, 0xffdf413b.toInt(), 0.7f))
+                }
             })
         }
         for (word in value.candidates) {
             row.addView(label(word.text).apply {
                 if (word.comment.isNotEmpty()) contentDescription = "${word.text} ${word.comment}"
-                setBackgroundColor(ColorUtils.setAlphaComponent(theme.accentKeyBackgroundColor, 24))
+                if (colors == null) setBackgroundColor(ColorUtils.setAlphaComponent(theme.accentKeyBackgroundColor, 24))
                 setOnClickListener { if (panel === value) select(word.target) }
             })
         }
@@ -94,7 +123,7 @@ internal class AuxiliaryStrip(
     }
 
     private fun label(value: String) = TextView(context).apply {
-        setTextColor(theme.candidateTextColor)
+        setTextColor(colors?.ink ?: theme.candidateTextColor)
         textSize = (mainSize * 2f / 3f).coerceAtLeast(minOf(mainSize, 11f))
         typeface = FontProviders.resolveTypeface("cand_font", typeface)
         text = value

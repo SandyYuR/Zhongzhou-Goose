@@ -144,6 +144,17 @@ class SettingsEntryNavigationTest {
             assertEquals("辅助候选栏", row.title)
             assertEquals(listOf("跟随编码", "尾部紧凑"), row.entries.toList())
             assertEquals("跟随编码", row.summary)
+            val accent = requireNotNull(page.findPreference<ListPreference>("candidate_accent"))
+            assertEquals("跟随主题", accent.summary)
+            assertEquals(7, accent.entries.size)
+            for (key in listOf("auxiliary_gradient", "preedit_single_line", "preedit_idle_date")) {
+                val option = requireNotNull(page.findPreference<SwitchPreferenceCompat>(key))
+                assertFalse(option.isChecked)
+                option.performClick()
+                assertTrue(navigationStorage.getBoolean(key, false))
+                option.performClick()
+                assertFalse(navigationStorage.getBoolean(key, true))
+            }
             for (choice in listOf(AuxiliaryAlignment.End, AuxiliaryAlignment.Follow)) {
                 val manager = page.parentFragmentManager
                 row.performClick()
@@ -750,6 +761,11 @@ class SettingsEntryNavigationTest {
         assertEquals(breadcrumb, auxiliary.pathRes)
         assertEquals(entries.single { it.titleRes == R.string.horizontal_candidate_style }.route, auxiliary.route)
         assertEquals("auxiliary_alignment", auxiliary.preferenceKey)
+        for (key in listOf("candidate_accent", "auxiliary_gradient", "preedit_single_line", "preedit_idle_date")) {
+            val entry = entries.single { it.preferenceKey == key }
+            assertEquals(breadcrumb, entry.pathRes)
+            assertEquals(auxiliary.route, entry.route)
+        }
         assertEquals(breadcrumb, entries.single { it.titleRes == R.string.start_in_chinese_mode }.pathRes)
         assertEquals(breadcrumb, entries.single { it.titleRes == R.string.allow_ime_in_password_fields }.pathRes)
     }
