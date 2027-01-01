@@ -4,6 +4,7 @@
  */
 package org.fcitx.fcitx5.android.data.clipboard.db
 
+import android.content.ClipDescription
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
@@ -20,6 +21,12 @@ interface ClipboardDao {
 
     @Query("UPDATE ${ClipboardEntry.TABLE_NAME} SET text=:text WHERE id=:id AND deleted=0")
     suspend fun updateText(id: Int, text: String): Int
+
+    @Query(
+        "UPDATE ${ClipboardEntry.TABLE_NAME} SET text=:text, type='${ClipDescription.MIMETYPE_TEXT_PLAIN}', " +
+            "uriEntry=0, originalText='', originalRootUri='' WHERE id=:id AND uriEntry=1 AND deleted=0"
+    )
+    suspend fun replaceUriWithText(id: Int, text: String): Int
 
     @Query("UPDATE ${ClipboardEntry.TABLE_NAME} SET timestamp=:timestamp WHERE id=:id AND pinned=0 AND deleted=0")
     suspend fun updateTimeIfUnpinned(id: Int, timestamp: Long)
@@ -53,10 +60,10 @@ interface ClipboardDao {
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} WHERE deleted=0 " +
             "AND ((:category='All' AND (:hideFavoritesInAll=0 OR pinned=0)) OR (:category='Favorites' AND pinned=1) " +
             "OR (:category='Keywords' AND source='${ClipboardKeywords.SOURCE}' AND pinned=0 " +
-            "AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%') " +
+            "AND uriEntry=0) " +
             "OR (:category='Local' AND source='${ClipboardEntry.SOURCE_LOCAL}' AND pinned=0 " +
-            "AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%') " +
-            "OR (:category='Media' AND (text LIKE 'content://%' OR text LIKE 'file://%')) " +
+            "AND uriEntry=0) " +
+            "OR (:category='Media' AND uriEntry=1) " +
             "OR (:category='Remote' AND source='${ClipboardEntry.SOURCE_REMOTE}')) " +
             "AND (text LIKE '%' || :query || '%' ESCAPE '\\' " +
             "OR originalText LIKE '%' || :query || '%' ESCAPE '\\') " +
@@ -69,7 +76,7 @@ interface ClipboardDao {
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
-                "WHERE source=:source AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' AND pinned=0 AND deleted=0 " +
+                "WHERE source=:source AND uriEntry=0 AND pinned=0 AND deleted=0 " +
                 "ORDER BY timestamp DESC, id DESC"
     )
     fun textEntriesBySource(source: String): PagingSource<Int, ClipboardEntry>
@@ -83,25 +90,26 @@ interface ClipboardDao {
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
-                "WHERE (text LIKE 'content://%' OR text LIKE 'file://%') AND deleted=0 " +
+                "WHERE uriEntry=1 AND deleted=0 " +
                 "ORDER BY pinned DESC, timestamp DESC, id DESC"
     )
     fun mediaEntries(): PagingSource<Int, ClipboardEntry>
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
-                "WHERE text=:text AND sensitive=:sensitive AND source=:source AND deleted=0 LIMIT 1"
+                "WHERE text=:text AND sensitive=:sensitive AND source=:source AND uriEntry=:uriEntry AND deleted=0 LIMIT 1"
     )
     suspend fun find(
         text: String,
         sensitive: Boolean = false,
-        source: String = ClipboardEntry.SOURCE_LOCAL
+        source: String = ClipboardEntry.SOURCE_LOCAL,
+        uriEntry: Boolean = false
     ): ClipboardEntry?
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
             "WHERE source=:source AND sensitive=:sensitive AND deleted=0 AND type LIKE 'image/%' " +
-            "AND (text LIKE 'content://%' OR text LIKE 'file://%') " +
+            "AND uriEntry=1 " +
             "ORDER BY timestamp DESC LIMIT :limit"
     )
     suspend fun recentMediaEntries(source: String, sensitive: Boolean, limit: Int): List<ClipboardEntry>
@@ -117,7 +125,7 @@ interface ClipboardDao {
 
     @Query(
         "SELECT EXISTS(SELECT 1 FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE source=:source AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' " +
+            "WHERE source=:source AND uriEntry=0 " +
             "AND pinned=0 AND deleted=0)"
     )
     suspend fun haveUnpinnedTextEntriesBySource(source: String): Boolean
@@ -130,13 +138,13 @@ interface ClipboardDao {
 
     @Query(
         "SELECT EXISTS(SELECT 1 FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE (text LIKE 'content://%' OR text LIKE 'file://%') AND pinned=0 AND deleted=0)"
+            "WHERE uriEntry=1 AND pinned=0 AND deleted=0)"
     )
     suspend fun haveUnpinnedMediaEntries(): Boolean
 
     @Query(
         "SELECT id FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE source=:source AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' AND deleted=0"
+            "WHERE source=:source AND uriEntry=0 AND deleted=0"
     )
     suspend fun findAllTextEntryIdsBySource(source: String): IntArray
 
@@ -148,7 +156,7 @@ interface ClipboardDao {
 
     @Query(
         "SELECT id FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE source=:source AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' " +
+            "WHERE source=:source AND uriEntry=0 " +
             "AND pinned=0 AND deleted=0"
     )
     suspend fun findUnpinnedTextEntryIdsBySource(source: String): IntArray
@@ -161,19 +169,19 @@ interface ClipboardDao {
 
     @Query(
         "SELECT id FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE (text LIKE 'content://%' OR text LIKE 'file://%') AND deleted=0"
+            "WHERE uriEntry=1 AND deleted=0"
     )
     suspend fun findAllMediaEntryIds(): IntArray
 
     @Query(
         "SELECT id FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE (text LIKE 'content://%' OR text LIKE 'file://%') AND pinned=0 AND deleted=0"
+            "WHERE uriEntry=1 AND pinned=0 AND deleted=0"
     )
     suspend fun findUnpinnedMediaEntryIds(): IntArray
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE source=:source AND text NOT LIKE 'content://%' AND text NOT LIKE 'file://%' " +
+            "WHERE source=:source AND uriEntry=0 " +
             "AND pinned=0 AND deleted=0"
     )
     suspend fun getAllUnpinnedTextEntriesBySource(source: String): List<ClipboardEntry>
@@ -192,13 +200,13 @@ interface ClipboardDao {
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE (text LIKE 'content://%' OR text LIKE 'file://%') AND pinned=0 AND deleted=0"
+            "WHERE uriEntry=1 AND pinned=0 AND deleted=0"
     )
     suspend fun getAllUnpinnedMediaEntries(): List<ClipboardEntry>
 
     @Query(
         "SELECT * FROM ${ClipboardEntry.TABLE_NAME} " +
-            "WHERE (text LIKE 'content://%' OR text LIKE 'file://%') AND deleted=0"
+            "WHERE uriEntry=1 AND deleted=0"
     )
     suspend fun getAllMediaEntries(): List<ClipboardEntry>
 

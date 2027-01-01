@@ -35,7 +35,6 @@ import org.fcitx.fcitx5.android.utils.ClipboardUriFingerprint
 import org.fcitx.fcitx5.android.utils.ClipboardUriMetadata
 import org.fcitx.fcitx5.android.utils.ClipboardUriStore.deleteClipboardSourceFile
 import org.fcitx.fcitx5.android.utils.ClipboardUriStore.normalizeClipboardText
-import org.fcitx.fcitx5.android.utils.ClipboardUriStore.originalClipboardTextOrEmpty
 import org.fcitx.fcitx5.android.utils.ClipboardUriStore.toClipboardUriOrNull
 import org.fcitx.fcitx5.android.utils.WeakHashSet
 import org.fcitx.fcitx5.android.utils.appContext
@@ -68,7 +67,7 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
 
     private val onUpdateListeners = WeakHashSet<OnClipboardUpdateListener>()
 
-    var transformer: ((String) -> String)? = null
+    var transformer: ((String, Boolean) -> String)? = null
 
     fun addOnUpdateListener(listener: OnClipboardUpdateListener) {
         onUpdateListeners.add(listener)
@@ -136,47 +135,30 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
     }
 
     private suspend fun normalizeEntry(entry: ClipboardEntry): ClipboardEntry {
-        if (entry.text.startsWith("content://") || entry.text.startsWith("file://")) {
-            // For URI entries (like clipboard images), try to stage the content
-            // so we have a local copy with proper permissions. Staging copies the whole
-            // file, so run it on IO rather than the caller's dispatcher.
-            val staged = withContext(Dispatchers.IO) { normalizeClipboardText(appContext, entry.text) }
-            return if (staged == entry.text) {
-                // Staging failed - check if this is an ExternalStorageProvider tree URI
-                // that we can handle by extracting the file path directly
-                val treeUri = entry.text.toClipboardUriOrNull()
-                if (treeUri != null && isExternalStorageProviderTreeUri(treeUri)) {
-                    val filePath = extractFilePathFromTreeUri(treeUri)
-                    if (filePath != null) {
-                        val stagedFromPath = withContext(Dispatchers.IO) {
-                            ClipboardUriStore.stageForCommit(appContext, Uri.fromFile(java.io.File(filePath)))
-                        }
-                        if (stagedFromPath != null) {
-                            return entry.copy(
-                                text = stagedFromPath.uri.toString(),
-                                originalText = entry.originalText.ifEmpty { entry.text }
-                            )
-                        }
-                    }
+        if (!entry.isUriEntry()) return entry
+        // Staging copies the whole file, so run it on IO rather than the caller's dispatcher.
+        val staged = withContext(Dispatchers.IO) { normalizeClipboardText(appContext, entry.text) }
+        if (staged != entry.text) {
+            return entry.copy(text = staged, originalText = entry.originalText.ifEmpty { entry.text })
+        }
+        // Staging failed - check if this is an ExternalStorageProvider tree URI
+        // that we can handle by extracting the file path directly.
+        val treeUri = entry.text.toClipboardUriOrNull()
+        if (treeUri != null && isExternalStorageProviderTreeUri(treeUri)) {
+            val filePath = extractFilePathFromTreeUri(treeUri)
+            if (filePath != null) {
+                val stagedFromPath = withContext(Dispatchers.IO) {
+                    ClipboardUriStore.stageForCommit(appContext, Uri.fromFile(java.io.File(filePath)))
                 }
-                // Staging failed or returned same URI, keep original
-                entry
-            } else {
-                // Staging succeeded, use FileProvider URI
-                entry.copy(text = staged, originalText = entry.originalText.ifEmpty { entry.text })
+                if (stagedFromPath != null) {
+                    return entry.copy(
+                        text = stagedFromPath.uri.toString(),
+                        originalText = entry.originalText.ifEmpty { entry.text }
+                    )
+                }
             }
         }
-        val normalizedText = withContext(Dispatchers.IO) { normalizeClipboardText(appContext, entry.text) }
-        val normalizedOriginalText = when {
-            entry.originalText.isNotEmpty() -> entry.originalText
-            normalizedText == entry.text -> ""
-            else -> originalClipboardTextOrEmpty(entry.text, normalizedText)
-        }
-        return if (normalizedText == entry.text && normalizedOriginalText == entry.originalText) {
-            entry
-        } else {
-            entry.copy(text = normalizedText, originalText = normalizedOriginalText)
-        }
+        return entry
     }
 
     private fun isExternalStorageProviderTreeUri(uri: Uri): Boolean {
@@ -237,7 +219,12 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         // such as the screenshot watcher would retry an entry that history already has.
         var stored: ClipboardEntry? = null
         try {
-            val existing = clbDao.find(normalizedEntry.text, normalizedEntry.sensitive, normalizedEntry.source)
+            val existing = clbDao.find(
+                normalizedEntry.text,
+                normalizedEntry.sensitive,
+                normalizedEntry.source,
+                normalizedEntry.uriEntry
+            )
             if (existing != null) {
                 val updated = existing.copy(
                     timestamp = normalizedEntry.timestamp,
@@ -331,6 +318,7 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
     fun init(context: Context) {
         clbDb = Room
             .databaseBuilder(context, ClipboardDatabase::class.java, CLIPBOARD_DATABASE_NAME)
+            .addMigrations(ClipboardDatabase.MIGRATION_7_8)
             // No fallbackToDestructiveMigrationOnDowngrade: wiping the tables silently
             // discarded the user's pinned and favorite entries when a database written by a
             // newer variant was opened here. Opening it now fails loudly instead, and the
@@ -454,8 +442,16 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         clbDao.updateTimeIfUnpinned(id, timestamp)
     }
 
-    suspend fun updateText(id: Int, text: String) {
-        mutex.withLock {
+    private suspend fun updateText(entry: ClipboardEntry, text: String) {
+        val id = entry.id
+        if (entry.isUriEntry() && entry.text != text) {
+            val saved = clbDb.withTransaction {
+                check(clbDao.replaceUriWithText(id, text) == 1) { "Clipboard entry is no longer available" }
+                removeOutdated()
+                clbDao.get(id)
+            }
+            if (lastEntry?.id == id) publishLastEntry(saved)
+        } else {
             check(clbDao.updateText(id, text) == 1) { "Clipboard entry is no longer available" }
             // Notify only after the write succeeds, using the entry current at completion.
             lastEntry?.takeIf { it.id == id }?.let { updateLastEntry(it.copy(text = text)) }
@@ -467,8 +463,11 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         async(Dispatchers.Main.immediate) {
             try {
                 // 复制前先取条目状态：敏感条目复制到系统剪贴板时不能丢掉 IS_SENSITIVE 标记。
-                val sensitive = clbDao.get(id)?.sensitive == true
-                updateText(id, text)
+                val sensitive = mutex.withLock {
+                    val entry = checkNotNull(clbDao.get(id)) { "Clipboard entry is no longer available" }
+                    updateText(entry, text)
+                    entry.sensitive
+                }
                 if (copy) clipboardManager.setPrimaryClip(plainTextClip(text, sensitive))
             } catch (e: CancellationException) {
                 throw e
@@ -600,14 +599,14 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
             .toMap()
     }
 
-    suspend fun remoteSuppressionContent(id: Int): String? {
+    suspend fun remoteSuppressionContent(id: Int): ClipboardContentKey? {
         return clbDao.get(id)?.remoteSuppressionContent()
     }
 
     suspend fun remoteSuppressionContents(
         category: ClipboardCategory,
         skipPinned: Boolean
-    ): List<String> {
+    ): List<ClipboardContentKey> {
         val entries = when (category) {
             ClipboardCategory.All -> if (skipPinned) {
                 clbDao.getAllUnpinnedEntriesBySource(ClipboardEntry.SOURCE_REMOTE)
@@ -669,7 +668,8 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         type: String = android.content.ClipDescription.MIMETYPE_TEXT_PLAIN,
         timestamp: Long = System.currentTimeMillis(),
         sensitive: Boolean = false,
-        notifyListeners: Boolean = false
+        notifyListeners: Boolean = false,
+        uriEntry: Boolean = false
     ): ClipboardEntry? {
         if (text.isBlank()) return null
         return mutex.withLock {
@@ -681,7 +681,8 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
                     timestamp = timestamp,
                     type = type,
                     source = ClipboardEntry.SOURCE_REMOTE,
-                    sensitive = sensitive
+                    sensitive = sensitive,
+                    uriEntry = uriEntry
                 ),
                 notifyListeners = notifyListeners
             )
@@ -693,7 +694,8 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         type: String = android.content.ClipDescription.MIMETYPE_TEXT_PLAIN,
         timestamp: Long = System.currentTimeMillis(),
         sensitive: Boolean = false,
-        notifyListeners: Boolean = true
+        notifyListeners: Boolean = true,
+        uriEntry: Boolean = false
     ): ClipboardEntry? {
         if (text.isBlank()) return null
         return mutex.withLock {
@@ -703,7 +705,8 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
                     timestamp = timestamp,
                     type = type,
                     source = ClipboardEntry.SOURCE_LOCAL,
-                    sensitive = sensitive
+                    sensitive = sensitive,
+                    uriEntry = uriEntry
                 ),
                 notifyListeners = notifyListeners
             )
@@ -745,9 +748,9 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
             mutex.withLock {
                 // Built-in filtering belongs to this worker, including the very first clip
                 // before a remote/plugin service has connected. Plugin filters run afterwards.
-                val entry = ClipboardEntry.fromClipData(clip) { raw ->
+                val entry = ClipboardEntry.fromClipData(clip) { raw, isUriEntry ->
                     val filtered = HostClipboardFilter.transform(raw)
-                    transformer?.invoke(filtered) ?: filtered
+                    transformer?.invoke(filtered, isUriEntry) ?: filtered
                 } ?: return@withLock
                 insertExtractedEntries(entry)
                 insertOrUpdateEntry(entry, notifyListeners = true)
@@ -879,14 +882,16 @@ object ClipboardManager : ClipboardManager.OnPrimaryClipChangedListener,
         return ClipboardSourceDeletionTarget(rawUri = rawUri, rootUri = rootUri)
     }
 
-    private fun ClipboardEntry.remoteSuppressionContent(): String? {
+    private fun ClipboardEntry.remoteSuppressionContent(): ClipboardContentKey? {
         if (source != ClipboardEntry.SOURCE_REMOTE) return null
-        if (isUriEntry()) {
-            return originalText
+        val content = if (isUriEntry()) {
+            originalText
                 .takeIf { it.startsWith("content://") || it.startsWith("file://") }
                 ?: text.takeIf { it.startsWith("content://") || it.startsWith("file://") }
+        } else {
+            text.takeIf { it.isNotBlank() }
         }
-        return text.takeIf { it.isNotBlank() }
+        return content?.let { ClipboardContentKey(it, uriEntry) }
     }
 
 }

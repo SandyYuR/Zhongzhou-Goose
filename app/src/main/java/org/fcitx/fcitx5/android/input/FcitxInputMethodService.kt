@@ -1617,7 +1617,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      * it used to run on the IME main thread — pasting a large image from the clipboard
      * manager froze the keyboard for the duration of the copy.
      */
-    suspend fun commitClipboardEntry(text: String): Boolean {
+    suspend fun commitClipboardEntry(text: String, uriEntry: Boolean): Boolean {
         if (textProcessing.needsOrderedKeys) {
             val accepted = kotlinx.coroutines.CompletableDeferred<Boolean>()
             val job = commitLiteralTextOrdered(text, onResult = { accepted.complete(it) })
@@ -1628,15 +1628,14 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
         val connection = currentInputConnection ?: return false
         val token = editorSession.capture() ?: return false
-        val staged = withContext(Dispatchers.IO) {
-            ClipboardUriStore.stageForCommit(this@FcitxInputMethodService, text)
+        if (uriEntry) {
+            val staged = withContext(Dispatchers.IO) {
+                ClipboardUriStore.stageForCommit(this@FcitxInputMethodService, text)
+            }
+            if (!token.isCurrent() || currentInputConnection !== connection) return false
+            if (staged != null && commitStagedUriContent(staged)) return true
         }
-        if (!token.isCurrent() || currentInputConnection !== connection) return false
-        return if (staged != null && commitStagedUriContent(staged)) {
-            true
-        } else {
-            dispatchCommitText(text, -1) == CommitRequestResult.REQUEST_ACCEPTED
-        }
+        return dispatchCommitText(text, -1) == CommitRequestResult.REQUEST_ACCEPTED
     }
 
     private fun commitStagedUriContent(staged: ClipboardSharedContent): Boolean {

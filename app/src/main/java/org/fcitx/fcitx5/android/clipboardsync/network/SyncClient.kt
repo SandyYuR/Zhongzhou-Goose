@@ -19,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import org.fcitx.fcitx5.android.utils.ClipboardUriStore.toClipboardUriOrNull
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -144,7 +145,8 @@ object SyncClient {
         username: String,
         pass: String,
         backend: ServerBackend,
-        content: String
+        content: String,
+        uriEntry: Boolean = false
     ) {
         when (backend) {
             ServerBackend.SYNCCLIPBOARD -> putSyncClipboard(
@@ -152,13 +154,15 @@ object SyncClient {
                 serverUrl = serverUrl,
                 username = username,
                 pass = pass,
-                content = content
+                content = content,
+                uriEntry = uriEntry
             )
 
             ServerBackend.ONECLIP -> putOneClip(
                 context = context,
                 serverUrl = serverUrl,
-                content = content
+                content = content,
+                uriEntry = uriEntry
             )
 
             ServerBackend.CLIPCASCADE -> {
@@ -169,7 +173,7 @@ object SyncClient {
                 )
                 try {
                     client.connect { }
-                    val outgoing = buildClipCascadeClipboardData(context, content)
+                    val outgoing = buildClipCascadeClipboardData(context, content, uriEntry)
                     client.sendClipboard(
                         payload = outgoing.payload,
                         type = outgoing.type,
@@ -470,11 +474,12 @@ object SyncClient {
         serverUrl: String,
         username: String,
         pass: String,
-        content: String
+        content: String,
+        uriEntry: Boolean
     ) {
         val (baseUrl, jsonUrl) = getBaseAndJsonUrl(serverUrl)
         val credential = Credentials.basic(username, pass)
-        val uri = content.toClipboardUriOrNull()
+        val uri = uploadUriFor(content, uriEntry)
 
         try {
             if (uri != null) {
@@ -528,9 +533,10 @@ object SyncClient {
     private fun putOneClip(
         context: Context,
         serverUrl: String,
-        content: String
+        content: String,
+        uriEntry: Boolean
     ) {
-        val uri = content.toClipboardUriOrNull()
+        val uri = uploadUriFor(content, uriEntry)
         try {
             primeOneClipSession(serverUrl)
             if (uri != null && isImageUri(context, uri)) {
@@ -646,12 +652,11 @@ object SyncClient {
                     bytes = bytes,
                     mimeType = mimeType.ifBlank { "*/*" }
                 )
-                if (savedUri != null) {
-                    newData = data.copy(
-                        text = savedUri.toString(),
-                        mimeType = mimeType
-                    )
-                }
+                newData = data.copy(
+                    text = savedUri?.toString().orEmpty(),
+                    mimeType = mimeType,
+                    localMediaUri = savedUri
+                )
             }
         }
 
@@ -768,7 +773,8 @@ object SyncClient {
                 hasData = true,
                 dataName = fileName,
                 size = bytes.size.toLong(),
-                mimeType = mimeType
+                mimeType = mimeType,
+                localMediaUri = savedUri
             )
         }
     }
@@ -828,9 +834,10 @@ object SyncClient {
 
     fun buildClipCascadeClipboardData(
         context: Context,
-        content: String
+        content: String,
+        uriEntry: Boolean = false
     ): ClipCascadeClipboardData {
-        val uri = content.toClipboardUriOrNull()
+        val uri = uploadUriFor(content, uriEntry)
         if (uri != null) {
             val transferLimit = minOf(MAX_TRANSFER_BYTES, ClipCascadePayloadBudget.DEFAULT.maxOutgoingBinaryBytes)
             // Pre-check the declared size so a huge file is rejected before it is read (A9).
@@ -1318,7 +1325,8 @@ object SyncClient {
                 text = savedUri?.toString().orEmpty(),
                 dataName = fileName,
                 size = bytes.size.toLong(),
-                mimeType = mimeType
+                mimeType = mimeType,
+                localMediaUri = savedUri
             )
         }
     }
@@ -1495,8 +1503,8 @@ object SyncClient {
         return String(body.byteStream().readAtMost(limit), charset)
     }
 
-    private fun String.toClipboardUriOrNull(): Uri? {
-        return if (startsWith("content://") || startsWith("file://")) Uri.parse(this) else null
+    internal fun uploadUriFor(content: String, uriEntry: Boolean): Uri? {
+        return if (uriEntry) content.toClipboardUriOrNull() else null
     }
 
     private fun buildRevisionToken(data: ClipboardData): String? {
