@@ -16,7 +16,8 @@
 
 | SDK 标签 | 定制源码 | 主要变化 | 交付与验证记录 |
 | --- | --- | --- | --- |
-| `android-sdk-20261230-1`（现行） | `34385224…` | librime 1.19.1，修复按键期间切换方案、切换器按键绑定和用户词典合并计数 | [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/2997f4790ee466f65698fcdba103b49757e65dfb/native/rime-sdk.lock.json) · [发布、来源与接入验证](changes/2026-12-30-librime-sdk) |
+| `android-sdk-20270101-1`（现行） | `68b247a1…` | librime 1.19.2，修复并击功能键误上屏和同一秒内配置修改漏检，优化音节查询与候选分页 | [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/895528003f84040b07c73c23294f70bbeb0423a5/native/rime-sdk.lock.json) · [发布、来源与接入验证](changes/2027-01-01-librime-sdk) |
+| `android-sdk-20261230-1` | `34385224…` | librime 1.19.1，修复按键期间切换方案、切换器按键绑定和用户词典合并计数 | [输入法版本锁](https://github.com/SandyYuR/Zhongzhou-Goose/blob/2997f4790ee466f65698fcdba103b49757e65dfb/native/rime-sdk.lock.json) · [发布、来源与接入验证](changes/2026-12-30-librime-sdk) |
 | `android-sdk-20261224-1` | `538880cc…` | librime 1.19.0 | [正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261224-1) |
 | `android-sdk-20261210-1` | `a0808155…` | 隐私上屏学习保护、内置日志、词典查找与编码的内存分配优化 | [发布与适配记录](changes/2026-12-10-rime-private-logging) |
 | `android-sdk-20261207-1` | `5067bc12…` | 回退定制仓库 PR #4 | [正式 SDK](https://github.com/SandyYuR/librime/releases/tag/android-sdk-20261207-1) |

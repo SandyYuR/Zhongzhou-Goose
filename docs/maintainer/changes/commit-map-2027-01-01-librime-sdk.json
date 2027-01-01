@@ -1,0 +1,317 @@
+{
+  "repository": "SandyYuR/librime",
+  "base": "5365634b5c127be7eff693669de5c6973df2e575",
+  "head": "68b247a1cdb84b80458a98619e2bd51001b1fd81",
+  "code_tree": "21e4d7f24b9463475cab215f704bf3da8241fa00",
+  "documentation_baseline": "718b0018f9e468f29d8cb17e7c1bee44f25a18d4",
+  "generated": "2027-01-01",
+  "scope": {
+    "upstream_head": "4e056fe1ee3bf55b92c53835f661919c499e98c2",
+    "upstream_commits": 11,
+    "downstream_replayed": 9,
+    "tag": "android-sdk-20270101-1"
+  },
+  "consumer": {
+    "repository": "SandyYuR/Zhongzhou-Goose",
+    "base": "015de95fb773aadcf255b32da321e1ab74dbcb30",
+    "head": "895528003f84040b07c73c23294f70bbeb0423a5",
+    "code_tree": "ade3d38383d37bb57d7045af27a9daaf68d75ac8",
+    "file": "native/rime-sdk.lock.json",
+    "lock_blob": "dc10d9a7e3995a1505abdda9f1886ded8862eee8"
+  },
+  "commits": [
+    {
+      "sha": "1551bbd38c3bf6eddb30122d392809e6fdfb963e",
+      "subject": "perf(algo): keep large syllable spelling maps in std::map (#1325)",
+      "files": [
+        "src/rime/algo/syllabifier.h"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "ce3f3b7a5daf2ed6073a84111eb2249b614ae2af",
+      "subject": "perf(dict): avoid flushing TSV output per entry",
+      "files": [
+        "src/rime/dict/tsv.cc",
+        "test/user_db_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "0ec987b96db04cba8bea745653cfb7b60dd2d658",
+      "subject": "perf(dict): scan user database fields with string_view",
+      "files": [
+        "src/rime/dict/user_db.cc",
+        "test/user_db_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "fc9f1bbad1c2cd3d8517aa3317c89835297e227a",
+      "subject": "perf(algo): bound prefix searches and reuse syllable match storage",
+      "files": [
+        "src/rime/algo/syllabifier.cc",
+        "src/rime/dict/prism.cc",
+        "test/corrector_test.cc",
+        "test/prism_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "f85dfa49a8364f9adc054ec887bf71ee6b43e6a1",
+      "subject": "perf(algo): avoid duplicate lookups when building syllable graphs",
+      "files": [
+        "src/rime/algo/syllabifier.cc",
+        "test/syllabifier_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "794ef0f97bda97ccb992842babe59835237ee232",
+      "subject": "perf(menu): assign page candidates from the known range",
+      "files": [
+        "src/rime/menu.cc",
+        "test/menu_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "6aaed2d2fc11e6fc39c496a8650ffe25d0d5563a",
+      "subject": "perf(dict): avoid redundant substrings in correction and completion",
+      "files": [
+        "src/rime/algo/syllabifier.cc",
+        "src/rime/dict/corrector.cc",
+        "test/corrector_test.cc",
+        "test/syllabifier_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "661209cf0ec6f11efe712efe542cd1db118378e5",
+      "subject": "fix(chord_composer): do not commit raw key codes for function keys",
+      "files": [
+        "src/rime/gear/ascii_composer.cc",
+        "src/rime/gear/chord_composer.cc",
+        "src/rime/gear/keypad.h"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "4d100a2e97b1ac68bd0edd185b013f330e1e57d6",
+      "subject": "test: add chord_composer tests",
+      "files": [
+        "test/chord_composer_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "b43bc0d4f6087eb5864ae20d9cd41dbbf98acb1e",
+      "subject": "fix(config): preserve filesystem timestamp precision in build cache",
+      "files": [
+        "src/rime/algo/fs.h",
+        "src/rime/config/build_info_plugin.cc",
+        "src/rime/lever/deployment_tasks.cc",
+        "test/deployment_tasks_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "4e056fe1ee3bf55b92c53835f661919c499e98c2",
+      "subject": "chore(release): 1.19.2 :tada:",
+      "files": [
+        "CHANGELOG.md",
+        "CMakeLists.txt"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "f4180e029c4049bc11138c554f5a05d0e084b6b3",
+      "subject": "功能(引擎): 增加条件感知的音节与编码消歧接口",
+      "files": [
+        "src/rime/context.cc",
+        "src/rime/context.h",
+        "src/rime/engine.cc",
+        "src/rime/engine.h",
+        "src/rime/gear/editor.cc",
+        "src/rime/gear/reverse_lookup_translator.cc",
+        "src/rime/gear/reverse_lookup_translator.h",
+        "src/rime/gear/script_translator.cc",
+        "src/rime/gear/script_translator.h",
+        "src/rime/gear/table_translator.cc",
+        "src/rime/gear/table_translator.h",
+        "src/rime/gear/translator_commons.cc",
+        "src/rime/gear/translator_commons.h",
+        "src/rime/service.h",
+        "src/rime/translator.h",
+        "src/rime_api.h",
+        "src/rime_api_impl.h",
+        "test/conditional_component_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "6171aab4ecbf0c9793086fdc4b8cea561836761f",
+      "subject": "优化(引擎): 缓存重复音节查询",
+      "files": [
+        "src/rime/algo/syllabifier.cc",
+        "src/rime/dict/prism.cc",
+        "test/prism_test.cc",
+        "test/syllabifier_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "a20f6b0bbe23664bb95e7fcddc0d6886a467025b",
+      "subject": "修复(引擎): 保持映射文件重映射的一致性",
+      "files": [
+        "src/rime/dict/mapped_file.cc",
+        "src/rime/dict/mapped_file.h",
+        "src/rime/dict/prism.cc",
+        "src/rime/dict/reverse_lookup_dictionary.cc",
+        "src/rime/dict/table.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "a00ab234160217a60df3cefcca2d0913dda8f770",
+      "subject": "修复(引擎): 删除候选后统一刷新组合状态",
+      "files": [
+        "src/rime/context.cc",
+        "src/rime/context.h",
+        "src/rime/gear/memory.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "c62d54ce5611a628f2f7150407cc7f6432a24b85",
+      "subject": "优化(引擎): 使用配置指纹检测启动部署变更",
+      "files": [
+        "src/rime/lever/deployment_tasks.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "287996210b1465d7612be43608642c1856b467af",
+      "subject": "修复(引擎): 协调同次上屏的用户词学习事务并保留缓存基准",
+      "files": [
+        ".gitignore",
+        "BENCHMARK.md",
+        "benchmark_compare.sh",
+        "src/CMakeLists.txt",
+        "src/rime/context.cc",
+        "src/rime/context.h",
+        "src/rime/dict/user_dictionary.cc",
+        "src/rime/dict/user_dictionary.h",
+        "src/rime/gear/memory.cc",
+        "test/CMakeLists.txt",
+        "test/commit_round_test.cc",
+        "test/memory_transaction_test.cc",
+        "test/user_dictionary_benchmark.cc",
+        "tools/bench_report.py"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "97f7873817f56acc669f82cefe84f88b72acf3f1",
+      "subject": "修复(同步): 隔离并回收恢复临时词库",
+      "files": [
+        "src/rime/dict/level_db.cc",
+        "src/rime/lever/user_dict_manager.cc",
+        "test/CMakeLists.txt",
+        "test/user_dict_manager_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "33d67dae36329701cb4a8e15ac7e0cf2b009e54d",
+      "subject": "修复(音节): 九键音节栏排序、模糊保留与字面死路",
+      "files": [
+        "data/test/dictionary_tab_graph_test.dict.yaml",
+        "data/test/dictionary_tab_mixed_test.dict.yaml",
+        "data/test/dictionary_tab_ordered_test.dict.yaml",
+        "data/test/dictionary_tab_test.dict.yaml",
+        "src/rime/algo/syllabifier.cc",
+        "src/rime/algo/syllabifier.h",
+        "src/rime/gear/script_translator.cc",
+        "src/rime/gear/script_translator.h",
+        "test/script_translator_literal_tab_test.cc",
+        "test/script_translator_tab_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    },
+    {
+      "sha": "68b247a1cdb84b80458a98619e2bd51001b1fd81",
+      "subject": "构建(下游): 固定 Android SDK 构建并同步上游 2026-12-11",
+      "files": [
+        ".gitattributes",
+        ".github/workflows/android-engine.yml",
+        ".github/workflows/android-sdk.yml",
+        ".gitignore",
+        "downstream/README.zh-CN.md",
+        "downstream/android/README.zh-CN.md",
+        "downstream/android/artifact_files.py",
+        "downstream/android/build.py",
+        "downstream/android/engine-exports.map",
+        "downstream/android/local.py",
+        "downstream/android/package.py",
+        "downstream/android/package_engine.py",
+        "downstream/android/package_plugin_apk.py",
+        "downstream/android/patches/librime-lua.patch",
+        "downstream/android/patches/librime-octagram.patch",
+        "downstream/android/patches/librime-predict.patch",
+        "downstream/android/patches/lua.patch",
+        "downstream/android/patches/marisa-tire.patch",
+        "downstream/android/patches/opencc-host.patch",
+        "downstream/android/patches/opencc.patch",
+        "downstream/android/sources.lock.json",
+        "downstream/android/test_build.py",
+        "downstream/android/test_local.py",
+        "downstream/android/test_package.py",
+        "downstream/manifest.json",
+        "test/CMakeLists.txt",
+        "test/logging_test.cc"
+      ],
+      "documentation": [
+        "maintainer/changes/2027-01-01-librime-sdk.md"
+      ]
+    }
+  ]
+}

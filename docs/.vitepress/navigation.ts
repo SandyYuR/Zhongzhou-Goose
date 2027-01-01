@@ -108,6 +108,7 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
+    { text: '最新 · 01-01 librime 1.19.2 与 SDK 发布', link: '/maintainer/changes/2027-01-01-librime-sdk' },
     { text: '最新 · 01-01 外置 EVO 与辅助候选回归', link: '/maintainer/changes/2027-01-01-external-evo-panel' },
     { text: '最新 · 01-01 剪贴板文字与媒体 URI 的区分', link: '/maintainer/changes/2027-01-01-clipboard-uri-source' },
     { text: '最新 · 12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
