@@ -41,9 +41,9 @@ fi
 for name in settings rime-settings themes keyboard-settings layout-editor keyboard icon-return wanxiang-number commit failure; do
   adb pull "/data/local/tmp/direct-frontend-$name.png" "$report_dir/$name.png" 2>/dev/null || true
 done
-for name in updater-{light,dark}-{all,model}; do
+for name in scheme-options updater-{light,dark}-{all,model}; do
   if ! adb pull "/data/local/tmp/direct-frontend-$name.png" "$report_dir/$name.png" || [[ ! -s "$report_dir/$name.png" ]]; then
-    echo "Missing updater screenshot: $name" >&2
+    echo "Missing scheme or updater screenshot: $name" >&2
     test_result=1
   fi
 done

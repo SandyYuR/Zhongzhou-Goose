@@ -6,6 +6,8 @@ permissions:
 concurrency:
   group: rime-rebind-${{ github.ref }}
   cancel-in-progress: true
+env:
+  ORG_GRADLE_PROJECT_evoSourceLock: native/evo-release.lock.json
 jobs:
   compare:
     runs-on: ubuntu-22.04

@@ -13,6 +13,9 @@ on:
         default: '["35", "37.0"]'
   workflow_call:
     inputs:
+      snapshot:
+        type: string
+        required: true
       navigation:
         type: boolean
         required: true
@@ -30,9 +33,24 @@ env:
   BUILD_ABI: x86_64
 
 jobs:
+  # PR and Commit CI already supply a verified x86_64 SDK from this run.
+  sources:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/evo-sources.yml
+
+  sdk:
+    needs: sources
+    uses: ./.github/workflows/prepare-evo-sdk.yml
+    with:
+      abis: '["x86_64"]'
+      snapshot: ${{ needs.sources.outputs.snapshot }}
+
   navigation:
     name: Animated navigation (API ${{ matrix.api }})
-    if: inputs.navigation || github.event_name == 'workflow_dispatch'
+    needs: [sources, sdk]
+    if: ${{ !cancelled() && !failure() && (inputs.navigation || needs.sdk.result == 'success') }}
+    env: &evo-env
+      EVO_SOURCE_SNAPSHOT: ${{ inputs.snapshot || needs.sources.outputs.snapshot }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -43,6 +61,9 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+      - uses: ./.github/actions/use-evo-sdk
+        with:
+          abi: x86_64
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -86,7 +107,9 @@ jobs:
             app/build/outputs/androidTest-results/connected/
   android:
     name: Material pages (API ${{ matrix.api }})
-    if: inputs.pages_enabled
+    needs: [sources, sdk]
+    if: ${{ !cancelled() && !failure() && inputs.pages_enabled }}
+    env: *evo-env
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -97,6 +120,9 @@ jobs:
         with:
           submodules: true
           persist-credentials: false
+      - uses: ./.github/actions/use-evo-sdk
+        with:
+          abi: x86_64
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'

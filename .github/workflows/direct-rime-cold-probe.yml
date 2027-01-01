@@ -13,6 +13,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   diagnose:
+    env:
+      ORG_GRADLE_PROJECT_evoSourceLock: native/evo-release.lock.json
     runs-on: ubuntu-22.04
     timeout-minutes: 35
     steps:

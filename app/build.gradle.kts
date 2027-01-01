@@ -187,6 +187,7 @@ run {
             into("bundled")
             rename { "rime-sdk-manifest.json" }
         }
+        from(rootProject.file("native/rime-sdk/evo-release.lock.json")) { into("bundled") }
     }
     android.sourceSets.getByName("main").assets.setSrcDirs(listOf(directAssets))
     tasks.named<DataDescriptorPlugin.DataDescriptorTask>("generateDataDescriptor") {
