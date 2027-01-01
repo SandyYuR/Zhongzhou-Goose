@@ -236,20 +236,30 @@ modifier 键 + 主键的组合，比手写 `down`/`up` 简单且自动处理释�
 
 ### 8. `layer` 布局层切换
 
-跳转到指定文本布局层（layer），用于多层键盘（如字母层↔符号层）。
+用 `layer` 在同一套键盘布局的多个层之间切换。例如，平时停留在字母层，需要输入一个符号时临时打开符号层。
 
 | `mode` 值 | 含义 |
-|-----------|------|
-| `to` | 直接切换并停留在目标层 |
-| `osl` | One-Shot Layer：切换到目标层，按下一个键后自动返回 |
-| `back` | 撤销最近一次 `to` 切换，回到切换前的层；`target` 可留空 |
+| --- | --- |
+| `to` | 切换并停留在目标层。切换到不同层时记住先前的层，最多保留 8 条返回记录 |
+| `osl` | 临时显示单次层。输入一次后回到原来的键盘，进入单次层本身不增加返回记录 |
+| `back` | 优先退出当前单次层。没有单次层时，按历史记录返回上一层。`target` 可省略 |
+
+例如，先用 `to` 从 A 层切到 B 层，再用 `osl` 打开 C 层。在 C 层输入一个字符或按一次 `back` 都会回到 B 层，再按 `back` 才会回到 A 层。滑动退格时，调整选区和取消滑动都会保留当前单次层。
+
+手动切到自定义数字盘后，再打开单次层，输入一次或按 `back` 会回到数字盘。如果是从常驻层切到数字盘，再按一次 `back` 可以回到那个常驻层。直接返回主键盘可用目标为 `Text` 的布局切换键。[布局切换键](/features/keys/layout-switch-key)
+
+使用 `to` 打开 `Symbol`、`Emoji` 或 `Kaomoji` 时会进入对应面板。若要在文本布局内切层，请填写实际存在的层名。
 
 ```json
-{ "type": "layer", "mode": "to",  "target": "symbol" }
+{ "type": "layer", "mode": "to", "target": "字母" }
 ```
 
 ```json
-{ "type": "layer", "mode": "osl", "target": "shifted" }
+{ "type": "layer", "mode": "osl", "target": "符号层" }
+```
+
+```json
+{ "type": "layer", "mode": "back" }
 ```
 
 ## 完整示例
@@ -322,14 +332,14 @@ modifier 键 + 主键的组合，比手写 `down`/`up` 简单且自动处理释�
 :::
 
 ::: details 符号层 OSL（一次性切换）
-点击进入符号层、输入一个符号后自动返回：
+先在布局中建立名为「符号层」的层。点击进入该层，输入一个符号后自动返回。
 
 ```json
 {
   "type": "MacroKey",
   "label": "Sym",
   "tap": {
-    "macro": [ { "type": "layer", "mode": "osl", "target": "symbol" } ]
+    "macro": [ { "type": "layer", "mode": "osl", "target": "符号层" } ]
   }
 }
 ```

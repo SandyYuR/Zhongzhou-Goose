@@ -27,10 +27,13 @@
 | 剪贴板文字与媒体 URI 的区分 | [2027-01-01 核对记录](./2027-01-01-clipboard-uri-source) |
 | 外置 EVO 与辅助候选回归 | [2027-01-01 核对记录](./2027-01-01-external-evo-panel) · [提交映射](./commit-map-2027-01-01-external-evo-panel.json) |
 | librime 1.19.2 与 Android SDK 发布 | [2027-01-01 核对记录](./2027-01-01-librime-sdk) · [引擎提交映射](./commit-map-2027-01-01-librime-sdk.json) |
+| 退格与键盘层、候选显示、词典及剪贴板同步 | [2027-01-02 核对记录](./2027-01-02-input-and-sync) · [提交映射](./commit-map-2027-01-02-input-and-sync.json) |
 
 ## 各轮对照与核对记录
 
 ### 2027-01
+
+- [2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 记录滑删取消、键盘层恢复、共键热力图、候选样式和同步冲突处理。
 
 - [2027-01-01 librime 1.19.2 与 Android SDK 发布](./2027-01-01-librime-sdk) 记录源码基线、正式包校验和双架构接入结果。
 

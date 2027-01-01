@@ -105,6 +105,8 @@
 
 ## 增量记录
 
+[2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 对应退格和键盘层、共键标签、辅助候选展示、单行编码、空闲日期、WebDAV 与剪贴板同步。
+
 [2027-01-01 外置 EVO 与辅助候选回归](./2027-01-01-external-evo-panel) 记录 `RimeEngineVariantDeviceTest`、`DirectRimeFrontendTest`、`tools/test-external-evo.sh` 和默认分支的设备检查范围。
 
 [2026-12-31 辅助候选栏高度与圆角](./2026-12-31-auxiliary-panel-geometry) 补充 `PreeditUi` 的高度约束和外侧圆角裁剪，回归入口为 `AuxiliaryStrip`、`PreeditUi` 与 `PreeditLayoutTest`。

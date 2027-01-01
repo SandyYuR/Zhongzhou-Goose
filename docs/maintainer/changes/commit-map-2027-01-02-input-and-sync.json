@@ -1,0 +1,158 @@
+{
+  "base": "895528003f84040b07c73c23294f70bbeb0423a5",
+  "head": "2128d972824d03a956c04bc1528326834eac01d3",
+  "code_tree": "7f51e266837ddb7f32ca61d4bf73942d948220d6",
+  "documentation_baseline": "dd101bd7eab7000896edd222cbf0152660c0af7b",
+  "generated": "2027-01-02",
+  "commits": [
+    {
+      "sha": "37e3f243fa96ffefd377ebaf57806a49fd88fe7a",
+      "subject": "修复(退格): 保护组字边界和取消手势并识别面板独立按压",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/BackspaceBoundaryGuard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/editing/TextEditingWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyAction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerLayout.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/PickerWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelUi.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/BackspaceBoundaryGuardTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/BackspaceClearPopupTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/BackspaceSwipeCancelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureViewSwipeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/picker/SymbolPanelBackspaceTest.kt"
+      ],
+      "documentation": [
+        "features/keys/backspace-key.md",
+        "features/symbol-panel.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    },
+    {
+      "sha": "c8e45979ed74f74e1c7b2edcd1d5ce0a271df476",
+      "subject": "修复(键盘): 单次层按历史恢复常驻层和自定义数字盘",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindowLayerTest.kt"
+      ],
+      "documentation": [
+        "features/keys/macro-key.md",
+        "features/keys/layout-switch-key.md",
+        "features/keys/overview.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    },
+    {
+      "sha": "c9e10994fcac4aa8d4367c8d46fba8166ec98359",
+      "subject": "修复(WebDAV): 隔离同步身份并逐文件校验词典快照和传输进度",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfig.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavRimeSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncEngine.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncPlanner.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavClientTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncEngineTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncPlannerTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStoreTest.kt"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    },
+    {
+      "sha": "e79f0c5c7fb805f96f10f427bc46272a32df72ce",
+      "subject": "修复(剪贴板): 历史按最近使用时间淘汰并分开处理各类限额",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/clipboard/db/ClipboardDao.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/clipboard/ClipboardHistoryLimitTest.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    },
+    {
+      "sha": "f525385b1736e6a63ca0419e0dbf1d4be9735311",
+      "subject": "修复(云剪贴板): 保护附件路径和队列重试并兼容子路径连接",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/MainService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/network/BoundedWebSocketTransport.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/network/ClipCascadeClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/clipboardsync/network/SyncClient.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/clipboardsync/ClipCascadeUploadQueueTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/clipboardsync/network/BoundedWebSocketTransportTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/clipboardsync/network/SyncClipboardFileNameTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/clipboardsync/network/SyncClipboardUnavailableDataTest.kt"
+      ],
+      "documentation": [
+        "features/clipboard-sync.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    },
+    {
+      "sha": "2b5119ad8f364460398bde36e2054cc51c332b10",
+      "subject": "修复(统计): 按实际键面显示共键和跨行网格标签",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardStatisticsLayout.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardStatisticsTest.kt"
+      ],
+      "documentation": [
+        "features/input-statistics.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    },
+    {
+      "sha": "2128d972824d03a956c04bc1528326834eac01d3",
+      "subject": "功能(候选): 增加可选高亮配色、辅助渐变、单行编码和空闲日期",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/preedit/PreeditLayoutTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputDeviceManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateAccent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateCharacterPopup.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateSurfaceDrawable.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/LabeledCandidateItemUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/AuxiliaryStrip.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsTextProcessing.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/preedit/PreeditStrokeDisplayTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-input-and-sync.md"
+      ]
+    }
+  ]
+}

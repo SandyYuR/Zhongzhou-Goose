@@ -8,7 +8,7 @@
 |------|------|:----:|------|
 | `type` | string | ✓ | 固定为 `"LayoutSwitchKey"` |
 | `label` | string | ✓ | 键面主标签，如 `"?123"`、`"ABC"` |
-| `subLabel` | string |  | 目标布局名；留空表示回到默认文本键盘 |
+| `subLabel` | string |  | 目标键盘或面板。留空时打开上次记住的数字盘或面板，初始为符号面板 |
 | `swipe` | object |  | 一个 [MacroAction](/features/keys/macro-key#macroaction-结构)，可用作滑动备用动作 |
 | `swipeLabel` | string |  | 滑动时显示的提示文字 |
 | `swipeUp` / `swipeDown` | object |  | 上滑 / 下滑分别执行的 MacroAction（方向只由字段决定） |
@@ -19,14 +19,15 @@
 
 想让图标跟随主题自动切换，可把 `label` 写成「符号」并把 `subLabel` 写成 `Symbol`，或把 `label` 写成 `123`、`?123` 之一并把 `subLabel` 写成 `Number`。其他目标或自定义标签可以手动指定图标。[自动匹配范围](/features/theme/icon-themes#数字键盘与扩展窗口按钮)
 
-::: tip 切换"层" vs 切换"布局文件"
-- **LayoutSwitchKey** 切换的是键盘布局目标：`subLabel` 为内置布局名、布局文件中的 layout key，或空字符串
-- 如果只是在当前输入方案布局内切换"层"，用 [MacroKey](/features/keys/macro-key#_8-layer-布局层切换) 的 `layer` step
-:::
+## 切换数字盘与返回键盘
+
+- `Number` 打开「数字键盘布局」指定的数字盘。选择自动时，优先使用当前布局可用的数字层，找不到时回退到内置数字盘。[层子布局与数字键盘](/features/editor/layout-editor#层子布局与数字键盘)
+- `Text` 直接返回当前方案的主键盘，退出手动打开的数字盘和当前键盘层，清空切层历史。给数字盘上的「ABC」键填这个目标。
+- 若要逐层返回，使用宏中的 `layer` 步骤，模式选 `back`。从自定义数字盘打开单次层后，第一次返回会先回到数字盘。[布局层切换](/features/keys/macro-key#_8-layer-布局层切换)
 
 ## 长按菜单
 
-长按布局切换键弹出菜单，可直接切到符号面板（Symbols）或内置数字键盘（NumPad）；两项图标分别取图标主题的 `keys.symbols` 与 `keys.numpad` 槽位。
+长按布局切换键可选符号面板（Symbols）或数字键盘（NumPad）。NumPad 和 `Number` 使用相同的数字盘设置。两项图标分别取图标主题的 `keys.symbols` 与 `keys.numpad` 槽位。
 
 ## 直达符号面板的目标（本版）
 
@@ -50,7 +51,7 @@
 {
   "type": "LayoutSwitchKey",
   "label": "ABC",
-  "subLabel": "",
+  "subLabel": "Text",
   "swipe": { "macro": [ { "type": "text", "text": " " } ] }
 }
 ```

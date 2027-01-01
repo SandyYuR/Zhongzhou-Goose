@@ -152,6 +152,10 @@ JNI 分配失败后停止后续构造，只做允许的引用释放，已有 Jav
 
 划动笔画在 `DOWN` 读取灵敏度。长按时限前任一轴的有效位移达到系统触摸容差后，追踪器继续等待所选档位的接管距离。实际发生的长按优先，取消后的抬手不派发笔画。未设置和无效值都回退到中档。旧滑杆整数在 0–100 范围内按 0–33、34–66、67–100 分别映射为低、中、高档；超出范围时取最近端点。有效档位和更高的迁移版本号均保留。[三档触发距离](../../features/keyboard/swipe-actions#键盘划动笔画筛选)
 
+候选高亮默认继承主题，带高亮贴图的候选保留配套前景色。可选渐变只作用于辅助栏，按书写方向从接缝渐隐。浅色和深色主题均检查两端文字与箭头的对比度。默认自动换行，开启单行时只有实际组字的上行进入横向视口，布局完成后按 UTF-16 光标和实际字形位置跟随。提示和辅助选项保留各自的布局及滚动位置。
+
+空闲日期默认关闭，仅在停靠的虚拟键盘、可输入的普通编辑器和就绪的空闲引擎中显示。Rime 在没有菜单时也可能返回 `is_last_page=false`，因此首页没有候选时，以实际编码、提示和候选内容判断是否空闲。键盘尺寸调整、语音会话及文字处理期间隐藏日期，退出时重新检查。原生任务排队后等待先前输入事件交付，再次核对编辑器、连接、按键票据和空闲状态。日期独立于引擎编码。点击不得确认或重置排队期间新出现的组合。
+
 ### 交互目标校验与光标操作
 
 `core/DirectRimeInteractionTargets` 仅持有固定 Owner 引用，不保存 Snapshot、代次、运行／维护标志或展示版本副本，也不创建 owner、scope、dispatcher 或线程。Owner getter 投影 Backend 当次状态；inputSession 可在非 owner 线程失效，原短路顺序及重复读取保留，不能把它们解释成一次捕获后的新原子保证。
@@ -312,6 +316,8 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 
 上传不存在的远端使用 `If-None-Match:*`，存在时使用 ETag 或修改时间条件；没有可用版本条件时拒绝覆盖，不把客户端确认当并发互斥。安装失败尝试恢复原选择并删除本次新建文件，但当前没有进程级 journal，回滚写盘／删除结果未形成完整恢复保证；存储持续失败或进程中断不在“全部撤回”的承诺内。相关源码／测试入口：`LayoutSnapshot`、`WebDavClient`、`WebDavSyncActivity`、`LayoutSnapshotTest`、`WebDavClientTest`。用户操作与宏隐私提示见[手动布局快照](/features/webdav-sync#手动布局快照)。
 
+WebDAV 快照比较记录按远端集合、账号、本机规范同步目录和同步 ID 隔离。仅有远端身份的旧记录缺少归属，升级时重新建立比较基线。首轮遇到本机 ID 下的同名文件或发现该远端文件变化时，核对实际内容。已知只有本机变化时可条件上传。远端缺少可靠版本和时间时回读摘要，下载再次核对选定内容。上传后复查同一路径、长度和版本，缺少可比的强 ETag 时回读。逐文件保存版本和待合并状态后才报告进度。Rime 再次同步后核对目录和 ID，成功才清除标记。[同步说明](../../features/webdav-sync)
+
 ## 键盘形态与渲染
 
 `KeyboardWindow` 在重新挂载、开始输入和收到图标变更通知时比较 `IconThemeManager.iconRevision`。修订改变后刷新缓存按键，再应用当前回车动作图标。同名主题修改也能更新，重复选择同一内容时复用原图标。`DirectRimeFrontendTest.retainedKeyboardRefreshesIconThemeAfterPicker` 覆盖切到符号盘、返回键盘、退格键像素及继续触摸输入。[图标主题](../../features/theme/icon-themes)
@@ -380,6 +386,8 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 `applySelectionOffset` 用于退格滑动选取和文本编辑的选区动作，起点、终点同样按完整字形簇移动并保证起点不大于终点。对于可读取的普通编辑器，选区超过 1024 个 UTF-16 单元时只执行向外扩展：向左只读 `start` 左侧、向右只读 `end` 右侧的有界邻文，不能调用整段选区读取；向内收拢保持原位且不读取正文。窗口内的其他移动先校准选区，仍无法锚定或内容矛盾时不盲移；编辑器明确不可读、敏感编辑器与 Direct Boot 沿用 UTF-16 单位相对移动。`setSelection` 拒绝时恢复先前选区。`CharacterCursorMovementTest` 覆盖组合字形、快速方向输入、迟到回调、长选区外扩与向内收拢、敏感与 Direct Boot 跳过正文读取，`HorizontalCursorMoverTest` 覆盖大选区直接收拢、快照校准、截断窗口与延迟预测。
 
 标点键面与弹出项按布局和预设原文展示，`TextKeyboard.refreshSymbolKeyLabels` 保留样式刷新、辅助标签、字母大小写和显式显示文本的边界，`PopupComponent` 不再通过 Fcitx 标点映射替换标签。旧 `transformPunctuation` 字段继续兼容读取，但不能重接 `PunctuationComponent`、`PunctuationManager`、`chttrans` 页面或旧回调。Rime 的 `punctuator`、通用 YAML 预设和 OpenCC 数据继续保留；`TextKeyboardLabelsTest` 与真实 `DirectRimeFrontendTest.symbolKeysAndPopupsUseRimePunctuation` 分别验证键面和引擎上屏。
+
+退格滑动的取消标记须从普通或多指事件传到实际删除动作，撤回临时选区，取消不消费单次层。连删跨越组合边界时收起旧提示，同一次按压停在边界，独立按压重新判定。已经执行的连删或滑入热区触发的清空无法回滚。符号、Emoji、颜文字三种内容和各面板风格共用按压边界。单次层退出先恢复其下的常驻层或数字盘，不弹出常驻层历史。[退格](../../features/keys/backspace-key) · [层切换](../../features/keys/macro-key)
 
 ### 常规文本编辑布局与 Foxy 底栏
 
@@ -464,7 +472,11 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 
 剪贴板数据库 v8 新增 `uriEntry`，默认值为 0。v7 缺少原始 `ClipData`，迁移仅对 `content://` 或 `file://` 开头且 MIME 为 `text/uri-list` 或非 `text/*` 的旧条目回填标记。原来标为 `text/plain` 的地址保留为文字。
 
+剪贴板各类历史按最近使用时间与记录 ID 处理同刻排序，保护新条目和收藏。SyncClipboard 把文件名作为单个路径段传递，历史附件永久失效时跳过该条，网络或认证错误保留重试。ClipCascade 按条目身份确认队首，区分失效内容与读取中断，错误日志省略正文及文件 URI。登录和 WebSocket 握手共用服务路径前缀，HTTP 代理匹配使用协议、主机和端口。[剪贴板同步](../../features/clipboard-sync)
+
 ## 输入统计与键盘测试
+
+共键标签读取实际键面，空标签使用共键字母生成的文字。保留网格内的纵向跨度和物理按键身份，禁止取宏正文充当统计标签。
 
 本节功能已于 2026-11-07 合入默认分支，对应 [`fx-rime-only@2e48466ef`](https://github.com/SandyYuR/Zhongzhou-Goose/tree/2e48466efdb6bf600302eea1dae898acf0b3d18c)。行为参考固定在 [`qxm888/trime-mie@415ff9c37f5c9b439e8455316b64d7fffe3cffc9`](https://github.com/qxm888/trime-mie/tree/415ff9c37f5c9b439e8455316b64d7fffe3cffc9)，数据层、表单和图表按行为规格独立实现，不包含上游统计实现代码。
 

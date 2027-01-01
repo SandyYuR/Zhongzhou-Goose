@@ -186,7 +186,7 @@
     "swipe": { "macro": [ { "type": "text", "text": ".com" } ] }
   },
   { "type": "SpaceKey", "weight": 0.5 },
-  { "type": "LayoutSwitchKey", "label": "ABC", "subLabel": "" }
+  { "type": "LayoutSwitchKey", "label": "ABC", "subLabel": "Text" }
 ]
 ```
 :::
