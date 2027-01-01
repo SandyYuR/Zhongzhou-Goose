@@ -86,15 +86,15 @@ cmd.exe /c "gradlew.bat -Pkotlin.compiler.execution.strategy=in-process -PbuildA
 
 ## 引擎 SDK 与共享预设
 
-`native/rime-prelude` 提供共享预设。Linux 在线构建时会解析三个 EVO 仓库的 `main`，并校验 `native/rime-sdk.lock.json` 固定的 Android 依赖归档。Windows 使用发行 SDK 时，将 Linux 生成的 `native/rime-sdk/` 完整保存到独立目录，包含 `.locked-evo-build-inputs` 和 `evo-release.lock.json`。以下命令中的 `$evoSdk` 指向该目录。
+`native/rime-prelude` 提供共享预设。Windows 和 Linux 都通过 Gradle 的 `prepareRimeSdk` 按 `native/rime-sdk.lock.json` 固定的来源和摘要取得发行 SDK。下面的命令初始化预设、准备 SDK 并查看实际提取的文件清单。
 
 ```powershell
 git submodule update --init --depth 1 native/rime-prelude
-& .\gradlew.bat "-PreleaseEvoSdkDir=$evoSdk" "-PevoSourceLock=$evoSdk/evo-release.lock.json" -PbuildABI=arm64-v8a prepareRimeSdk
+& .\gradlew.bat -PbuildABI=arm64-v8a prepareRimeSdk
 Get-Content native/rime-sdk/sdk-manifest.json
 ```
 
-Debug 引擎开发仍可显式使用 `-PlocalRimeSdkDir`。离线复用前先完成所选 ABI 的准备，Gradle 复核 SDK 来源、构建标识和文件摘要。[引擎更新](engine-update.md#两条链路)
+Debug 引擎开发可显式使用 `-PlocalRimeSdkDir`。发行 SDK 首次在线准备成功后，Gradle 可通过 `--offline` 复用 `GRADLE_USER_HOME/caches/rime-sdk/<sha256>.zip` 里的已校验归档。[引擎更新](engine-update.md#两条链路)
 
 从旧版本切换前，先保存旧 prebuilt 子模块内的本地修改；历史提交仍可从归档仓库检出重建。不要无条件删除 `.git/modules/...`，其中可能仍有历史 worktree。只有在已授权清理、检查修改和所有 worktree，并确认具体目标及内部链接后，才按工具权限处理对应的废弃目录，不能清空整个 `.git/modules`。若共享预设取不到 pin，先检查真实 SHA 与网络，再按固定 SHA 恢复该子模块。
 

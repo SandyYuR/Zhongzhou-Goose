@@ -108,6 +108,12 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 `CandidateWord.selectionTarget` 由生产者在发布前登记，包含编辑器/候选版本、原始序号及其局部页/全局含义。它不参与文字显示相等性。界面可以在不重绑相同文字的情况下更新目标，但不能用 backend 的最新版本给仍未加载完成的旧分页数据重新贴标签；点击时还需确认 adapter 项与 holder 实际显示的文字相符。`CandidateGenerationTracker` 同时观察引擎版本，避免第一屏相同就漏刷懒候选尾部。
 
+EVO 辅助候选仅在实际引擎提供完整面板接口时启用。会话绑定或方案切换后重新配置，失焦清理交互状态。触摸目标 `AuxiliaryTarget` 携带编辑器代次、引擎面板修订及原始序号，经过 `postCandidateSelection` 进入 owner。执行前核对当前会话、修订、索引和笔画状态，原生层再检查可选标志并把原修订交给引擎。跳过无效项时保留原始序号。点选通过引擎产生上屏和统计，过期点击直接失效。
+
+快照分别携带 `panelRevision`、`panelTips` 和 `auxiliaryCandidates`。JNI 展示复用和按键释放去重都检查这三项。每帧最多接收 256 条提示与辅助项，文本合计上限 64 KiB。失效或异常的面板只清理辅助展示和目标，已取出的上屏仍要交付。提示独立于主候选、编码、状态消息和编辑器内预编辑。首字笔画筛选时仅保留只读提示。
+
+`PreeditUi` 测量编码区后再测量辅助候选栏。编码区有文字时，辅助栏、滚动容器、候选行和候选项均以编码区高度的 `EXACTLY` 规格布局，箭头在栏内垂直居中。长编码按可用宽度换行，行数相同时辅助项出现或消失不得改变编码区胶囊高度。没有编码文字时，单独显示的提示使用自然高度。`ContentWrapper` 只在绘制辅助栏时套用与预编辑背景相同的连续圆角路径，编码侧保持直边，外侧圆角随 RTL、尾部紧凑排列和主题半径计算。`PreeditLayoutTest.auxiliaryChoicesFollowEncodingHeightAndTrailingCorners` 检查高度关系、圆角外侧裁剪和清除辅助项后的高度恢复。
+
 音节标签另用 `CandidateTabActionTarget` 保存 generation、`tabsRevision` 与发布列表中的索引。native 比较整组有效 label／span，任一变化都会推进 `tabsRevision`，因此文字相同但跨度变化也必须刷新点击目标。`CandidateAction`、`AuxBarAction`、键盘辅助条、回退辅助条与展开／固定 tabs 都保留该目标，经 `postCandidateTabAction` 进入原有服务队列，并在进入 owner 前后复查；不从最新快照给旧标签重新生成目标。JNI 展示复用与 `Snapshot.isUnchangedRelease` 同样核对 `tabsRevision`。
 
 librime-evo 的拼音选择绑定原码、光标和显示修订。选择后可继续筛选当前音节之后的编码。预编辑着色由引擎 UTF-8 选区映射到 Android 文本区间。
@@ -506,6 +512,10 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 EVO 资源目录以工作目录及部署修订为身份，后台任务只向同一修订交付。启停及挂载请求同时校验目录、方案和当前资源声明。普通部署在停机期只对确有来源的生成 YAML 做必要的失效处理，显式干净部署校验目标并拒绝带有仅编译方案的目录。资源管理界面和附加词库更新共用恢复事务，在标记提交前读取实际部署配置验证挂载结果。EVO 附加词库以原始字节安装，旧队列中的任务保留创建时的挂载选择。
 
 EVO 方案和主词库可分别勾选，复用同一次分支归档下载并按所选内容提取。校验条目的展开长度和 CRC，DLM 校验文件头，再将可安装资源交给同一工作目录的安装与部署事务。高级设置保存前重新解析即将写入的 YAML，核对选中键和值。EVO 模型优先从 CNB 发布地址下载，失败时回退 GitHub LTS；两来源使用不同下载键和检查点，不能跨来源续传或混用验证器。
+
+EVO 方案解包后按主方案的 YAML 引用检查归档内容。构建清单中的 `data/abbrev.txt`、`data/emoji.txt`、`data/tips.txt` 和通过 `__include` 或 `__patch` 引用的 `wanxiang_symbols.yaml`、`wanxiang_emoji.yaml` 必须来自本次归档且内容非空。检查继续跟进符号表对 Emoji 表的引用。仅词库任务跳过这组检查。
+
+「常用设置」按每份方案的有效 `abbrev/mode` 与 `super_tips/mode` 分别判断是否为 `lookup`。旧简码设置与旧提示设置仅展示、写入各自适用的方案。屏蔽分类从提供超级提示的方案读取，优先使用主方案已配置的值，确认后写入提供该功能的方案。「常用设置」中的 `$` 词库引用为只读，关联操作按资源声明核对目标，恢复关联时保留资源前缀。
 
 本节记录万象更新与配置编辑的实现边界，应用源码入口见[现行功能覆盖表](/maintainer/changes/feature-coverage)。2026-11-07 的上游对照固定到 [Android 更新器源码树 `533962986f5fbbcb03f61be314f3d7268fa983b8`](https://github.com/amzxyz/rime-wanxiang-data/tree/533962986f5fbbcb03f61be314f3d7268fa983b8/apps/android/wanxiang-updater)。
 

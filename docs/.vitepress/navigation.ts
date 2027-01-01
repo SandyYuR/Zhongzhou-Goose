@@ -108,6 +108,7 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
+    { text: '最新 · 01-01 外置 EVO 与辅助候选回归', link: '/maintainer/changes/2027-01-01-external-evo-panel' },
     { text: '最新 · 01-01 剪贴板文字与媒体 URI 的区分', link: '/maintainer/changes/2027-01-01-clipboard-uri-source' },
     { text: '最新 · 12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
     { text: '最新 · 12-31 配置助手 Codex 兼容', link: '/maintainer/changes/2026-12-31-config-assistant-codex-compat' },
@@ -129,10 +130,12 @@ const maintenance = [
     { text: '12-21 Foxy 剪贴板同步提供方与局域网宿主', link: '/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider' },
     { text: '12-21 PR #95 用户词管理与 WebDAV', link: '/maintainer/changes/2026-12-21-user-dictionaries-webdav' },
     { text: '2026-12', collapsed: true, items: [
+      { text: '辅助候选栏高度与圆角 · 2026-12-31', link: '/maintainer/changes/2026-12-31-auxiliary-panel-geometry' },
       { text: '辅助选择栏预览直接编辑 · 2026-12-31', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
       { text: '配置助手 Codex 兼容 · 2026-12-31', link: '/maintainer/changes/2026-12-31-config-assistant-codex-compat' },
       { text: 'Foxy LLM 助手适配与 Codex 兼容 · 2026-12-31', link: '/maintainer/changes/2026-12-31-foxy-llm-assistant-codex-adaptation' },
       { text: '编码区光标样式 · 2026-12-30', link: '/maintainer/changes/2026-12-30-preedit-cursor-style' },
+      { text: 'EVO 辅助候选与万象方案 · 2026-12-30', link: '/maintainer/changes/2026-12-30-evo-auxiliary-panel' },
       { text: 'librime 1.19.1 与 SDK 发布 · 2026-12-30', link: '/maintainer/changes/2026-12-30-librime-sdk' },
       { text: '配置助手 OpenCode 兼容 · 2026-12-30', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },
       { text: 'PR #154 配套责任修正 · 2026-12-29', link: '/maintainer/changes/2026-12-29-pr154-responsibility-fixes' },

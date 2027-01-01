@@ -24,10 +24,13 @@
 | 配置助手 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-config-assistant-codex-compat) |
 | Foxy LLM 助手适配与 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-foxy-llm-assistant-codex-adaptation) |
 | 剪贴板文字与媒体 URI 的区分 | [2027-01-01 核对记录](./2027-01-01-clipboard-uri-source) |
+| 外置 EVO 与辅助候选回归 | [2027-01-01 核对记录](./2027-01-01-external-evo-panel) · [提交映射](./commit-map-2027-01-01-external-evo-panel.json) |
 
 ## 各轮对照与核对记录
 
 ### 2027-01
+
+- [2027-01-01 外置 EVO 与辅助候选回归](./2027-01-01-external-evo-panel) 记录默认分支接入范围、引擎能力要求和固定样本的验证方法。
 
 - [2027-01-01 剪贴板文字与媒体 URI 的区分](./2027-01-01-clipboard-uri-source)说明复制时的类型标记、旧记录迁移、同步分流和验证范围。
 
@@ -37,9 +40,13 @@
 
 - [2026-12-31 配置助手 Codex 兼容](./2026-12-31-config-assistant-codex-compat)为布局与 Rime 助手共用的连接增加按连接保存、默认关闭且与 OpenCode 互斥的 Codex 兼容开关：仅 Chat／Responses 附加 Codex CLI 请求头、同一会话 UUID 与 Responses 流式扩展字段；记录验证范围。
 
+- [2026-12-31 辅助候选栏高度与圆角](./2026-12-31-auxiliary-panel-geometry)记录编码区高度约束、外侧圆角裁剪和布局回归测试。[提交映射](./commit-map-2026-12-31-auxiliary-panel-geometry.json)
+
 - [2026-12-31 辅助选择栏预览直接编辑](./2026-12-31-aux-bar-preview-editor)记录预览点选辅助栏、符号和配色编辑、结构页添加按键，以及合入后的构建、设备回归和手册部署结果。
 
 - [2026-12-30 编码区光标样式](./2026-12-30-preedit-cursor-style)记录键盘与浮动候选窗的三种样式、方案下游标兼容和验证范围。
+
+- [2026-12-30 EVO 辅助候选与万象方案](./2026-12-30-evo-auxiliary-panel)记录辅助候选与提示、位置设置、混装方案、资源引用和 NAS 路径验证。[提交映射](./commit-map-2026-12-30-evo-auxiliary-panel.json)
 
 - [2026-12-30 librime 1.19.1 与 Android SDK 发布](./2026-12-30-librime-sdk)记录正式 ZIP、源码基线、清单字段与输入法双 ABI 接入验证。[提交映射](./commit-map-2026-12-30-librime-sdk.json)
 

@@ -99,6 +99,12 @@
 
 ## 增量记录
 
+[2027-01-01 外置 EVO 与辅助候选回归](./2027-01-01-external-evo-panel) 记录 `RimeEngineVariantDeviceTest`、`DirectRimeFrontendTest`、`tools/test-external-evo.sh` 和默认分支的设备检查范围。
+
+[2026-12-31 辅助候选栏高度与圆角](./2026-12-31-auxiliary-panel-geometry) 补充 `PreeditUi` 的高度约束和外侧圆角裁剪，回归入口为 `AuxiliaryStrip`、`PreeditUi` 与 `PreeditLayoutTest`。
+
+[2026-12-30 EVO 辅助候选与万象方案](./2026-12-30-evo-auxiliary-panel) 记录辅助候选、只读提示、位置偏好、方案设置、资源检查与 WebDAV 地址回归。
+
 2026-12-29 PR #154 以固定主线 `a3d9822dac279b66bfc97f58fc2913915de63ba8` 复核布局、外观、图标与字体分工及快照边界；以下链接仅证明源码入口，不代表执行测试。详见[本轮复核](./2026-12-29-pr154-responsibilities)。
 
 | 范围 | 固定源码入口 |

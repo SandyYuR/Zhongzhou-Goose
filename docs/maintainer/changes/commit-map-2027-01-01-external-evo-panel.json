@@ -1,0 +1,121 @@
+{
+  "base": "2db69329bb6ab42eca8cd8117316dc68075d0765",
+  "head": "0bdb6e98981ece0a10beab7e0c2981b293e72485",
+  "code_tree": "f8964407768faa668cf3b7f8d5487fd2b57f00b0",
+  "documentation_baseline": "532273dbaa0d61367da827b7dc311c1dc04a0195",
+  "generated": "2027-01-01",
+  "commits": [
+    {
+      "sha": "a62fd42dd495004fd51938b4aa275c134c85d464",
+      "subject": "功能(候选): 按引擎能力显示辅助候选与提示，跟随编码区高度和圆角",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/preedit/PreeditLayoutTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/CandidateActionContext.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePresentation.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxEvent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/AuxiliaryAlignment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/AuxiliaryStrip.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePresentationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/preedit/PreeditStrokeDisplayTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/rime-extensions.h",
+        "tools/stroke-data/check_sources.py"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-01-external-evo-panel.md"
+      ]
+    },
+    {
+      "sha": "01045e28ebb5c75e99198f287ce8b5727f867f1c",
+      "subject": "修复(万象): 按方案适配简码和提示设置并校验归档资源引用",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangCommonSettings.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangPayload.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedViewModel.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangCommonSettingsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangPayloadTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "features/rime-enhancements.md",
+        "maintainer/changes/2027-01-01-external-evo-panel.md"
+      ]
+    },
+    {
+      "sha": "8b3f9cd39314f3937ff217e6692100201e68f8b5",
+      "subject": "测试(WebDAV): 覆盖 NAS 地址端口、中文路径与转义兼容",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "maintainer/changes/2027-01-01-external-evo-panel.md"
+      ]
+    },
+    {
+      "sha": "671e94879a8c5cc1cfb6acf7ab773fe6b334274e",
+      "subject": "测试(前端): 覆盖万象键盘触摸、主题切回与资源目录重试",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt"
+      ],
+      "documentation": [
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2027-01-01-external-evo-panel.md"
+      ]
+    },
+    {
+      "sha": "654945987c2ecafd9ddaf844f7a1328bcd5d9737",
+      "subject": "测试(引擎): 通过外置 EVO 变体验证运行时选项、辅助候选与九键筛选",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/engine/RimeEngineVariantDeviceTest.kt"
+      ],
+      "documentation": [
+        "features/rime-engine-variants.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2027-01-01-external-evo-panel.md"
+      ]
+    },
+    {
+      "sha": "0bdb6e98981ece0a10beab7e0c2981b293e72485",
+      "subject": "优化(CI): 按改动复用设置页和外置引擎设备回归",
+      "files": [
+        ".github/actions/update-android-cmdline-tools/action.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/direct-rime.yml",
+        ".github/workflows/foxy-release-perf.yml",
+        ".github/workflows/material-settings.yml",
+        ".github/workflows/pr.yml",
+        ".github/workflows/rime-candidate-perf.yml",
+        ".github/workflows/wanxiang-screen-perf.yml",
+        "native/README.md",
+        "tools/ci_pr_checks.py",
+        "tools/test-direct-rime-frontend.sh",
+        "tools/test-external-evo.sh",
+        "tools/test_ci_pr_checks.py"
+      ],
+      "documentation": [
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/engine-update.md",
+        "maintainer/changes/2027-01-01-external-evo-panel.md"
+      ]
+    }
+  ]
+}

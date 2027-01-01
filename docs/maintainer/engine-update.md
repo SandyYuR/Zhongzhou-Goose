@@ -1,10 +1,12 @@
 # 引擎、插件与依赖更新
 
-本页说明中州鹅当前的构建与更新流程。这里的**引擎 SDK** 是提供给输入法链接的 librime 静态库开发包，包含四 ABI 的库、头文件、OpenCC 数据和来源清单；Android SDK、NDK、CMake 则是构建工具。
+本页说明中州鹅当前的构建与更新流程。**引擎 SDK** 提供输入法链接所需的 librime 静态库、头文件、OpenCC 数据和来源清单。Android SDK、NDK、CMake 则是构建工具。
 
-## 内置 EVO 与发布来源
+<span id="内置-evo-与发布来源"></span>
 
-默认 Zhongzhou 引擎按 `native/rime-sdk.lock.json` 固定的发行 SDK 构建。内置 librime-evo、三仓库源码快照及其发布来源由独立的内置 EVO 变更维护。
+## 内置引擎与发布来源
+
+中州鹅内置来自 `SandyYuR/librime` 的普通 librime。Gradle 校验发行归档并按应用版本锁提取 `arm64-v8a` 和 `x86_64`。安装、授权和切换[外置 EVO 引擎](/features/rime-engine-variants#使用外置-evo)独立于内置引擎的构建。
 
 ## 两条链路
 
@@ -58,7 +60,7 @@ JNI 是 Kotlin/Java 调用 C++ 的本地接口，发生在同一进程；JNI 调
 | `downstream/manifest.json` | 源码仓库、维护分支、官方基线及定制补丁来源 |
 | `downstream/android/sources.lock.json` | 各组件的仓库、版本或提交、下载 URL、源码包与补丁摘要 |
 | `downstream/android/patches/` | Android 构建所需的固定依赖补丁 |
-| `.github/workflows/android-sdk.yml` | 四 ABI 编译、主机回归、打包及标签发布 |
+| `.github/workflows/android-sdk.yml` | 引擎仓库的 SDK 源码编译、主机回归、打包及标签发布，归档与应用的 ABI 范围见[构建验证](#三、构建并核对验证范围) |
 | 输入法 `native/rime-sdk.lock.json` | 消费哪个已发布 SDK，固定仓库、标签、包摘要和来源提交 |
 | 输入法 `native/rime-prelude` | Rime 共享预设子模块，独立于引擎 SDK |
 
@@ -87,7 +89,7 @@ Android 构建的依赖版本以 `sources.lock.json` 为准，不能只改 libri
 
 主应用仍以 `native/rime-sdk.lock.json` 固定的静态 SDK 构建内置引擎。运行时变体是另一条消费链：把完整引擎及其依赖最终链接成一个可加载的 Android DSO，再由用户直接导入，或放进提供 APK 的 `lib/<abi>/`。`SandyYuR/librime` 的 `android-sdk` 发布物包含静态归档、头文件和数据，不能把其中的 `librime.a` 政名为 `.so` 后导入；必须完成最终共享库链接、隐藏非入口导出并验证动态依赖。
 
-可导入 DSO 的最低契约为：当前进程 ABI 的 `ET_DYN`、16 KiB LOAD 对齐、无 W+X、无可执行栈、无 TEXTREL/RPATH/RUNPATH、只依赖允许的 Android 系统库，并导出 `rime_get_api` 或兼容入口。静态检查不能证明函数表兼容，因此主应用在用户首次确认后还会在一次性 Android `isolatedProcess` 中加载 DSO，核对 `RimeApi.data_size`、必需函数和版本。该进程使用独立 isolated UID，不继承应用已授予权限，应用的常规偏好、恢复和数据初始化也不在其中运行。由于 isolated UID 不能执行主应用代码缓存的 inode，探测桥接把传入的只读 FD 有界复制到隔离进程创建并加写入／增长／缩小封印的 memfd，再从同字节 memfd 加载；不能以 SELinux 限制为由退回同 UID 探测或未封印 ashmem。设备内核缺少 `memfd_create`、seccomp/LSM 拒绝或 seal 失败时，探测明确报不支持并 fail closed；这意味着最低 API 23 不保证所有旧内核可使用运行时变体。调用方串行化探测，取消、超时或收到结果后解除唯一绑定，服务销毁时结束隔离进程。探测只证明这一字节载荷能暴露当前桥接所需的 C API，不调用目标 profile 的部署流程，也不能证明具体方案、词典、Lua 或模型可用。正式启用后 DSO 仍在输入法主进程运行，因此最终授权文案必须继续说明完整信任边界。
+可导入 DSO 的最低契约为：当前进程 ABI 的 `ET_DYN`、16 KiB LOAD 对齐、无 W+X、无可执行栈、无 TEXTREL/RPATH/RUNPATH、只依赖允许的 Android 系统库，并导出 `rime_get_api` 或兼容入口。静态检查不能证明函数表兼容，因此主应用在用户首次确认后还会在一次性 Android `isolatedProcess` 中加载 DSO，核对 `RimeApi.data_size`、必需函数和版本。该进程使用独立 isolated UID，不继承应用已授予权限，应用的常规偏好、恢复和数据初始化也不在其中运行。由于 isolated UID 不能执行主应用代码缓存的 inode，探测桥接把传入的只读 FD 有界复制到隔离进程创建并加写入／增长／缩小封印的 memfd，再从同字节 memfd 加载；不能以 SELinux 限制为由退回同 UID 探测或未封印 ashmem。设备内核缺少 `memfd_create`、seccomp/LSM 拒绝或 seal 失败时，探测明确报不支持并 fail closed；即使满足中州鹅最低 Android 11（API 30）要求，仍需系统内核支持这些操作。调用方串行化探测，取消、超时或收到结果后解除唯一绑定，服务销毁时结束隔离进程。探测只证明这一字节载荷能暴露当前桥接所需的 C API，不调用目标 profile 的部署流程，也不能证明具体方案、词典、Lua 或模型可用。正式启用后 DSO 仍在输入法主进程运行，因此最终授权文案必须继续说明完整信任边界。
 
 提供 APK 通过可查询 Activity 声明 `org.rime.plugin.MANIFEST` intent，并在 application metadata 提供：
 
@@ -102,7 +104,7 @@ Android 构建的依赖版本以 `sources.lock.json` 为准，不能只改 libri
 
 这是中州鹅兼容的社区协议，不是 Rime 上游标准。主应用把授权绑定到包名、签名证书 SHA-256、DSO SHA-256 和 SONAME；更新或换签后要求重新授权。实际启动不直接 `dlopen` 提供 APK 的 `nativeLibraryDir` 路径：先把载荷复制、重新静态检查并原子发布为应用管理的只读 `plugin-<SHA-256>.so` 执行快照，再重新查询包证书、provider ID、协议/API 版本、SONAME、载荷摘要和入口。复制期间发生安装更新或元数据变化时本次启动失败并走回退，不把旧授权套到新包。提供 APK 应设置 `extractNativeLibs=true`，确保宿主能从 `nativeLibraryDir` 取得可供复制的真实文件。稳定分发必须复用同一签名；临时 CI 签名只用于测试。
 
-提供 APK 的证书读取遵循系统版本：API 33 及以上使用 `PackageInfoFlags` 重载，API 28–32 使用整数 flags 的 `GET_SIGNING_CERTIFICATES`，两者都取 `SigningInfo.apkContentsSigners` 当前证书；API 27 及以下使用 `GET_SIGNATURES`。不能把历史签名证书误当作当前授权身份，也不能在 API 28–32 调用 API 33 的新重载。`RimeEnginePluginsTest` 在 API 27、28、32、33 的 Robolectric 运行时中调用真实发现、ELF 校验和再次身份核对，设备加载能力仍由单独回归确认。
+提供 APK 的证书读取遵循系统版本。API 33 及以上使用 `PackageInfoFlags` 重载，API 30–32 使用整数 flags 的 `GET_SIGNING_CERTIFICATES`，均取 `SigningInfo.apkContentsSigners` 当前证书。历史证书不能代替当前授权身份。`RimeEnginePluginsTest` 在 API 30、32、33 的 Robolectric 运行时中调用真实发现、ELF 校验和再次身份核对。设备加载能力由单独回归确认。
 
 每次进程准备使用外部引擎，而不只是首次切换，都会在载荷发布和加载前原子写入启动守卫。显式切换或修改活动引擎绑定时还设置完整部署标志；普通稳定启动不因此无条件重编方案。只有 native 初始化、所需部署和方案刷新成功才清除守卫，未完成的下一次启动按保存的前一引擎回退。外部引擎活动期间，兼容保留的 `profile-manager` 不允许直接切换目录，`import-profile` 也不允许导入并切换；应在「中州韵引擎变体」页修改绑定。任何导入引擎、已授权 provider 或内置回退状态仍引用的 profile 均不得重命名或删除。
 
@@ -114,13 +116,19 @@ Android 构建的依赖版本以 `sources.lock.json` 为准，不能只改 libri
 
 仓库默认分支现为 `zhongzhou`，其中的 `android-engine.yml` 已声明 `workflow_dispatch`，满足网页手动入口的要求。手动事件不受该文件 `push` 的分支和路径过滤限制。`master` 保留纯官方基线，缺少此工作流和下游构建配方，不能直接选择它构建该外置引擎。
 
-`SandyYuR/librime-evo` 的 [android-engine.yml](https://github.com/SandyYuR/librime-evo/actions/workflows/android-engine.yml) 是另一份完整示例。默认工作分支 `build/android-engine-variants` 以 amzxyz 的 `librime-evo` main 为源码基线，叠加本仓库的 Android 工作流、`downstream/` 配方及独立配置编译失败传播修复；fork 的 `main` 保持上游源码与桌面流程。Lua 插件使用 amzxyz 的 `librime-evo-lua` 并固定 LuaJIT，模型插件使用 amzxyz 的 `librime-evo-octagram`（Evo 整句／前文评分接口与 `.dlm` 格式）。模型属于用户方案，构建只提供引擎能力，不下载或覆盖方案目录中的模型。
+### 旧版外置 EVO 构建示例
+
+下列说明用于追溯历史测试夹具。安装现有引擎时，先核对提供方、应用 ABI、引擎版本和插件，再按[外置 EVO 使用步骤](/features/rime-engine-variants#使用外置-evo)授权。
+
+`SandyYuR/librime-evo` 曾使用 `android-engine.yml` 构建外置引擎。当时的工作分支 `build/android-engine-variants` 以 amzxyz 的 `librime-evo` main 为源码基线，叠加本仓库的 Android 工作流、`downstream/` 配方及独立配置编译失败传播修复；fork 的 `main` 保持上游源码与桌面流程。Lua 插件使用 amzxyz 的 `librime-evo-lua` 并固定 LuaJIT，模型插件使用 amzxyz 的 `librime-evo-octagram`（Evo 整句／前文评分接口与 `.dlm` 格式）。模型属于用户方案，构建只提供引擎能力，不下载或覆盖方案目录中的模型。
 
 手动构建上游 main 时，**Run workflow** 的工作流分支仍选 `build/android-engine-variants`，在 `source_ref` 填 `main`（也可填标签或完整 SHA）。工作流与引擎源码分别检出，`build.py --source-root` 从指定源码 checkout 导出核心并校验模块固定提交；依赖锁和补丁来自配方 checkout。只把工作流执行分支选成 `main` 并不可行，因为该分支没有这套 Android 配方。
 
 自动构建由源码仓库 `main` 的 push 触发：`Commit CI` 成功后，build 分支的 `workflow_run` 构建对应 `head_sha`。工作流核对来源仓库、`head_branch=main`、原事件为 push 且结论 success；失败、PR 或其他仓库的运行不进入。产物清单分别记录引擎提交、源码树与 `android_recipe_commit`，不能只看 APK 文件名判断实际引擎版本。
 
 需要包含部署失败传播修复的构建时，`source_ref` 填 `build/android-engine-variants` 或含修复的完整 SHA；只选 build 作为执行分支、`source_ref` 仍为 `main` 时构建的是纯上游。使用方应按 artifact 名称与 manifest 中实际的引擎 SHA 选择。签名方面，只有工作流执行分支为 `main` 的非 PR 构建且四个 `ANDROID_ENGINE_*` Secrets 齐备时才使用稳定发行签名；未配置 keystore、非 `main`、PR 或手动 `source_ref=main`／`workflow_run` 构建均生成本次运行专用的测试签名，不能原位覆盖已安装的稳定签名包。方案兼容仍需单独设备验证，构建成功不代表任意 YAML、词典或模型完整。
+
+### 外部引擎独立设备回归
 
 设备门禁的两个 `RimeEngineVariantDeviceTest` 方法必须用两次独立 instrumentation 启动；同一 runner 进程不会卸载第一个 DSO，连续执行会污染第二项。2026-11-12 本机固定的 x86_64 夹具为：内置 SDK 最终链接 DSO SHA-256 `401da5c080b00876e173c9b351c881888f6c0eedc278728aba88ca15df7fabaf`，`librime-evo@8727992e` provider APK SHA-256 `75638150c5d273dc9a497d7b1a91ba51316e1129474cca114e9d7ad59a041f36`，可运行万象 profile ZIP SHA-256 `1bfe7d8652a71977b3cb67aaaefdcd0efc7c71f874c90eb1a615bea968a70788`（方案基线 `45eeda12`）。运行前逐项复核摘要、安装 provider，并把 DSO/ZIP 放到下列固定设备路径；不能用同名未核验文件替代。
 
@@ -250,13 +258,13 @@ export PATH="$(dirname "$CMAKE_BIN"):$PATH"
 python3 downstream/android/build.py --abi arm64-v8a --work build/android
 ```
 
-四个 ABI 为 `armeabi-v7a`、`arm64-v8a`、`x86`、`x86_64`。
+引擎仓库按其 SDK 配方构建归档。例如，`android-sdk-20261230-1` 的发布 ZIP 包含 `armeabi-v7a`、`arm64-v8a`、`x86` 和 `x86_64`。中州鹅的 `native/rime-sdk.lock.json` 只选择 `arm64-v8a` 和 `x86_64`。Gradle 解包时跳过其余架构，并按实际提取结果重写 SDK 清单。应用的 SDK 目录、APK 与 Release 仅使用两种 64 位 ABI。[SDK 发布与应用接入记录](changes/2026-12-30-librime-sdk)
 
 | 检查 | 证明的范围 |
 | --- | --- |
 | Commit CI | 当前源码的格式与 Linux、macOS、Windows 等平台构建、回归 |
 | Android SDK 的主机回归 | 原生引擎回归；该任务使用 Ubuntu 系统依赖 |
-| 四 ABI 源码构建与最终链接 | 实际锁定的插件、依赖和引擎能够在对应 Android ABI 编译、完整链接 |
+| SDK 源码构建与最终链接 | 按引擎仓库的 ABI 矩阵检查锁定的插件、依赖和引擎能否编译及完整链接 |
 | SDK 打包门禁 | 归档对象 ELF 架构、必需 API、源码/工具链/依赖元数据、OpenCC 数据及文件摘要 |
 | 输入法 JNI 链接与 APK 审计 | SDK 能被当前输入法桥接使用，原生库及静态贡献符合应用要求 |
 | Android 运行回归 | 在实际构建的设备包中检查输入、上屏、Lua、词库和转换行为 |
@@ -280,7 +288,7 @@ git push origin refs/tags/android-sdk-20261105-2
 
 示例标签已用于本轮发布，后续必须使用新的日期或序号。标签触发的 SDK CI 会重新编译、测试和打包，再上传 `rime-android-sdk.zip`、`SHA256SUMS` 和 `sdk-manifest.json`；当前实现不会直接把工作分支的产物提升为 Release。
 
-核对标签实际提交、正式 SDK ZIP 的 SHA-256、四 ABI 与来源清单。分支 Actions 的归档可用于提前验证，应用版本锁使用正式 Release 资产的摘要。SDK 提供 librime、spdlog、LevelDB、Lua、Marisa、OpenCC、yaml-cpp 七个归档。具有 `RimeSetLogHandler` 的新版引擎通过系统 `liblog` 记录日志，随包提供的兼容 spdlog 归档不应贡献 JNI 对象。老 SDK 的链接审计仍要求旧引擎使用的 spdlog 归档。[实际链接与隐私回归](changes/2026-12-10-rime-private-logging)
+核对标签实际提交、正式 SDK ZIP 的 SHA-256、归档的 ABI 与来源清单，确认覆盖应用需要的两种 64 位 ABI。分支 Actions 的归档可用于提前验证，应用版本锁使用正式 Release 资产的摘要。SDK 提供 librime、spdlog、LevelDB、Lua、Marisa、OpenCC、yaml-cpp 七个归档。具有 `RimeSetLogHandler` 的新版引擎通过系统 `liblog` 记录日志，随包提供的兼容 spdlog 归档不应贡献 JNI 对象。老 SDK 的链接审计仍要求旧引擎使用的 spdlog 归档。[实际链接与隐私回归](changes/2026-12-10-rime-private-logging)
 
 已发布标签与包不覆盖。即使只升级依赖、核心代码未变，也要发布新的 SDK 版本。
 
@@ -300,7 +308,7 @@ git push origin refs/tags/android-sdk-20261105-2
 4. Linux 上可运行 `python3 tools/input-perf/test-leveldb-open.py build/leveldb-check`，它读取已准备 SDK 的来源清单，测试同版本 LevelDB 的日志复用、持久化、显式同步和恢复。若以后新增 LevelDB 补丁，需同步让探针应用并验证补丁。
 5. 输入法的依赖升级单独提交。推送默认分支 `Zhongzhou-Goose` 时，Commit CI 构建签名 Release，运行单元测试和 SDK 下载器测试；单元报告必须实际执行且无失败、错误、跳过。推送不发布 Nightly，需发布时按[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)从 Actions 手动运行发布门禁。
 
-引擎 SDK 覆盖四 ABI；Commit CI 的发布矩阵见维护手册，PR CI 与 Direct Rime CI 只构建 ARM64。`Direct Rime CI` 的 `engine-smoke` 只运行引擎设备检查，其余三个诊断任务会跳过；完整前端 ARM64 APK（`frontend`）只在手动 `all` 时运行，PR 上的完整构建、全量 JVM 与 APK 审计由 PR CI 负责；全量前端触摸、真机锁屏、语音服务等需要分别选择相应验证。
+PR CI 的 ARM64 Debug 任务审计 APK 和链接，API 35 x86_64 设备测试验证引擎及前端。默认分支签名 Release 矩阵、手动诊断入口与路径选择见[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁)。
 
 用户安装新 APK 后才使用新的内置引擎。用户的方案、模型和学习库不会因 SDK 发布而自动替换。
 
@@ -308,6 +316,6 @@ git push origin refs/tags/android-sdk-20261105-2
 
 回退时新增提交恢复上一版 `rime-sdk.lock.json`，重建并验证 APK；不重写已发布 SDK 标签，也不删除用户词库。方案版本、模型和用户数据备份分别管理，回退 APK 不会自动回退这些文件。
 
-如果换到另一个 librime fork：已有兼容 SDK 时可以更新消费端版本锁；只有源码时，需要带上等效的 Android 构建、打包、来源元数据和必需 API。当前配方编译所在仓库的 `HEAD`，尚未实现传入任意核心仓库地址自动构建。移植不要求使用完全相同的提交，但需对应调整 workflow 分支、`downstream/manifest.json` 及输入法依赖的扩展接口，同时核对最低 API 23、ABI、NDK 与 C++ 运行库。完全不同的引擎还需要适配后端和前端调用契约。
+如果换到另一个 librime fork：已有兼容 SDK 时可以更新消费端版本锁；只有源码时，需要带上等效的 Android 构建、打包、来源元数据和必需 API。当前配方编译所在仓库的 `HEAD`，尚未实现传入任意核心仓库地址自动构建。移植不要求使用完全相同的提交，但需对应调整 workflow 分支、`downstream/manifest.json` 及输入法依赖的扩展接口，同时核对最低 API 30、两种 64 位 ABI、NDK 与 C++ 运行库。完全不同的引擎还需要适配后端和前端调用契约。
 
 相关页面：[维护手册](DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md) · [用户手册](../manual/DIRECT_RIME_USER_GUIDE_zh-CN.md) · [本轮源码与文档核对](changes/2026-11-05.md)。

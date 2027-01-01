@@ -1,0 +1,77 @@
+{
+  "base": "5ef68472b1b89468a94c3d4996ce472b5a143065",
+  "head": "ccaea144b889399a81becba6b014b5fc75f300ef",
+  "code_tree": "66c6cabf373917b21d3267b95acc8d3f57ec0df8",
+  "documentation_baseline": "c2fe6801d67db8542d36488f92ebd2c38aa96eda",
+  "generated": "2026-12-30",
+  "commits": [
+    {
+      "sha": "dc7db861ea26559ed16da627b63083d2371ba5ae",
+      "subject": "功能(候选): 接入 EVO 辅助候选与只读提示，支持两种排列方式",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/preedit/PreeditLayoutTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/CandidateActionContext.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePresentation.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxEvent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/AuxiliaryAlignment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/AuxiliaryStrip.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditComponent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/strings.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePresentationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/preedit/PreeditStrokeDisplayTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/rime-extensions.h",
+        "tools/stroke-data/check_sources.py"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-30-evo-auxiliary-panel.md"
+      ]
+    },
+    {
+      "sha": "cc742e691c8c371196f5877b040e3e7afe29c251",
+      "subject": "修复(万象): 按方案适配简码和提示设置并校验归档资源引用",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangCommonSettings.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangPayload.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangAdvancedViewModel.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangCommonSettingsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangPayloadTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-30-evo-auxiliary-panel.md"
+      ]
+    },
+    {
+      "sha": "ccaea144b889399a81becba6b014b5fc75f300ef",
+      "subject": "测试(WebDAV): 覆盖 NAS 地址的端口、中文路径与转义兼容",
+      "files": [
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "maintainer/changes/2026-12-30-evo-auxiliary-panel.md"
+      ]
+    }
+  ]
+}

@@ -102,7 +102,7 @@ API 密钥使用 AES-256-GCM 加密后保存在应用私有设置中，解密所
 
 随包 Rime 知识包含 schema、拼写运算、Lua、gears 与工作流五套技能，来自 [Rime Inn agent-skills 的固定版本](https://github.com/rimeinn/agent-skills/tree/e731fe9def25c09033bbd45c9073ee1df66de993)，与 Foxy 内置版本一致；另保留 Foxy 的配置、测试与修复流程资料。助手按主题读取完整参考资料。资料中的桌面命令、Lua 调试和测试套件用于解释或指导外部复测，应用内仍只执行本页列明的读取、预览、确认保存与撤销，不把参考流程显示为已经执行的测试结果。
 
-识别为 EVO 家族的运行引擎使用 [amzxyz/librime-evo 的 rime-evo skill](https://github.com/amzxyz/librime-evo/tree/b73b55774d7fb79d3cdf8cfbd28fe093e51a7b2e/.agents/skills/rime-evo)，随包保留该路径下的参考、示例、Lua 类型和 BSD-3-Clause 许可。非 EVO 家族使用上面的通用 Rime 知识。家族由运行引擎的识别结果决定：内置选择由原生返回，外部变体使用核验后的 `evoFamily`，并非「内置／外部」二分。两套知识使用分开的对话历史，家族变化时重新加载助手；切换后应重新核对当前目标，不把旧提案直接用于新目标。方案与引擎是两个维度：普通万象／万象 EVO 是方案及资源选择，内置 EVO／外部变体是运行引擎选择，不能按「万象IME」布局名或方案显示名推断当前引擎和可用能力。请先核对页面显示的引擎、Profile 与工作目录。
+识别为 EVO 家族的运行引擎使用 [amzxyz/librime-evo 的 rime-evo skill](https://github.com/amzxyz/librime-evo/tree/b73b55774d7fb79d3cdf8cfbd28fe093e51a7b2e/.agents/skills/rime-evo)，随包保留该路径下的参考、示例、Lua 类型和 BSD-3-Clause 许可。非 EVO 家族使用上面的通用 Rime 知识。家族由运行引擎的识别结果决定：内置选择由原生返回，外部变体使用核验后的 `evoFamily`，并非「内置／外部」二分。两套知识使用分开的对话历史，家族变化时重新加载助手；切换后应重新核对当前目标，不把旧提案直接用于新目标。方案与引擎是两个维度：普通万象／万象 EVO 是方案及资源选择，普通内置 librime 和[外置 EVO](./rime-engine-variants#使用外置-evo) 是运行引擎选择，不能按「万象IME」布局名或方案显示名推断当前引擎和可用能力。请先核对页面显示的引擎、Profile 与工作目录。
 
 本页的配置目标、**重新加载当前配置**，以及连接与历史操作随主体滚动，上滑后可移出视口，回滚到上方可再次查看；独立标题栏在下滑正文时立即展开。底部输入框、发送／取消和待应用提案的应用按钮保留在操作区。
 
