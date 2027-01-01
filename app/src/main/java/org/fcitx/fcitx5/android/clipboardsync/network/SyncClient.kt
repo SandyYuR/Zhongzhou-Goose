@@ -14,6 +14,8 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import okhttp3.Credentials
 import okhttp3.FormBody
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -24,6 +26,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.net.URLDecoder
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -33,6 +36,9 @@ import java.util.concurrent.TimeUnit
 
 object SyncClient {
     class StaleClipboardContentException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+    /** Retrying cannot help: the server no longer has usable data, or it exceeds the size limit. */
+    private class UnavailableDataException(message: String) : IOException(message)
 
     enum class ServerBackend {
         SYNCCLIPBOARD,
@@ -166,6 +172,7 @@ object SyncClient {
             )
 
             ServerBackend.CLIPCASCADE -> {
+                val outgoing = buildClipCascadeClipboardData(context, content, uriEntry)
                 val client = ClipCascadeClient(
                     serverUrl = serverUrl,
                     username = username,
@@ -173,7 +180,6 @@ object SyncClient {
                 )
                 try {
                     client.connect { }
-                    val outgoing = buildClipCascadeClipboardData(context, content, uriEntry)
                     client.sendClipboard(
                         payload = outgoing.payload,
                         type = outgoing.type,
@@ -294,7 +300,14 @@ object SyncClient {
             return fetchResult(null, revision)
         }
 
-        val data = downloadDetails(context, serverUrl, username, pass, partialData, downloadDirUri)
+        val data = try {
+            downloadDetails(context, serverUrl, username, pass, partialData, downloadDirUri)
+        } catch (e: UnavailableDataException) {
+            // Failing here would also block history and uploads. Keep the old revision, so the
+            // item is still picked up if its file appears later.
+            Log.w(TAG, "[Pull] Current clipboard data is unavailable: ${e.message}")
+            return fetchResult(null, lastRevision)
+        }
         val revision = newEtag?.let { REVISION_ETAG_PREFIX + it } ?: buildRevisionToken(data)
         return fetchResult(data, revision)
     }
@@ -392,21 +405,27 @@ object SyncClient {
                 if (preDownloadFilter?.invoke(metadata) == false) {
                     continue
                 }
-                add(
-                    if (record.hasData) {
-                        downloadSyncClipboardHistoryData(
-                            context = context,
-                            serverUrl = serverUrl,
-                            username = username,
-                            pass = pass,
-                            record = record,
-                            metadata = metadata,
-                            downloadDirUri = downloadDirUri
-                        )
-                    } else {
-                        metadata
-                    }
-                )
+                if (!record.hasData) {
+                    add(metadata)
+                    continue
+                }
+                val item = try {
+                    downloadSyncClipboardHistoryData(
+                        context = context,
+                        serverUrl = serverUrl,
+                        username = username,
+                        pass = pass,
+                        record = record,
+                        metadata = metadata,
+                        downloadDirUri = downloadDirUri
+                    )
+                } catch (e: UnavailableDataException) {
+                    // One broken record must not keep the cursor from passing it: every later
+                    // item would stay unreachable and earlier files would be downloaded again.
+                    Log.w(TAG, "[Pull] Skipping history record without usable data: ${e.message}")
+                    continue
+                }
+                add(item)
             }
         }
         return FetchResult(items, encodeSyncClipboardHistoryCursor(nextCursor))
@@ -483,12 +502,12 @@ object SyncClient {
 
         try {
             if (uri != null) {
-                val fileName = getFileName(context, uri) ?: "unknown_file"
+                val fileName = getFileName(context, uri)?.takeUnless { it.isBlank() || it == "." || it == ".." }
+                    ?: "unknown_file"
                 val bytes = readClipboardUriBytes(context, uri)
-                    ?: throw StaleClipboardContentException("Clipboard URI is no longer readable: $uri")
 
-                Log.d(TAG, "[Push] Uploading file $fileName (${bytes.size} bytes)")
-                val fileUrl = "${baseUrl}file/$fileName"
+                Log.d(TAG, "[Push] Uploading file (${bytes.size} bytes)")
+                val fileUrl = syncClipboardFileUrl(baseUrl, fileName)
                 val fileBody = bytes.toRequestBody(OCTET_STREAM_TYPE)
                 val fileReq = Request.Builder()
                     .url(fileUrl)
@@ -525,7 +544,7 @@ object SyncClient {
                 uploadSyncClipboardJson(jsonUrl, credential, data)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "[Push] Error", e)
+            Log.e(TAG, "[Push] Error: ${e.javaClass.simpleName}")
             throw e
         }
     }
@@ -541,15 +560,13 @@ object SyncClient {
             primeOneClipSession(serverUrl)
             if (uri != null && isImageUri(context, uri)) {
                 val bytes = readClipboardUriBytes(context, uri)
-                    ?: throw StaleClipboardContentException("Clipboard image URI is no longer readable: $uri")
                 uploadOneClipImage(serverUrl, bytes)
-            } else if (uri != null && !isReadableClipboardUri(context, uri)) {
-                throw StaleClipboardContentException("Clipboard URI is no longer readable: $uri")
             } else {
+                if (uri != null) readClipboardUri(context, uri) { Unit }
                 uploadOneClipText(serverUrl, content)
             }
         } catch (e: Exception) {
-            Log.e(TAG, "[Push] OneClip upload failed", e)
+            Log.e(TAG, "[Push] OneClip upload failed: ${e.javaClass.simpleName}")
             throw e
         }
     }
@@ -606,7 +623,10 @@ object SyncClient {
 
         val (baseUrl, _) = getBaseAndJsonUrl(serverUrl)
         val credential = Credentials.basic(username, pass)
-        val fileUrl = "${baseUrl}file/${data.dataName}"
+        if (data.dataName == "." || data.dataName == "..") {
+            throw UnavailableDataException("Invalid attachment name")
+        }
+        val fileUrl = syncClipboardFileUrl(baseUrl, data.dataName)
 
         val fileReq = Request.Builder()
             .url(fileUrl)
@@ -617,7 +637,8 @@ object SyncClient {
         var newData = data
 
         client.newCall(fileReq).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("Failed to download file: $response")
+            response.requireData()
+            if (!response.isSuccessful) throw IOException("Failed to download file: HTTP ${response.code}")
             val bytes = response.bodyBytesAtMost(MAX_TRANSFER_BYTES)
 
             if (data.hash.isNotEmpty()) {
@@ -837,35 +858,42 @@ object SyncClient {
         content: String,
         uriEntry: Boolean = false
     ): ClipCascadeClipboardData {
-        val uri = uploadUriFor(content, uriEntry)
-        if (uri != null) {
-            val transferLimit = minOf(MAX_TRANSFER_BYTES, ClipCascadePayloadBudget.DEFAULT.maxOutgoingBinaryBytes)
-            // Pre-check the declared size so a huge file is rejected before it is read (A9).
-            val declaredSize = runCatching {
-                context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
-            }.getOrNull() ?: -1L
-            if (declaredSize > transferLimit) {
-                throw IOException("ClipCascade file of $declaredSize bytes exceeds the send budget of $transferLimit bytes")
-            }
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readAtMost(transferLimit) }
-            if (bytes != null) {
-                val fileName = getFileName(context, uri) ?: "clipcascade-file"
-                val payloadType = if (isImageUri(context, uri)) {
-                    "image"
-                } else {
-                    "file_eager"
-                }
-                return ClipCascadeClipboardData(
-                    payload = Base64.encodeToString(bytes, Base64.NO_WRAP),
-                    type = payloadType,
-                    filename = fileName
-                )
-            }
+        val data = if (uriEntry) {
+            val uri = content.toClipboardUriOrNull()
+                ?: throw StaleClipboardContentException("Unsupported clipboard file reference")
+            readClipCascadeFile(context, uri)
+        } else {
+            ClipCascadeClipboardData(payload = content, type = "text")
         }
+        try {
+            // ClipCascade always encrypts. Include escaping and framing in the queue decision.
+            ClipCascadePayloadBudget.DEFAULT.checkOutgoing(data, encrypted = true)
+        } catch (e: ClipCascadeMessageTooLargeException) {
+            throw StaleClipboardContentException("Clipboard content is too large for ClipCascade", e)
+        }
+        return data
+    }
 
+    private fun readClipCascadeFile(context: Context, uri: Uri): ClipCascadeClipboardData {
+        val limit = minOf(MAX_TRANSFER_BYTES, ClipCascadePayloadBudget.DEFAULT.maxOutgoingBinaryBytes)
+        // Some providers only support streams, so treat the descriptor size as a hint.
+        val declaredSize = try {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize }
+        } catch (e: InterruptedIOException) {
+            throw e
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        if (declaredSize != null && declaredSize > limit) {
+            throw StaleClipboardContentException("Clipboard file exceeds ClipCascade send budget")
+        }
+        val bytes = readClipboardUriBytes(context, uri, limit)
         return ClipCascadeClipboardData(
-            payload = content,
-            type = "text"
+            payload = Base64.encodeToString(bytes, Base64.NO_WRAP),
+            type = if (isImageUri(context, uri)) "image" else "file_eager",
+            filename = getFileName(context, uri) ?: "clipcascade-file"
         )
     }
 
@@ -1293,6 +1321,7 @@ object SyncClient {
             .build()
 
         client.newCall(request).execute().use { response ->
+            response.requireData()
             if (!response.isSuccessful) {
                 throw IOException("Failed to download SyncClipboard history data: ${response.code} ${response.message}")
             }
@@ -1343,8 +1372,14 @@ object SyncClient {
             ?.trim()
             ?.trim('"')
             ?.substringAfter("''", "")
-            ?.let {
-                return URLDecoder.decode(it, Charsets.UTF_8.name())
+            ?.takeIf { it.isNotBlank() }
+            ?.let { encoded ->
+                try {
+                    // filename* uses percent escapes, not form encoding, so '+' is literal.
+                    return URLDecoder.decode(encoded.replace("+", "%2B"), Charsets.UTF_8.name())
+                } catch (_: IllegalArgumentException) {
+                    // An invalid escape can still have a usable plain filename below.
+                }
             }
 
         contentDisposition
@@ -1439,16 +1474,20 @@ object SyncClient {
         return mimeType?.startsWith("image/") == true
     }
 
-    private fun isReadableClipboardUri(context: Context, uri: Uri): Boolean {
-        return runCatching {
-            context.contentResolver.openInputStream(uri)?.use { true } == true
-        }.getOrDefault(false)
-    }
+    private fun readClipboardUriBytes(context: Context, uri: Uri, limit: Long = MAX_TRANSFER_BYTES) =
+        readClipboardUri(context, uri) { it.readAtMost(limit) }
 
-    private fun readClipboardUriBytes(context: Context, uri: Uri): ByteArray? {
-        return runCatching {
-            context.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_TRANSFER_BYTES) }
-        }.getOrNull()
+    /** A failed local read cannot block the queue indefinitely. Timeouts remain retryable. */
+    private inline fun <T : Any> readClipboardUri(context: Context, uri: Uri, read: (InputStream) -> T): T {
+        return try {
+            context.contentResolver.openInputStream(uri)?.use(read)
+        } catch (e: InterruptedIOException) {
+            throw e
+        } catch (e: IOException) {
+            throw StaleClipboardContentException("Clipboard item is unreadable or too large", e)
+        } catch (e: SecurityException) {
+            throw StaleClipboardContentException("Clipboard read permission expired", e)
+        } ?: throw StaleClipboardContentException("Clipboard item is no longer readable")
     }
 
     /**
@@ -1466,11 +1505,16 @@ object SyncClient {
             if (read <= 0) break
             total += read
             if (total > limit) {
-                throw IOException("Payload exceeds ${limit / (1024 * 1024)}MB")
+                throw UnavailableDataException("Payload exceeds ${limit / (1024 * 1024)}MB")
             }
             buffer.write(chunk, 0, read)
         }
         return buffer.toByteArray()
+    }
+
+    /** 404: the record or its file is gone; 422: SyncClipboard's stored data is damaged. */
+    private fun Response.requireData() {
+        if (code == 404 || code == 422) throw UnavailableDataException("HTTP $code")
     }
 
     /**
@@ -1480,7 +1524,7 @@ object SyncClient {
         val body = this.body ?: throw IOException("Response has no body")
         val declared = body.contentLength()
         if (declared > limit) {
-            throw IOException("Response body of $declared bytes exceeds ${limit / (1024 * 1024)}MB")
+            throw UnavailableDataException("Response body of $declared bytes exceeds ${limit / (1024 * 1024)}MB")
         }
         return body.byteStream().readAtMost(limit)
     }
@@ -1553,6 +1597,13 @@ object SyncClient {
         if (!url.endsWith("/")) url += "/"
         return url to "${url}SyncClipboard.json"
     }
+
+    /**
+     * Names are arbitrary text: a raw `#` or `?` would cut the path short, and `%20` would be
+     * decoded, so the server would store the file under a name the JSON does not refer to.
+     */
+    private fun syncClipboardFileUrl(baseUrl: String, fileName: String): HttpUrl =
+        baseUrl.toHttpUrl().newBuilder().addPathSegment("file").addPathSegment(fileName).build()
 
     private fun oneClipUrl(serverUrl: String, path: String): String {
         val base = resolveUrl(serverUrl).trimEnd('/')

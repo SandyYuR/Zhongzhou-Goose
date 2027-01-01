@@ -2740,15 +2740,23 @@ class MainService : Service() {
                 try {
                     pushClipboardToCloud(next)
                     Log.d(TAG, "[Push] Uploaded queued clipboard item from $reason")
-                } catch (e: SyncClient.StaleClipboardContentException) {
-                    Log.w(TAG, "[Push] Dropping stale clipboard item from queue: ${next.content}", e)
+                } catch (_: SyncClient.StaleClipboardContentException) {
+                    Log.w(TAG, "[Push] Dropping unreadable or oversized clipboard item")
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    Log.e(TAG, "[Push] Failed to upload queued clipboard item from $reason", e)
+                    // Provider and server exceptions can contain private URIs or clipboard data.
+                    Log.e(TAG, "[Push] Queued upload from $reason failed: ${e.javaClass.simpleName}")
                     return
                 }
-                acknowledgePendingUploads(next)
+                // A new copy may move an equal key to the tail during network I/O. Only
+                // acknowledge the exact queue entry we took, not its replacement.
+                pendingUploadMutex.withLock {
+                    if (pendingUploads.firstOrNull() === next) {
+                        pendingUploads.removeAt(0)
+                        persistPendingUploadsLocked()
+                    }
+                }
             }
         }
     }
