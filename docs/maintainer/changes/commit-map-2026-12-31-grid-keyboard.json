@@ -1,7 +1,7 @@
 {
   "base": "bf344edcc08876ca57f652b3463109c058160fe8",
-  "head": "63140e636e6812196162e404756c607db17def4d",
-  "code_tree": "5ea712e7c28190fb9c3c30a6dfe84f50b1d129a7",
+  "head": "2dbd6f16bbce10978df7937128efc94a27a44866",
+  "code_tree": "ffb6c01e198dc8cc850060fa310a9b11b30ee0bd",
   "documentation_baseline": "6482694265a1a8aaf4b0896faa69b1f6d9a9c688",
   "generated": "2027-01-01",
   "commits": [
@@ -144,6 +144,34 @@
         "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/preview/KeyboardPreviewManager.kt",
         "app/src/main/res/values/structure_strings.xml",
         "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/data/LayoutEditHistoryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorWorkspaceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardGridOperationsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardGridStructureTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "features/editor/layout-editor.md",
+        "maintainer/changes/2026-12-31-grid-keyboard.md",
+        "maintainer/changes/commit-map-2026-12-31-grid-keyboard.json",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/implementation/design-system.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md"
+      ]
+    },
+    {
+      "sha": "2dbd6f16bbce10978df7937128efc94a27a44866",
+      "subject": "修复(布局编辑器): 支持网格大小键一起让位与越界点选",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/AuxBarT9SettingsUiTest.kt",
+        "app/src/main/assets/assistants/layout/SKILL.md",
+        "app/src/main/assets/assistants/layout/references/configuration.md",
+        "app/src/main/assets/assistants/layout/skill-manifest.json",
+        "app/src/main/assets/assistants/layout/system.md",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/TextKeyboardLayoutEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/adapter/KeyboardLayoutAdapter.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardCanvasOverlay.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardGridOperations.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardKeyInspector.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardEditorWorkspaceTest.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardGridOperationsTest.kt",
         "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/editor/KeyboardGridStructureTest.kt"
