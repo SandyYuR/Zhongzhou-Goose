@@ -108,7 +108,6 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
-    { text: '最新 · 01-01 剪贴板文字与媒体 URI 的区分', link: '/maintainer/changes/2027-01-01-clipboard-uri-source' },
     { text: '最新 · 12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
     { text: '12-30 配置助手 OpenCode 兼容', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },
     { text: '12-30 万象下载、WebDAV 与表情动作', link: '/maintainer/changes/2026-12-30-wanxiang-tools' },
@@ -128,10 +127,10 @@ const maintenance = [
     { text: '12-21 Foxy 剪贴板同步提供方与局域网宿主', link: '/maintainer/changes/2026-12-21-foxy-clipboard-sync-provider' },
     { text: '12-21 PR #95 用户词管理与 WebDAV', link: '/maintainer/changes/2026-12-21-user-dictionaries-webdav' },
     { text: '2026-12', collapsed: true, items: [
-      { text: '网格键盘布局与键盘结构 · 2026-12-31', link: '/maintainer/changes/2026-12-31-grid-keyboard' },
       { text: '辅助选择栏预览直接编辑 · 2026-12-31', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
       { text: '编码区光标样式 · 2026-12-30', link: '/maintainer/changes/2026-12-30-preedit-cursor-style' },
       { text: 'librime 1.19.1 与 SDK 发布 · 2026-12-30', link: '/maintainer/changes/2026-12-30-librime-sdk' },
+      { text: '网格键盘布局与键盘结构 · 2026-12-31', link: '/maintainer/changes/2026-12-31-grid-keyboard' },
       { text: '配置助手 OpenCode 兼容 · 2026-12-30', link: '/maintainer/changes/2026-12-30-config-assistant-opencode-compat' },
       { text: 'PR #154 配套责任修正 · 2026-12-29', link: '/maintainer/changes/2026-12-29-pr154-responsibility-fixes' },
       { text: 'PR #154 布局、外观与资源职责 · 2026-12-29', link: '/maintainer/changes/2026-12-29-pr154-responsibilities' },
