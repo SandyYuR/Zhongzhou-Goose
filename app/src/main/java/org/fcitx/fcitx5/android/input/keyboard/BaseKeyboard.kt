@@ -2691,7 +2691,7 @@ abstract class BaseKeyboard(
                                 )
                             )
                             if (
-                                swipeAxis == SwipeAxis.Y &&
+                                !event.cancelled && !clearedThisPress && swipeAxis == SwipeAxis.Y &&
                                 kotlin.math.abs(event.totalY) > kotlin.math.abs(event.totalX) &&
                                 swipeAction != null
                             ) {
@@ -2701,7 +2701,7 @@ abstract class BaseKeyboard(
                                 // 清空已经执行过时不再补一次滑删：否则抬手会被当成
                                 // 一次普通滑动退格，多删一个字/一段选区。
                                 if (!clearedThisPress) {
-                                    dispatchKeyAction(KeyAction.DeleteSelectionAction(event.totalX))
+                                    dispatchKeyAction(KeyAction.DeleteSelectionAction(event.totalX, event.cancelled))
                                 }
                                 false
                             }
@@ -2785,6 +2785,8 @@ abstract class BaseKeyboard(
     open fun onCompositionStateChanged(composing: Boolean) {
         if (this.composing == composing) return
         this.composing = composing
+        // 长按连删可能已删空编码，旧的 Esc 提示不能变成清空正文的热区。
+        dismissBackspaceClearPopup()
         // The attached rows are about to be mutated in place (compose-aware views get
         // recreated). Evict the cache entry holding them so a later reload can never
         // reuse rows that were modified under a different composition state.
@@ -3808,8 +3810,12 @@ abstract class BaseKeyboard(
         }
         val childX = event.getX(pointerIndex) + bounds.left - childLocationInWindow[0]
         val childY = event.getY(pointerIndex) + bounds.top - childLocationInWindow[1]
+        // 多指触摸的单指取消可能表现为带 FLAG_CANCELED 的 POINTER_UP。
+        val childAction = if (action == MotionEvent.ACTION_UP && event.flags and MotionEvent.FLAG_CANCELED != 0) {
+            MotionEvent.ACTION_CANCEL
+        } else action
         val e = MotionEvent.obtain(
-            event.downTime, event.eventTime, action,
+            event.downTime, event.eventTime, childAction,
             childX, childY, event.getPressure(pointerIndex), event.getSize(pointerIndex),
             event.metaState, event.xPrecision, event.yPrecision,
             event.deviceId, event.edgeFlags
@@ -3904,6 +3910,12 @@ abstract class BaseKeyboard(
                     return true
                 }
                 MotionEvent.ACTION_CANCEL -> {
+                    // vivo 兼容模式拦截了系统分发。仅复位视图会留下选区和待执行的滑删状态。
+                    for (target in touchTargets.values) {
+                        if (target.view.def.viewId == R.id.button_backspace) {
+                            dispatchMotionEventToTarget(event, MotionEvent.ACTION_CANCEL, 0, target)
+                        }
+                    }
                     releaseAllTouchTargets()
                     return true
                 }
@@ -4424,10 +4436,13 @@ abstract class BaseKeyboard(
         val service = getService() ?: return
         val ic = service.currentInputConnection ?: return
         ic.beginBatchEdit()
-        ic.performContextMenuAction(android.R.id.selectAll)
-        ic.commitText("", 1)
-        ic.endBatchEdit()
-        service.backspaceBoundaryGuard.onCommit()
+        try {
+            if (ic.performContextMenuAction(android.R.id.selectAll) && ic.commitText("", 1)) {
+                service.backspaceBoundaryGuard.onCommit()
+            }
+        } finally {
+            ic.endBatchEdit()
+        }
     }
 
     /**
