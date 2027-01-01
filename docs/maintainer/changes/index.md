@@ -20,6 +20,7 @@
 | 新版 SDK 怎样处理密码框学习与原生日志 | [2026-12-10 敏感输入学习与原生日志](./2026-12-10-rime-private-logging) · [提交映射](./commit-map-2026-12-10-rime-private-logging.json) |
 | 万象下载、WebDAV 与表情动作 | [2026-12-30 核对记录](./2026-12-30-wanxiang-tools) · [提交映射](./commit-map-2026-12-30-wanxiang-tools.json) |
 | EVO 运行时设置与输入修正 | [2026-12-29 核对记录](./2026-12-29-evo-runtime-and-input) · [提交映射](./commit-map-2026-12-29-evo-runtime-and-input.json) |
+| 网格键盘布局与键盘结构 | [2026-12-31 核对记录](./2026-12-31-grid-keyboard) · [提交映射](./commit-map-2026-12-31-grid-keyboard.json) |
 | 辅助选择栏预览直接编辑 | [2026-12-31 核对记录](./2026-12-31-aux-bar-preview-editor) |
 | 配置助手 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-config-assistant-codex-compat) |
 | Foxy LLM 助手适配与 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-foxy-llm-assistant-codex-adaptation) |
@@ -43,6 +44,8 @@
 - [2026-12-31 辅助候选栏高度与圆角](./2026-12-31-auxiliary-panel-geometry)记录编码区高度约束、外侧圆角裁剪和布局回归测试。[提交映射](./commit-map-2026-12-31-auxiliary-panel-geometry.json)
 
 - [2026-12-31 辅助选择栏预览直接编辑](./2026-12-31-aux-bar-preview-editor)记录预览点选辅助栏、符号和配色编辑、结构页添加按键，以及合入后的构建、设备回归和手册部署结果。
+
+- [2026-12-31 网格键盘布局与键盘结构](./2026-12-31-grid-keyboard)记录混排、跨格按键、普通行权重、预览拖动和随包布局 skill 示例的验证。附[提交映射](./commit-map-2026-12-31-grid-keyboard.json)。
 
 - [2026-12-30 编码区光标样式](./2026-12-30-preedit-cursor-style)记录键盘与浮动候选窗的三种样式、方案下游标兼容和验证范围。
 

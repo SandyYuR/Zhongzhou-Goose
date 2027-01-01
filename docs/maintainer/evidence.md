@@ -580,6 +580,8 @@
 
 :::
 
+[2026-12-31 网格键盘布局与键盘结构](./changes/2026-12-31-grid-keyboard) · <a href="./changes/commit-map-2026-12-31-grid-keyboard.json" download>下载提交映射</a>
+
 ### maintainer
 
 说明：[catalog](/maintainer/catalog) · [DIRECT_RIME_MAINTAINER_GUIDE_zh-CN](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN) · [documentation](/maintainer/documentation) · [index](/maintainer/) · [LOCAL_BUILD_ENVIRONMENT_zh-CN](/maintainer/LOCAL_BUILD_ENVIRONMENT_zh-CN)

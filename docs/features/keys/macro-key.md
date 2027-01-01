@@ -11,7 +11,7 @@
 | 字段 | 类型 | 必填 | 说明 |
 |------|------|:----:|------|
 | `type` | string | ✓ | 固定为 `"MacroKey"` |
-| `label` | string | 普通宏键必填 | 键面主标签，共键可由成员生成 |
+| `label` | string | 普通宏键必填 | 键面主标签，共键可由成员生成。[网格键](/features/editor/layout-editor#网格键盘布局)设置了点击宏后可写 `"label":""` 保持键面空白 |
 | `altLabel` | string |  | 旧式单槽滑动副标签（按[旧字段规则](/features/keyboard/swipe-actions#单个划动槽位-swipe-swipelabel)解析） |
 | `longPressLabel` | string |  | 长按弹出菜单中的提示标签 |
 | `displayText` | string \| map |  | 与 [overview](/features/keys/overview#显示文本-displaytext-的多模式格式) 一致的多模式显示文本；**填了就按原样显示**，见下文「显示文本优先」 |
@@ -165,6 +165,8 @@ modifier 键 + 主键的组合，比手写 `down`/`up` 简单且自动处理释�
 ### 7. `app` 应用内动作
 
 触发中州鹅内置的应用级动作，`id` 为动作标识。常见用法：打开特定设置页、切换主题、触发字体集等。具体 id 列表以 [MacroKey 编辑器](/features/editor/macrokey-editor) 中可选项为准。
+
+要在键盘底行增加收起键，可以写 `{"type":"MacroKey","label":"⌵","tap":{"macro":[{"type":"app","id":"hide_keyboard"}]}}`。点击时会退出键盘调整模式并收起输入法，和工具栏的收起按钮作用相同。
 
 要用回车键上划计算整个输入框，可在布局的一行中放入这个按键对象。先[导入计算器并选择上屏方式](/features/voice-input-js#用键盘手势调用-js-工具)。
 
