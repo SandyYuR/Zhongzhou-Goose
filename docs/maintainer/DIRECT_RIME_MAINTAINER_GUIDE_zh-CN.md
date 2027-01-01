@@ -276,13 +276,22 @@ Windows 文件回归同样须实际覆盖旧文件并核对失败时原件保留
 
 ### 剪贴板建议与历史回归
 
-修改剪贴板建议通知、条目 MIME 解析、URL 入库、编辑保存或 Kawaii 异步预览时，在主代码工作区联合运行以下完整测试类；交付语义见[剪贴板建议通知](implementation/correctness-contracts.md#剪贴板建议通知)。
+修改剪贴板建议通知、条目 MIME 解析、URI 标记与迁移、URL 入库、同步分流、编辑保存或 Kawaii 异步预览时，在主代码工作区联合运行以下完整测试类；交付语义见[剪贴板建议通知](implementation/correctness-contracts.md#剪贴板建议通知)。
 
 ```sh
 ./gradlew :app:testFxDebugUnitTest \
   --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardEntryMimeTypeTest' \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardDatabaseMigrationTest' \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardMediaIdentityTest' \
   --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardNotificationTest' \
   --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardUrlHistoryTest' \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardRemoteLifecycleTest' \
+  --tests 'org.fcitx.fcitx5.android.clipboardsync.network.ClipboardUriTagRoutingTest' \
+  --tests 'org.fcitx.fcitx5.android.data.clipboard.ClipboardSearchPagingTest' \
+  --tests 'org.fcitx.fcitx5.android.input.clipboard.ClipboardSearchPanelTest' \
+  --tests 'org.fcitx.fcitx5.android.clipboardsync.ClipboardEchoTest' \
+  --tests 'org.fcitx.fcitx5.android.data.UserDataClipboardImportTest' \
+  --tests 'org.fcitx.fcitx5.android.data.SqliteSnapshotsTest' \
   --tests 'org.fcitx.fcitx5.android.ui.main.ClipboardEditActivityTest' \
   --tests 'org.fcitx.fcitx5.android.input.bar.KawaiiBarAsyncInvalidationTest'
 ```
@@ -291,10 +300,18 @@ Windows 本机先加载 `D:/GitHub/fx2-rime/tools-env.ps1`，并按[本机构建
 
 | 测试类 | 定向覆盖 | Robolectric SDK |
 | --- | --- | --- |
-| `ClipboardEntryMimeTypeTest` | 空 MIME 列表回退 `text/plain`，非空列表保留首项 | 23 |
-| `ClipboardNotificationTest` | Main 通知、排队更新／清空被新发布覆盖、同一条目引用再次发布、交付前移除监听器，以及真实 Room 重复复制导入与删除交错 | 23、28、35 |
-| `ClipboardUrlHistoryTest` | URL 过滤先于插件处理、URL／邮箱提取保留原文及排序、敏感文本不提取 | 23、28；其中提取用例仅 28 |
-| `ClipboardEditActivityTest` | 真实 Room 写入完成后再结束或复制、失败重试、重复确认、删除和过期加载／保存结果 | 23、28 |
+| `ClipboardEntryMimeTypeTest` | 空 MIME 列表回退 `text/plain`，非空列表保留首项，URI 前缀普通文字不标记，系统 URI 项保留显式标记 | 30 |
+| `ClipboardDatabaseMigrationTest` | v7→v8 只按旧 MIME 提示保守回填 URI 标记，纯文本 URI 前缀保持文字 | 30 |
+| `ClipboardMediaIdentityTest` | 真实媒体暂存与去重，普通文字 `content://` 的内容提供方访问次数为零 | 30 |
+| `ClipboardUriTagRoutingTest` | 普通文字与真实媒体的上传分流、远端文件的本地来源、旧同步状态恢复 | 30 |
+| `ClipboardSearchPagingTest` | 同值文字和媒体的去重、搜索、删除及改写 | 30 |
+| `ClipboardSearchPanelTest` | 粘贴 URI 形式的文字时保留原文，内容提供方查询次数为零 | 35 |
+| `ClipboardEchoTest` | 同一地址按文字和文件分别判断同步回声 | 纯 JVM |
+| `UserDataClipboardImportTest`、`SqliteSnapshotsTest` | WAL 记录恢复与高版本数据库拒绝 | 30 |
+| `ClipboardRemoteLifecycleTest` | 插件生命周期、旧回调空返回兼容，以及新回调收到显式 URI 标记 | 30 |
+| `ClipboardNotificationTest` | Main 通知、排队更新／清空被新发布覆盖、同一条目引用再次发布、交付前移除监听器，以及真实 Room 重复复制导入与删除交错 | 30、35 |
+| `ClipboardUrlHistoryTest` | URL 过滤先于插件处理、URL／邮箱提取保留原文及排序、敏感文本不提取 | 30 |
+| `ClipboardEditActivityTest` | 真实 Room 写入完成后再结束或复制、失败重试、重复确认、删除和过期加载／保存结果 | 30 |
 | `KawaiiBarAsyncInvalidationTest` | teardown 后空剪贴板更新仍取消旧预览与超时，空 inline response 仍取消旧 inflation 任务树 | 30、35 |
 
 这些 SDK 配置都是 JVM 上的 Robolectric 覆盖，API 30／35 的通知测试也不代表相应版本的模拟器或真机验证。核对实际 JUnit 逐例结果；实际 IME 建议显示、复制／删除及编辑交互仍需单独记录设备范围与结果。

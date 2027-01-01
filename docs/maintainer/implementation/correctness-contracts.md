@@ -446,6 +446,12 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 
 `ClipboardEntry.fromClipData` 保存声明列表中的第一个 MIME 类型；`ClipDescription` 的类型列表为空时回退到 `text/plain`，不能直接读取第 0 项。非空列表继续保留首项，不按后续类型重排或猜扩展名。`ClipboardEntryMimeTypeTest` 覆盖空列表回退与首个声明类型保留。
 
+`ClipboardEntry.uriEntry` 在复制时记录首项的 `ClipData.Item.uri` 是否为 `content` 或 `file` 方案。此类 URI 和文字同时存在时保存 URI。普通文字和网页链接均按文字处理。分类、搜索、关键词提取、保留期、删除目标、缩略图、暂存、粘贴和上传都读取显式标记。相同内容的文字与媒体分别去重。编辑媒体并改写内容后，保存为 `text/plain`，清除旧的 URI 标记、原地址和根目录。分词结果按文字粘贴。
+
+截图和 JS 媒体发布在入库时传入标记。插件回调 `transformWithUriTag` 携带该标记，旧插件可回退到 `transform`。SyncClipboard 和 OneClip 的远端文件仅使用下载成功后由本机写入的 `localMediaUri`，该字段不参与网络序列化。内置同步只对带标记的 `content://`、`file://` 读取文件。待上传队列、回声判断和删除抑制按内容和类型匹配，旧状态缺少标记时按文字处理。
+
+剪贴板数据库 v8 新增 `uriEntry`，默认值为 0。v7 缺少原始 `ClipData`，迁移仅对 `content://` 或 `file://` 开头且 MIME 为 `text/uri-list` 或非 `text/*` 的旧条目回填标记。原来标为 `text/plain` 的地址保留为文字。
+
 ## 输入统计与键盘测试
 
 本节功能已于 2026-11-07 合入默认分支，对应 [`fx-rime-only@2e48466ef`](https://github.com/SandyYuR/Zhongzhou-Goose/tree/2e48466efdb6bf600302eea1dae898acf0b3d18c)。行为参考固定在 [`qxm888/trime-mie@415ff9c37f5c9b439e8455316b64d7fffe3cffc9`](https://github.com/qxm888/trime-mie/tree/415ff9c37f5c9b439e8455316b64d7fffe3cffc9)，数据层、表单和图表按行为规格独立实现，不包含上游统计实现代码。

@@ -108,6 +108,7 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
+    { text: '最新 · 01-01 剪贴板文字与媒体 URI 的区分', link: '/maintainer/changes/2027-01-01-clipboard-uri-source' },
     { text: '最新 · 12-31 预览直接编辑辅助选择栏', link: '/maintainer/changes/2026-12-31-aux-bar-preview-editor' },
     { text: '最新 · 12-31 配置助手 Codex 兼容', link: '/maintainer/changes/2026-12-31-config-assistant-codex-compat' },
     { text: '最新 · 12-31 Foxy LLM 助手适配与 Codex 兼容', link: '/maintainer/changes/2026-12-31-foxy-llm-assistant-codex-adaptation' },

@@ -23,8 +23,13 @@
 | 辅助选择栏预览直接编辑 | [2026-12-31 核对记录](./2026-12-31-aux-bar-preview-editor) |
 | 配置助手 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-config-assistant-codex-compat) |
 | Foxy LLM 助手适配与 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-foxy-llm-assistant-codex-adaptation) |
+| 剪贴板文字与媒体 URI 的区分 | [2027-01-01 核对记录](./2027-01-01-clipboard-uri-source) |
 
 ## 各轮对照与核对记录
+
+### 2027-01
+
+- [2027-01-01 剪贴板文字与媒体 URI 的区分](./2027-01-01-clipboard-uri-source)说明复制时的类型标记、旧记录迁移、同步分流和验证范围。
 
 ### 2026-12
 
