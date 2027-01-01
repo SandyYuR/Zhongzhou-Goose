@@ -52,6 +52,7 @@ object LayoutVariantResolver {
         val normalized = LayoutJsonUtils.normalizeLayoutRows(element)
         if (normalized != null) {
             return normalized.takeIf { rows ->
+                // The editor previews a newly inserted empty array alongside existing rows.
                 rows.any { it !is JsonArray || it.isNotEmpty() } &&
                     rows.all { row -> runCatching { LayoutJsonUtils.expandLayoutRow(row) }.isSuccess }
             }

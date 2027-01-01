@@ -148,6 +148,25 @@ class KeyboardGridOperationsTest {
         }
     }
 
+    @Test fun liftingALetterBackOffAWideBottomKeyRecoversTheFullOverflow() {
+        val settings = KeyboardGridSettings(48, 15)
+        fun block(column: Int, row: Int, span: Int) = settings.keyAt(column, row).apply {
+            put("columnSpan", span)
+            put("rowSpan", 3)
+        }
+        val keys = listOf(block(0, 3, 3)) + List(48) { settings.keyAt(it, 10) } + listOf(
+            block(0, 12, 4), block(4, 12, 8), block(12, 12, 24), block(36, 12, 8), block(44, 12, 4)
+        )
+        val grid = requireNotNull(KeyboardGridOperations.grid(keys))
+        for ((column, extra) in listOf(3 to 6, 23 to 14)) {
+            val pending = requireNotNull(grid.moved(0, column, 10, GridDropZone.LEFT))
+            assertEquals(48 + extra, pending.width)
+            val resolved = requireNotNull(pending.moved(0, 0, 3, GridDropZone.CENTER))
+            assertFalse(resolved.overflow)
+            assertEquals(grid.cells, resolved.cells)
+        }
+    }
+
     @Test fun leftShiftAbsorbsGapsAndChecksEveryRowOfABridgingKey() {
         val settings = KeyboardGridSettings(10, 3)
         fun rectangle(column: Int, row: Int, width: Int, height: Int) = settings.keyAt(column, row).apply {

@@ -159,15 +159,15 @@ internal object KeyboardGridOperations {
             return changes
         }
 
-        /** Reclaim at most the vacated width and actual overflow. A spanning neighbour
-         * can pass the gap on to its other rows only if they too have room to its left. */
+        /** An insertion across a wide key's middle can push it by more than the lifted
+         * key's width. Recover the full excess, limited by free space in every row. */
         private fun closeOverflowGap(index: Int, changes: MutableMap<Int, Cell>) {
             val source = cells[index]
             if (index !in changes) return
             val freed = IntArray(settings.rows)
             for (row in source.rows) {
                 val last = (width - 1 downTo settings.columns).firstOrNull { owner(it, row) >= 0 } ?: continue
-                freed[row] = minOf(source.columnSpan, last + 1 - settings.columns)
+                freed[row] = last + 1 - settings.columns
             }
             if (freed.all { it == 0 }) return
             val next = IntArray(settings.rows)

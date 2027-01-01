@@ -136,6 +136,23 @@ class LayoutAssistantTextEditingPatchTest {
         assertEquals(originalMetadata, LayoutJsonUtils.rowMetadata(base.entries.getValue("custom").single()))
     }
 
+    @Test fun objectRowWeightsAreCheckedTogetherAfterTheLastOperation() {
+        val base = withRows(foxyRow(), listOf(mapOf("type" to "SpaceKey")))
+        val result = patch(base, """[
+            {"type":"update_key","row":0,"column":1,"set":{"weight":"auto"}},
+            {"type":"insert_key","row":0,"column":0,"key":{"type":"CommaKey","weight":13}},
+            {"type":"update_key","row":0,"column":0,"set":{"weight":2}}
+        ]""")
+        val row = result.entries.getValue("custom").first()
+        assertEquals(listOf(2f / 14, 1f / 14, 11f / 14), LayoutJsonUtils.foxyRowWidths(row))
+        rejected(result, """[{"type":"update_key","row":0,"column":1,"set":{"weight":0}}]""", "positive")
+        rejected(result, """[{"type":"insert_key","row":0,"column":0,"key":{"type":"ReturnKey","weight":11}}]""", "totalWeight")
+        for (column in listOf(0, 2)) {
+            rejected(result, """[{"type":"move_key","fromRow":0,"fromColumn":$column,"toRow":1,"toColumn":0}]""", "0..1")
+        }
+        assertEquals(foxyRow(), base.entries.getValue("custom").first())
+    }
+
     @Test fun gridsCannotExchangeKeysEvenWhenCoordinatesWouldFit() {
         val base = withRows(listOf(gridKey(0), gridKey(1)), listOf(gridKey(1)))
         rejected(base, """[{"type":"move_key","fromRow":0,"fromColumn":0,"toRow":1,"toColumn":0}]""", "across grid sections")

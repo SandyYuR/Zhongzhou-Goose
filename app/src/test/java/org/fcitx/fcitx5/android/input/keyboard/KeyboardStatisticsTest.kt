@@ -10,6 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.stats.StatsLayout
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.*
@@ -101,6 +102,39 @@ class KeyboardStatisticsTest {
             assertEquals(listOf(listOf("a")), next.rows)
             assertEquals("Earlier snapshots remain immutable", 2, captured.geometry.size)
         } finally { controller.get().finish(); controller.pause().stop().destroy() }
+    }
+
+    @Test fun oversizedGridSwitchesToFrequencyModeInsteadOfDroppingTrailingKeys() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        try {
+            val activity = controller.get()
+            val root = FrameLayout(activity)
+            val definitions = List(129) { index ->
+                AlphabetKey("a", "").apply {
+                    gridColumns = 13
+                    gridRows = 10
+                    column = index % 13
+                    row = index / 13
+                }
+            }
+            val grid = GridRowLayout(activity, definitions)
+            root.addView(grid, FrameLayout.LayoutParams(390, 300))
+            val keys = definitions.indices.map { index ->
+                TextKeyView(activity, ThemePreset.PixelLight, KeyDef.Appearance.Text("a", 20f, margin = false)).apply {
+                    statisticsKeyLabel = "key$index"
+                    grid.addView(this)
+                }
+            }
+            activity.setContentView(root)
+            measure(root, 390, 300)
+            assertEquals(StatsLayout(), KeyboardStatisticsLayout.capture(root, keys, listOf(grid)))
+            keys.first().isEnabled = false
+            val captured = KeyboardStatisticsLayout.capture(root, keys, listOf(grid))
+            assertEquals(128, captured.geometry.size)
+            assertTrue("key128" in captured.rows.single())
+        } finally {
+            controller.pause().stop().destroy()
+        }
     }
 
     @Test fun sideBarKeysJoinTheirNearestRowInsteadOfBecomingExtraRows() {

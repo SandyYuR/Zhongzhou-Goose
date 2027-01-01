@@ -485,7 +485,7 @@ class KeyboardPreviewManager(
 
             onInputMethodUpdate(previewIme)
             setTextScale(1.0f)
-            refreshStyle()
+            refreshStyleLight()
             updateAuxBarActions(emptyList<AuxBarAction>())
             previewBlurMask.applyTheme(theme, ThemeManager.prefs.keyBorder.getValue())
             previewBlurMask.bindKeyboard(this)

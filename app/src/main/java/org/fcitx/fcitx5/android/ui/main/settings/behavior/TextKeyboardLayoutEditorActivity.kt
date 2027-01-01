@@ -1040,10 +1040,14 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         canvasOverlay.refresh()
     }
 
+    private fun showRowWeightConflict() {
+        showToast(getString(R.string.layout_editor_row_weight_conflict))
+    }
+
     private fun moveCanvasKey(source: EditorKeyPosition, target: EditorKeyPosition) {
         if (source.isAuxBarSelection() || target.isAuxBarSelection()) return
         if (!finishInlineEdit()) return
-        val moved = LayoutKeyOperations.move(currentRowsRef, source, target) ?: return
+        val moved = LayoutKeyOperations.move(currentRowsRef, source, target, ::showRowWeightConflict) ?: return
         clearKeySelection()
         rowsAdapter?.updateRows(currentRowsRef)
         currentLayout?.let { previewManager.updatePreview(it, resolvePreviewLabel(), fcitxConnection) }
@@ -1256,7 +1260,6 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     // 数据管理器
     private val dataManager = LayoutDataManager(this)
     private val entries get() = dataManager.entries
-    private var originalEntries: Map<String, List<List<Map<String, Any?>>>> = emptyMap()
 
     private val previewManager by lazy {
         KeyboardPreviewManager(
@@ -2212,7 +2215,6 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                 "$layout:default"
             }
         }
-        originalEntries = dataManager.normalizedEntries()
         updateToolbarSubtitle()
     }
 
@@ -2281,29 +2283,21 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                 val displayItem = displayItems.getOrNull(position)
                 val newLayout = displayItem?.let { layoutNameMap[it] }
 
-                // Preserve current submode selection when switching layouts
-                // Only reset if the new layout doesn't have the current submode
-                val oldSubModeLabel = previewSubModeLabel
                 val oldLayout = currentLayout
-                if (newLayout != oldLayout) {
-                    if (!finishInlineEdit()) {
-                        val previous = displayItems.indexOfFirst { layoutNameMap[it] == oldLayout }
-                        if (previous >= 0) layoutSpinner.setSelection(previous)
-                        return
-                    }
-                    clearKeySelection()
+                // Binding this spinner also delivers the already rendered selection.
+                if (newLayout == oldLayout) return
+                if (!finishInlineEdit()) {
+                    val previous = displayItems.indexOfFirst { layoutNameMap[it] == oldLayout }
+                    if (previous >= 0) layoutSpinner.setSelection(previous)
+                    return
                 }
+                clearKeySelection()
                 currentLayout = newLayout
 
                 // Build submode spinner without forcing reset
                 buildSubModeSpinner(forceResetSelection = false)
                 // 新布局/新方案可能没有对应的分体布局；不清理会让编辑区与副标题对不上。
                 normalizeEditingSplit()
-
-                // If the new layout doesn't have the old submode, reset to default
-                if (oldSubModeLabel != null && previewSubModeLabel != oldSubModeLabel) {
-                    // previewSubModeLabel was reset by buildSubModeSpinner, which is correct
-                }
 
                 buildRows()
                 updateEditingChrome()
@@ -3271,6 +3265,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                         }
                     }
                 }
+
+                override fun onWeightConflict() = showRowWeightConflict()
 
                 override fun onKeyMovedAcrossRows(fromRow: Int, fromIndex: Int, toRow: Int, toIndex: Int) {
                     rowsRecyclerView.post {
@@ -5416,7 +5412,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun updateSaveButtonState() {
-        exitBackCallback?.isEnabled = !stateLoaded || selectedKey != null || hasChanges()
+        val dirty = stateLoaded && hasChanges()
+        exitBackCallback?.isEnabled = !stateLoaded || selectedKey != null || dirty
         if (!stateLoaded) {
             // Nothing in memory is a valid layout yet: offering "save" here would write a
             // half-loaded file over the profile that is still being read.
@@ -5429,7 +5426,6 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             if (document != editHistory.current?.document) deleteSnackbar?.dismiss()
             editHistory.record(document, editTarget(), pendingGrid)
         }
-        val dirty = hasChanges()
         if (dirty && !inlineTransactionActive) {
             editHistory.current?.document?.let(historyModel.draftJson::prepare)
         } else if (!dirty) {

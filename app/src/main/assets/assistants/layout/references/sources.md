@@ -2,7 +2,7 @@
 
 ## baseline
 
-网格键盘按 Android 提交 `556cb05b815a38ac8a693fcd575567b06d669b5a` 核对。原生主键盘支持混排，常规文本编辑面板继续使用行数组。ZzG-see-me 的 `site@45e790be` 用 `isRows`、`unwrapRows` 读取二维数组，混排文件使用 Android 导入、保存和重载检查。
+网格键盘的混排文法对应 Android 提交 `556cb05b815a38ac8a693fcd575567b06d669b5a`，大小键共同让位与越界点选对应 `2dbd6f16bbce10978df7937128efc94a27a44866`。内置网格套装和助手提案的权重校验见 [P15](#p15)。常规文本编辑面板继续使用行数组。ZzG-see-me 的 `site@45e790be` 用 `isRows`、`unwrapRows` 读取二维数组，混排文件使用 Android 导入、保存和重载检查。
 
 当前规则已按布局／主题职责重构后的应用源码复核；不以旧试用分支或“本地重构”作为通用能力基线。2026-12-29 的配套责任修正同步了 `TextKeyboard.resolveCurrentLayoutHeightPercentOverride` 的元数据 owner／密码回退、复制有效横竖覆盖而非全局数值、改名引用身份检查、Foxy 回车 ref 严格传输例外和辅助栏显式禁用往返；源码未提交时不虚构新提交 SHA。网页现行 T9 入口另按 `site@45e790be14fbeff3d724ff0af511bc8f4c99402a` 核对，不沿用下方606393dc历史说明。涉及以下规则时优先看当前代码而非下方旧版行号：`LayoutPurposeTemplates`、`TextKeyboardLayoutEditorActivity.showTemplateChooser`、`LayoutObjects.validName/transform`、`LayoutClipboard.capture/paste`、`LayoutTransferValidation`、`LayoutJsonUtils.resolveSubLayoutStorageLabel/resolveDisplayText/resolveCandidateFilterMode/convertToSaveJson`、`LayoutDataManager.loadSharedLayout`、`SchemaKeyboardBindings`、`CurrentLayoutSource`、`IconTheme.letterSlotOf/resolveEnabledIcon`、`KeyFaceIconLayer`、`LayoutAssistantPatch` 与 `LayoutAssistantWorkspace`。用途模板仅新增当前套装草稿，助手仍只改当前 entry；筛选、大小写槽、结构复制和主题／图标／字体职责以这些实际消费者为准。下方网页与上游测试数据只代表各自记录的历史版本。
 
@@ -45,7 +45,8 @@
 
 - 文法与往返见 `LayoutJsonUtils.normalizeLayoutOwner / normalizeLayoutRows / expandLayoutRow / layoutRowToJson / foxyRowWidths`、`LayoutTransferValidation`、`LayoutDataManager`。对象行的 `totalWeight` 和键权重共同参与计算。
 - 实际高度和命中见 `BaseKeyboard.resolveHeightPercents`、`BaseKeyboard.kt` 中的网格视图、`SplitRowLayoutPolicy`、`NumericLayoutResolver`。文本编辑网格单独见 [P11](#p11)。
-- 结构编辑见 `KeyboardGridSettings`、`KeyboardGridOperations`、`KeyboardLayoutAdapter` 和 `KeyEditorForm`。收起输入法见 `HideKeyboardAction`。助手允许的操作和上限见 `LayoutAssistantPatch.apply / validateKey`。可复现检查见[验证记录](<verification.md>)。
+- 结构编辑与预览拖动见 `KeyboardGridSettings`、`KeyboardGridOperations`、`KeyboardCanvasOverlay`、`KeyboardLayoutAdapter`、`TextKeyboardLayoutEditorActivity` 和 `KeyEditorForm`。收起输入法见 `HideKeyboardAction`。助手允许的操作、对象行权重校验和上限见 `LayoutAssistantPatch`。可复现检查见[验证记录](<verification.md>)。
+- [内置 cc_grid_4](<configuration.md#cc-grid-4>) 的原始键位与动作见代码仓库 `app/src/main/assets/bundled/keyboard_layouts/TextKeyboardLayout.cc_grid_4.json`，安装与选择见 `BundledPresets`、`TextKeyboardLayoutProfileManagerActivity.showSwitchProfileDialog`。套装文件与布局助手的 `examples/` 分开打包。
 
 ## Web/editor source map
 

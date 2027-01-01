@@ -46,9 +46,14 @@ internal object LayoutKeyOperations {
         if (index !in row.indices) return null
         val splitDisabled = isSplitRowDisabled(row)
         val rowMetadata = LayoutJsonUtils.rowMetadata(row)
+        val gridHeight = KeyboardGridSettings.fromRow(row)?.heightPercent
         val removed = row.removeAt(index)
         setSplitRowDisabled(row, splitDisabled)
         LayoutJsonUtils.setRowMetadata(row, rowMetadata)
+        // A hand-written grid can specify the section's height on only the removed key.
+        if (gridHeight != null && row.isNotEmpty() && KeyboardGridSettings.fromRow(row)?.heightPercent != gridHeight) {
+            row.first()["rowHeightPercent"] = gridHeight
+        }
         return removed
     }
 
@@ -56,7 +61,8 @@ internal object LayoutKeyOperations {
     fun move(
         rows: List<MutableList<MutableMap<String, Any?>>>,
         source: EditorKeyPosition,
-        target: EditorKeyPosition
+        target: EditorKeyPosition,
+        onWeightConflict: () -> Unit = {}
     ): EditorKeyPosition? {
         val from = rows.getOrNull(source.row) ?: return null
         val to = rows.getOrNull(target.row) ?: return null
@@ -71,6 +77,10 @@ internal object LayoutKeyOperations {
         val targetSplitDisabled = if (from === to) sourceSplitDisabled else isSplitRowDisabled(to)
         val sourceMetadata = LayoutJsonUtils.rowMetadata(from)
         val targetMetadata = if (from === to) sourceMetadata else LayoutJsonUtils.rowMetadata(to)
+        if (from !== to && !acceptsWeight(to, from[source.key])) {
+            onWeightConflict()
+            return null
+        }
         val key = from.removeAt(source.key)
         to.add(insertion, key)
         setSplitRowDisabled(from, sourceSplitDisabled)
@@ -78,6 +88,21 @@ internal object LayoutKeyOperations {
         LayoutJsonUtils.setRowMetadata(from, sourceMetadata)
         if (from !== to) LayoutJsonUtils.setRowMetadata(to, targetMetadata)
         return EditorKeyPosition(target.row, insertion)
+    }
+
+    private fun acceptsWeight(target: List<Map<String, Any?>>, key: Map<String, Any?>): Boolean {
+        if (LayoutJsonUtils.rowMetadata(target)?.get("objectForm") == true) {
+            // Append for validation so the target's metadata stays on its first key even
+            // when the actual insertion is at the front. Existing auto keys need room too.
+            return runCatching { LayoutJsonUtils.foxyRowWidths(target + key) }.isSuccess
+        }
+        return isValidLegacyWeight(key["weight"])
+    }
+
+    fun isValidLegacyWeight(weight: Any?): Boolean {
+        if (weight == null) return true
+        val width = weight.toString().trim().toFloatOrNull() ?: return false
+        return width in 0f..1f
     }
 
     fun setSplitBoundary(row: List<MutableMap<String, Any?>>, after: Int?) {

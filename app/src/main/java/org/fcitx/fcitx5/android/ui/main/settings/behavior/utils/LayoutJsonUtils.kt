@@ -903,7 +903,7 @@ object LayoutJsonUtils {
                     val values = (obj["rows"] ?: obj["keys"]) as? JsonArray ?: return null
                     for (value in values) {
                         val rowObject = value as? JsonObject
-                        val row = value as? JsonArray ?: rowObject?.get("keys") as? JsonArray ?: return null
+                        val row = value as? JsonArray ?: rowObject?.let(::ordinaryRowKeys) ?: return null
                         rows.add(rowObject?.let { normalizeFoxyRowMetadata(it, row) } ?: row)
                     }
                 }
@@ -912,6 +912,16 @@ object LayoutJsonUtils {
             }
         }
         return JsonArray(rows)
+    }
+
+    // A misplaced or mistyped grid must not become a regular row and lose its tracks on save.
+    private fun ordinaryRowKeys(row: JsonObject): JsonArray? {
+        if (row.stringValue("type") == "grid" || "columns" in row || "rows" in row || "rowHeights" in row) {
+            return null
+        }
+        // Object metadata lives on the first key after expansion. An empty object row
+        // cannot be saved or previewed as such and must not shadow a valid fallback.
+        return (row["keys"] as? JsonArray)?.takeIf { it.isNotEmpty() }
     }
 
     private fun normalizeFoxyRowMetadata(row: JsonObject, keys: JsonArray): JsonArray {
@@ -976,7 +986,7 @@ object LayoutJsonUtils {
         val grid = element as? JsonObject
             ?: throw IllegalArgumentException("layout row must be an array or grid section")
         if ((grid["type"] as? JsonPrimitive)?.contentOrNull != "grid") {
-            val keys = grid["keys"] as? JsonArray
+            val keys = ordinaryRowKeys(grid)
                 ?: throw IllegalArgumentException("layout object must be a grid section or Foxy row")
             rejectEmbeddedGridGeometry(keys)
             return normalizeFoxyRowMetadata(grid, keys)

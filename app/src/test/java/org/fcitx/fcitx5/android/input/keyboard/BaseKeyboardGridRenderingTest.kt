@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 package org.fcitx.fcitx5.android.input.keyboard
 
+import android.content.ContextWrapper
 import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
@@ -9,21 +10,69 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.core.InputMethodEntry
+import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.data.prefs.SplitKeyboardStateManager
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class BaseKeyboardGridRenderingTest {
+    @Test
+    fun denseGridDoesNotResolveExternalFontStorageForEachLabel() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
+        SplitKeyboardStateManager.init(activity)
+        val app = activity.application
+        val original = app.baseContext
+        val uiThread = Thread.currentThread()
+        var storageQueries = 0
+        val countingContext = object : ContextWrapper(original) {
+            override fun getExternalFilesDir(type: String?): File? {
+                if (Thread.currentThread() === uiThread) storageQueries++
+                return super.getExternalFilesDir(type)
+            }
+        }
+        fun buildGrid(count: Int): Int {
+            val keys = List(count) { column ->
+                AlphabetKey("a", "b", weight = 0.1f).also {
+                    it.gridColumns = count
+                    it.gridRows = 1
+                    it.column = column
+                    it.row = 0
+                }
+            }
+            storageQueries = 0
+            val keyboard = object : BaseKeyboard(activity, ThemePreset.PixelLight, { listOf(keys) }) {
+                override fun currentLayoutSignature() = "font-storage-grid"
+            }
+            keyboard.setLayoutVariantOverride(LayoutVariant.Docked)
+            assertEquals(count, keyboard.keyViewsForEditor(listOf(count)).size)
+            return storageQueries
+        }
+        try {
+            ReflectionHelpers.setField(app, "mBase", countingContext)
+            val single = buildGrid(1)
+            assertTrue("Storage probe should observe initialization", single > 0)
+            val dense = buildGrid(48)
+            assertTrue("Storage queries grew from $single to $dense", dense <= single)
+        } finally {
+            ReflectionHelpers.setField(app, "mBase", original)
+            controller.pause().stop().destroy()
+        }
+    }
+
     @Test
     fun mixedPreviewKeepsSideKeysForEveryPhysicalRowAndOneSourceIndexPerGridKey() {
         val layout = Json.parseToJsonElement("""{
@@ -145,6 +194,36 @@ class BaseKeyboardGridRenderingTest {
         assertEquals(Rect(201, 0, 301, 200), bounds[1])
         assertEquals(Rect(0, 67, 201, 200), bounds[2])
         assertEquals(Rect(0, 200, 301, 300), bounds[3])
+    }
+
+    @Test
+    fun expandedTouchAreaHandlesGridRowsWhoseOnlyKeyWasSkipped() {
+        val layout = Json.parseToJsonElement("""{"preview":[
+            {"type":"grid","columns":1,"rows":1,"keys":[{"type":"MacroKey","row":0,"column":0}]},
+            [{"type":"SpaceKey"}]
+        ]}""").jsonObject
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup()
+        val activity = controller.get()
+        SplitKeyboardStateManager.init(activity)
+        val expand = AppPrefs.getInstance().keyboard.expandKeypressArea
+        val previous = expand.getValue()
+        try {
+            expand.setValue(true)
+            TextKeyboard.withPreviewLayout(layout) {
+                val ime = InputMethodEntry("preview")
+                val keyboard = TextKeyboard(activity, ThemePreset.PixelLight, ime, isPreview = true)
+                try {
+                    keyboard.setLayoutVariantOverride(LayoutVariant.Docked)
+                    keyboard.onInputMethodUpdate(ime)
+                    assertEquals(1, keyboard.keyViewsForEditor(listOf(0, 1)).single().row)
+                } finally {
+                    keyboard.onDetach()
+                }
+            }
+        } finally {
+            expand.setValue(previous)
+            controller.pause().stop().destroy()
+        }
     }
 
     @Test

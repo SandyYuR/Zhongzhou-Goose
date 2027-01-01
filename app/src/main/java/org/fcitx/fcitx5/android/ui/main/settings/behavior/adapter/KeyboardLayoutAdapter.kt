@@ -177,6 +177,8 @@ class KeyboardLayoutAdapter(
         /** Called when a key is moved across rows */
         fun onKeyMovedAcrossRows(fromRow: Int, fromIndex: Int, toRow: Int, toIndex: Int)
 
+        fun onWeightConflict() {}
+
         /** Called when the footer's grid button is clicked. */
         fun onAddGridClick() {}
 
@@ -227,7 +229,12 @@ class KeyboardLayoutAdapter(
      */
     fun notifyRowInserted(position: Int) {
         notifyItemInserted(position)
-        if (position + 1 < rows.size) notifyItemRangeChanged(position + 1, rows.size - position - 1)
+        if (position + 1 < rows.size) {
+            notifyItemRangeChanged(position + 1, rows.size - position - 1)
+        } else if (position > 0) {
+            // The former last section now has a downward move target.
+            notifyItemChanged(position - 1)
+        }
         // Notify that the "add row" button position has changed
         notifyItemChanged(itemCount - 1)
     }
@@ -237,7 +244,11 @@ class KeyboardLayoutAdapter(
      */
     fun notifyRowRemoved(position: Int) {
         notifyItemRemoved(position)
-        if (position < rows.size) notifyItemRangeChanged(position, rows.size - position)
+        if (position < rows.size) {
+            notifyItemRangeChanged(position, rows.size - position)
+        } else if (position > 0) {
+            notifyItemChanged(position - 1)
+        }
         // Notify that the "add row" button position has changed
         notifyItemChanged(itemCount - 1)
     }
@@ -529,13 +540,15 @@ class KeyboardLayoutAdapter(
 
                 override fun onDragEnded(view: View, position: Int, cancelled: Boolean) {
                     val adapterPosition = holder.bindingAdapterPosition
-                    if (!cancelled && adapterPosition != RecyclerView.NO_POSITION) {
+                    if (cancelled) {
+                        restoreSourceOrder()
+                    } else if (adapterPosition != RecyclerView.NO_POSITION) {
                         val flow = holder.keysFlow
                         val releasedRow = detectTargetRowIndex(
                             holder, view, adapterPosition, flow.lastTouchRawX, flow.lastTouchRawY
                         )
-                        val movedByPreview = releasedRow == previewState.targetRow && commitCrossRowPreviewIfNeeded()
-                        if (!movedByPreview) {
+                        val handled = releasedRow == previewState.targetRow && commitCrossRowPreviewIfNeeded()
+                        if (!handled) {
                             maybeMoveDraggedKeyAcrossRows(
                                 holder = holder,
                                 dragView = view,
@@ -1040,20 +1053,26 @@ class KeyboardLayoutAdapter(
             dragLoc[1] + dragView.height / 2f
         }
         val safeInsertIndex = computeInsertIndexForRow(targetRowIndex, rawX, rawY, holder.keysFlow.width)
-        val moved = LayoutKeyOperations.move(
-            rows,
-            EditorKeyPosition(currentRowIndex, currentIndex),
-            EditorKeyPosition(targetRowIndex, safeInsertIndex)
-        ) ?: return
+        moveAcrossRows(EditorKeyPosition(currentRowIndex, currentIndex), EditorKeyPosition(targetRowIndex, safeInsertIndex))
+    }
 
-        notifyItemChanged(currentRowIndex)
-        notifyItemChanged(targetRowIndex)
-        listener.onKeyMovedAcrossRows(
-            currentRowIndex,
-            currentIndex,
-            targetRowIndex,
-            moved.key
-        )
+    private fun moveAcrossRows(source: EditorKeyPosition, target: EditorKeyPosition) {
+        val moved = LayoutKeyOperations.move(rows, source, target) {
+            restoreSourceOrder()
+            listener.onWeightConflict()
+        } ?: return
+        notifyItemChanged(source.row)
+        notifyItemChanged(target.row)
+        listener.onKeyMovedAcrossRows(source.row, source.key, target.row, moved.key)
+    }
+
+    /** The ordinary strip reorders live, even before the drag crosses into another row. */
+    private fun restoreSourceOrder() {
+        val row = rows.getOrNull(previewState.initialRow) ?: return
+        val from = previewState.currentIndex
+        val to = previewState.initialIndex
+        if (from == to || to !in row.indices || row.getOrNull(from) !== previewState.draggedKey) return
+        listener.onKeyPositionChanged(previewState.initialRow, from, to)
     }
 
     private fun updateCrossRowPreview(
@@ -1107,14 +1126,11 @@ class KeyboardLayoutAdapter(
         if (sourceRowIndex == targetRowIndex) return false
 
         val safeTargetIndex = targetIndex.coerceIn(0, rows[targetRowIndex].size)
-        val moved = LayoutKeyOperations.move(
-            rows,
+        moveAcrossRows(
             EditorKeyPosition(sourceRowIndex, sourceIndex),
             EditorKeyPosition(targetRowIndex, safeTargetIndex)
-        ) ?: return false
-        notifyItemChanged(sourceRowIndex)
-        notifyItemChanged(targetRowIndex)
-        listener.onKeyMovedAcrossRows(sourceRowIndex, sourceIndex, targetRowIndex, moved.key)
+        )
+        // The release was handled even if the row rejected the key's weight.
         return true
     }
 

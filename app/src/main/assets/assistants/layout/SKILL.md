@@ -17,6 +17,7 @@ description: Use when creating, editing, validating, configuring, or troubleshoo
 | --- | --- | --- |
 | 从零生成普通键盘 | [结构](<references/format.md>)、[按键](<references/keys.md>) | [四行 QWERTY 示例](<examples/01-qwerty.json>) |
 | 创建网格、跨格键或转换 Foxy 布局 | [混排文法与转换](<references/format.md#grid>)、[三种尺寸规则](<references/keys.md#sizes>)、[结构页](<references/configuration.md#structure-editor>) | [数组行、网格与对象行混排示例](<examples/05-mixed-grid.json>) |
+| 查看或修改内置 `cc_grid_4` | [套装结构与启用方法](<references/configuration.md#cc-grid-4>)、[宏与手势](<references/actions.md#slots>) | 先核对手机当前套装。注音和英文主键盘各有 194 键，大键之间的无字键也有独立动作 |
 | 加方案专用键盘、数字层、分体排列 | [选择顺序](<references/format.md#selection>)、[层动作](<references/actions.md#layers>) | [方案/层/分体示例](<examples/02-layers-split.json>) |
 | 改显示、颜色、宽高、合成态 | [显示与尺寸](<references/keys.md#appearance>)、[合成态](<references/keys.md#compose>) | [键型与手势示例](<examples/03-key-features.json>) |
 | 改辅助栏、T9 符号与功能键 | [Android 辅助栏契约](<references/format.md#aux-bar>)、[网页预览差异](<references/configuration.md#aux-preview-differences>)、[助手范围](<references/configuration.md#assistant-scope>) | 网页可编辑纵向 T9，真实方案音节须在手机上核对 |
@@ -50,7 +51,7 @@ description: Use when creating, editing, validating, configuring, or troubleshoo
 }
 ```
 
-它也保存在[最小文件](<examples/00-minimal.json>)，可直接交给编辑器。新增方案专用条目放在 `rime` 内，使用实际方案 ID（优先）或方案名称；勿把预览名当作唯一键。`__meta__.candidate_filter_mode` 由当前布局或子布局持有，普通与分体共用，见[元数据](<references/format.md#selection>)。
+它也保存在[最小文件](<examples/00-minimal.json>)，可直接交给编辑器。新增方案专用条目放在 `rime` 内，使用实际方案 ID（优先）或方案名称；勿把预览名当作唯一键。`__meta__.candidate_filter_mode` 由当前布局或子布局持有，普通与分体共用，见[元数据](<references/format.md#metadata>)。
 
 ## 修改现有布局
 
@@ -71,6 +72,6 @@ description: Use when creating, editing, validating, configuring, or troubleshoo
 
 中州鹅的布局根对象直接包含 `default`、`rime` 等布局条目。手机兼容排列中的 Foxy 风格 `sections`。转换整份 Foxy 文件时先提取目标排列，再展开键库引用、条件和动作，按[混排规则](<references/format.md#grid>)输出。中州鹅的 `ButtonsLayout` 使用另一种宏格式，详见[关联文件](<references/special-layouts.md#buttons>)。
 
-外部 AI 生成完整文件。应用内布局助手随包加载本文件、结构、按键及动作参考，按 `assistants/layout/system.md` 提交当前条目的受限操作。已有显式网格可按键修改受支持的字段。新建网格、手动调整跨度或行总权重请用原生编辑器。候选筛选和普通辅助栏可独立编辑，T9 符号、配色与 `t9.keys` 在原生辅助栏设置中修改。详见[助手范围](<references/configuration.md#assistant-scope>)。
+外部 AI 生成完整文件。应用内布局助手随包加载本文件、结构、按键及动作参考，按 `assistants/layout/system.md` 提交当前条目的受限操作。每个显式网格在助手中计一行，每行最多 64 键。已有对象行可调整键的正数或 `"auto"` 权重。新建网格、调整跨度或行总权重、编辑 `cc_grid_4` 的两份主键盘请用原生编辑器。候选筛选和普通辅助栏可独立编辑，T9 符号、配色与 `t9.keys` 在原生辅助栏设置中修改。详见[助手范围](<references/configuration.md#assistant-scope>)。
 
 在顶部预览或「键盘结构」中长按网格键拖到目标行，所占各行的邻键默认横向让位，保留跨度，行尾不会自动换行。大键之间的手势小键也能独立拖动、参与让位和作为插入目标。横向越界后仍可单击同一网格的任意键修改键面和动作，包括越界键。长按可继续拖动，也可以撤销。红框消失后才能保存。拖动的键超出底边时松手取消。只想交换两枚键时，勾选右上角 `⋮` 中的「网格拖动时交换按键」。详见[网格重排](<references/configuration.md#structure-editor>)。

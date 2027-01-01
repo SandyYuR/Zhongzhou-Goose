@@ -70,10 +70,15 @@ class LayoutVariantResolverTest {
         )
         assertEquals(2, rows(body, LayoutVariant.Docked)?.size)
         assertEquals(obj(grid), rows(body, LayoutVariant.Split)?.single())
-        for (broken in listOf("[]", "[[]]", """{"sections":[]}""", """[{"type":"grid","keys":[]}]""")) {
+        for (broken in listOf(
+            "[]", "[[]]", """{"sections":[]}""", """[{"type":"grid","keys":[]}]""",
+            """[{"keys":[]}]""", """[$grid,{"keys":[]}]"""
+        )) {
             val layout = obj("""{"sections":[$ordinary,$grid],"__variant__:split":$broken}""")
             assertEquals(rows(body, LayoutVariant.Docked), rows(layout, LayoutVariant.Split))
         }
+        val draft = obj("""{"default":[$grid,[]]}""")
+        assertEquals(draft["default"], rows(draft, LayoutVariant.Docked))
     }
 
     @Test

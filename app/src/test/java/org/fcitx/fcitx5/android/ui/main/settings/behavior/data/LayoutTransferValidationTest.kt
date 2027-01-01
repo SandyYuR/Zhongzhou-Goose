@@ -82,6 +82,19 @@ class LayoutTransferValidationTest {
         }
     }
 
+    @Test fun malformedOrMisplacedGridCannotBeFlattenedIntoAnObjectRow() {
+        val typo = grid.replace("grid", "gird")
+        for (arrangement in listOf(
+            "[$typo]",
+            """{"sections":[{"type":"rows","rows":[$grid]}]}""",
+            """{"sections":[{"type":"rows","rows":[$typo]}]}"""
+        )) {
+            assertThrows(arrangement, IllegalArgumentException::class.java) {
+                validate("""{"rime":$arrangement}""")
+            }
+        }
+    }
+
     @Test fun legacyReturnRefWithoutTypePassesStrictTransferAndTheRealParser() {
         for (key in listOf("""{"ref":"rime.KP_Enter"}""",
             """{"ref":"rime.KP_Enter","override":{"displayText":"回车","iconSlot":"keys.return"}}""",

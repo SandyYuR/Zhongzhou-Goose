@@ -123,8 +123,10 @@ class NumericLayoutResolverTest {
         val layer = json("""{"rime":{"__layer__:数字":{"sections":[$grid]}}}""")
         assertEquals("rime:__layer__:数字", NumericLayoutResolver.resolve(layer, "", listOf("rime")))
         val bad = grid.replace("rowSpan\":2", "rowSpan\":3")
-        val root = json("""{"数字":[[{"type":"SpaceKey"}],$bad],"123":$rows}""")
-        assertEquals("123", NumericLayoutResolver.resolve(root, "数字", listOf("rime")))
+        for (broken in listOf("""[[{"type":"SpaceKey"}],$bad]""", """[$grid,{"keys":[]}]""")) {
+            val root = json("""{"数字":$broken,"123":$rows}""")
+            assertEquals("123", NumericLayoutResolver.resolve(root, "数字", listOf("rime")))
+        }
     }
 
     @Test

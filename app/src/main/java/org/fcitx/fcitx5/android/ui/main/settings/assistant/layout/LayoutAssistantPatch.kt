@@ -79,7 +79,8 @@ internal object LayoutAssistantPatch {
                     remove.forEach(next::remove)
                     set.forEach { (k, v) -> next[k] = fromJson(v) }
                     preserveOverrideExtensions(next, old)
-                    validateKey(next, base, entryKey, editing = editing, previous = old, jsAppActionIds = jsAppActionIds, menus = menus)
+                    validateKey(next, base, entryKey, editing = editing, previous = old, jsAppActionIds = jsAppActionIds,
+                        menus = menus, rowMetadata = LayoutJsonUtils.rowMetadata(rows[r]))
                     val editsRowMarker = "splitRowDisabled" in set || "splitRowDisabled" in remove
                     require(!editsRowMarker || c == 0) { "splitRowDisabled belongs on the first key" }
                     val disabled = if (editsRowMarker) next["splitRowDisabled"] == true else LayoutKeyOperations.isSplitRowDisabled(rows[r])
@@ -94,7 +95,7 @@ internal object LayoutAssistantPatch {
                         "Cannot insert keys into an explicit grid section"
                     }
                     val rowMetadata = LayoutJsonUtils.rowMetadata(rows[r])
-                    val key = newKey(op["key"], null, base, entryKey, editing, jsAppActionIds, menus)
+                    val key = newKey(op["key"], null, base, entryKey, editing, jsAppActionIds, menus, rowMetadata)
                     require(c == 0 || !key.containsKey("splitRowDisabled")) { "splitRowDisabled belongs on the first key" }
                     val disabled = if (c == 0 && key.containsKey("splitRowDisabled")) key["splitRowDisabled"] == true else LayoutKeyOperations.isSplitRowDisabled(rows[r])
                     rows[r].add(c, key)
@@ -138,7 +139,9 @@ internal object LayoutAssistantPatch {
                     require(keys.size in 1..64) { "A row needs 1–64 keys" }
                     val previous = if (type == "replace_row") rows[r] else emptyList()
                     val rowMetadata = LayoutJsonUtils.rowMetadata(previous)
-                    val next = keys.mapIndexed { c, value -> newKey(value, previous.getOrNull(c), base, entryKey, editing, jsAppActionIds, menus) }.toMutableList()
+                    val next = keys.mapIndexed { c, value ->
+                        newKey(value, previous.getOrNull(c), base, entryKey, editing, jsAppActionIds, menus, rowMetadata)
+                    }.toMutableList()
                     if (type == "replace_row") {
                         requireGridReplacement(previous, next)
                         if (previous.firstOrNull()?.get("splitRowDisabled") == true && !next[0].containsKey("splitRowDisabled")) next[0]["splitRowDisabled"] = true
@@ -161,7 +164,9 @@ internal object LayoutAssistantPatch {
                         val keys = value as? JsonArray ?: error("Each row must be an array")
                         require(keys.size in 1..64) { "A row needs 1–64 keys" }
                         val previous = rows.getOrNull(r)
-                        keys.mapIndexed { c, key -> newKey(key, previous?.getOrNull(c), base, entryKey, editing, jsAppActionIds, menus) }.toMutableList().also {
+                        keys.mapIndexed { c, key ->
+                            newKey(key, previous?.getOrNull(c), base, entryKey, editing, jsAppActionIds, menus, rowMetadata.getOrNull(r))
+                        }.toMutableList().also {
                             requireGridReplacement(previous.orEmpty(), it)
                             if (previous?.firstOrNull()?.get("splitRowDisabled") == true && !it[0].containsKey("splitRowDisabled")) it[0]["splitRowDisabled"] = true
                             LayoutJsonUtils.setRowMetadata(it, rowMetadata.getOrNull(r))
@@ -282,7 +287,15 @@ internal object LayoutAssistantPatch {
             require(touchedAux.all { auxKeys[it].let { keys -> keys == null || keys.size in 1..MAX_AUX_KEYS } }) { "The auxiliary bar supports 1–"+MAX_AUX_KEYS+" keys" }
         }
         require(rows.isNotEmpty() && rows.all { it.isNotEmpty() }) { "The result cannot have empty rows" }
-        rows.filter(LayoutJsonUtils::hasGridMetadata).forEach { LayoutJsonUtils.layoutRowToJson(it) }
+        // A later operation may free weight for an auto key or repair a moved key's weight.
+        for (row in rows) {
+            if (LayoutJsonUtils.hasGridMetadata(row)) LayoutJsonUtils.layoutRowToJson(row)
+            if (LayoutJsonUtils.foxyRowWidths(row) == null) {
+                require(row.all { LayoutKeyOperations.isValidLegacyWeight(it["weight"]) }) {
+                    "Outside object rows, weight must be a number in 0..1"
+                }
+            }
+        }
         require(toJson(rows).toString().length <= 256 * 1024) { "The target entry exceeds the context size limit" }
         if (editing) {
             require(rows.size <= 32 && rows.sumOf { it.size } <= 512) { "A text-editing layout supports at most 32 rows and 512 keys" }
@@ -305,18 +318,26 @@ internal object LayoutAssistantPatch {
         }
     }
 
-    private fun newKey(value: JsonElement?, old: Map<String, Any?>?, base: LayoutDocument, entry: String, editing: Boolean, jsAppActionIds: Set<String>, menus: () -> LayoutMenuTargets): MutableMap<String, Any?> {
+    private fun newKey(
+        value: JsonElement?, old: Map<String, Any?>?, base: LayoutDocument, entry: String, editing: Boolean,
+        jsAppActionIds: Set<String>, menus: () -> LayoutMenuTargets, rowMetadata: Map<String, Any?>? = null
+    ): MutableMap<String, Any?> {
         val obj = value as? JsonObject ?: error("A key must be an object")
         val writable = if (editing) editingFields else fields
         require(obj.keys.all { it in writable || (old?.containsKey(it) == true && toJson(old[it]) == obj[it]) }) { "Unknown key field" }
         val result = old?.filterKeys { it !in writable }?.let(::copyMap) ?: mutableMapOf()
         obj.forEach { (k, v) -> if (k in writable) result[k] = fromJson(v) }
         preserveOverrideExtensions(result, old)
-        validateKey(result, base, entry, editing = editing, previous = old, jsAppActionIds = jsAppActionIds, menus = menus)
+        validateKey(result, base, entry, editing = editing, previous = old, jsAppActionIds = jsAppActionIds,
+            menus = menus, rowMetadata = rowMetadata)
         return result
     }
 
-    private fun validateKey(key: Map<String, Any?>, base: LayoutDocument, entry: String, depth: Int = 0, editing: Boolean = false, previous: Map<String, Any?>? = null, jsAppActionIds: Set<String> = emptySet(), menus: () -> LayoutMenuTargets = { LayoutMenuTargets() }) {
+    private fun validateKey(
+        key: Map<String, Any?>, base: LayoutDocument, entry: String, depth: Int = 0, editing: Boolean = false,
+        previous: Map<String, Any?>? = null, jsAppActionIds: Set<String> = emptySet(),
+        menus: () -> LayoutMenuTargets = { LayoutMenuTargets() }, rowMetadata: Map<String, Any?>? = null
+    ) {
         require(depth <= 1) { "Nested composeOverride is unsupported" }
         require(depth == 0 || key.keys.none { it in sectionGeometry }) { "Grid geometry is not allowed in composeOverride" }
         val writable = if (editing) editingFields else fields
@@ -332,6 +353,8 @@ internal object LayoutAssistantPatch {
                     require((value as Number).toDouble() == value.toInt().toDouble()) { name+" must be an integer" }
                 }
                 name in boolFields -> require(value is Boolean) { name+" must be boolean" }
+                name == "weight" && rowMetadata?.get("objectForm") == true ->
+                    require(value is Number || value == "auto") { "Object row weight must be a number or auto" }
                 name == "weight" -> number(value, name, 0.0, 1.0)
                 name == "rowHeightPercent" -> number(value, name, 1.0, 100.0)
                 name in colors -> require(LayoutJsonUtils.parseOptionalInt(toJson(value)) != null && (value !is Number || (value.toDouble().isFinite() && value.toDouble() == value.toLong().toDouble() && value.toLong() in Int.MIN_VALUE.toLong()..0xffffffffL))) { "Invalid color: "+name }

@@ -76,6 +76,7 @@ import org.fcitx.fcitx5.android.input.keyboard.AuxBarPosition
 import org.fcitx.fcitx5.android.input.AutoScaleTextView
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.font.FontProviders
+import org.fcitx.fcitx5.android.input.font.FontSets
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.GestureType
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.OnGestureListener
 import org.fcitx.fcitx5.android.input.keyboard.CustomGestureView.SwipeAxis
@@ -364,7 +365,7 @@ abstract class BaseKeyboard(
 
     private fun captureStatisticsLayout() {
         val service = getService()
-        if (!isAttachedToWindow || service?.isStatisticsRecordingEnabled() != true) {
+        if (!isAttachedToWindow || width <= 0 || height <= 0 || service?.isStatisticsRecordingEnabled() != true) {
             statisticsLayout = null
             return
         }
@@ -389,7 +390,7 @@ abstract class BaseKeyboard(
             post { statisticsCapturePosted = false; captureStatisticsLayout() }
         }
         runCatching {
-            service.recordStatisticsHeat(label, statisticsLayout ?: org.fcitx.fcitx5.android.data.stats.StatsLayout())
+            service.recordStatisticsHeat(label, statisticsLayout)
         }.onFailure { Timber.w(it, "Unable to record statistics key press") }
     }
 
@@ -410,13 +411,14 @@ abstract class BaseKeyboard(
     private var layoutVariantOverride: LayoutVariant? = null
 
     /**
-     * 强制该键盘按 [variant] 排列（null 恢复自动判定）并立即重建。
+     * 强制该键盘按 [variant] 排列（null 恢复自动判定），排列变化时重建。
      *
      * 构造期之后才能调用：构造过程中 [reloadLayout] 已经跑过一次，此时覆盖值还没设进去。
      */
     fun setLayoutVariantOverride(variant: LayoutVariant?) {
         if (layoutVariantOverride == variant) return
         layoutVariantOverride = variant
+        if (variant == currentLayoutVariant) return
         refreshStyle()
     }
 
@@ -1095,6 +1097,9 @@ abstract class BaseKeyboard(
         ) {
             cachedRows.containers
         } else {
+            // Resolving the fonts directory can query StorageManager across Binder.
+            // Do it once per build, including after storage changes, never per label.
+            FontSets.initialize(context.applicationContext)
             val built = effectiveRows.mapIndexed { rowIndex, row ->
                 val keyViews = row.mapIndexed { index, def ->
                     val originalSize = rows[rowIndex].size
@@ -2252,7 +2257,7 @@ abstract class BaseKeyboard(
                 totalWidth += if (it != 0f) it else 1f
             }
         }
-        if (expandKeypressArea && totalWidth < 1f) {
+        if (keyViews.isNotEmpty() && expandKeypressArea && totalWidth < 1f) {
             val free = (1f - totalWidth) / 2f
             keyViews.first().apply {
                 updateLayoutParams<LayoutParams> {
@@ -3011,17 +3016,17 @@ abstract class BaseKeyboard(
             // ToolbarTextKeyView keeps the canonical fixed dp size and skips text-scale
             // settings (fixed height toolbar rows must never be shrunk to invisible), but its
             // label still follows the user's configured key typeface like every other key.
-            is ToolbarTextKeyView -> keyView.label.setFontTypeFace("key_main_font")
+            is ToolbarTextKeyView -> keyView.label.applyConfiguredTypeface()
             is AltTextKeyView -> {
-                keyView.mainText.setFontTypeFace("key_main_font")
-                keyView.altText.setFontTypeFace("key_alt_font")
-                keyView.altText1.setFontTypeFace("key_alt_font")
+                keyView.mainText.applyConfiguredTypeface()
+                keyView.altText.applyConfiguredTypeface()
+                keyView.altText1.applyConfiguredTypeface()
             }
             is ImageAltTextKeyView -> {
-                keyView.altText.setFontTypeFace("key_alt_font")
-                keyView.altText1.setFontTypeFace("key_alt_font")
+                keyView.altText.applyConfiguredTypeface()
+                keyView.altText1.applyConfiguredTypeface()
             }
-            is TextKeyView -> keyView.mainText.setFontTypeFace("key_main_font")
+            is TextKeyView -> keyView.mainText.applyConfiguredTypeface()
         }
     }
 

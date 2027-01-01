@@ -1008,12 +1008,14 @@ class LayoutDataManager(private val context: Context) {
      */
     fun hasChanges(): Boolean {
         pruneUnownedAuxiliaryKeys()
-        return normalizedEntries() != originalEntries ||
-            layoutHeightPercentOverrides.toSortedMap() != originalLayoutHeightPercentOverrides ||
-            layoutHeightPercentOverridesLandscape.toSortedMap() != originalLayoutHeightPercentOverridesLandscape ||
-            layoutAuxBarConfigs.toSortedMap() != originalLayoutAuxBarConfigs ||
-            layoutCandidateFilterModes.toSortedMap() != originalLayoutCandidateFilterModes ||
-            normalizedLayoutAuxBarKeys() != originalLayoutAuxBarKeys
+        // The baseline already owns deep copies. Map equality ignores insertion order
+        // and list equality still checks the order of the sections and keys.
+        return entries != originalEntries ||
+            layoutHeightPercentOverrides != originalLayoutHeightPercentOverrides ||
+            layoutHeightPercentOverridesLandscape != originalLayoutHeightPercentOverridesLandscape ||
+            layoutAuxBarConfigs != originalLayoutAuxBarConfigs ||
+            layoutCandidateFilterModes != originalLayoutCandidateFilterModes ||
+            layoutAuxBarKeys != originalLayoutAuxBarKeys
     }
     
     /**

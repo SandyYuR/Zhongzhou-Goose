@@ -5,6 +5,7 @@
 - 在代码仓库根目录运行 `python3 tools/sync-layout-assistant-skill.py --check`，核对随包文件及其哈希。附加 `--source <技能目录>` 可同时校验工作区副本。运行 `:app:verifyAssistantAssets` 检查打包资源。
 - `LayoutAssistantWorkspaceTest` 逐个验证 6 个示例的分享导入、条目校验、导出及复读。00–04 从空格键重建排列。05 按逻辑行和键索引修改跨行回车，检查几何保留，验证助手读取示例以及从普通行新建网格的限制。
 - `LayoutJsonUtilsTest`、`LayoutTransferValidationTest` 覆盖 `sections` 归一化、对象行权重、非法尺寸及重叠。`BaseKeyboardGridRenderingTest` 核对跨格渲染与命中。`LayoutAssistantTextEditingPatchTest` 区分显式网格与旧文本编辑网格。
+- `KeyboardGridOperationsTest`、`KeyboardGridStructureTest`、`KeyboardEditorWorkspaceTest` 覆盖网格让位与两个拖动入口。可用[内置 cc_grid_4](<configuration.md#cc-grid-4>) 在草稿里复核同排大键和小键一起移动、跨行后越界点选、移回空槽及撤销。核对键位时同时检查坐标、跨度、`keys` 数组下标和手势动作。
 - 设备复核：ID 与名称同时存在、仅名称命中，普通／分体和合成态，显式与继承筛选，大小写切换、图标与键底、辅助键及 T9 功能键。只看预览不能证明输入行为。
 
 ## 历史上游基线（非本次运行）
@@ -34,7 +35,7 @@
    ```
 
 2. 在代码仓库使用 Gradle Wrapper 执行 `:app:testFxDebugUnitTest`，可用 `--tests '*LayoutAssistant*Test'` 等条件选择上列测试。执行 `python3 tools/check-junit-results.py` 核对实际报告。旧临时脚手架只覆盖历史示例。
-3. 用实际原生编辑器导入/保存，确认目标 profile；另在布局管理器勾选启用。网页保存目标 profile 不会自动启用它。
+3. 用实际原生编辑器导入和保存，确认目标 profile。需要启用时，在「键盘布局管理」页头切换布局文件。网页保存目标 profile 不会自动启用它。
 4. 用设备输入检查：当前方案命中、普通/分体、滑动方向、长按、合成态、辅助栏、数字键和编辑网格。
 
 ## 示例检查器的边界

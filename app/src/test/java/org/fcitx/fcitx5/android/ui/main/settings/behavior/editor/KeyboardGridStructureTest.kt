@@ -179,6 +179,26 @@ class KeyboardGridStructureTest {
         assertEquals(listOf(0 to 1), clicks)
     }
 
+    @Test fun appendingAndRemovingATrailingGridUpdatesThePreviousRowsMoveButton() = page { activity ->
+        val ordinary = mutableListOf(mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "a"))
+        val rows = mutableListOf(ordinary)
+        val recycler = recycler(activity, rows, NoOpListener())
+        val adapter = recycler.adapter as KeyboardLayoutAdapter
+        activity.setContentView(recycler)
+        fun downVisibility(): Int {
+            layout(recycler, activity.dp(360), activity.dp(800))
+            val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+            return holder.moveDownButton.visibility
+        }
+        assertEquals(View.GONE, downVisibility())
+        rows.add(mutableListOf(gridKey("A", columns = 1, rows = 1, column = 0, row = 0)))
+        adapter.notifyRowInserted(1)
+        assertEquals(View.VISIBLE, downVisibility())
+        rows.removeAt(1)
+        adapter.notifyRowRemoved(1)
+        assertEquals(View.GONE, downVisibility())
+    }
+
     @Test fun objectRowLabelsUseSourceWeightsAndWidthsShareTheRemainder() = page { activity ->
         val row = mutableListOf(
             mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "a"),
@@ -232,6 +252,47 @@ class KeyboardGridStructureTest {
         dispatch(MotionEvent.ACTION_CANCEL, other[1] - origin[1])
         assertFalse(flow.isDragging)
         assertEquals(listOf("a", "b"), rows.map { it.single()["main"] })
+    }
+
+    @Test fun cancellingOrRejectingACrossRowDragRestoresTheOriginalOrder() = page { activity ->
+        val source = mutableListOf(
+            mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "q"),
+            mutableMapOf<String, Any?>("type" to "SpaceKey", "weight" to "auto")
+        )
+        LayoutJsonUtils.setRowMetadata(source, mapOf("objectForm" to true, "totalWeight" to 3))
+        val target = mutableListOf(mutableMapOf<String, Any?>("type" to "ReturnKey"))
+        val rows = mutableListOf(source, target)
+        val before = rows.map { keys -> keys.map { it.toMap() } }
+        var conflicts = 0
+        val recycler = recycler(activity, rows, object : NoOpListener() {
+            override fun onKeyPositionChanged(rowIndex: Int, from: Int, to: Int) {
+                val slot = if (from < to) to + 1 else to
+                LayoutKeyOperations.move(rows, EditorKeyPosition(rowIndex, from), EditorKeyPosition(rowIndex, slot))
+            }
+
+            override fun onWeightConflict() { conflicts++ }
+        })
+        activity.setContentView(recycler)
+        for (release in listOf(MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_UP)) {
+            layout(recycler, activity.dp(360), activity.dp(800))
+            val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+            val other = recycler.findViewHolderForAdapterPosition(1) as KeyboardLayoutAdapter.RowViewHolder
+            val flow = holder.keysFlow as DraggableFlowLayout
+            val origin = IntArray(2).also(flow::getLocationOnScreen)
+            val destination = IntArray(2).also(other.keysFlow::getLocationOnScreen)
+            val time = SystemClock.uptimeMillis()
+            fun touch(action: Int, x: Float, y: Float) {
+                val event = MotionEvent.obtain(time, time, action, x, y, 0)
+                event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
+                try { flow.onTouchEvent(event) } finally { event.recycle() }
+            }
+            flow.startDragForView(flow.getChildAt(1))
+            touch(MotionEvent.ACTION_MOVE, origin[0] - 1f, origin[1] + flow.height / 2f)
+            assertEquals("SpaceKey", source.first()["type"])
+            touch(release, destination[0] + 10f, destination[1] + other.keysFlow.height / 2f)
+            assertEquals(before, rows)
+        }
+        assertEquals(1, conflicts)
     }
 
     @Test fun gridDragCommitsTheReleaseSlotEvenWhenTheLastMoveWasElsewhere() = page { activity ->

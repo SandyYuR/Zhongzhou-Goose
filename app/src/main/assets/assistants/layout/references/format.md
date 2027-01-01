@@ -29,7 +29,7 @@ GridKey := Key 加 column、row 和可选的 columnSpan、rowSpan
 <a id="grid"></a>
 ## 普通键盘网格与混排
 
-按数组顺序从上到下排区段。每个 `grid` 都有独立的坐标原点，`keys` 是一维数组，每个键只写一次。基础、方案、层与 `__variant__:split` 排列都可以混排。分体模式保留网格整体，若需要中央留缝，可在分体副本里预留空列。[混排文件](<../examples/05-mixed-grid.json>) · [源码依据](<sources.md#p15>)
+按数组顺序从上到下排区段。每个 `grid` 都有独立的坐标原点，`keys` 是一维数组，每个键只写一次。即使只有一个网格，也要用数组包住它，例如 `{"rime":[{"type":"grid","columns":1,"rows":1,"keys":[{"type":"ReturnKey","column":0,"row":0}]}]}`。基础、方案、层与 `__variant__:split` 排列都可以混排。分体模式保留网格整体，若需要中央留缝，可在分体副本里预留空列。[混排文件](<../examples/05-mixed-grid.json>) · [内置大网格](<configuration.md#cc-grid-4>) · [源码依据](<sources.md#p15>)
 
 | 位置 | 写法与校验 |
 | --- | --- |
@@ -46,7 +46,7 @@ GridKey := Key 加 column、row 和可选的 columnSpan、rowSpan
 
 1. 保留目标套装的布局名、方案、层和分体归属。提取 Foxy 的排列，按中州鹅根结构组织。可按下例将 `sections` 放在布局或子布局对象上，代替同级的 `default` 或空字符串键。`type:"rows"` 中的 `rows` 是普通行列表，`type:"grid"` 中的 `rows` 是行数。
 2. 按键库逐项展开 `ref`、覆盖和条件分支，写成中州鹅的 `type`、显示字段和[动作槽](<actions.md#slots>)。缺 `type` 的引用仅有 [`rime.KP_Enter` 兼容写法](<actions.md#js-gestures>)。只按 `ascii_mode` 切换的布局，可在已确认英文模式标签为 `abc` 时把两份排列分别写入 `rime.default` 和 `rime.abc`。按方案实际匹配顺序核对两层，分别检查字母键事件和直接上屏文本。
-3. 编辑器保存时将 `sections` 展开为混排数组。核对顺序、坐标、跨度、行高、原始权重和动作。校验配置时使用[原生编辑器](<configuration.md#structure-editor>)，旧版网页的普通行预览无法验证这份结构。
+3. 编辑器保存时将 `sections` 展开为混排数组。核对顺序、坐标、跨度、行高、原始权重和动作。若方案 ID 恰好为 `sections`，将该子布局写作 `"sections":{"default":[…]}` 来明确其归属。校验配置时使用[原生编辑器](<configuration.md#structure-editor>)，旧版网页的普通行预览无法验证这份结构。
 
 ```json
 {
