@@ -12,11 +12,16 @@ import android.text.style.StyleSpan
 import android.text.style.UnderlineSpan
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.descendants
 import org.fcitx.fcitx5.android.FcitxApplication
+import org.fcitx.fcitx5.android.core.AuxiliaryCandidate
+import org.fcitx.fcitx5.android.core.AuxiliaryPanel
+import org.fcitx.fcitx5.android.core.AuxiliaryTarget
 import org.fcitx.fcitx5.android.core.FcitxEvent
+import org.fcitx.fcitx5.android.core.PanelTip
 import org.fcitx.fcitx5.android.core.FormattedText
 import org.fcitx.fcitx5.android.core.StrokeFilterState
 import org.fcitx.fcitx5.android.core.TextFormatFlag
@@ -26,7 +31,9 @@ import org.fcitx.fcitx5.android.input.font.FontProviderApi
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -323,6 +330,68 @@ class PreeditStrokeDisplayTest {
         f.ui.update(FcitxEvent.InputPanelEvent.Data())
         f.assertDisplay("")
         assertEquals(null, f.down.contentDescription)
+    }
+
+    @Test fun tipsAndAuxiliaryChoicesHaveSeparateTargetsEvenWithoutEditorText() = fixture { f ->
+        val picks = mutableListOf<AuxiliaryTarget>()
+        val ui = PreeditUi(f.ui.ctx, ThemePreset.PixelLight, onAuxiliarySelected = { picks += it })
+        val views = (ui.root as ViewGroup).descendants
+        val tip = PanelTip("error", "无效日期")
+        val prompt = panel(preedit = FormattedText.Empty).copy(auxiliary = AuxiliaryPanel(listOf(tip), emptyList()))
+        ui.update(prompt)
+        assertTrue(ui.visible)
+        val message = views.filterIsInstance<TextView>().single { it.text.toString() == tip.text }
+        assertFalse(message.isClickable)
+        assertFalse(message.performClick())
+        val target = AuxiliaryTarget(7, 42, 1)
+        fun withTarget(item: AuxiliaryTarget) = prompt.copy(
+            auxiliary = AuxiliaryPanel(listOf(tip), listOf(AuxiliaryCandidate("emoji", "😀", "笑脸", item)))
+        )
+        ui.update(withTarget(target))
+        val oldView = views.filterIsInstance<TextView>().single { it.isClickable }
+        assertEquals("😀 笑脸", oldView.contentDescription)
+        val next = target.copy(revision = 43)
+        ui.update(withTarget(next))
+        oldView.performClick()
+        val currentView = views.filterIsInstance<TextView>().single { it.isClickable }
+        currentView.performClick()
+        ui.update(panel(preedit = FormattedText.Empty))
+        assertFalse(ui.visible)
+        currentView.performClick()
+        assertEquals(listOf(next), picks)
+    }
+
+    @Test fun compactAlignmentMovesTheWholeStripAndLongListsCanScroll() = fixture { f ->
+        var alignment = AuxiliaryAlignment.Follow
+        val ui = PreeditUi(f.ui.ctx, ThemePreset.PixelLight, alignmentProvider = { alignment })
+        val strip = (ui.root as ViewGroup).descendants.filterIsInstance<AuxiliaryStrip>().single()
+        val word = AuxiliaryCandidate("lookup", "扫描", "", AuxiliaryTarget(7, 10, 0))
+        val short = panel().copy(auxiliary = AuxiliaryPanel(emptyList(), listOf(word)))
+        fun render(value: FcitxEvent.InputPanelEvent.Data) {
+            ui.update(value)
+            ui.root.measure(View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+            ui.root.layout(0, 0, 800, ui.root.measuredHeight)
+        }
+        render(short)
+        val original = strip.left
+        val width = strip.width
+        assertTrue(strip.right < 800)
+        alignment = AuxiliaryAlignment.End
+        render(short)
+        assertTrue(strip.left > original)
+        assertEquals(800, strip.right)
+        assertEquals(width, strip.width)
+        alignment = AuxiliaryAlignment.Follow
+        val choices = List(48) { word.copy(target = word.target.copy(index = it)) }
+        render(panel(preedit = plain("a".repeat(180))).copy(auxiliary = AuxiliaryPanel(emptyList(), choices)))
+        assertTrue(strip.left <= 480)
+        val scroller = strip.descendants.filterIsInstance<HorizontalScrollView>().single()
+        assertTrue(scroller.width > 0 && scroller.getChildAt(0).width > scroller.width)
+        scroller.scrollTo(100, 0)
+        assertTrue(scroller.scrollX > 0)
+        render(short)
+        assertEquals(0, scroller.scrollX)
     }
 
     private class Fixture(val ui: PreeditUi) {

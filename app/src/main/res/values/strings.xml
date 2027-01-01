@@ -509,6 +509,9 @@
     <string name="space_key_label_mode_compact_when_submode">子模式激活时紧凑显示</string>
     <string name="space_key_label_mode_submode_only">仅显示子模式</string>
     <string name="space_bar_password_hint">（密码输入）</string>
+    <string name="auxiliary_candidate_bar">辅助候选栏</string>
+    <string name="auxiliary_follow_composition">跟随编码</string>
+    <string name="auxiliary_compact_end">尾部紧凑</string>
     <string name="horizontal_candidate_style">横向候选词样式</string>
     <string name="horizontal_candidate_never_fill">从不填充宽度</string>
     <string name="horizontal_candidate_auto_fill">按需填充宽度</string>

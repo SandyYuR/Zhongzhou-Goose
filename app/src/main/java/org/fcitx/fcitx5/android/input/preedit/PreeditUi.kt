@@ -6,8 +6,11 @@ package org.fcitx.fcitx5.android.input.preedit
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.SystemClock
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
@@ -24,6 +27,7 @@ import androidx.core.text.buildSpannedString
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.theme.ThemeSurface
 import org.fcitx.fcitx5.android.data.theme.surfaceDrawable
+import org.fcitx.fcitx5.android.core.AuxiliaryTarget
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
@@ -48,6 +52,11 @@ open class PreeditUi(
     private val preeditRadiusProvider: () -> Float = { 0f },
     private val cursorStyleProvider: () -> PreeditCursorStyle = {
         AppPrefs.getInstance().keyboard.preeditCursorStyle.getValue()
+    },
+    candidateSizeSp: (() -> Float)? = null,
+    onAuxiliarySelected: (AuxiliaryTarget) -> Unit = {},
+    private val alignmentProvider: () -> AuxiliaryAlignment = {
+        AppPrefs.getInstance().keyboard.auxiliaryAlignment.getValue()
     },
     private val onStatusHintPresented: (Long, Long) -> Unit = { _, _ -> }
 ) : Ui {
@@ -123,6 +132,7 @@ open class PreeditUi(
 
     private val downView = createTextView()
 
+    private val strip = AuxiliaryStrip(ctx, theme, candidateSizeSp, onAuxiliarySelected)
     private val content = verticalLayout {
         add(upView, lParams())
         add(downView, lParams())
@@ -140,9 +150,13 @@ open class PreeditUi(
     private class ContentWrapper(
         context: Context,
         private val content: View,
+        private val strip: AuxiliaryStrip,
         private val cardTopRadiusProvider: () -> Float,
         private val preeditRadiusProvider: () -> Float
     ) : FrameLayout(context) {
+
+        private val childClipPath = Path()
+        private val childClipBounds = RectF()
 
         /** 父布局的两侧 padding 分别对应卡片两侧的内缩（单手模式下可能不相等）。 */
         private fun leftCardInset(): Float = (parent as? View)?.paddingLeft?.toFloat() ?: 0f
@@ -172,7 +186,15 @@ open class PreeditUi(
 
         init {
             addView(content)
+            addView(strip)
         }
+
+        var compactEnd = false
+            set(value) {
+                if (field == value) return
+                field = value
+                requestLayout()
+            }
 
         fun configureDecoration(@ColorInt color: Int) {
             background = PreeditShapeDrawable(
@@ -190,14 +212,38 @@ open class PreeditUi(
             // 也会把右侧反向弧推到卡片的圆角外。
             val leftOffset = ceil(bodyOffset()).toInt()
             val rightOffset = ceil(rightBodyOffset()).toInt()
-            content.measure(
-                getChildMeasureSpec(widthMeasureSpec, leftOffset + rightOffset, content.layoutParams.width),
-                getChildMeasureSpec(heightMeasureSpec, 0, content.layoutParams.height)
-            )
+            val insets = leftOffset + rightOffset
+            val bounded = MeasureSpec.getMode(widthMeasureSpec) != MeasureSpec.UNSPECIFIED
+            val available = (MeasureSpec.getSize(widthMeasureSpec) - insets).coerceAtLeast(0)
+            val hasStrip = strip.visibility == VISIBLE
+            // A long preedit wraps, leaving two fifths of the body for touch and scrolling.
+            val editorWidth = if (bounded && hasStrip) {
+                MeasureSpec.makeMeasureSpec(available * 3 / 5, MeasureSpec.AT_MOST)
+            } else getChildMeasureSpec(widthMeasureSpec, insets, content.layoutParams.width)
+            content.measure(editorWidth, getChildMeasureSpec(heightMeasureSpec, 0, content.layoutParams.height))
+            if (hasStrip) {
+                // The encoding rows own the vertical rhythm. An auxiliary item is a
+                // horizontal choice attached to that row and must never make the
+                // capsule taller just because its label has a larger natural height.
+                // Tips with no encoding still use their own natural single-row height.
+                val stripHeightSpec = if (content.measuredHeight > 0) {
+                    MeasureSpec.makeMeasureSpec(content.measuredHeight, MeasureSpec.EXACTLY)
+                } else {
+                    getChildMeasureSpec(heightMeasureSpec, 0, LayoutParams.WRAP_CONTENT)
+                }
+                strip.measure(
+                    getChildMeasureSpec(widthMeasureSpec, insets + content.measuredWidth, LayoutParams.WRAP_CONTENT),
+                    stripHeightSpec
+                )
+            }
             // 反向圆角从原有高度里让出，不额外加高：视图高度仍等于文字行高，
-            // 否则底对齐的整块（连同文字）会被顶高一个圆角半径。
-            val height = content.measuredHeight
-            val desiredWidth = leftOffset + content.measuredWidth + rightOffset
+            // 否则底对齐的整块（连同文字）会被顶高一个圆角半径。没有编码时，
+            // 只读提示或辅助选项仍需要自己的自然高度。
+            val height = if (content.measuredHeight > 0) content.measuredHeight
+            else if (hasStrip) strip.measuredHeight
+            else 0
+            val desiredWidth = if (compactEnd && hasStrip && bounded) MeasureSpec.getSize(widthMeasureSpec)
+                else insets + content.measuredWidth + if (hasStrip) strip.measuredWidth else 0
             setMeasuredDimension(
                 resolveSize(desiredWidth, widthMeasureSpec),
                 resolveSize(height, heightMeasureSpec)
@@ -205,13 +251,52 @@ open class PreeditUi(
         }
 
         override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
-            val offset = ceil(bodyOffset()).toInt()
-            content.layout(offset, 0, offset + content.measuredWidth, content.measuredHeight)
+            val start = ceil(bodyOffset()).toInt()
+            val end = width - ceil(rightBodyOffset()).toInt()
+            val rtl = layoutDirection == LAYOUT_DIRECTION_RTL
+            val editorX = if (rtl) end - content.measuredWidth else start
+            val editorY = (height - content.measuredHeight) / 2
+            content.layout(editorX, editorY, editorX + content.measuredWidth, editorY + content.measuredHeight)
+            if (strip.visibility == GONE) return
+            val x = when {
+                rtl && compactEnd -> start
+                rtl -> content.left - strip.measuredWidth
+                compactEnd -> end - strip.measuredWidth
+                else -> content.right
+            }
+            val y = (height - strip.measuredHeight) / 2
+            strip.layout(x, y, x + strip.measuredWidth, y + strip.measuredHeight)
+        }
+
+        override fun drawChild(canvas: Canvas, child: View, drawingTime: Long): Boolean {
+            if (child !== strip || strip.visibility != VISIBLE || strip.width <= 0 || strip.height <= 0) {
+                return super.drawChild(canvas, child, drawingTime)
+            }
+
+            // Candidate labels have translucent rectangular backgrounds. Clip only
+            // the strip to the same preedit path as the wrapper background so the
+            // encoding-side seam stays straight while the outer trailing edge keeps
+            // the configured corner, including RTL and compact-end placement. Let
+            // ViewGroup perform the normal child draw so foregrounds, disappearing
+            // children, and drawing order retain their usual behavior.
+            childClipBounds.set(0f, 0f, width.toFloat(), height.toFloat())
+            ContinuousCornerGeometry.addPreeditPath(
+                childClipPath,
+                childClipBounds,
+                bodyOffset(),
+                preeditRadiusProvider(),
+                rightBodyOffset()
+            )
+            val save = canvas.save()
+            canvas.clipPath(childClipPath)
+            val drawn = super.drawChild(canvas, child, drawingTime)
+            canvas.restoreToCount(save)
+            return drawn
         }
     }
 
     private val surface = theme.surfaceDrawable(ThemeSurface.PREEDIT)
-    private val wrapper = ContentWrapper(ctx, content, cardTopRadiusProvider, preeditRadiusProvider).apply {
+    private val wrapper = ContentWrapper(ctx, content, strip, cardTopRadiusProvider, preeditRadiusProvider).apply {
         if (surface != null) background = surface
     }
 
@@ -310,6 +395,8 @@ open class PreeditUi(
     fun update(inputPanel: FcitxEvent.InputPanelEvent.Data) {
         pendingHintId = inputPanel.statusHintId.takeIf { inputPanel.auxUp.isNotEmpty() } ?: 0
         if (refreshConfiguredFontIfNeeded()) appliedPanel = null
+        strip.bind(inputPanel.auxiliary)
+        wrapper.compactEnd = strip.visibility == View.VISIBLE && alignmentProvider() == AuxiliaryAlignment.End
         val cursorStyle = cursorStyleProvider()
         if (appliedPanel == inputPanel && appliedCursorStyle == cursorStyle) return
         appliedPanel = inputPanel
@@ -353,7 +440,7 @@ open class PreeditUi(
         } else ""
         val hasUp = upString.isNotEmpty() || strokeGlyphs.isNotEmpty()
         val hasDown = downString.isNotEmpty()
-        visible = hasUp || hasDown
+        visible = hasUp || hasDown || strip.visibility == View.VISIBLE
         if (!visible) {
             updateTextView(upView, "", false)
             updateTextView(downView, "", false)

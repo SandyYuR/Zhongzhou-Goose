@@ -168,6 +168,8 @@ class CandidatesView(
     }
 
     private val preeditUi = PreeditUi(ctx, theme, setupTextView,
+        candidateSizeSp = { fontSize.toFloat() },
+        onAuxiliarySelected = { target -> service.postCandidateSelection { selectAuxiliaryIfCurrent(target) } },
         onStatusHintPresented = { id, frameTime -> fcitx.launchOnReady { it.statusHintPresented(id, frameTime) } })
 
     private val candidatesUi = PagedCandidatesUi(

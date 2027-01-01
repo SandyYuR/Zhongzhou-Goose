@@ -31,6 +31,7 @@ import org.fcitx.fcitx5.android.input.picker.PickerWindow
 import org.fcitx.fcitx5.android.input.picker.SymbolCatalogType
 import org.fcitx.fcitx5.android.input.picker.SymbolPanelStyle
 import org.fcitx.fcitx5.android.input.popup.EmojiModifier
+import org.fcitx.fcitx5.android.input.preedit.AuxiliaryAlignment
 import org.fcitx.fcitx5.android.input.preedit.PreeditCursorStyle
 import org.fcitx.fcitx5.android.utils.DeviceUtil
 import org.fcitx.fcitx5.android.utils.appContext
@@ -499,6 +500,11 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             R.string.horizontal_candidate_style,
             "horizontal_candidate_style",
             HorizontalCandidateMode.AutoFillWidth
+        )
+        val auxiliaryAlignment = enumList(
+            R.string.auxiliary_candidate_bar,
+            "auxiliary_alignment",
+            AuxiliaryAlignment.Follow
         )
         val horizontalCandidateOverflowScroll = switch(
             R.string.horizontal_candidate_overflow_scroll,
