@@ -33,6 +33,8 @@ python tools/check-junit-results.py build-logic/convention/build/test-results/te
 
 Kotlin 编译服务的运行标记也在 `D:/GitHub/tools/kotlin-daemon`。环境脚本通过进程级 `GRADLE_OPTS` 设置 `kotlin.daemon.options=runFilesPath=...`，避免仍向旧 C 盘 `AppData/Local/kotlin/daemon` 写入并反复回退编译。不要把这种环境失败当作业务测试结论。
 
+运行以下脚本构建内置 EVO 前，按[引擎 SDK 与共享预设](#引擎-sdk-与共享预设)准备对应 ABI 的 Linux 产物并指定发行 SDK 与源码清单。
+
 ```powershell
 pwsh -File build-debug.ps1              # debug APK(默认 arm64-v8a) + 出包后门禁
 pwsh -File build-debug.ps1 -Test        # 只跑 JVM 单测
@@ -78,23 +80,25 @@ cmd.exe /c "gradlew.bat -Pkotlin.compiler.execution.strategy=in-process -PbuildA
 
 ### 原生主机测试的可执行文件位置
 
-本机工具及生成的可执行文件统一放在 `D:/GitHub/tools`；原生主机 CMake 构建目录使用其 `tmp` 下的独立任务目录，源码仍从原仓库读取。先加载 `tools-env.ps1`，使用同一固定 SDK 头文件和 MSVC/CMake 工具链配置、编译，再运行两个 CTest 目标；不要把工作区中的 `.exe` 当作合规工具副本长期使用。
+本机工具及生成的可执行文件统一放在 `D:/GitHub/tools`；原生主机 CMake 构建目录使用其 `tmp` 下的独立任务目录，源码仍从原仓库读取。先加载 `tools-env.ps1`，使用同一固定 SDK 头文件和 MSVC/CMake 工具链配置、编译，再运行三个 CTest 目标；不要把工作区中的 `.exe` 当作合规工具副本长期使用。
 
 2026-11-28 的同字节、同工作目录、同 `TMP/TEMP` 对照中，工作区映像对 `D:/GitHub/tools/tmp` 的 `GetFileAttributesW` 返回 `ERROR_ACCESS_DENIED (5)`，工具目录中的相同映像可正常读取。MSVC 文件系统实现把前者再映射成 `temp_directory_path: not a directory`，不表示目录真的变成了文件。精确拦截组件尚未取证；遵守可执行文件位置约束后，两个主机契约目标实际通过，未修改 ACL、所有者或系统保护。
 
-主机 `engine-contract` 使用 fake Rime API，`input-statistics-contract` 检查统计协议；二者不代替 Android 上真实 librime 的 YAML 解析、方案部署与上屏。遇到访问错误应保留原失败和当前调用上下文，不靠删除锁、放宽目录权限或跳过用例计作通过。来源与验证条件见[本轮修复对照](changes/2026-11-28-review-hardening)。
+主机上的 `engine-contract` 使用模拟 Rime API，`input-statistics-contract` 检查统计协议，`stroke-filter-contract` 检查笔画筛选。YAML 解析、方案部署与上屏还需在 Android 上用真实引擎验证。遇到访问错误应保留原失败和当前调用上下文，不靠删除锁、放宽目录权限或跳过用例计作通过。来源与验证条件见[本轮修复对照](changes/2026-11-28-review-hardening)。
 
 ## 引擎 SDK 与共享预设
 
-`native/rime-prelude` 提供共享预设。Windows 和 Linux 都通过 Gradle 的 `prepareRimeSdk` 按 `native/rime-sdk.lock.json` 固定的来源和摘要取得发行 SDK。下面的命令初始化预设、准备 SDK 并查看实际提取的文件清单。
+`native/rime-prelude` 提供共享预设。Linux 在线构建时解析三个 EVO 仓库的 `main`，并校验 `native/rime-sdk.lock.json` 固定的 Android 依赖归档。在 Windows 上使用发行引擎时，将 Linux 生成的 `native/rime-sdk/` 连同隐藏文件 `.locked-evo-build-inputs`、`evo-release.lock.json` 和 `sdk-manifest.json` 完整复制到独立目录。把 `$evoSdk` 设为该目录的绝对路径，避开当前工作树的生成目录 `native/rime-sdk/`。
 
 ```powershell
 git submodule update --init --depth 1 native/rime-prelude
-& .\gradlew.bat -PbuildABI=arm64-v8a prepareRimeSdk
+& .\gradlew.bat "-PreleaseEvoSdkDir=$evoSdk" "-PevoSourceLock=$evoSdk/evo-release.lock.json" -PbuildABI=arm64-v8a prepareRimeSdk
 Get-Content native/rime-sdk/sdk-manifest.json
 ```
 
-Debug 引擎开发可显式使用 `-PlocalRimeSdkDir`。发行 SDK 首次在线准备成功后，Gradle 可通过 `--offline` 复用 `GRADLE_USER_HOME/caches/rime-sdk/<sha256>.zip` 里的已校验归档。[引擎更新](engine-update.md#两条链路)
+若出现 `The source build inputs have changed`，先检查 SDK 对应的应用提交和源码快照。Linux 生成的构建记录按文件原始字节计算摘要。Windows 已有工作树可以用 `git ls-files --eol -- native/rime-sdk.lock.json native/evo-release.lock.json tools/prepare-evo-sdk.py tools/build-evo-sdk.py` 核对行尾。这四项应显示 `w/lf`。旧工作树若仍显示 `w/crlf`，可在同一提交的新工作树中按仓库的 `.gitattributes` 重新检出后再导入。
+
+后续在线构建也要传入这两个参数。使用本机脚本时，可在当前进程设置 `$env:ORG_GRADLE_PROJECT_releaseEvoSdkDir = $evoSdk` 和 `$env:ORG_GRADLE_PROJECT_evoSourceLock = "$evoSdk/evo-release.lock.json"`。目标 ABI 已准备好时，也可用 `--offline` 复用通过校验的 SDK。验证普通 librime 开发 SDK 时，请在独立进程中只传 `-PlocalRimeSdkDir`，该选项限 Debug，且与发行 SDK 和显式 EVO 快照互斥。[引擎更新](engine-update.md#内置-evo-与发布来源)
 
 从旧版本切换前，先保存旧 prebuilt 子模块内的本地修改；历史提交仍可从归档仓库检出重建。不要无条件删除 `.git/modules/...`，其中可能仍有历史 worktree。只有在已授权清理、检查修改和所有 worktree，并确认具体目标及内部链接后，才按工具权限处理对应的废弃目录，不能清空整个 `.git/modules`。若共享预设取不到 pin，先检查真实 SHA 与网络，再按固定 SHA 恢复该子模块。
 

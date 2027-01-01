@@ -26,9 +26,10 @@ fcitx5-android/fcitx5-android  (上游 / upstream)
 ### Fcitx 与 Rime 生态
 
 - **[Fcitx5](https://github.com/fcitx/fcitx5)** —— 项目历史输入法框架，直连 APK 已移除其原生后端
-- **[Rime / librime](https://github.com/rime/librime)** —— 中州鹅默认内置的中州韵输入法引擎
+- **[Rime / librime](https://github.com/rime/librime)** —— 中州韵输入法引擎
+- 内置 EVO 引擎、LuaJIT 支持和语言模型插件。应用随包提供各组件的许可及构建所用源码提交。[librime-evo](https://github.com/amzxyz/librime-evo) · [EVO Lua](https://github.com/amzxyz/librime-evo-lua) · [EVO Octagram](https://github.com/amzxyz/librime-evo-octagram)
 - **[fcitx5-rime](https://github.com/fcitx5/fcitx5-rime)** —— 项目历史 Rime 适配层，直连 APK 已移除；保留贡献致谢
-- **[OpenCC](https://github.com/BYVoid/OpenCC)** —— 中文转换（保留在包内）
+- **[OpenCC](https://github.com/BYVoid/OpenCC)** —— 提供随包的中文转换数据
 - Rime AI 助手使用 amzxyz 的 EVO 专用知识库，随包保留 BSD-3-Clause 许可。[rime-evo Skill](https://github.com/amzxyz/librime-evo/tree/a3c648249e71d29595b06c21307db2b45783b10f/.agents/skills/rime-evo)
 - **[Foxy 输入法](https://github.com/fxliang/foxy)** —— 符号 / 表情 / 颜文字面板的布局与数据格式来源
 
@@ -40,7 +41,7 @@ fcitx5-android/fcitx5-android  (上游 / upstream)
 ### 协议
 
 - 主仓库沿用上游的 **LGPL-2.1+** 许可
-- 涉及的二进制依赖（librime、OpenCC、Lua、QuickJS 等）以各自原始许可分发
+- librime-evo、EVO Lua 内嵌的 LuaJIT、Octagram、QuickJS 和 OpenCC 数据按各自许可分发
 
 ## 相对 fxliang fx 分支的主要差异
 
@@ -50,7 +51,7 @@ fcitx5-android/fcitx5-android  (上游 / upstream)
 
 - 保留 Android 前端，主应用通过 JNI 直接驱动 librime；删除原生 Fcitx Core、fcitx5-rime 和 AndroidFrontend。
 - 引擎库为 `libdirect-rime.so`，与 `libc++_shared.so` 一起打包；JS 插件（语音、AI 助手与文本工具）另使用 `libquickjs.so`。librime、引擎插件及其依赖静态链接进引擎库。
-- 历史构建基础来自 [prebuilder](https://github.com/SandyYuR/prebuilder) 和 [prebuilt](https://github.com/SandyYuR/prebuilt)，相关补丁保留原作者署名。当前引擎源码、依赖构建和 Android SDK 发布集中在 [SandyYuR/librime](https://github.com/SandyYuR/librime/tree/zhongzhou)，更新方法见[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN)。
+- 历史构建基础来自 [prebuilder](https://github.com/SandyYuR/prebuilder) 和 [prebuilt](https://github.com/SandyYuR/prebuilt)，相关补丁保留原作者署名。内置 EVO 构建所需的 Android 依赖归档来自 [SandyYuR/librime](https://github.com/SandyYuR/librime/tree/zhongzhou)，更新方法见[维护手册](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN)。
 - 主应用使用独立包名；更名前的直连版与旧 Fcitx 版均需[手动备份与恢复](/guide/migrate-from-upstream)。
 - 不预装中文方案、完整词典或万象模型；方案需自行导入并部署。
 - 保留上游署名、许可证和前端兼容标识；本项目独立维护。

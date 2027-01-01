@@ -113,7 +113,7 @@ API 密钥使用 AES-256-GCM 加密后保存在应用私有设置中，解密所
 
 随包 Rime 知识包含 schema、拼写运算、Lua、gears 与工作流五套技能，来自 [Rime Inn agent-skills 的固定版本](https://github.com/rimeinn/agent-skills/tree/e731fe9def25c09033bbd45c9073ee1df66de993)，与 Foxy 内置版本一致；另保留 Foxy 的配置、测试与修复流程资料。助手按主题读取完整参考资料。资料中的桌面命令、Lua 调试和测试套件用于解释或指导外部复测，应用内仍只执行本页列明的读取、预览、确认保存与撤销，不把参考流程显示为已经执行的测试结果。
 
-助手按当前运行的引擎家族选择知识。内置引擎由原生接口识别，外置变体使用核验后的 `evoFamily`。普通引擎使用通用 Rime 知识，EVO 引擎使用专用 Skill。两套知识分别保存对话历史，家族变化时页面会重新加载。切换引擎或工作目录后，请核对页面显示的引擎、Profile 与目录，再生成提案。[使用外置 EVO](./rime-engine-variants#使用外置-evo)
+助手按当前运行的引擎家族选择知识。内置 EVO 和外置 EVO 使用专用 Skill，普通 librime 使用通用 Rime 知识。内置引擎由原生接口识别，外置变体使用核验后的 `evoFamily`。选择万象方案或键盘布局不会切换引擎。两套知识分别保存对话历史，家族变化时页面会重新加载。切换引擎或工作目录后，请核对页面显示的引擎、Profile 与目录，再生成提案。[使用外置 EVO](./rime-engine-variants#使用外置-evo)
 
 EVO 助手可解释 `derive` 如何联动辅助表、逐字或词组模式与英文 Prism，也能检查 `visible_if` 的多个可见值。例如，可以问「为什么切到间接辅助后，辅助码还在，直接辅助范围却收起来了？」排查候选显示时，还可区分编辑文本、只读提示、辅助候选和主候选。随包保留上游参考、示例、Lua 类型和 BSD-3-Clause 许可。[rime-evo Skill](https://github.com/amzxyz/librime-evo/tree/a3c648249e71d29595b06c21307db2b45783b10f/.agents/skills/rime-evo)
 

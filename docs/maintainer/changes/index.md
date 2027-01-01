@@ -26,17 +26,22 @@
 | Foxy LLM 助手适配与 Codex 兼容 | [2026-12-31 核对记录](./2026-12-31-foxy-llm-assistant-codex-adaptation) |
 | 剪贴板文字与媒体 URI 的区分 | [2027-01-01 核对记录](./2027-01-01-clipboard-uri-source) |
 | 外置 EVO 与辅助候选回归 | [2027-01-01 核对记录](./2027-01-01-external-evo-panel) · [提交映射](./commit-map-2027-01-01-external-evo-panel.json) |
+| 内置 EVO 与源码快照 | [2027-01-01 核对记录](./2027-01-01-builtin-evo-snapshot) · [提交映射](./commit-map-2027-01-01-builtin-evo-snapshot.json) |
 | librime 1.19.2 与 Android SDK 发布 | [2027-01-01 核对记录](./2027-01-01-librime-sdk) · [引擎提交映射](./commit-map-2027-01-01-librime-sdk.json) |
+| 内置 EVO 变基与双架构源码快照 | [2027-01-02 核对记录](./2027-01-02-builtin-evo-rebase) · [提交映射](./commit-map-2027-01-02-builtin-evo-rebase.json) |
 | 退格与键盘层、候选显示、词典及剪贴板同步 | [2027-01-02 核对记录](./2027-01-02-input-and-sync) · [提交映射](./commit-map-2027-01-02-input-and-sync.json) |
 | 候选空窗与短版本识别 | [2027-01-02 核对记录](./2027-01-02-candidate-window-update-version) · [提交映射](./commit-map-2027-01-02-candidate-window-update-version.json) |
 | EVO 助手输入面板与辅助候选示例 | [2027-01-02 核对记录](./2027-01-02-evo-skill-panel) · [提交映射](./commit-map-2027-01-02-evo-skill-panel.json) |
 | 万象更新的 GitHub 前缀代理 | [2027-01-02 核对记录](./2027-01-02-wanxiang-github-proxy) · [提交映射](./commit-map-2027-01-02-wanxiang-github-proxy.json) |
 | 按应用输入、方案管理与网页互导 | [2027-01-02 核对记录](./2027-01-02-mobile-input-editor) · [提交映射](./commit-map-2027-01-02-mobile-input-editor.json) |
 | 辅助方式联动与 EVO 助手 | [2027-01-02 核对记录](./2027-01-02-evo-auxiliary-settings) · [提交映射](./commit-map-2027-01-02-evo-auxiliary-settings.json) |
+| 内置 EVO 与按应用输入、方案导入 | [2027-01-02 核对记录](./2027-01-02-builtin-evo-mobile-sync) · [提交映射](./commit-map-2027-01-02-builtin-evo-mobile-sync.json) |
 
 ## 各轮对照与核对记录
 
 ### 2027-01
+
+- [2027-01-02 内置 EVO 与按应用输入、方案导入](./2027-01-02-builtin-evo-mobile-sync) 记录 #148 重放后的引擎来源、按应用规则与缺词典回滚测试。
 
 - [2027-01-02 辅助方式联动与 EVO 助手](./2027-01-02-evo-auxiliary-settings) 记录辅助方式与子设置的顺序、方案回读、外置 EVO 设备回归及助手知识来源。
 
@@ -46,11 +51,15 @@
 
 - [2027-01-02 EVO 助手输入面板与辅助候选示例](./2027-01-02-evo-skill-panel) 记录随包资料来源、独立面板专题、简码示例和分页验证。
 
+- [2027-01-02 内置 EVO 变基复核](./2027-01-02-builtin-evo-rebase) 记录内置引擎变更范围、两种架构使用的源码及验证结果。
+
 - [2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 记录滑删取消、键盘层恢复、共键热力图、候选样式和同步冲突处理。
 
 - [2027-01-02 候选空窗与短版本识别](./2027-01-02-candidate-window-update-version) 记录主题重建后的候选窗显隐、空分页处理、短提交号与更新时间的比较及验证范围。
 
 - [2027-01-01 librime 1.19.2 与 Android SDK 发布](./2027-01-01-librime-sdk) 记录源码基线、正式包校验和双架构接入结果。
+
+- [2027-01-01 内置 EVO 与源码快照](./2027-01-01-builtin-evo-snapshot) 记录内置引擎安装、构建快照与发行核验。
 
 - [2027-01-01 外置 EVO 与辅助候选回归](./2027-01-01-external-evo-panel) 记录默认分支接入范围、引擎能力要求和固定样本的验证方法。
 

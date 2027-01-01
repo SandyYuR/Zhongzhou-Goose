@@ -34,7 +34,7 @@
 | --- | --- | --- |
 | 发布 ABI、Release 资产与 CI 产物命名（用户） | [安装与升级](/guide/installation#下载主应用) | 用户手册、更新检查只写“按设备 ABI 选择”并链接 |
 | 各 CI 的构建 ABI 与发布条件（维护） | [维护手册 · 按改动选择验证门禁](/maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN#按改动选择验证门禁) | 引擎更新页链接，不重列矩阵 |
-| 现行 SDK 锁（标签、librime 提交、摘要） | `native/rime-sdk.lock.json` 与[引擎更新 · 两条链路](/maintainer/engine-update#两条链路) | 维护手册、功能页、正确性约束只写行为起始版本 |
+| 内置 EVO 源码与 Android 依赖归档 | APK 的 `assets/bundled/evo-release.lock.json` 记录三个源码提交，`native/rime-sdk.lock.json` 固定依赖归档。[引擎更新 · 两条链路](/maintainer/engine-update#两条链路) | 具体构建的提交号写入日期记录，日常说明引用来源与复建步骤 |
 | 历次 SDK 交付与验证 | 对应日期的 `maintainer/changes/` 记录 | 引擎更新页保留版本索引表 |
 | 日常不需要引擎插件 APK | [版本共存与数据隔离](/guide/builds-and-plugins) | 介绍、FAQ、致谢只写结论 |
 | JS 插件与 AI 助手的合入版本 | [JS 插件](/features/voice-input-js) | AI 助手页、两份参考页、宿主协议链接 |
