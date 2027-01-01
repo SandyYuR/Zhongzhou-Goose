@@ -50,6 +50,7 @@ import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.LayoutEditorHisto
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.data.copyKeyData
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.GridDropZone
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardCanvasOverlay
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardEditorWorkspace
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardEditorChrome
@@ -400,6 +401,16 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private val historyModel: LayoutEditorHistoryModel by viewModels()
     private val editHistory get() = historyModel.history
     private var restoringHistory = false
+    // An overfull strip is an editor draft. Keep the serialized layout valid until every key fits.
+    private var pendingGrid: Pair<Int, KeyboardGridOperations.Grid>? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            canvasOverlay.pendingRow = value?.first
+            rowsAdapter?.pendingGrid = value
+            deleteSnackbar?.dismiss()
+            invalidateOptionsMenu()
+        }
     private var deleteSnackbar: Snackbar? = null
     private var inlineTransactionActive = false
     private val undoButton by lazy {
@@ -575,12 +586,12 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
     private val canvasOverlay: KeyboardCanvasOverlay by lazy {
         KeyboardCanvasOverlay(this).apply {
-            boundsProvider = { previewManager.keyBounds(currentRowsRef) }
+            boundsProvider = { previewManager.keyBounds(currentRowsRef, pendingGrid) }
             onSelect = { selectKey(it, reveal = false) }
             onShowInspector = ::revealKeyProperties
             onMove = { source, target -> moveCanvasKey(source, target) }
-            onGridDrop = { source, column, row ->
-                if (moveGridKey(source, column, row)) selectKey(source, reveal = false)
+            onGridDrop = { source, column, row, zone ->
+                if (moveGridKey(source, column, row, zone)) selectKey(source, reveal = false)
             }
         }
     }
@@ -617,11 +628,11 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             addTab(newTab().setText(R.string.layout_assistant_tab))
             addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab) {
-                    if (!finishInlineEdit()) {
+                    val next = EditorPanel.entries.getOrElse(tab.position) { EditorPanel.KEY }
+                    if ((pendingGrid == null || next == EditorPanel.ASSISTANT) && !finishInlineEdit()) {
                         post { getTabAt(editorPanel.ordinal)?.select() }
                         return
                     }
-                    val next = EditorPanel.entries.getOrElse(tab.position) { EditorPanel.KEY }
                     if (editorPanel == EditorPanel.ASSISTANT && next != editorPanel && layoutAssistantPanelDelegate.isInitialized()) {
                         layoutAssistantPanel.invalidateRequest()
                     }
@@ -949,6 +960,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun finishInlineEdit(): Boolean {
+        if (pendingGrid != null) return false
         if (!inspector.validate()) return false
         if (inlineTransactionActive) {
             inlineTransactionActive = false
@@ -1595,6 +1607,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             if (savedInstanceState?.getBoolean(STATE_STRUCTURE_PANEL) == true) EditorPanel.STRUCTURE.ordinal else 0) ?: 0) { EditorPanel.KEY }
         pendingWorkspaceScroll = savedInstanceState?.getIntArray(STATE_WORKSPACE_SCROLL)
         previewComposing = savedInstanceState?.getBoolean(STATE_PREVIEW_COMPOSING, false) ?: false
+        canvasOverlay.swapGridKeys = savedInstanceState?.getBoolean(STATE_GRID_SWAP) == true
         inlineKeyResults.restoreState(savedInstanceState)
         pendingEditorSelection = savedInstanceState?.let { state -> Bundle().apply {
             putString(STATE_CURRENT_LAYOUT, state.getString(STATE_CURRENT_LAYOUT))
@@ -1602,6 +1615,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             putBoolean(STATE_PREVIEW_SUBMODE_IS_DEFAULT_ITEM,
                 state.getBoolean(STATE_PREVIEW_SUBMODE_IS_DEFAULT_ITEM, false))
             putBoolean(STATE_EDITING_SPLIT, state.getBoolean(STATE_EDITING_SPLIT, false))
+            putBundle(STATE_GRID_DRAFT, state.getBundle(STATE_GRID_DRAFT))
             putBoolean(STATE_PREVIEW_COMPOSING,
                 state.getBoolean(STATE_PREVIEW_COMPOSING, false))
         } }
@@ -1777,6 +1791,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         // 分体勾选框同样要跨重建保留。勾选状态映射到具体的条目，重建后由
         // normalizeEditingSplit() 校验它是否仍然存在。
         outState.putBoolean(STATE_EDITING_SPLIT, editingSplit)
+        outState.putBoolean(STATE_GRID_SWAP, canvasOverlay.swapGridKeys)
         outState.putBoolean(STATE_PREVIEW_COMPOSING, previewComposing)
         outState.putString(STATE_LAYOUT_PROFILE, currentLayoutProfile)
         outState.putInt(STATE_EDITOR_PANEL, (if (stateLoaded) editorPanel else restoreEditorPanel).ordinal)
@@ -1831,7 +1846,29 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             // Failed atomic replacement leaves the previous complete draft intact. Keep
             // its reference too, so a large write failure does not lose every prior edit.
             draftStore.existingSnapshotName()?.let { outState.putString(STATE_DRAFT_SNAPSHOT, it) }
+            return
         }
+        // Only pair coordinates with the exact document that was just saved.
+        pendingGrid?.let { (section, grid) ->
+            outState.putBundle(STATE_GRID_DRAFT, Bundle().apply {
+                putString("entry", currentEditingLayoutKey())
+                putInt("section", section)
+                putIntArray("cells", grid.coordinates())
+            })
+        }
+    }
+
+    private fun restoreGridDraft(draft: Bundle) {
+        val entry = currentEditingLayoutKey() ?: return
+        if (draft.getString("entry") != entry) return
+        val section = draft.getInt("section", -1)
+        val keys = entries[entry]?.getOrNull(section) ?: return
+        val original = KeyboardGridOperations.grid(keys) ?: return
+        val coordinates = draft.getIntArray("cells") ?: return
+        val restored = KeyboardGridOperations.restoreOverflow(original, coordinates) ?: return
+        pendingGrid = editHistory.current?.pendingGrid?.takeIf {
+            it.first == section && it.second.settings == original.settings && it.second.cells == restored.cells
+        } ?: (section to restored)
     }
 
     private suspend fun restoreDraftState(state: Bundle) {
@@ -1847,11 +1884,11 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             discardPendingDraft()
             return
         }
-        readPendingDraft()?.let { applyDraftLayout(it) }
+        val restoredDraft = readPendingDraft()?.let { applyDraftLayout(it) } == true
         // The spinner selection is the user's explicit choice, so restore it even when there is
         // no draft to apply. A missing submode label is left to buildSubModeSpinner(), which
         // re-derives one from the IME.
-        state.getString(STATE_CURRENT_LAYOUT)?.let { if (entries.containsKey(it)) currentLayout = it }
+        state.getString(STATE_CURRENT_LAYOUT)?.let { if (it in dataManager.layoutNames()) currentLayout = it }
         if (state.getBoolean(STATE_PREVIEW_SUBMODE_IS_DEFAULT_ITEM, false)) {
             previewSubModeLabel = null
         } else {
@@ -1859,9 +1896,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
         editingSplit = state.getBoolean(STATE_EDITING_SPLIT, false)
         normalizeEditingSplit()
+        if (restoredDraft) state.getBundle(STATE_GRID_DRAFT)?.let(::restoreGridDraft)
     }
 
-    private suspend fun applyDraftLayout(json: String) {
+    private suspend fun applyDraftLayout(json: String): Boolean {
         // Parsing a few hundred KB of JSON is IO-thread work, same as loadState() (see D7).
         val parsed = withContext(Dispatchers.IO) {
             runCatching {
@@ -1870,7 +1908,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
         // A snapshot truncated by a kill mid-write fails to parse; falling back to the on-disk
         // layout is the right answer then.
-        if (parsed == null || !dataManager.hasParsedLayoutContent(parsed)) return
+        if (parsed == null || !dataManager.hasParsedLayoutContent(parsed)) return false
         entries.clear()
         parsed.toSortedMap().forEach { (k, v) ->
             entries[k] = v.map { row -> row.map { key -> key.toMutableMap() }.toMutableList() }.toMutableList()
@@ -1895,6 +1933,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             }
         )
         // originalEntries stays as loaded from disk so hasChanges() still reflects reality.
+        return true
     }
 
     /** Unsaved-draft storage; see [LayoutDraftStore] for why it is not in the Bundle. */
@@ -1953,6 +1992,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         saveMenuItem = menu.add(Menu.NONE, MENU_SAVE_ID, Menu.NONE, getString(R.string.layout_editor_save))
+        menu.add(Menu.NONE, MENU_GRID_SWAP_ID, Menu.NONE, R.string.layout_editor_grid_swap).isCheckable = true
         menu.add(Menu.NONE, MENU_ADD_ROW_ID, Menu.NONE, R.string.text_keyboard_layout_add_row)
             .setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER)
         menu.add(Menu.NONE, MENU_DELETE_ARRANGEMENT_ID, Menu.NONE, R.string.layout_editor_delete_layout)
@@ -1980,7 +2020,24 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         return true
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(MENU_GRID_SWAP_ID)?.apply {
+            isVisible = currentRowsRef.any(LayoutJsonUtils::isGridRow)
+            isChecked = canvasOverlay.swapGridKeys
+        }
+        for (i in 0 until menu.size()) {
+            val item = menu.getItem(i)
+            if (item.itemId != MENU_SAVE_ID && item.itemId != MENU_GRID_SWAP_ID) item.isEnabled = pendingGrid == null
+        }
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId == MENU_GRID_SWAP_ID) {
+            canvasOverlay.swapGridKeys = !canvasOverlay.swapGridKeys
+            item.isChecked = canvasOverlay.swapGridKeys
+            return true
+        }
         if (item.itemId != android.R.id.home && !finishInlineEdit()) return true
         return when (item.itemId) {
         android.R.id.home -> {
@@ -2061,7 +2118,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun attemptExit() {
-        if (!finishInlineEdit()) return
+        if (pendingGrid == null && !finishInlineEdit()) return
         if (selectedKey != null) { clearKeySelection(); return }
         // While a profile switch is still reading its file, the in-memory entries are not user
         // edits; prompting about them would be noise.
@@ -2361,6 +2418,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         val layout = currentLayout ?: return
         val inherited = previewSubModeLabel != null && resolveExistingSubModeKey(layout) == null && !editingSplit
         createDedicatedButton.visibility = if (inherited) View.VISIBLE else View.GONE
+        createDedicatedButton.isEnabled = pendingGrid == null
         updateToolbarSubtitle()
     }
 
@@ -2875,6 +2933,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun addSubModeForCurrentSelection() {
+        if (!finishInlineEdit()) return
         val layoutName = currentLayout ?: return
         val currentSubModeLabel = previewSubModeLabel?.takeIf { it.isNotBlank() }
         
@@ -3103,6 +3162,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             // Create adapter with listener
             rowsAdapter = KeyboardLayoutAdapter(this, rows, object : KeyboardLayoutAdapter.Listener {
                 override fun allowGrid(): Boolean = !isTextEditingLayoutKey(currentEditingLayoutKey())
+                override fun swapGridKeys(): Boolean = canvasOverlay.swapGridKeys
 
                 override fun onKeyClick(rowIndex: Int, keyIndex: Int) {
                     selectKey(EditorKeyPosition(rowIndex, keyIndex))
@@ -3118,8 +3178,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     openKeyEditor(rowIndex, null, settings.keyAt(column, row))
                 }
 
-                override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int) {
-                    moveGridKey(EditorKeyPosition(rowIndex, keyIndex), column, row)
+                override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int, zone: GridDropZone) {
+                    moveGridKey(EditorKeyPosition(rowIndex, keyIndex), column, row, zone)
                 }
 
                 override fun onAddGridClick() {
@@ -3213,6 +3273,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     }
                 }
             })
+            rowsAdapter?.pendingGrid = pendingGrid
+            rowsAdapter?.onGridOverflowPreview = { canvasOverlay.structureOverflow = it }
             rowsRecyclerView.adapter = rowsAdapter
 
             // Setup drag helper - uses currentRowsRef which is updated on each buildRows()
@@ -3471,15 +3533,23 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         }
     }
 
-    private fun moveGridKey(source: EditorKeyPosition, column: Int, row: Int): Boolean {
-        if (!finishInlineEdit()) return false
+    private fun moveGridKey(source: EditorKeyPosition, column: Int, row: Int, zone: GridDropZone): Boolean {
+        val pending = pendingGrid
+        if (pending == null && !finishInlineEdit()) return false
+        if (pending != null && pending.first != source.row) return false
         val keys = currentRowsRef.getOrNull(source.row) ?: return false
-        val planned = KeyboardGridOperations.planDrop(keys, source.key, column, row)
-        if (planned == null || !applyGridChanges(source.row, planned)) {
-            showToast(getString(R.string.layout_editor_grid_geometry_invalid))
+        val grid = pending?.second ?: KeyboardGridOperations.grid(keys) ?: return false
+        val moved = grid.moved(source.key, column, row, zone) ?: return false
+        if (moved.overflow) {
+            clearKeySelection()
+            pendingGrid = source.row to moved
+            rowsAdapter?.notifyRowChanged(source.row)
+            updateSaveButtonState()
             return false
         }
-        return true
+        val planned = moved.applyTo(keys) ?: return false
+        pendingGrid = null
+        return applyGridChanges(source.row, planned)
     }
 
     private fun applyGridChanges(rowIndex: Int, candidate: List<MutableMap<String, Any?>>): Boolean {
@@ -4103,14 +4173,14 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         } finally {
             saving = false
         }
-        if (!saved && structural != null && structural == LayoutDocument.capture(dataManager) &&
+        if (!saved && pendingGrid == null && structural != null && structural == LayoutDocument.capture(dataManager) &&
             structural == editHistory.current?.document && !inlineTransactionActive) {
             restoreHistory(false)
         }
         if (saved) {
             if (historyModel.pendingStructuralEdit === structural) historyModel.pendingStructuralEdit = null
             // The saved file is now the source of truth; a draft of it is dead weight.
-            if (!dataManager.hasChanges()) discardPendingDraft()
+            if (!hasChanges()) discardPendingDraft()
             showToast(getString(R.string.text_keyboard_layout_file_saved, file.name))
             // 通知 provider watcher 文件已更改
             ConfigProviders.ensureWatching()
@@ -5320,7 +5390,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL)?.textSize = DIALOG_CONTENT_TEXT_SIZE_SP
     }
 
-    private fun hasChanges(): Boolean = dataManager.hasChanges()
+    private fun hasChanges(): Boolean = pendingGrid != null || dataManager.hasChanges()
 
     private fun editTarget() = LayoutEditTarget(currentLayout, previewSubModeLabel, editingSplit)
 
@@ -5329,10 +5399,11 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         if (historyModel.profile != currentLayoutProfile || editHistory.current == null) {
             historyModel.pendingStructuralEdit = null
             editHistory.reset(document, editTarget())
+            if (pendingGrid != null) editHistory.record(document, editTarget(), pendingGrid)
         } else {
             // A valid inline draft may have been saved before its transaction was finished.
             // Keep earlier undo steps when restoring that draft after Activity recreation.
-            editHistory.record(document, editTarget())
+            editHistory.record(document, editTarget(), pendingGrid)
         }
         historyModel.profile = currentLayoutProfile
     }
@@ -5349,7 +5420,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         if (!restoringHistory && !inlineTransactionActive) {
             val document = LayoutDocument.capture(dataManager)
             if (document != editHistory.current?.document) deleteSnackbar?.dismiss()
-            editHistory.record(document, editTarget())
+            editHistory.record(document, editTarget(), pendingGrid)
         }
         val dirty = hasChanges()
         if (dirty && !inlineTransactionActive) {
@@ -5358,10 +5429,15 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             historyModel.draftJson.clear()
         }
         saveMenuItem?.apply {
-            isEnabled = dirty && !saving
+            isEnabled = dirty && !saving && pendingGrid == null
             title = getString(R.string.layout_editor_save)
         }
-        saveStatus.setText(if (dirty) R.string.layout_editor_dirty else R.string.layout_editor_saved)
+        saveStatus.setText(when {
+            pendingGrid != null -> R.string.layout_editor_grid_overflow
+            dirty -> R.string.layout_editor_dirty
+            else -> R.string.layout_editor_saved
+        })
+        saveStatus.setTextColor(settingsColor(if (pendingGrid == null) android.R.attr.textColorSecondary else androidx.appcompat.R.attr.colorError))
         undoButton.isEnabled = editHistory.canUndo || inlineTransactionActive
         redoButton.isEnabled = editHistory.canRedo && !inlineTransactionActive
         if (layoutAssistantPanelDelegate.isInitialized()) {
@@ -5374,12 +5450,13 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun restoreHistory(redo: Boolean) {
-        if (!finishInlineEdit()) return
+        if (pendingGrid == null && !finishInlineEdit()) return
         restoringHistory = true
         try {
             clearKeySelection()
             val entry = (if (redo) editHistory.redo() else editHistory.undo()) ?: return
             entry.document.restore(dataManager)
+            pendingGrid = entry.pendingGrid
             val available = dataManager.layoutNames()
             currentLayout = entry.target.layout?.takeIf { it in available } ?: available.firstOrNull()
             previewSubModeLabel = entry.target.subMode
@@ -5726,6 +5803,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         const val EXTRA_INITIAL_LAYOUT = "text_keyboard_layout_initial_layout"
         internal const val ACTION_CHOOSE_TEMPLATE = "choose_layout_template"
         private const val TEXT_EDITOR_LAYOUT_NAME = "text_editor"
+        private const val MENU_GRID_SWAP_ID = 3013
         private const val MENU_ADD_ROW_ID = 3012
         private const val MENU_DELETE_ARRANGEMENT_ID = 3011
         private const val MENU_SAVE_ID = 3001
@@ -5741,6 +5819,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         private const val FCITX_CONNECTION_NAME = "TextKeyboardLayoutEditorActivity"
 
         /** Bundle keys for the unsaved draft (see onSaveInstanceState). */
+        private const val STATE_GRID_DRAFT = "grid_draft"
+        private const val STATE_GRID_SWAP = "grid_swap"
         private const val STATE_DRAFT_LAYOUT_JSON = "draft_layout_json"
         private const val STATE_DRAFT_SNAPSHOT = "draft_layout_snapshot"
         private const val STATE_CURRENT_LAYOUT = "current_layout"

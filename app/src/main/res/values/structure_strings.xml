@@ -14,6 +14,8 @@
     <string name="structure_row_summary_empty">空行</string>
     <string name="layout_editor_key_geometry">调整位置与跨度</string>
     <string name="layout_editor_grid_settings">网格区段设置</string>
+    <string name="layout_editor_grid_overflow">超出网格，请拖回空位</string>
+    <string name="layout_editor_grid_swap">网格拖动时交换按键</string>
     <string name="layout_editor_grid_columns">列数</string>
     <string name="layout_editor_grid_rows">行数</string>
     <string name="layout_editor_grid_row_heights">行高（逗号分隔，可选）</string>

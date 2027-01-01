@@ -71,4 +71,6 @@ description: Use when creating, editing, validating, configuring, or troubleshoo
 
 中州鹅的布局根对象直接包含 `default`、`rime` 等布局条目。手机兼容排列中的 Foxy 风格 `sections`。转换整份 Foxy 文件时先提取目标排列，再展开键库引用、条件和动作，按[混排规则](<references/format.md#grid>)输出。中州鹅的 `ButtonsLayout` 使用另一种宏格式，详见[关联文件](<references/special-layouts.md#buttons>)。
 
-外部 AI 生成完整文件。应用内布局助手随包加载本文件、结构、按键及动作参考，按 `assistants/layout/system.md` 提交当前条目的受限操作。已有显式网格可按键修改受支持的字段。用户可以在顶部预览或「键盘结构」中长按拖动按键，在同一网格内移动或交换位置。新建网格、调整跨度或行总权重请用原生编辑器。候选筛选和普通辅助栏可独立编辑，T9 符号、配色与 `t9.keys` 在原生辅助栏设置中修改。详见[助手范围](<references/configuration.md#assistant-scope>)。
+外部 AI 生成完整文件。应用内布局助手随包加载本文件、结构、按键及动作参考，按 `assistants/layout/system.md` 提交当前条目的受限操作。已有显式网格可按键修改受支持的字段。新建网格、手动调整跨度或行总权重请用原生编辑器。候选筛选和普通辅助栏可独立编辑，T9 符号、配色与 `t9.keys` 在原生辅助栏设置中修改。详见[助手范围](<references/configuration.md#assistant-scope>)。
+
+在顶部预览或「键盘结构」中长按网格键拖到目标行，所占各行的邻键默认横向让位，保留跨度，行尾不会自动换行。横向越界时松手可继续拖动或撤销，红框消失后才能保存。拖动的键超出底边时松手取消。只想交换两枚键时，勾选右上角 `⋮` 中的「网格拖动时交换按键」。详见[网格重排](<references/configuration.md#structure-editor>)。

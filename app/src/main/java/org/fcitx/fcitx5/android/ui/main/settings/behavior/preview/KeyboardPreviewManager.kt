@@ -10,6 +10,7 @@ import androidx.core.view.children
 import org.fcitx.fcitx5.android.input.keyboard.BaseKeyboard
 import org.fcitx.fcitx5.android.input.keyboard.GridRowLayout
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorGridBounds
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.KeyboardGridOperations
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyBounds
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorKeyPosition
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.AUX_BAR_KEY_ROW
@@ -89,7 +90,10 @@ class KeyboardPreviewManager(
     private var previewTextEditingView: View? = null
     private var textEditorKeys: List<BaseKeyboard.EditorKeyView> = emptyList()
 
-    internal fun keyBounds(rows: List<List<Map<String, Any?>>>): List<EditorKeyBounds> {
+    internal fun keyBounds(
+        rows: List<List<Map<String, Any?>>>,
+        pendingGrid: Pair<Int, KeyboardGridOperations.Grid>? = null
+    ): List<EditorKeyBounds> {
         val keys = previewKeyboard?.keyViewsForEditor(rows.map { it.size }) ?: textEditorKeys
         val grids = mutableMapOf<Int, EditorGridBounds>()
         val layoutBounds = keys.mapNotNull { key ->
@@ -104,9 +108,11 @@ class KeyboardPreviewManager(
             val grid = if (gridKey && parent != null) grids.getOrPut(key.row) {
                 val origin = Rect(0, 0, parent.width, parent.height)
                 previewContainer.offsetDescendantRectToMyCoords(parent, origin)
-                EditorGridBounds(parent.columnEdgesForEditor(origin.left), parent.rowEdgesForEditor(origin.top), rows[key.row])
+                EditorGridBounds(parent.columnEdgesForEditor(origin.left), parent.rowEdgesForEditor(origin.top),
+                    rows[key.row], pendingGrid?.takeIf { it.first == key.row }?.second)
             } else null
-            EditorKeyBounds(EditorKeyPosition(key.row, key.key), RectF(rect), label,
+            grid?.bind(key.key, key.view)
+            EditorKeyBounds(EditorKeyPosition(key.row, key.key), grid?.projectedBounds(key.key) ?: RectF(rect), label,
                 splitAfter = !gridKey && data["splitAfter"] == true, movable = !gridKey || grid != null, grid = grid)
         }
         val auxBounds = previewKeyboard?.auxBarViewsForEditor().orEmpty().mapNotNull { aux ->

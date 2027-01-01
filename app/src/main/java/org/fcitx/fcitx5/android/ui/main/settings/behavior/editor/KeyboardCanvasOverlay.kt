@@ -30,30 +30,116 @@ internal data class EditorKeyBounds(
     val grid: EditorGridBounds? = null
 )
 
-/** All keys in one section share its preview-local track edges, including unused slots. */
+/** Pixel edges from the real keyboard. Hit testing stays fixed for the entire drag. */
 internal class EditorGridBounds(
     private val columns: IntArray,
     private val rows: IntArray,
-    keys: List<Map<String, Any?>>
+    keys: List<Map<String, Any?>>,
+    private val pending: KeyboardGridOperations.Grid? = null
 ) {
-    private val grid by lazy(LazyThreadSafetyMode.NONE) {
+    data class Drop(
+        val column: Int,
+        val row: Int,
+        val zone: GridDropZone,
+        val cell: KeyboardGridOperations.Cell,
+        val changes: Map<Int, KeyboardGridOperations.Cell>,
+        val width: Int
+    )
+
+    private val original by lazy(LazyThreadSafetyMode.NONE) {
         KeyboardGridOperations.grid(keys)?.takeIf {
             it.settings.columns == columns.lastIndex && it.settings.rows == rows.lastIndex
         }
+    }
+    private val geometry get() = pending ?: original
+    private val views = arrayOfNulls<View>(keys.size)
+    private val displayColumns = pending?.width ?: columns.lastIndex
+    private var previous: Drop? = null
+    var invalid = false
+        private set
+    val overflowing get() = invalid || (previous?.width ?: displayColumns) > columns.lastIndex
+
+    fun bind(index: Int, view: View) {
+        views[index] = view
     }
 
     fun contains(x: Float, y: Float) = x >= columns.first() && x < columns.last() &&
         y >= rows.first() && y < rows.last()
 
-    fun dropAt(index: Int, x: Float, y: Float): KeyboardGridOperations.Cell? {
-        if (!contains(x, y)) return null
-        return grid?.dropAt(index, columns.indexOfLast { it <= x }, rows.indexOfLast { it <= y })
+    private fun edge(column: Int, count: Int): Float = if (count == columns.lastIndex) columns[column].toFloat()
+        else columns.first() + (columns.last() - columns.first()) * column.toFloat() / count
+
+    fun rect(cell: KeyboardGridOperations.Cell, count: Int = displayColumns) = RectF(
+        edge(cell.column, count), rows[cell.row].toFloat(),
+        edge(cell.column + cell.columnSpan, count), rows[cell.row + cell.rowSpan].toFloat()
+    )
+
+    fun projectedBounds(index: Int): RectF? = pending?.cells?.getOrNull(index)?.let { rect(it) }
+
+    fun dropAt(index: Int, x: Float, y: Float, swap: Boolean = false, visible: Boolean = true): Drop? {
+        invalid = false
+        if (!visible || !contains(x, y)) return null
+        val grid = geometry ?: return null
+        val column = if (displayColumns == columns.lastIndex) columns.indexOfLast { it <= x } else {
+            ((x - columns.first()) * displayColumns / (columns.last() - columns.first())).toInt()
+                .coerceIn(0, displayColumns - 1)
+        }
+        val row = rows.indexOfLast { it <= y }
+        val target = grid.cells.getOrNull(grid.owner(column, row))
+        val left = target?.column ?: column
+        val top = target?.row ?: row
+        val zone = if (target == null) GridDropZone.CENTER else {
+            val bounds = rect(target)
+            grid.zoneAt(index, left, top, (x - bounds.left) / bounds.width(), swap)
+        }
+        previous?.let { if (it.column == left && it.row == top && it.zone == zone) return it }
+        val changes = grid.placements(index, left, top, zone)
+        invalid = changes == null
+        val cell = changes?.get(index) ?: return null
+        return Drop(left, top, zone, cell, changes, grid.widthAfter(changes))
     }
 
-    fun rect(cell: KeyboardGridOperations.Cell) = RectF(
-        columns[cell.column].toFloat(), rows[cell.row].toFloat(),
-        columns[cell.column + cell.columnSpan].toFloat(), rows[cell.row + cell.rowSpan].toFloat()
-    )
+    /** Translate the existing key views. Keep the data and the original hit boxes untouched. */
+    fun preview(drop: Drop?, dragIndex: Int = -1, dx: Float = 0f, dy: Float = 0f) {
+        val grid = geometry ?: return
+        val source = original ?: return
+        val count = drop?.width ?: displayColumns
+        val resized = count != (previous?.width ?: displayColumns)
+        for (i in views.indices) {
+            val view = views[i] ?: continue
+            if (i != dragIndex && !resized && drop === previous && (drop != null || pending == null)) continue
+            val old = rect(source.cells[i], columns.lastIndex)
+            val cell = drop?.changes?.get(i) ?: grid.cells[i]
+            val next = if (i == dragIndex) rect(grid.cells[i]).apply { offset(dx, dy) } else rect(cell, count)
+            view.translationX = next.centerX() - old.centerX()
+            view.translationY = next.centerY() - old.centerY()
+            view.scaleX = next.width() / old.width().coerceAtLeast(1f)
+            view.scaleY = next.height() / old.height().coerceAtLeast(1f)
+            view.alpha = if (i == dragIndex) 0.72f else 1f
+            view.translationZ = if (i == dragIndex) view.context.dp(8).toFloat() else 0f
+        }
+        previous = drop
+    }
+
+    fun clear() {
+        for (view in views) {
+            if (view == null) continue
+            view.translationX = 0f
+            view.translationY = 0f
+            view.translationZ = 0f
+            view.scaleX = 1f
+            view.scaleY = 1f
+            view.alpha = 1f
+        }
+        previous = null
+        invalid = false
+    }
+
+    fun excessArea(): RectF? {
+        val count = previous?.width ?: displayColumns
+        if (count <= columns.lastIndex) return null
+        return RectF(edge(columns.lastIndex, count), rows.first().toFloat(), columns.last().toFloat(), rows.last().toFloat())
+    }
 }
 
 /** Captures editor gestures above the real preview; never sends input actions to the IME. */
@@ -62,7 +148,14 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     var onSelect: (EditorKeyPosition) -> Boolean = { false }
     var onShowInspector: () -> Unit = {}
     var onMove: (EditorKeyPosition, EditorKeyPosition) -> Unit = { _, _ -> }
-    var onGridDrop: (EditorKeyPosition, Int, Int) -> Unit = { _, _, _ -> }
+    var onGridDrop: (EditorKeyPosition, Int, Int, GridDropZone) -> Unit = { _, _, _, _ -> }
+    var swapGridKeys = false
+    var pendingRow: Int? = null
+    var structureOverflow: Boolean? = null
+        set(value) {
+            field = value
+            invalidate()
+        }
     var selected: EditorKeyPosition? = null
         set(value) {
             if (dragging != null && dragging != value) cancelDrag()
@@ -72,16 +165,20 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val selectionRect = RectF()
     private val accent = context.settingsColor(android.R.attr.colorAccent)
+    private val errorColor = context.settingsColor(androidx.appcompat.R.attr.colorError)
+    private var activeGrid: EditorGridBounds? = null
+    private var pressX = 0f
+    private var pressY = 0f
     private var dragging: EditorKeyPosition? = null
     private var dragBounds: List<EditorKeyBounds>? = null
     private val visibleRect = Rect()
     private var destination: EditorKeyPosition? = null
-    private var gridDestination: KeyboardGridOperations.Cell? = null
+    private var gridDestination: EditorGridBounds.Drop? = null
     private var insertion: RectF? = null
     private var touchX = 0f
     private var touchY = 0f
 
-    private fun hit(x: Float, y: Float) = boundsProvider().firstOrNull { it.rect.contains(x, y) }
+    private fun hit(x: Float, y: Float) = currentBounds().firstOrNull { it.rect.contains(x, y) }
     private val detector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent) = true
         override fun onSingleTapUp(e: MotionEvent): Boolean {
@@ -96,7 +193,11 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         }
         override fun onLongPress(e: MotionEvent) {
             val key = hit(e.x, e.y) ?: return
-            if (!onSelect(key.position)) return
+            if (pendingRow != null) {
+                if (key.position.row != pendingRow) return
+            } else if (!onSelect(key.position)) return
+            pressX = e.x
+            pressY = e.y
             selected = key.position
             if (!key.movable) {
                 onShowInspector()
@@ -153,16 +254,27 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     }
 
     fun refresh() {
+        activeGrid?.clear()
+        activeGrid = null
         dragBounds = null
         invalidate()
         accessibility.invalidateRoot()
     }
 
     // A dense grid may have hundreds of key views. Reuse their bounds until the preview changes.
-    private fun currentBounds() = dragBounds ?: boundsProvider().also { if (dragging != null) dragBounds = it }
+    private fun currentBounds() = dragBounds ?: boundsProvider().also { bounds ->
+        if (dragging != null || pendingRow != null) dragBounds = bounds
+        pendingRow?.let { row ->
+            activeGrid = bounds.firstOrNull { it.position.row == row }?.grid
+            activeGrid?.preview(null)
+        }
+    }
 
     override fun onDetachedFromWindow() {
         if (dragging != null) cancelDrag()
+        activeGrid?.clear()
+        activeGrid = null
+        dragBounds = null
         super.onDetachedFromWindow()
     }
 
@@ -193,7 +305,7 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
                 val to = destination
                 val cell = gridDestination
                 cancelDrag()
-                if (cell != null) onGridDrop(from, cell.column, cell.row)
+                if (cell != null) onGridDrop(from, cell.column, cell.row, cell.zone)
                 else if (to != null) onMove(from, to)
             }
             MotionEvent.ACTION_CANCEL, MotionEvent.ACTION_POINTER_DOWN -> cancelDrag()
@@ -202,7 +314,10 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
     }
 
     private fun cancelDrag() {
+        activeGrid?.clear()
+        activeGrid = null
         dragging = null
+        if (pendingRow != null) selected = null
         dragBounds = null
         destination = null
         gridDestination = null
@@ -218,18 +333,22 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         gridDestination = null
         insertion = null
         invalidate()
-        if (!getLocalVisibleRect(visibleRect) || x < visibleRect.left || x >= visibleRect.right ||
-            y < visibleRect.top || y >= visibleRect.bottom) return
         val allBounds = currentBounds()
         val source = allBounds.firstOrNull { it.position == dragging && it.movable } ?: return
-        if (allBounds.any { !it.movable && it.rect.contains(x, y) }) return
         val grid = source.grid
         if (grid != null) {
-            val cell = grid.dropAt(source.position.key, x, y) ?: return
-            gridDestination = cell
-            insertion = grid.rect(cell)
+            activeGrid = grid
+            val visible = getLocalVisibleRect(visibleRect) && x >= visibleRect.left && x < visibleRect.right &&
+                y >= visibleRect.top && y < visibleRect.bottom && allBounds.none { !it.movable && it.rect.contains(x, y) }
+            val drop = grid.dropAt(source.position.key, x, y, swapGridKeys, visible)
+            grid.preview(drop, source.position.key, x - pressX, y - pressY)
+            gridDestination = drop
+            insertion = drop?.let { grid.rect(it.cell, it.width) }
             return
         }
+        if (!getLocalVisibleRect(visibleRect) || x < visibleRect.left || x >= visibleRect.right ||
+            y < visibleRect.top || y >= visibleRect.bottom) return
+        if (allBounds.any { !it.movable && it.rect.contains(x, y) }) return
         // Even an empty slot belongs to its grid, never to the nearest ordinary row.
         if (allBounds.any { it.grid?.contains(x, y) == true }) return
         val bounds = allBounds.filter { it.movable && it.grid == null }
@@ -249,7 +368,7 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         paint.color = accent
         paint.strokeWidth = context.dp(2).toFloat()
         paint.style = Paint.Style.STROKE
-        bounds.filter { it.position == selected }.forEach {
+        bounds.filter { it.position == selected && (dragging == null || it.grid == null) }.forEach {
             selectionRect.set(it.rect)
             selectionRect.inset(context.dp(2).toFloat(), context.dp(2).toFloat())
             canvas.drawRoundRect(selectionRect, context.dp(6).toFloat(), context.dp(6).toFloat(), paint)
@@ -264,7 +383,7 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         }
         paint.style = Paint.Style.FILL
         insertion?.let { canvas.drawRoundRect(it, context.dp(2).toFloat(), context.dp(2).toFloat(), paint) }
-        if (dragging != null) {
+        if (dragging != null && activeGrid == null) {
             paint.alpha = 28
             destination?.let { target ->
                 bounds.filter { it.position.row == target.row }.forEach { canvas.drawRect(it.rect, paint) }
@@ -272,6 +391,19 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
             paint.alpha = 210
             canvas.drawCircle(touchX, touchY - context.dp(24), context.dp(14).toFloat(), paint)
             paint.alpha = 255
+        }
+        if (structureOverflow ?: activeGrid?.overflowing ?: (pendingRow != null)) {
+            paint.color = errorColor
+            activeGrid?.excessArea()?.let { area ->
+                paint.alpha = 44
+                canvas.drawRect(area, paint)
+                paint.alpha = 255
+                canvas.drawLine(area.left, area.top, area.left, area.bottom, paint)
+            }
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = context.dp(3).toFloat()
+            val inset = paint.strokeWidth / 2f
+            canvas.drawRect(inset, inset, width - inset, height - inset, paint)
         }
     }
 }

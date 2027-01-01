@@ -237,44 +237,210 @@ class KeyboardGridStructureTest {
     @Test fun gridDragCommitsTheReleaseSlotEvenWhenTheLastMoveWasElsewhere() = page { activity ->
         val callbacks = mutableListOf<String>()
         val listener = object : NoOpListener() {
-            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int) {
-                callbacks += "drop:$rowIndex:$keyIndex:$column:$row"
+            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int, zone: GridDropZone) {
+                callbacks += "drop:$rowIndex:$keyIndex:$column:$row:$zone"
             }
 
             override fun onKeyClick(rowIndex: Int, keyIndex: Int) {
                 callbacks += "key:$rowIndex:$keyIndex"
             }
         }
-        val row = mutableListOf(gridKey("Move", columns = 3, rows = 1, column = 0, row = 0))
+        val row = mutableListOf(gridKey("Move", columns = 20, rows = 1, column = 0, row = 0))
         val recycler = recycler(activity, mutableListOf(row), listener)
         activity.setContentView(recycler)
         layout(recycler, activity.dp(720), activity.dp(1100))
         val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
         val source = holder.gridHost.getChildAt(0)
-        val middle = holder.gridHost.getChildAt(1)
-        val last = holder.gridHost.getChildAt(2)
-        val downTime = SystemClock.uptimeMillis()
-        fun touch(action: Int, at: View) {
-            val target = IntArray(2).also(at::getLocationOnScreen)
-            val origin = IntArray(2).also(source::getLocationOnScreen)
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
-                target[0] + at.width / 2f, target[1] + at.height / 2f, 0)
-            try {
-                event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
-                assertTrue(source.dispatchTouchEvent(event))
-            } finally {
-                event.recycle()
-            }
+        val firstSlot = holder.gridHost.getChildAt(1)
+        val secondSlot = holder.gridHost.getChildAt(2)
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, firstSlot)
+            assertTrue(callbacks.isEmpty())
+            touch(MotionEvent.ACTION_UP, secondSlot, x = 0.95f)
         }
-        touch(MotionEvent.ACTION_DOWN, source)
-        assertTrue(source.performLongClick())
-        touch(MotionEvent.ACTION_MOVE, middle)
-        assertTrue(callbacks.isEmpty())
-        touch(MotionEvent.ACTION_UP, last)
-        assertEquals(listOf("drop:0:0:2:0"), callbacks)
+        assertEquals(listOf("drop:0:0:2:0:CENTER"), callbacks)
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, firstSlot)
+            touch(MotionEvent.ACTION_UP, holder.gridHost.getChildAt(19))
+        }
+        assertEquals(listOf("drop:0:0:2:0:CENTER"), callbacks)
         assertEquals(0f, source.translationX, 0f)
         assertEquals(1f, source.alpha, 0f)
-        assertFalse(middle.isPressed || last.isPressed)
+        assertFalse(firstSlot.isPressed || secondSlot.isPressed)
+    }
+
+    @Test fun dragShowsTheWholeReorderBeforeReleaseAndOnlySwapsInSwapMode() = page { activity ->
+        val drops = mutableListOf<Pair<Int, GridDropZone>>()
+        val listener = object : NoOpListener() {
+            var swap = false
+            override fun swapGridKeys() = swap
+
+            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int, zone: GridDropZone) {
+                drops += column to zone
+            }
+        }
+        val row = mutableListOf(
+            gridKey("A", columns = 4, rows = 1, column = 0, row = 0),
+            gridKey("B", columns = 4, rows = 1, column = 1, row = 0),
+            gridKey("C", columns = 4, rows = 1, column = 2, row = 0, columnSpan = 2)
+        )
+        val recycler = recycler(activity, mutableListOf(row), listener)
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(360), activity.dp(800))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val source = holder.gridHost.getChildAt(0)
+        val middle = holder.gridHost.getChildAt(1)
+        val wide = holder.gridHost.getChildAt(2)
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, wide)
+            assertEquals(source.left.toFloat(), middle.x, 0f)
+            assertEquals(middle.left.toFloat(), wide.x, 0f)
+            assertEquals(listOf(0, 1, 2), row.map { it["column"] })
+            assertTrue(drops.isEmpty())
+            touch(MotionEvent.ACTION_UP, wide, x = 0.95f)
+        }
+        assertEquals(0f, middle.translationX, 0f)
+        assertEquals(0f, wide.translationX, 0f)
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, wide, x = 0.95f)
+            assertTrue(middle.translationX < 0f)
+            assertTrue(wide.translationX < 0f)
+            touch(MotionEvent.ACTION_CANCEL, wide)
+        }
+        assertEquals(listOf(2 to GridDropZone.RIGHT), drops)
+        assertEquals(0f, middle.translationX, 0f)
+        assertEquals(0f, wide.translationX, 0f)
+        listener.swap = true
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, wide)
+            assertEquals(0f, middle.translationX, 0f)
+            assertEquals(source.width.toFloat(), wide.width * wide.scaleX, 0.01f)
+            touch(MotionEvent.ACTION_UP, wide)
+        }
+        assertEquals(listOf(2 to GridDropZone.RIGHT, 2 to GridDropZone.CENTER), drops)
+        assertEquals(1f, wide.scaleX, 0f)
+        assertEquals(0f, source.translationX, 0f)
+        assertEquals(1f, source.alpha, 0f)
+    }
+
+    @Test fun draggingAcrossAnOverflowingSlotRestoresTheLastPreviewAndRecovers() = page { activity ->
+        val drops = mutableListOf<Pair<Int, Int>>()
+        val previews = mutableListOf<Boolean?>()
+        val listener = object : NoOpListener() {
+            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int, zone: GridDropZone) {
+                drops += column to row
+            }
+        }
+        val row = mutableListOf(gridKey("Tall", columns = 2, rows = 2, column = 0, row = 0,
+            rowSpan = 2, rowHeights = listOf(1f, 2f)))
+        val recycler = recycler(activity, mutableListOf(row), listener)
+        (recycler.adapter as KeyboardLayoutAdapter).onGridOverflowPreview = { previews += it }
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(360), activity.dp(800))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val source = holder.gridHost.getChildAt(0)
+        val top = holder.gridHost.getChildAt(1)
+        val bottom = holder.gridHost.getChildAt(2)
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, top)
+            assertEquals(0f, top.alpha, 0f)
+            assertEquals(0f, bottom.alpha, 0f)
+            touch(MotionEvent.ACTION_MOVE, bottom)
+            assertEquals(1f, top.alpha, 0f)
+            assertEquals(1f, bottom.alpha, 0f)
+            touch(MotionEvent.ACTION_UP, bottom)
+        }
+        assertTrue(drops.isEmpty())
+        assertEquals(listOf(false, true, null), previews)
+        previews.clear()
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, bottom)
+            touch(MotionEvent.ACTION_MOVE, top)
+            assertEquals(0f, bottom.alpha, 0f)
+            touch(MotionEvent.ACTION_UP, top)
+        }
+        assertEquals(listOf(1 to 0), drops)
+        assertEquals(listOf(true, false, null), previews)
+        assertEquals(1f, top.alpha, 0f)
+        assertEquals(1f, bottom.alpha, 0f)
+    }
+
+    @Test fun overflowStaysOnTheSameLineAndOnlyThePendingGridAcceptsDrags() = page { activity ->
+        val row = mutableListOf(
+            gridKey("A", columns = 3, rows = 2, column = 0, row = 0),
+            gridKey("B", columns = 3, rows = 2, column = 0, row = 1),
+            gridKey("C", columns = 3, rows = 2, column = 1, row = 1),
+            gridKey("D", columns = 3, rows = 2, column = 2, row = 1)
+        )
+        var geometry = checkNotNull(KeyboardGridOperations.grid(row))
+        val ordinary = mutableListOf(mutableMapOf<String, Any?>("type" to "AlphabetKey", "main" to "q"))
+        val other = mutableListOf(gridKey("E", columns = 1, rows = 1, column = 0, row = 0))
+        val previews = mutableListOf<Boolean?>()
+        val clicks = mutableListOf<String>()
+        val recycler = recycler(activity, mutableListOf(row, ordinary, other), object : NoOpListener() {
+            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int, zone: GridDropZone) {
+                geometry = checkNotNull(geometry.moved(keyIndex, column, row, zone))
+            }
+
+            override fun onKeyClick(rowIndex: Int, keyIndex: Int) { clicks += "key" }
+            override fun onEditRowClick(rowIndex: Int) { clicks += "edit" }
+            override fun onGridSlotClick(rowIndex: Int, column: Int, row: Int) { clicks += "slot" }
+        })
+        val adapter = recycler.adapter as KeyboardLayoutAdapter
+        adapter.onGridOverflowPreview = { previews += it }
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        fun holder(index: Int) = recycler.findViewHolderForAdapterPosition(index) as KeyboardLayoutAdapter.RowViewHolder
+        val host = holder(0).gridHost
+        val first = host.getChildAt(1)
+        val last = host.getChildAt(3)
+        GridDrag(host.getChildAt(0)).apply {
+            touch(MotionEvent.ACTION_MOVE, first)
+            assertEquals(host.getChildAt(2).left.toFloat(), first.x, 0f)
+            assertTrue(last.x > last.left)
+            assertEquals(0f, last.translationY, 0f)
+            touch(MotionEvent.ACTION_MOVE, last, x = 2f)
+            assertEquals(0f, last.translationX, 0f)
+            touch(MotionEvent.ACTION_UP, first)
+        }
+        assertEquals(listOf(true, null, true, null), previews)
+        assertTrue(geometry.overflow)
+        adapter.pendingGrid = 0 to geometry
+        adapter.notifyRowChanged(0)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        assertEquals(4, host.columnCount)
+        assertEquals(7, host.childCount) // Four keys and three slots inside the configured width.
+        assertEquals(activity.getString(R.string.layout_editor_grid_overflow), holder(0).rowSummary.text)
+        val pushed = host.getChildAt(3)
+        val hole = host.getChildAt(4)
+        assertTrue(pushed.left > host.getChildAt(2).right)
+        assertEquals(host.getChildAt(2).top, pushed.top)
+        assertFalse(hole.isEnabled)
+        hole.performClick()
+        pushed.performClick()
+        holder(1).rowLabel.performClick()
+        val ordinaryKey = holder(1).keysFlow.getChildAt(0)
+        ordinaryKey.performClick()
+        assertFalse(ordinaryKey.performLongClick())
+        assertFalse(holder(2).gridHost.getChildAt(0).performLongClick())
+        assertTrue(clicks.isEmpty())
+
+        previews.clear()
+        GridDrag(pushed).apply {
+            touch(MotionEvent.ACTION_MOVE, hole)
+            assertEquals(0f, hole.alpha, 0f)
+            touch(MotionEvent.ACTION_CANCEL, hole)
+        }
+        assertEquals(listOf(false, null), previews)
+        assertTrue(geometry.overflow)
+        assertEquals(1f, hole.alpha, 0f)
+        GridDrag(pushed).touch(MotionEvent.ACTION_UP, hole)
+        assertFalse(geometry.overflow)
+        assertEquals(3, geometry.owner(0, 0))
+        assertEquals(0, row.first()["row"])
+        adapter.pendingGrid = null
+        ordinaryKey.performClick()
+        assertEquals(listOf("key"), clicks)
     }
 
     @Test fun gridChipKeepsParentUntilSwipeLeavesTouchSlop() = page { activity ->
@@ -312,6 +478,29 @@ class KeyboardGridStructureTest {
         dispatch(MotionEvent.ACTION_MOVE, source.width / 2f + 100f)
         assertEquals(false, parent.lastDisallow)
         dispatch(MotionEvent.ACTION_UP, source.width / 2f + 100f)
+    }
+
+    private class GridDrag(private val source: View) {
+        private val downTime = SystemClock.uptimeMillis()
+
+        init {
+            touch(MotionEvent.ACTION_DOWN, source)
+            assertTrue(source.performLongClick())
+        }
+
+        fun touch(action: Int, at: View, x: Float = 0.5f) {
+            // Aim at the original track even after a neighbour has moved or resized.
+            val target = IntArray(2).also((at.parent as View)::getLocationOnScreen)
+            val origin = IntArray(2).also(source::getLocationOnScreen)
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action,
+                target[0] + at.left + at.width * x, target[1] + at.top + at.height / 2f, 0)
+            try {
+                event.offsetLocation(-origin[0].toFloat(), -origin[1].toFloat())
+                assertTrue(source.dispatchTouchEvent(event))
+            } finally {
+                event.recycle()
+            }
+        }
     }
 
     private fun recycler(

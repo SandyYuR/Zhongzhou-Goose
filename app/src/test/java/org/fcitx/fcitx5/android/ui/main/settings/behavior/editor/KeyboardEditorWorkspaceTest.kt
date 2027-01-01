@@ -3,6 +3,7 @@ package org.fcitx.fcitx5.android.ui.main.settings.behavior.editor
 
 import android.app.Activity
 import org.fcitx.fcitx5.android.FcitxApplication
+import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Looper
@@ -161,6 +162,21 @@ class KeyboardEditorWorkspaceTest {
         assertEquals(-restoredBar.totalScrollRange, restoredBar.top)
     }
 
+    private class PreviewDrag(private val overlay: KeyboardCanvasOverlay, source: EditorKeyBounds) {
+        private val down = SystemClock.uptimeMillis()
+
+        init {
+            touch(MotionEvent.ACTION_DOWN, source.rect.centerX(), source.rect.centerY())
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ViewConfiguration.getLongPressTimeout() + 10L))
+            assertEquals(source.position, overlay.selected)
+        }
+
+        fun touch(action: Int, x: Float, y: Float) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0)
+            try { assertTrue(overlay.dispatchTouchEvent(event)) } finally { event.recycle() }
+        }
+    }
+
     @Test fun previewDragUsesGridTracksAndTheFinalVisibleDropPoint() = page { activity ->
         val settings = KeyboardGridSettings(3, 2, listOf(1f, 2f))
         val keys = listOf(settings.keyAt(0, 0).apply { put("rowSpan", 2) }, settings.keyAt(1, 0))
@@ -179,28 +195,28 @@ class KeyboardEditorWorkspaceTest {
         val overlay = KeyboardCanvasOverlay(activity).apply {
             boundsProvider = { bounds }
             onSelect = { true }
-            onGridDrop = { key, column, row -> drops.add(Triple(key, column, row)) }
+            onGridDrop = { key, column, row, _ -> drops.add(Triple(key, column, row)) }
             onMove = { key, target -> moves.add(key to target) }
         }
         val viewport = FrameLayout(activity).apply { addView(overlay, FrameLayout.LayoutParams(341, 180)) }
         activity.setContentView(viewport, ViewGroup.LayoutParams(341, 150))
         layout(viewport, 341, 150)
         fun drag(source: EditorKeyPosition, x: Float, y: Float, end: Int = MotionEvent.ACTION_UP) {
-            val from = bounds.single { it.position == source }.rect
-            val down = SystemClock.uptimeMillis()
-            fun touch(action: Int, atX: Float, atY: Float) {
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, atX, atY, 0)
-                try { overlay.dispatchTouchEvent(event) } finally { event.recycle() }
+            PreviewDrag(overlay, bounds.single { it.position == source }).apply {
+                touch(MotionEvent.ACTION_MOVE, 270f, 80f)
+                touch(end, x, y)
             }
-            touch(MotionEvent.ACTION_DOWN, from.centerX(), from.centerY())
-            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ViewConfiguration.getLongPressTimeout() + 10L))
-            assertEquals(source, overlay.selected)
-            touch(MotionEvent.ACTION_MOVE, 270f, 80f)
-            touch(end, x, y)
         }
 
         drag(tall, 50f, 130f) // Within its own lower half.
         drag(tall, 280f, 135f) // Insufficient rows for its span.
+        PreviewDrag(overlay, bounds.single { it.position == tall }).apply {
+            touch(MotionEvent.ACTION_MOVE, 280f, 135f)
+            assertTrue(grid.overflowing)
+            touch(MotionEvent.ACTION_MOVE, 280f, 160f) // Still inside the grid but clipped.
+            assertFalse(grid.overflowing)
+            touch(MotionEvent.ACTION_UP, 280f, 160f)
+        }
         drag(short, 190f, 160f) // Empty but clipped by the viewport.
         drag(short, 20f, 90f) // Auxiliary bar.
         drag(short, 190f, 20f) // Ordinary row.
@@ -211,10 +227,181 @@ class KeyboardEditorWorkspaceTest {
 
         drag(short, 240.75f, 100f) // Weighted row boundary, just left of the rounded column edge.
         drag(short, 241f, 100f)
-        drag(short, 50f, 135f) // Swapping with the bottom half resolves to the tall key's anchor.
+        drag(short, 50f, 135f) // Aiming at the bottom half still resolves to the tall key's anchor.
         drag(ordinary, 330f, 25f)
         assertEquals(listOf(Triple(short, 1, 1), Triple(short, 2, 1), Triple(short, 0, 0)), drops)
         assertEquals(listOf(ordinary to EditorKeyPosition(0, 1)), moves)
+    }
+
+    @Test fun previewGridDropUsesTheTargetEdgeAndWholeKeyAnchor() {
+        val settings = KeyboardGridSettings(4, 2)
+        val keys = listOf(
+            settings.keyAt(0, 0),
+            settings.keyAt(1, 0).apply { put("columnSpan", 2); put("rowSpan", 2) }
+        )
+        val grid = EditorGridBounds(
+            intArrayOf(0, 20, 40, 60, 80),
+            intArrayOf(0, 20, 40),
+            keys
+        )
+
+        val rightEdge = requireNotNull(grid.dropAt(0, 59f, 10f))
+        assertEquals(GridDropZone.RIGHT, rightEdge.zone)
+        assertEquals(1, rightEdge.column)
+        assertEquals(0, rightEdge.row)
+        assertEquals(KeyboardGridOperations.Cell(2, 0, 1, 1), rightEdge.cell)
+        assertEquals(KeyboardGridOperations.Cell(0, 0, 2, 2), rightEdge.changes[1])
+
+        val verticalSettings = KeyboardGridSettings(4, 3)
+        val verticalKeys = listOf(
+            verticalSettings.keyAt(0, 0),
+            verticalSettings.keyAt(0, 1).apply { put("rowSpan", 2) }
+        )
+        val verticalGrid = EditorGridBounds(
+            intArrayOf(0, 20, 40, 60, 80),
+            intArrayOf(0, 20, 40, 60),
+            verticalKeys
+        )
+        val lowerHalf = verticalGrid.dropAt(0, 10f, 59f)
+        val drop = requireNotNull(lowerHalf)
+        assertEquals(GridDropZone.LEFT, drop.zone)
+        assertEquals(0, drop.column)
+        assertEquals(1, drop.row)
+        assertEquals(0, drop.cell.column)
+        assertEquals(1, drop.cell.row)
+        assertEquals(1, drop.cell.rowSpan)
+        assertEquals(KeyboardGridOperations.Cell(1, 1, 1, 2), drop.changes[1])
+    }
+
+    /** A single key over a full row. The preview reuses the original views while a draft is pending. */
+    private inner class GridPreview(activity: Activity) {
+        private val settings = KeyboardGridSettings(3, 2, listOf(1f, 2f))
+        private val keys = listOf(settings.keyAt(0, 0)) + List(3) { settings.keyAt(it, 1) }
+        private val columns = intArrayOf(0, 100, 200, 300)
+        private val rows = intArrayOf(0, 60, 180)
+        val original = requireNotNull(KeyboardGridOperations.grid(keys))
+        var grid = EditorGridBounds(columns, rows, keys)
+        val overlay = KeyboardCanvasOverlay(activity)
+        val views = original.cells.mapIndexed { index, cell ->
+            val bounds = grid.rect(cell)
+            TextView(activity).apply {
+                text = ('A' + index).toString()
+                layoutParams = FrameLayout.LayoutParams(bounds.width().toInt(), bounds.height().toInt()).apply {
+                    leftMargin = bounds.left.toInt()
+                    topMargin = bounds.top.toInt()
+                }
+            }
+        }
+
+        init {
+            val host = FrameLayout(activity)
+            views.forEach { host.addView(it) }
+            host.addView(overlay, FrameLayout.LayoutParams(300, 180))
+            activity.setContentView(host, ViewGroup.LayoutParams(300, 180))
+            layout(host, 300, 180)
+            overlay.onSelect = { true }
+            overlay.boundsProvider = {
+                views.mapIndexed { index, view ->
+                    grid.bind(index, view)
+                    val rect = grid.projectedBounds(index) ?: RectF(view.left.toFloat(), view.top.toFloat(),
+                        view.right.toFloat(), view.bottom.toFloat())
+                    EditorKeyBounds(EditorKeyPosition(0, index), rect, view.text.toString(), false, grid = grid)
+                }
+            }
+        }
+
+        fun drag(index: Int) = PreviewDrag(overlay, overlay.boundsProvider()[index])
+
+        fun showOverflow(pending: KeyboardGridOperations.Grid) {
+            grid = EditorGridBounds(columns, rows, keys, pending)
+            overlay.pendingRow = 0
+            overlay.refresh()
+            overlay.draw(Canvas())
+        }
+    }
+
+    @Test fun previewMovesEveryNeighbourUntilReleaseAndRestoresViewsOnCancel() = page { activity ->
+        val preview = GridPreview(activity)
+        val (_, b, c, d) = preview.views
+        val drops = mutableListOf<GridDropZone>()
+        preview.overlay.onGridDrop = { _, _, _, zone -> drops += zone }
+        preview.drag(1).apply {
+            touch(MotionEvent.ACTION_MOVE, 250f, 120f) // Middle of D: C and D make room for B.
+            assertEquals(200f, b.translationX, 0f)
+            assertEquals(0f, c.x, 0f)
+            assertEquals(100f, d.x, 0f)
+            assertTrue(b.alpha < 1f && b.translationZ > 0f)
+            touch(MotionEvent.ACTION_MOVE, 201f, 120f) // Left edge of the original D slot.
+            assertEquals(0f, c.x, 0f)
+            assertEquals(200f, d.x, 0f)
+            assertTrue(drops.isEmpty())
+            touch(MotionEvent.ACTION_UP, 299f, 120f)
+        }
+        assertEquals(listOf(GridDropZone.RIGHT), drops)
+        preview.drag(1).apply {
+            touch(MotionEvent.ACTION_MOVE, 299f, 120f)
+            assertEquals(0f, c.x, 0f)
+            assertEquals(100f, d.x, 0f)
+            touch(MotionEvent.ACTION_CANCEL, 299f, 120f)
+        }
+        assertEquals(1, drops.size)
+        preview.views.forEach {
+            assertEquals(0f, it.translationX, 0f)
+            assertEquals(0f, it.translationZ, 0f)
+            assertEquals(1f, it.alpha, 0f)
+        }
+        preview.overlay.swapGridKeys = true
+        preview.drag(1).apply {
+            touch(MotionEvent.ACTION_MOVE, 250f, 120f)
+            assertEquals(100f, c.x, 0f)
+            assertEquals(0f, d.x, 0f)
+            touch(MotionEvent.ACTION_UP, 250f, 120f)
+        }
+        assertEquals(listOf(GridDropZone.RIGHT, GridDropZone.CENTER), drops)
+    }
+
+    @Test fun previewKeepsOverflowOnTheSameLineAndCanDragProjectedKeysBack() = page { activity ->
+        val preview = GridPreview(activity)
+        val (a, b, c, d) = preview.views
+        var geometry = preview.original
+        preview.overlay.onGridDrop = { key, column, row, zone ->
+            geometry = requireNotNull(geometry.moved(key.key, column, row, zone))
+        }
+        preview.drag(0).apply {
+            touch(MotionEvent.ACTION_MOVE, 50f, 120f)
+            assertTrue(preview.grid.overflowing)
+            assertEquals(RectF(225f, 0f, 300f, 180f), preview.grid.excessArea())
+            assertEquals(0.75f, d.scaleX, 0f)
+            assertEquals(262.5f, d.x + d.width / 2f, 0f)
+            assertEquals(60f, d.y, 0f)
+            assertSame(preview.original, geometry)
+            touch(MotionEvent.ACTION_UP, 50f, 120f)
+        }
+        assertTrue(geometry.overflow)
+        val pending = geometry
+        preview.showOverflow(pending)
+        assertEquals(120f, a.y + a.height / 2f, 0f)
+        assertEquals(2f, a.scaleY, 0f)
+        assertEquals(RectF(75f, 60f, 150f, 180f), preview.grid.projectedBounds(1))
+        assertEquals(0.75f, b.scaleX, 0f)
+        preview.drag(1).apply { // B now covers the original C's centre-left area.
+            touch(MotionEvent.ACTION_MOVE, 30f, 30f)
+            assertFalse(preview.grid.overflowing)
+            assertNull(preview.grid.excessArea())
+            assertEquals(100f, c.x, 0f)
+            assertEquals(200f, d.x, 0f)
+            assertEquals(1f, d.scaleX, 0f)
+            touch(MotionEvent.ACTION_CANCEL, 30f, 30f)
+        }
+        preview.overlay.draw(Canvas())
+        assertSame(pending, geometry)
+        assertTrue(preview.grid.overflowing)
+        assertEquals(0.75f, d.scaleX, 0f)
+        assertNull(preview.overlay.selected)
+        preview.drag(3).touch(MotionEvent.ACTION_UP, 30f, 30f)
+        assertFalse(geometry.overflow)
+        assertEquals(3, geometry.owner(0, 0))
+        assertEquals(listOf(0, 1, 2), List(3) { geometry.owner(it, 1) })
     }
 
     @Test fun overlayDoesNotConsumeTheSpaceReservedForTheInspector() = page { activity ->
