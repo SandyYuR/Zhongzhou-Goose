@@ -79,6 +79,24 @@ class WebDavConfigTest {
     }
 
     @Test
+    fun relativePathOfMatchesDecodedSegmentsWithinTheSelectedCollection() {
+        val config = WebDavConfig("https://example.com/dav/user%40example.org/", "资料 (A+B)", "", "")
+        val root = "/dav/user@example.org/资料%20(A+B)"
+        assertEquals("", config.relativePathOf(root, includeRoot = true))
+        assertEquals("Phone/词.userdb.tsv", config.relativePathOf("$root/Phone/词.userdb.tsv"))
+        assertEquals("a%2Fb", config.relativePathOf("$root/a%252Fb"))
+        assertNull(config.relativePathOf("$root-extra/Phone/词.userdb.tsv"))
+        assertNull(config.relativePathOf("$root/a%2Fb"))
+        assertNull(config.relativePathOf("$root/%2e."))
+        assertNull(config.relativePathOf("$root/a//b"))
+        assertNull(config.relativePathOf("$root/a%5cb"))
+        assertNull(config.relativePathOf(root.replace("+", "%20"), includeRoot = true))
+        val top = WebDavConfig("https://example.com/", "", "", "")
+        assertEquals("", top.relativePathOf("/", includeRoot = true))
+        assertEquals("Phone/file", top.relativePathOf("/Phone/file"))
+    }
+
+    @Test
     fun relativePathOfRejectsTraversalAndEncodedSeparators() {
         val config = WebDavConfig("https://example.com/dav/", "sync", "", "")
         assertNull(config.relativePathOf("/dav/sync/../private.txt"))
