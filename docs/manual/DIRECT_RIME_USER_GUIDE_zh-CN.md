@@ -23,7 +23,7 @@ APK 内置普通 **librime**。升级内置引擎需要更新中州鹅 APK。万
 
 万象等方案的 YAML、词典、Lua 脚本和模型由方案自己维护，按方案说明更新文件并部署。方案脚本、Lua 运行时与 librime-lua 插件是不同层次，升级其中一项不会自动更新另外两项。升级前保留自定义补丁和用户数据备份。
 
-在「中州韵引擎变体」查看本机 APK 的内置系列和核心提交，外部引擎的版本和摘要显示在其各自条目中。[引擎更新流程](../maintainer/engine-update.md)
+在「中州韵引擎变体」查看本机 APK 的内置引擎版本和核心提交，外部引擎的版本和摘要显示在其各自条目中。[引擎更新流程](../maintainer/engine-update.md)
 
 开发者可在 Windows 本机修改引擎并生成独立 Debug 包，操作见[本地引擎开发](../maintainer/local-engine-development.md)。这类开发包以构建时保存的 `sdk-manifest.json` 源树和摘要为准，不改变日用发行包的版本锁。
 

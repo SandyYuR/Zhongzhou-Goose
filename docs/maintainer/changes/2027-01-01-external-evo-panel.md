@@ -17,6 +17,8 @@
 
 ## 验证记录
 
-本地普通 SDK 下 143 项定向 JVM 测试及 3 项原生契约通过。x86_64 Debug 通过 APK 白名单与链接审计，AndroidTest Kotlin 编译通过。仓库工具测试 35 项通过。
+本地普通 SDK 下 4,886 项应用 JVM 测试及 3 项原生契约测试通过。x86_64 Debug 对应 `0bdb6e989`，通过 APK 白名单与链接审计，AndroidTest Kotlin 编译通过。仓库工具测试 35 项通过。
+
+默认代码的 10 项自动任务通过，含两种 64 位 ABI 的签名 Release 构建。设备报告共 150 项，失败、错误和跳过均为零。API 35 单独运行 1 项真实外置 EVO 测试，随后执行 101 项前端测试，覆盖辅助候选高度、外侧圆角、只读提示和九键触摸。API 37 另有 16 项设置页测试，API 34、35、36、37 各有 8 项返回导航测试。
 
 [默认代码 Commit CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/53157612639) · [内置 EVO PR CI](https://github.com/SandyYuR/Zhongzhou-Goose/actions/runs/53157837415)
