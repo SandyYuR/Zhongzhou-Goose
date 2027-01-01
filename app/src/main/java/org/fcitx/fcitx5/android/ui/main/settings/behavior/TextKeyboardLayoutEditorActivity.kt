@@ -541,6 +541,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     private val inspector: KeyboardKeyInspector by lazy {
         KeyboardKeyInspector(this).apply {
             resultHost = inlineKeyResults
+            canEditStructure = { pendingGrid == null }
             onEditGeometry = { openSelectedGridGeometryEditor() }
             onDraft = { draft ->
                 val position = selectedKey
@@ -558,7 +559,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
                     }
                 }
             }
-            onDone = { if (finishInlineEdit()) clearKeySelection() }
+            onDone = { if (finishKeyDraft()) clearKeySelection() }
             onCancel = { cancelInlineEdit() }
             onCopy = { if (selectedKey?.isAuxBarSelection() == true) duplicateSelectedAuxBarKey() else duplicateSelectedKey() }
             canSwapSwipes = {
@@ -629,7 +630,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
             addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab) {
                     val next = EditorPanel.entries.getOrElse(tab.position) { EditorPanel.KEY }
-                    if ((pendingGrid == null || next == EditorPanel.ASSISTANT) && !finishInlineEdit()) {
+                    if ((next == EditorPanel.ASSISTANT && pendingGrid != null) || !finishKeyDraft()) {
                         post { getTabAt(editorPanel.ordinal)?.select() }
                         return
                     }
@@ -771,9 +772,10 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun selectKey(position: EditorKeyPosition, reveal: Boolean = true, formState: Bundle? = null): Boolean {
+        if (pendingGrid != null && pendingGrid?.first != position.row) return false
         val entry = currentEditingLayoutKey() ?: return false
         if (selectedKey != position || selectedLayoutKey != entry) {
-            if (!finishInlineEdit()) return false
+            if (!finishKeyDraft()) return false
             val config = if (position.isAuxBarSelection()) effectiveAuxBarConfig(entry) ?: return false else null
             val key = when {
                 config == null -> currentRowsRef.getOrNull(position.row)?.getOrNull(position.key) ?: return false
@@ -959,8 +961,11 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
         bindKeyInspector(position, draft)
     }
 
-    private fun finishInlineEdit(): Boolean {
-        if (pendingGrid != null) return false
+    // A pending grid addresses keys by their original indices. Limit structural changes and
+    // layout switches until it fits, while allowing edits to those keys between drags.
+    private fun finishInlineEdit(): Boolean = pendingGrid == null && finishKeyDraft()
+
+    private fun finishKeyDraft(): Boolean {
         if (!inspector.validate()) return false
         if (inlineTransactionActive) {
             inlineTransactionActive = false
@@ -1144,6 +1149,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun deleteSelectedKey() {
+        if (pendingGrid != null) return
         val position = selectedKey ?: return
         // Deleting also intentionally discards an unfinished field on this key.
         inlineTransactionActive = false
@@ -2118,7 +2124,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun attemptExit() {
-        if (pendingGrid == null && !finishInlineEdit()) return
+        if (!finishKeyDraft()) return
         if (selectedKey != null) { clearKeySelection(); return }
         // While a profile switch is still reading its file, the in-memory entries are not user
         // edits; prompting about them would be noise.
@@ -3421,7 +3427,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun openInlineAuxBarKeyEditor() {
-        if (!stateLoaded) return
+        if (!stateLoaded || pendingGrid != null) return
         val entry = currentEditingLayoutKey() ?: return
         val config = effectiveAuxBarConfig(entry) ?: return
         val t9 = config.usesT9Keys()
@@ -3535,8 +3541,8 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
 
     private fun moveGridKey(source: EditorKeyPosition, column: Int, row: Int, zone: GridDropZone): Boolean {
         val pending = pendingGrid
-        if (pending == null && !finishInlineEdit()) return false
         if (pending != null && pending.first != source.row) return false
+        if (!finishKeyDraft()) return false
         val keys = currentRowsRef.getOrNull(source.row) ?: return false
         val grid = pending?.second ?: KeyboardGridOperations.grid(keys) ?: return false
         val moved = grid.moved(source.key, column, row, zone) ?: return false
@@ -4367,6 +4373,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun openAuxBarDialog() {
+        if (pendingGrid != null) return
         if (selectedKey?.isAuxBarSelection() == true) clearKeySelection()
         val layoutName = currentEditingLayoutKey()?.let(LayoutJsonUtils::auxBarOwnerKey) ?: return
         // Mode-only children keep their own setting without changing the existing aux-bar owner.
@@ -5450,7 +5457,7 @@ class TextKeyboardLayoutEditorActivity : SettingsUiActivity() {
     }
 
     private fun restoreHistory(redo: Boolean) {
-        if (pendingGrid == null && !finishInlineEdit()) return
+        if (!finishKeyDraft()) return
         restoringHistory = true
         try {
             clearKeySelection()

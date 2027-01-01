@@ -87,15 +87,16 @@ internal object KeyboardGridOperations {
                 val swap = mapOf(index to source.at(target), targetIndex to target.at(source))
                 return if (fitsSwap(swap)) swap else mapOf(index to target, targetIndex to source)
             }
-            if (column >= settings.columns) return null
             val changes = if (target == null) {
+                // Extra columns expose displaced keys for editing, not empty drop slots.
+                if (column >= settings.columns) return null
                 val placed = source.copy(column = column, row = row)
                 push(index, placed, forward = true) ?: return null
             } else {
                 insert(index, target, zone) ?: return null
             }
             if (overflow) closeOverflowGap(index, changes)
-            return changes
+            return changes.takeIf { widthAfter(it) <= dragWidthLimit(settings) }
         }
 
         private fun fitsSwap(swap: Map<Int, Cell>): Boolean {
@@ -117,11 +118,8 @@ internal object KeyboardGridOperations {
             val boundary = if (after) target.right else target.column
             val aligned = source.row == target.row
             if (aligned && boundary in source.column..source.right) return mutableMapOf()
-            if (source.rowSpan > 1 && (aligned || isNarrowDivider(source, target))) {
-                letterSlots(index, target, after)?.let { return it }
-            }
-            // Prefer sliding into the hole left by the lifted key. On a new row,
-            // push to the right unless there is better use of space on the left.
+            // Every key, including a single-cell gesture key, is an independent anchor.
+            // Prefer sliding into the lifted key's gap, or to the right on a different row.
             val positive = !aligned || source.column >= boundary
             fun trySide(forward: Boolean): MutableMap<Int, Cell>? {
                 val left = if (forward) boundary else boundary - source.columnSpan
@@ -131,41 +129,6 @@ internal object KeyboardGridOperations {
             if (first != null && widthAfter(first) <= settings.columns) return first
             val second = trySide(!positive) ?: return first
             return if (first == null || widthAfter(second) < widthAfter(first)) second else first
-        }
-
-        private fun isNarrowDivider(source: Cell, target: Cell) =
-            target.row in source.rows && target.bottom <= source.bottom &&
-                target.rowSpan < source.rowSpan && target.columnSpan < source.columnSpan
-
-        /** Full letter rows can have independent one-cell gesture keys between each pair.
-         * Slide across the matching slots without consuming those narrow keys or empty space. */
-        private fun letterSlots(index: Int, target: Cell, after: Boolean): MutableMap<Int, Cell>? {
-            val source = cells[index]
-            val slots = leftToRight.filter {
-                val c = cells[it]
-                c.row == source.row && c.rowSpan == source.rowSpan && c.columnSpan == source.columnSpan
-            }
-            if (slots.size < 2) return null
-            val from = slots.indexOf(index)
-            val boundary = if (after) target.right else target.column
-            val insertion = slots.count { cells[it].column < boundary }
-            val to = if (insertion > from) insertion - 1 else insertion
-            val first = minOf(from, to)
-            val last = maxOf(from, to)
-            if (target.rowSpan == source.rowSpan && target.columnSpan != source.columnSpan) return null
-            if (target.rowSpan != source.rowSpan && target.columnSpan >= source.columnSpan) return null
-            for (i in first until last) {
-                val gap = cells[slots[i]].right until cells[slots[i + 1]].column
-                for (x in gap) for (y in source.rows) {
-                    val between = cells.getOrNull(owner(x, y)) ?: return null
-                    if (between.rowSpan >= source.rowSpan || between.columnSpan >= source.columnSpan) return null
-                }
-            }
-            if (from == to) return mutableMapOf()
-            val changes = mutableMapOf(index to cells[slots[to]])
-            val step = if (from < to) 1 else -1
-            for (i in first..last) if (i != from) changes[slots[i]] = cells[slots[i - step]]
-            return changes
         }
 
         /** Moving neighbours keep their own spans. A tall key must clear the furthest
@@ -239,9 +202,11 @@ internal object KeyboardGridOperations {
         return build(settings, cells)?.takeUnless { it.overflow }
     }
 
+    private fun dragWidthLimit(settings: KeyboardGridSettings) = settings.columns * (settings.rows + 1)
+
     private fun build(settings: KeyboardGridSettings, cells: List<Cell>): Grid? {
         val columns = maxOf(settings.columns, cells.maxOf { it.right })
-        if (columns > settings.columns * (settings.rows + 1)) return null
+        if (columns > dragWidthLimit(settings)) return null
         val slots = IntArray(columns * settings.rows) { -1 }
         cells.forEachIndexed { index, cell ->
             if (cell.columnSpan !in 1..settings.columns || cell.rowSpan !in 1..settings.rows ||

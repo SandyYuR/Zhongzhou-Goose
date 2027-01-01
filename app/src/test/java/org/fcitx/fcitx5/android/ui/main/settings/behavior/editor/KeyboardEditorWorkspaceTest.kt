@@ -312,6 +312,14 @@ class KeyboardEditorWorkspaceTest {
 
         fun drag(index: Int) = PreviewDrag(overlay, overlay.boundsProvider()[index])
 
+        fun tap(x: Float, y: Float) {
+            val time = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                val event = MotionEvent.obtain(time, time, action, x, y, 0)
+                try { assertTrue(overlay.dispatchTouchEvent(event)) } finally { event.recycle() }
+            }
+        }
+
         fun showOverflow(pending: KeyboardGridOperations.Grid) {
             grid = EditorGridBounds(columns, rows, keys, pending)
             overlay.pendingRow = 0
@@ -380,6 +388,12 @@ class KeyboardEditorWorkspaceTest {
         assertTrue(geometry.overflow)
         val pending = geometry
         preview.showOverflow(pending)
+        val selections = mutableListOf<EditorKeyPosition>()
+        preview.overlay.onSelect = { selections.add(it) }
+        preview.tap(262f, 120f) // D is now outside the original grid in the red strip.
+        assertEquals(EditorKeyPosition(0, 3), preview.overlay.selected)
+        preview.tap(40f, 120f) // A is projected over the space originally occupied by B.
+        assertEquals(EditorKeyPosition(0, 0), preview.overlay.selected)
         assertEquals(120f, a.y + a.height / 2f, 0f)
         assertEquals(2f, a.scaleY, 0f)
         assertEquals(RectF(75f, 60f, 150f, 180f), preview.grid.projectedBounds(1))
@@ -397,7 +411,8 @@ class KeyboardEditorWorkspaceTest {
         assertSame(pending, geometry)
         assertTrue(preview.grid.overflowing)
         assertEquals(0.75f, d.scaleX, 0f)
-        assertNull(preview.overlay.selected)
+        assertEquals(EditorKeyPosition(0, 1), preview.overlay.selected)
+        assertEquals(listOf(3, 0, 1), selections.map { it.key })
         preview.drag(3).touch(MotionEvent.ACTION_UP, 30f, 30f)
         assertFalse(geometry.overflow)
         assertEquals(3, geometry.owner(0, 0))

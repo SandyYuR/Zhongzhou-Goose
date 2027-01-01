@@ -365,7 +365,35 @@ class KeyboardGridStructureTest {
         assertEquals(1f, bottom.alpha, 0f)
     }
 
-    @Test fun overflowStaysOnTheSameLineAndOnlyThePendingGridAcceptsDrags() = page { activity ->
+    @Test fun sameRowDragMovesInterveningNarrowKeysAndCanTargetTheirIndividualRows() = page { activity ->
+        val row = mutableListOf(
+            gridKey("Q", columns = 7, rows = 4, column = 0, row = 0, columnSpan = 3, rowSpan = 3),
+            gridKey("W", columns = 7, rows = 4, column = 4, row = 0, columnSpan = 3, rowSpan = 3)
+        )
+        for (y in 0..2) row += gridKey("", columns = 7, rows = 4, column = 3, row = y)
+        val drops = mutableListOf<Pair<Int, Int>>()
+        val recycler = recycler(activity, mutableListOf(row), object : NoOpListener() {
+            override fun onGridDrop(rowIndex: Int, keyIndex: Int, column: Int, row: Int, zone: GridDropZone) {
+                drops += column to row
+            }
+        })
+        activity.setContentView(recycler)
+        layout(recycler, activity.dp(720), activity.dp(1100))
+        val holder = recycler.findViewHolderForAdapterPosition(0) as KeyboardLayoutAdapter.RowViewHolder
+        val host = holder.gridHost
+        val source = host.getChildAt(0)
+        GridDrag(source).apply {
+            touch(MotionEvent.ACTION_MOVE, host.getChildAt(1))
+            for (i in 2..4) {
+                assertEquals(source.left.toFloat(), host.getChildAt(i).x, 0f)
+                assertEquals(0f, host.getChildAt(i).translationY, 0f)
+            }
+            touch(MotionEvent.ACTION_UP, host.getChildAt(3))
+        }
+        assertEquals(listOf(3 to 1), drops)
+    }
+
+    @Test fun overflowStaysOnTheSameLineAndOnlyThePendingGridAcceptsKeyTapsAndDrags() = page { activity ->
         val row = mutableListOf(
             gridKey("A", columns = 3, rows = 2, column = 0, row = 0),
             gridKey("B", columns = 3, rows = 2, column = 0, row = 1),
@@ -382,7 +410,7 @@ class KeyboardGridStructureTest {
                 geometry = checkNotNull(geometry.moved(keyIndex, column, row, zone))
             }
 
-            override fun onKeyClick(rowIndex: Int, keyIndex: Int) { clicks += "key" }
+            override fun onKeyClick(rowIndex: Int, keyIndex: Int) { clicks += "key:$rowIndex:$keyIndex" }
             override fun onEditRowClick(rowIndex: Int) { clicks += "edit" }
             override fun onGridSlotClick(rowIndex: Int, column: Int, row: Int) { clicks += "slot" }
         })
@@ -415,20 +443,29 @@ class KeyboardGridStructureTest {
         val hole = host.getChildAt(4)
         assertTrue(pushed.left > host.getChildAt(2).right)
         assertEquals(host.getChildAt(2).top, pushed.top)
+        assertEquals(3, geometry.owner(3, 1))
+        pushed.performClick()
+        host.getChildAt(0).performClick()
+        assertEquals(listOf("key:0:3", "key:0:0"), clicks)
+        clicks.clear()
         assertFalse(hole.isEnabled)
         hole.performClick()
-        pushed.performClick()
+        holder(0).rowLabel.performClick()
         holder(1).rowLabel.performClick()
         val ordinaryKey = holder(1).keysFlow.getChildAt(0)
         ordinaryKey.performClick()
         assertFalse(ordinaryKey.performLongClick())
-        assertFalse(holder(2).gridHost.getChildAt(0).performLongClick())
+        val otherGridKey = holder(2).gridHost.getChildAt(0)
+        otherGridKey.performClick()
+        assertFalse(otherGridKey.performLongClick())
         assertTrue(clicks.isEmpty())
 
         previews.clear()
         GridDrag(pushed).apply {
             touch(MotionEvent.ACTION_MOVE, hole)
             assertEquals(0f, hole.alpha, 0f)
+            host.getChildAt(0).performClick()
+            assertTrue(clicks.isEmpty())
             touch(MotionEvent.ACTION_CANCEL, hole)
         }
         assertEquals(listOf(false, null), previews)
@@ -440,7 +477,7 @@ class KeyboardGridStructureTest {
         assertEquals(0, row.first()["row"])
         adapter.pendingGrid = null
         ordinaryKey.performClick()
-        assertEquals(listOf("key"), clicks)
+        assertEquals(listOf("key:1:0"), clicks)
     }
 
     @Test fun gridChipKeepsParentUntilSwipeLeavesTouchSlop() = page { activity ->

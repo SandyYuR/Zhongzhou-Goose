@@ -85,32 +85,90 @@ class KeyboardGridOperationsTest {
         assertEquals(GridDropZone.RIGHT, grid.zoneAt(3, 1, 0, 0.95f, swap = false))
     }
 
-    @Test fun alphabetInsertionKeepsTheUnlabeledGestureKeysInTheirOriginalCells() {
-        val settings = KeyboardGridSettings(16, 3)
-        fun letter(column: Int, label: String) = settings.keyAt(column, 0).apply {
-            put("columnSpan", 3)
-            put("rowSpan", 3)
-            put("label", label)
-        }
-        val keys = buildList {
-            addAll(listOf(letter(0, "Q"), letter(4, "W"), letter(8, "E"), letter(12, "R")))
-            for (row in 0..2) for (column in 3..15 step 4) {
-                add(settings.keyAt(column, row).apply { put("tap", column) })
+    // Two adjacent letter rows from cc_grid_4. Each gap contains three independent keys.
+    private fun mixedLetterRows(): List<MutableMap<String, Any?>> {
+        val settings = KeyboardGridSettings(48, 15)
+        return buildList {
+            for ((top, letters) in listOf(3 to "QWERTYUIOP[]", 6 to "ASDFGHJKL;'\\")) {
+                letters.forEachIndexed { i, letter ->
+                    add(settings.keyAt(i * 4, top).apply {
+                        put("columnSpan", 3)
+                        put("rowSpan", 3)
+                        put("label", letter.toString())
+                    })
+                }
+                for (row in top..top + 2) for (column in 3..47 step 4) {
+                    add(settings.keyAt(column, row).apply {
+                        put("label", "")
+                        put("tap", mapOf("text" to letters[column / 4].lowercase()))
+                    })
+                }
             }
         }
-        val grid = requireNotNull(KeyboardGridOperations.grid(keys))
-        val moved = KeyboardGridOperations.planDrop(keys, 0, 8, 0, GridDropZone.RIGHT)!!
+    }
 
-        assertEquals(listOf(8, 0, 4, 12), moved.take(4).map { it["column"] })
-        assertEquals(listOf("Q", "W", "E", "R"), moved.take(4).map { it["label"] })
-        assertEquals(keys.drop(4), moved.drop(4))
-        // The three separate gesture keys after E are one insertion boundary for a letter.
-        for (row in 0..2) {
-            for (x in listOf(0.05f, 0.5f, 0.95f)) {
-                val zone = grid.zoneAt(0, 11, row, x, swap = false)
-                assertEquals(moved, grid.moved(0, 11, row, zone)?.applyTo(keys))
+    @Test fun sameRowInsertionSlidesBothLargeLettersAndEveryInterveningGestureKey() {
+        val keys = mixedLetterRows()
+        val grid = requireNotNull(KeyboardGridOperations.grid(keys))
+        val right = grid.zoneAt(0, 12, 3, 0.5f, swap = false)
+        val moved = requireNotNull(grid.moved(0, 12, 3, right))
+        assertEquals(listOf(12, 1, 5, 9), moved.cells.take(4).map { it.column })
+        val left = grid.zoneAt(3, 0, 3, 0.5f, swap = false)
+        val reversed = requireNotNull(grid.moved(3, 0, 3, left))
+        assertEquals(listOf(3, 7, 11, 0), reversed.cells.take(4).map { it.column })
+        for (row in 3..5) {
+            for (column in 3..11 step 4) {
+                assertEquals(grid.owner(column, row), moved.owner(column - 3, row))
+                assertEquals(grid.owner(column, row), reversed.owner(column + 3, row))
             }
+            assertEquals(grid.owner(15, row), moved.owner(15, row))
         }
+        assertEquals(keys.map { it - "column" }, moved.applyTo(keys)?.map { it - "column" })
+    }
+
+    @Test fun eachGestureCellIsAnIndependentDropAnchorAndTheLiftedLetterCanReturn() {
+        val keys = mixedLetterRows()
+        val grid = requireNotNull(KeyboardGridOperations.grid(keys))
+        for (row in 3..5) {
+            val zone = grid.zoneAt(0, 11, row, 0.5f, swap = false)
+            val moved = requireNotNull(grid.moved(0, 11, row, zone))
+            val column = if (row == 3) 9 else 11
+            assertEquals(KeyboardGridOperations.Cell(column, row, 3, 3), moved.cells[0])
+            if (row == 3) {
+                assertFalse(moved.overflow)
+                assertEquals(grid.owner(11, row), moved.owner(8, row))
+                continue
+            }
+            assertEquals(51, moved.width)
+            assertNull(moved.applyTo(keys))
+            assertEquals(grid.owner(11, row), moved.owner(14, row))
+            assertEquals(grid.owner(11, row - 1), moved.owner(11, row - 1))
+            val resolved = requireNotNull(moved.moved(0, 0, 3, GridDropZone.CENTER))
+            assertEquals(keys, resolved.applyTo(keys))
+        }
+    }
+
+    @Test fun leftShiftAbsorbsGapsAndChecksEveryRowOfABridgingKey() {
+        val settings = KeyboardGridSettings(10, 3)
+        fun rectangle(column: Int, row: Int, width: Int, height: Int) = settings.keyAt(column, row).apply {
+            put("columnSpan", width)
+            put("rowSpan", height)
+        }
+        val keys = listOf(
+            rectangle(0, 0, 3, 2), settings.keyAt(3, 0), settings.keyAt(3, 1),
+            rectangle(4, 0, 2, 3), rectangle(7, 0, 2, 2), rectangle(0, 2, 2, 1)
+        )
+        val grid = requireNotNull(KeyboardGridOperations.grid(keys))
+        val shifted = requireNotNull(grid.moved(0, 7, 0, GridDropZone.RIGHT))
+        assertEquals(listOf(6, 1, 1, 2, 4, 0), shifted.cells.map { it.column })
+        assertFalse(shifted.overflow)
+
+        // One less free cell on the bottom row blocks the left shift of the tall neighbour.
+        val blocked = requireNotNull(KeyboardGridOperations.grid(keys.dropLast(1) + rectangle(0, 2, 3, 1)))
+        val pending = requireNotNull(blocked.moved(0, 7, 0, GridDropZone.RIGHT))
+        assertTrue(pending.overflow)
+        assertEquals(9, pending.cells[0].column)
+        assertEquals(blocked.cells.drop(1), pending.cells.drop(1))
     }
 
     private fun numpadWithTallReturn(): List<MutableMap<String, Any?>> {
@@ -221,6 +279,23 @@ class KeyboardGridOperationsTest {
         // Moving the inserted key back instead must close the gap in the overfull row.
         val reversed = requireNotNull(restored.moved(5, 1, 1, GridDropZone.CENTER))
         assertEquals(keys, reversed.applyTo(keys))
+    }
+
+    @Test fun displacedKeysRemainInsertionTargetsButEmptyExtraColumnsAreNotSlots() {
+        val keys = List(8) { key(it % 4, it / 4) }
+        val grid = requireNotNull(KeyboardGridOperations.grid(keys))
+        val pending = requireNotNull(grid.moved(5, 1, 0, GridDropZone.LEFT))
+        assertEquals(3, pending.owner(4, 0))
+        assertNull(pending.placements(0, 4, 1, GridDropZone.CENTER))
+
+        val zone = pending.zoneAt(0, 4, 0, 0.5f, swap = false)
+        val reordered = requireNotNull(pending.moved(0, 4, 0, zone))
+        assertEquals(listOf(5, 1, 2, 3, 0), (0..4).map { reordered.owner(it, 0) })
+        assertNull(reordered.applyTo(keys))
+        val resolved = requireNotNull(reordered.moved(0, 1, 1, GridDropZone.CENTER))
+        assertFalse(resolved.overflow)
+        assertEquals(0, resolved.owner(1, 1))
+        assertEquals(resolved.cells, KeyboardGridOperations.grid(requireNotNull(resolved.applyTo(keys)))?.cells)
     }
 
     @Test fun draggingATallKeyToAnotherRowInsertsHorizontallyAcrossTheWholeTarget() {

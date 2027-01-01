@@ -127,6 +127,12 @@ class KeyboardLayoutAdapter(
     private val RowViewHolder.editablePosition: Int?
         get() = bindingAdapterPosition.takeIf { pendingGrid == null && it in rows.indices }
 
+    private fun RowViewHolder.canInteractWithGrid(rowIndex: Int, grid: Grid): Boolean {
+        if (gridDragState.active || bindingAdapterPosition != rowIndex || rowIndex !in rows.indices) return false
+        val pending = pendingGrid ?: return !grid.overflow
+        return pending.first == rowIndex && pending.second === grid
+    }
+
     /**
      * Setup row drag trigger - must be called after adapter is created
      */
@@ -768,7 +774,7 @@ class KeyboardLayoutAdapter(
                 setTextColor(context.settingsColor(androidx.appcompat.R.attr.colorError))
             }
             setOnClickListener {
-                if (!gridDragState.active) holder.editablePosition?.let { listener.onKeyClick(it, keyIndex) }
+                if (holder.canInteractWithGrid(rowIndex, grid)) listener.onKeyClick(rowIndex, keyIndex)
             }
             setOnTouchListener { view, event ->
                 when (event.actionMasked) {
@@ -828,12 +834,11 @@ class KeyboardLayoutAdapter(
                 }
             }
             setOnLongClickListener {
-                val adapterPosition = holder.bindingAdapterPosition
-                if (adapterPosition != rowIndex || gridDragState.active || pendingGrid?.let { it.second !== grid } == true) {
+                if (!holder.canInteractWithGrid(rowIndex, grid)) {
                     false
                 } else {
                     startGridDrag(
-                        rowIndex = adapterPosition,
+                        rowIndex = rowIndex,
                         keyIndex = keyIndex,
                         grid = grid,
                         tracks = tracks,

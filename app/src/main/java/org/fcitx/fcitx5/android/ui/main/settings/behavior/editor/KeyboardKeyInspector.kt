@@ -21,6 +21,7 @@ internal class KeyboardKeyInspector(context: Context) : LinearLayout(context) {
     var onDone: () -> Unit = {}
     var onCancel: () -> Unit = {}
     var onCopy: () -> Unit = {}
+    var canEditStructure: () -> Boolean = { true }
     /** Opens the position/span editor for a key in an explicit grid section. */
     var onEditGeometry: () -> Unit = {}
     var canSwapSwipes: () -> Boolean = { false }
@@ -47,23 +48,24 @@ internal class KeyboardKeyInspector(context: Context) : LinearLayout(context) {
     }
 
     private fun showKeyMenu() {
+        val allowStructure = canEditStructure()
         PopupMenu(context, moreButton).apply {
-            if (geometryEditable) {
+            if (geometryEditable && allowStructure) {
                 menu.add(R.string.layout_editor_key_geometry).setOnMenuItemClickListener {
                     if (validate()) onEditGeometry()
                     true
                 }
-            } else if (!auxiliary) {
+            } else if (!auxiliary && allowStructure) {
                 menu.add(R.string.layout_editor_move_left).setOnMenuItemClickListener { if (validate()) onStepMove(-1); true }
                 menu.add(R.string.layout_editor_move_right).setOnMenuItemClickListener { if (validate()) onStepMove(1); true }
             }
-            menu.add(R.string.layout_editor_copy_key).setOnMenuItemClickListener { if (validate()) onCopy(); true }
+            if (allowStructure) menu.add(R.string.layout_editor_copy_key).setOnMenuItemClickListener { if (validate()) onCopy(); true }
             menu.add(Menu.NONE, R.string.layout_editor_swap_key_swipes, Menu.NONE, R.string.layout_editor_swap_key_swipes).apply {
                 isEnabled = canSwapSwipes()
                 setOnMenuItemClickListener { if (validate()) onSwapSwipes(); true }
             }
-            menu.add(R.string.layout_editor_delete_key).setOnMenuItemClickListener { onDelete(); true }
-            if (!auxiliary) {
+            if (allowStructure) menu.add(R.string.layout_editor_delete_key).setOnMenuItemClickListener { onDelete(); true }
+            if (!auxiliary && allowStructure) {
                 val settings = if (geometryEditable) R.string.layout_editor_grid_settings else R.string.layout_editor_row_settings
                 menu.add(settings).setOnMenuItemClickListener { if (validate()) onRowSettings(); true }
             }

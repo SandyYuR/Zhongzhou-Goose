@@ -160,7 +160,10 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         set(value) {
             if (dragging != null && dragging != value) cancelDrag()
             field = value
-            refresh()
+            // A selection changes the outline only. Resetting the grid here would briefly
+            // put every projected key back at its saved position between consecutive taps.
+            invalidate()
+            accessibility.invalidateRoot()
         }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val selectionRect = RectF()
@@ -193,9 +196,7 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         }
         override fun onLongPress(e: MotionEvent) {
             val key = hit(e.x, e.y) ?: return
-            if (pendingRow != null) {
-                if (key.position.row != pendingRow) return
-            } else if (!onSelect(key.position)) return
+            if (!onSelect(key.position)) return
             pressX = e.x
             pressY = e.y
             selected = key.position
@@ -317,7 +318,6 @@ internal class KeyboardCanvasOverlay(context: Context) : View(context) {
         activeGrid?.clear()
         activeGrid = null
         dragging = null
-        if (pendingRow != null) selected = null
         dragBounds = null
         destination = null
         gridDestination = null
