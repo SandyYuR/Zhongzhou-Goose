@@ -1,0 +1,32 @@
+{
+  "base": "a45dddfdf13e7d07578289504a5473bb3e65779e",
+  "head": "28b47b4758fd9ff18c072268c84260d9b8566d9c",
+  "code_tree": "9cf8c241c62baa55100df2db761f18854568e86d",
+  "documentation_baseline": "129e88fc0bc8f335f05f76718c201e1cc0cd20c7",
+  "generated": "2026-12-31",
+  "commits": [
+    {
+      "sha": "28b47b4758fd9ff18c072268c84260d9b8566d9c",
+      "subject": "功能(AI助手): 适配 Foxy 按钮行并移植 Codex 兼容",
+      "files": [
+        "app/src/main/assets/bundled/js-apps/llm-assistant.js",
+        "app/src/main/assets/bundled/js-apps/llm-assistant.json",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/voice/js/JsAppDialog.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppBundledProviderTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppButtonLabelTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/JsAppContractTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/LlmAssistantContracts.test.mjs",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/voice/js/LlmAssistantServicesTest.kt"
+      ],
+      "documentation": [
+        "features/ai-assistant.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2026-12-31-foxy-llm-assistant-codex-adaptation.md",
+        "maintainer/changes/commit-map-2026-12-31-foxy-llm-assistant-codex-adaptation.json",
+        "maintainer/changes/index.md",
+        "maintainer/evidence.md",
+        ".vitepress/navigation.ts"
+      ]
+    }
+  ]
+}
