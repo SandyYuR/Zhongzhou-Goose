@@ -7,5 +7,6 @@
     <string name="rime_setting_fixed_value">%1$s · 固定</string>
     <string name="rime_settings_selected_count">已选 %1$d 项</string>
     <string name="rime_schema_keyboard">键盘套装</string>
+    <string name="rime_schema_keyboard_summary">键盘套装 %1$s</string>
     <string name="rime_keyboard_follow_global">跟随全局</string>
 </resources>

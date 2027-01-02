@@ -6,6 +6,13 @@
     <string name="resource_import_dictionary">导入词库</string>
     <string name="resource_import_rewrite">导入滤镜数据</string>
     <string name="resource_import_auxiliary">导入辅助码数据</string>
+    <string name="resource_import_type_dictionary">词库</string>
+    <string name="resource_import_type_rewrite">滤镜数据</string>
+    <string name="resource_import_type_auxiliary">辅助码</string>
+    <string name="resource_import_target_count">%1$d 个目标</string>
+    <string name="resource_import_unbound">尚未挂载</string>
+    <string name="resource_import_attach_here">挂载到“%1$s”</string>
+    <string name="resource_import_single_source">仅可挂载一个辅助码文件，选择后替换当前来源。</string>
     <string name="resource_import_dictionary_format">请选择原生 .dict.yaml 词库。编码须符合目标词库要求；支持自动编码的词库可省略编码。音节编码、实际按键编码及候选优先级由方案决定。原文件直接导入，不进行转换。</string>
     <string name="resource_import_rewrite_format">请选择原生 .txt 滤镜数据。每行是键、制表符和值；导入后追加至该资源的 files 列表。</string>
     <string name="resource_import_auxiliary_format">辅助码使用一个 .yaml 文件。切换只修改方案补丁，取消勾选或移除挂载会恢复方案默认来源。</string>

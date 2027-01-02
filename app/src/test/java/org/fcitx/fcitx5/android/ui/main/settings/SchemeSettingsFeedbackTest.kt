@@ -23,6 +23,7 @@ import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxImmediateState
 import org.fcitx.fcitx5.android.core.RawConfig
 import org.fcitx.fcitx5.android.daemon.FcitxConnection
+import org.fcitx.fcitx5.android.input.config.SchemaKeyboardBindings
 import org.fcitx.fcitx5.android.testing.FcitxDaemonTestDelegate
 import org.fcitx.fcitx5.android.testing.FcitxDaemonTestShadow
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
@@ -188,6 +189,44 @@ class SchemeSettingsFeedbackTest {
         }
     }
 
+    @Test fun aDelayedReadbackCannotReplaceNewerValuesFromTheSameScheme() {
+        val release = CompletableDeferred<Unit>()
+        val saved = mutableSetOf<String>()
+        var reads = 0
+        var holdFirstReadback = true
+        fun group(id: String, value: String) = RawConfig(id, arrayOf(
+            RawConfig("Multiple", true),
+            RawConfig("Values", arrayOf(RawConfig(value, arrayOf(RawConfig("Selected", id in saved)))))
+        ))
+        withSelector(read = { path ->
+            when (path) {
+                "schema-selector" -> selector
+                "runtime-settings/a" -> {
+                    reads++
+                    RawConfig(arrayOf(target, RawConfig("Groups", arrayOf(group("first", "a1"), group("second", "a2")))))
+                }
+                else -> error("Unexpected option read $path")
+            }
+        }, write = { _, command -> saved += command["Group"].value }, afterCall = {
+            if (reads == 2 && holdFirstReadback) {
+                holdFirstReadback = false
+                release.await()
+            }
+        }) {
+            find("A").clickableParent().performClick()
+            for (id in listOf("first", "second")) {
+                find(id).clickableParent().performClick()
+                latestChoices().apply { toggle(0); confirm() }
+            }
+            assertEquals(3, reads)
+            val second = find("a2").clickableParent()
+            assertFalse(find("a1").clickableParent().isEnabled)
+            release.complete(Unit)
+            assertSame(second, find("a2").clickableParent())
+            assertTrue(find("a1").clickableParent().isEnabled)
+        }
+    }
+
     private fun View.clickableParent() = generateSequence(this) { it.parent as? View }.first { it.isClickable }
 
     private fun latestChoices(): AlertDialog {
@@ -245,6 +284,62 @@ class SchemeSettingsFeedbackTest {
         try {
             exerciseMultipleChoice(context)
         } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun collapsedCardShowsConfirmedValuesAndRelatedOptionsRefreshInPlace() {
+        val controller = Robolectric.buildActivity(FragmentActivity::class.java)
+        val context = controller.get().apply { setTheme(R.style.Theme_FcitxSettings_Base_Light) }
+        controller.setup()
+        val oldBinding = SchemaKeyboardBindings.profile("a")
+        try {
+            SchemaKeyboardBindings.bind("a", "水彩")
+            val reads = mutableListOf<String>()
+            val writes = mutableListOf<List<String>>()
+            val list = SchemeSettingsList(context, listOf(MultiItem(true, "a", "Alpha")), 1,
+                SchemeSettingsList.State(), onSelectionChanged = { error("unexpected deployment") },
+                onLoad = { reads += it }, onChooseKeyboard = {},
+                onChange = { _, _, values, _ -> writes += values })
+            fun text(value: String) = list.root.allViews.filterIsInstance<TextView>().single { it.text.toString() == value }
+            val layout = context.getString(R.string.rime_schema_keyboard_summary, "水彩")
+            assertEquals(View.VISIBLE, text(layout).visibility)
+            assertTrue(reads.isEmpty())
+            val title = text("Alpha").clickableParent()
+            title.performClick()
+            val types = RuntimeSetting("input_types", "输入类型", false, false,
+                listOf(SettingValue("pinyin", "全拼", true), SettingValue("zrm", "自然码", false)))
+            val fuzzy = RuntimeSetting("fuzzy_types", "模糊音", true, false,
+                listOf(SettingValue("zh", "zh/z", false), SettingValue("sh", "sh/s", false)))
+            list.showOptions("a", listOf(types, fuzzy))
+            val inputRow = text("输入类型").clickableParent()
+            val fuzzyRow = text("模糊音").clickableParent()
+            fuzzyRow.performClick()
+            val draft = latestChoices().also { it.toggle(0) }
+            val changed = types.copy(values = types.values.map { it.copy(selected = !it.selected) })
+            list.showOptions("a", listOf(changed, fuzzy.copy()))
+            assertSame(inputRow, text("自然码").clickableParent())
+            assertSame(fuzzyRow, text("模糊音").clickableParent())
+            draft.confirm()
+            assertEquals(listOf("zh"), writes.single())
+            val updated = fuzzy.copy(values = fuzzy.values.map { it.copy(selected = it.id == "zh") })
+            list.showOptions("a", listOf(changed, updated))
+            assertFalse(fuzzyRow.isEnabled)
+            list.finishSaving("a", fuzzy.id)
+            assertSame(fuzzyRow, text("zh/z").clickableParent())
+            fuzzyRow.performClick()
+            val stale = latestChoices()
+            assertTrue(stale.listView.isItemChecked(0))
+            stale.toggle(1)
+            list.showOptions("a", listOf(changed, fuzzy))
+            stale.confirm()
+            assertEquals(1, writes.size)
+            title.performClick()
+            assertEquals(View.VISIBLE, text("自然码 · $layout").visibility)
+            assertEquals(listOf("a"), reads)
+            list.close()
+        } finally {
+            SchemaKeyboardBindings.bind("a", oldBinding)
             controller.pause().stop().destroy()
         }
     }

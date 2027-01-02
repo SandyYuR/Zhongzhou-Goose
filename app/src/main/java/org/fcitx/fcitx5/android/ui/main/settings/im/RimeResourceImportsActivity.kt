@@ -42,11 +42,20 @@ import org.fcitx.fcitx5.android.data.RimeResourceImports.Resource
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Scheme
 import org.fcitx.fcitx5.android.data.RimeResourceImports.Target
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
+import org.fcitx.fcitx5.android.ui.common.WrappingActionRow
 import org.fcitx.fcitx5.android.ui.main.LogActivity
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
 import org.fcitx.fcitx5.android.utils.settingsColor
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+/** Stop offering a file once it is bound to this target, even if the binding is disabled. */
+internal fun Catalog.availableAssets(resource: Resource): List<Asset> {
+    val excluded = manifest.bindings.filter { it.kind == resource.kind && it.symbol == resource.symbol }
+        .mapTo(hashSetOf()) { it.file }
+    missingAssets.filter { it.kind == resource.kind }.mapTo(excluded) { it.file }
+    return manifest.assets.filter { it.kind == resource.kind && it.file !in excluded }
+}
 
 /** Scheme -> declared resource -> imported files. No resource identifiers are built in. */
 class RimeResourceImportsActivity : SettingsUiActivity() {
@@ -62,7 +71,7 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { model.picked(listOfNotNull(it)) }
     private val multiPicker = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { model.picked(it) }
 
-    private enum class Level { MESSAGE, SCHEME, RESOURCE, FILE }
+    private enum class Level { MESSAGE, SCHEME, CATEGORY, RESOURCE, FILE }
     private data class Row(
         val key: String,
         val level: Level,
@@ -77,6 +86,9 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         val warning: Boolean = false,
         val missing: Boolean = false,
         val orphanNotice: Boolean = false,
+        val target: Target? = null,
+        val hasAvailable: Boolean = false,
+        val grouped: Boolean = false,
     )
 
     private fun categoryTitle(kind: Kind): Int = when (kind) {
@@ -84,6 +96,12 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         Kind.REWRITE -> R.string.resource_import_rewrite
         Kind.AUXILIARY -> R.string.resource_import_auxiliary
     }
+
+    private fun kindName(kind: Kind): String = getString(when (kind) {
+        Kind.DICTIONARY -> R.string.resource_import_type_dictionary
+        Kind.REWRITE -> R.string.resource_import_type_rewrite
+        Kind.AUXILIARY -> R.string.resource_import_type_auxiliary
+    })
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -196,6 +214,8 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
     private fun groupKey(scheme: Scheme, resource: Resource) =
         "${scheme.id}/${resource.kind.type}/${resource.symbol}"
 
+    private fun categoryKey(scheme: Scheme, kind: Kind) = "kind/${scheme.id}/${kind.type}"
+
     private fun target(scheme: Scheme, resource: Resource): Target {
         val catalog = requireNotNull(current.catalog)
         return Target(catalog.profile, catalog.path, scheme.id, resource.symbol, resource.kind, catalog.revision)
@@ -227,10 +247,11 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         val bindings = catalog.manifest.bindings.groupBy { it.kind to it.symbol }
         val assets = catalog.manifest.assets.associateBy { it.kind to it.file }
         val missing = catalog.missingAssets.mapTo(hashSetOf()) { it.kind to it.file }
+        val fileCounts = assets.keys.filterNot { it in missing }.groupingBy { it.first }.eachCount()
         val owners = catalog.schemes.flatMap { it.resources }.groupingBy { it.kind to it.symbol }.eachCount()
         fun attached(resource: Resource) = bindings[resource.kind to resource.symbol].orEmpty()
         if (!expansionInitialized) {
-            catalog.schemes.firstOrNull { scheme -> scheme.resources.any { attached(it).isNotEmpty() } }
+            catalog.schemes.firstOrNull { scheme -> scheme.resources.isNotEmpty() }
                 ?.let { expandedSchemes += it.id }
             expansionInitialized = true
         }
@@ -244,8 +265,7 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                 add(Row("empty", Level.MESSAGE, getString(R.string.resource_import_no_schemes)))
             }
             for (scheme in catalog.schemes) {
-                val groups = scheme.resources.filter { attached(it).isNotEmpty() }
-                val count = groups.sumOf { attached(it).size }
+                val count = scheme.resources.sumOf { attached(it).size }
                 val expanded = scheme.id in expandedSchemes
                 val summary = when {
                     scheme.error.isNotBlank() -> getString(R.string.resource_import_scheme_failed)
@@ -254,34 +274,53 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                     else -> getString(R.string.resource_import_attachment_count, count)
                 }
                 add(Row("scheme/${scheme.id}", Level.SCHEME, scheme.name, summary,
-                    scheme = scheme, expanded = expanded, expandable = groups.isNotEmpty(),
+                    scheme = scheme, expanded = expanded, expandable = scheme.resources.isNotEmpty(),
                     busy = state.busy, warning = scheme.error.isNotBlank()))
                 if (!expanded) continue
-                for (resource in groups) {
-                    val key = groupKey(scheme, resource)
-                    val open = key !in collapsedResources
-                    val shared = owners[resource.kind to resource.symbol] ?: 1
-                    val entries = attached(resource)
-                    val subtitle = buildList {
-                        add(getString(R.string.resource_import_attachment_count, entries.size))
-                        if (shared > 1) add(getString(R.string.resource_import_shared_short, shared))
-                        if (resource.warning.isNotBlank()) add(resource.warning)
-                    }.joinToString(" · ")
-                    add(Row("group/$key", Level.RESOURCE, resource.label, subtitle,
-                        scheme, resource, expanded = open, expandable = true,
-                        busy = state.busy, warning = resource.warning.isNotBlank()))
-                    if (!open) continue
-                    entries.forEach { binding ->
-                        val asset = assets[binding.kind to binding.file]
-                        val absent = (binding.kind to binding.file) in missing
-                        val name = asset?.name ?: binding.file
-                        val details = buildList {
-                            if (name != binding.file) add(binding.file)
-                            if (asset?.downloaded == true) add(getString(R.string.resource_import_official_extra))
-                            if (absent) add(getString(R.string.resource_import_missing))
+                for ((kind, resources) in scheme.resources.groupBy { it.kind }) {
+                    val grouped = resources.size > 1
+                    if (grouped) {
+                        val key = categoryKey(scheme, kind)
+                        val open = key !in collapsedResources
+                        add(Row(key, Level.CATEGORY, kindName(kind),
+                            getString(R.string.resource_import_target_count, resources.size),
+                            expanded = open, expandable = true))
+                        if (!open) continue
+                    }
+                    for (resource in resources) {
+                        val key = groupKey(scheme, resource)
+                        val entries = attached(resource)
+                        val expandable = resource.importable || entries.isNotEmpty()
+                        val open = expandable && key !in collapsedResources
+                        val shared = owners[kind to resource.symbol] ?: 1
+                        val available = fileCounts.getOrDefault(kind, 0) > entries.count { (kind to it.file) !in missing }
+                        val subtitle = buildList {
+                            if (!grouped) add(kindName(kind))
+                            if (resource.label != resource.symbol) add(resource.symbol)
+                            add(if (entries.isEmpty()) getString(R.string.resource_import_unbound)
+                                else getString(R.string.resource_import_attachment_count, entries.size))
+                            if (shared > 1) add(getString(R.string.resource_import_shared_short, shared))
+                            if (resource.reason.isNotBlank()) add(resource.reason)
+                            if (resource.warning.isNotBlank()) add(resource.warning)
                         }.joinToString(" · ")
-                        add(Row("file/$key/${binding.file}", Level.FILE, name, details,
-                            scheme, resource, binding, busy = state.busy, warning = absent, missing = absent))
+                        val selection = target(scheme, resource)
+                        add(Row("group/$key", Level.RESOURCE, resource.label, subtitle,
+                            scheme, resource, expanded = open, expandable = expandable,
+                            busy = state.busy, target = selection, hasAvailable = available, grouped = grouped,
+                            warning = resource.warning.isNotBlank()))
+                        if (!open) continue
+                        for (binding in entries) {
+                            val asset = assets[kind to binding.file]
+                            val absent = (kind to binding.file) in missing
+                            val name = asset?.name ?: binding.file
+                            val details = buildList {
+                                if (name != binding.file) add(binding.file)
+                                if (asset?.downloaded == true) add(getString(R.string.resource_import_official_extra))
+                                if (absent) add(getString(R.string.resource_import_missing))
+                            }.joinToString(" · ")
+                            add(Row("file/$key/${binding.file}", Level.FILE, name, details,
+                                scheme, resource, binding, busy = state.busy, missing = absent, warning = absent, target = selection))
+                        }
                     }
                 }
             }
@@ -295,12 +334,12 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             override fun areContentsTheSame(oldItem: Row, newItem: Row) = oldItem == newItem
         }
     ) {
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ResourceHolder()
+        override fun getItemViewType(position: Int) = getItem(position).level.ordinal
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ResourceHolder(Level.entries[viewType])
         override fun onBindViewHolder(holder: ResourceHolder, position: Int) = holder.bind(getItem(position))
     }
 
-    /** One reusable, native Material row for all three levels. List changes preserve scroll position. */
-    private inner class ResourceHolder : RecyclerView.ViewHolder(LinearLayout(this@RimeResourceImportsActivity)) {
+    private inner class ResourceHolder(level: Level) : RecyclerView.ViewHolder(LinearLayout(this@RimeResourceImportsActivity)) {
         private val row = itemView as LinearLayout
         private val disclosure = AppCompatImageView(this@RimeResourceImportsActivity)
         private val title = label("")
@@ -308,6 +347,7 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
         private val names = LinearLayout(this@RimeResourceImportsActivity)
         private val toggle = MaterialSwitch(this@RimeResourceImportsActivity)
         private val action = AppCompatImageButton(this@RimeResourceImportsActivity)
+        private val imports = if (level == Level.RESOURCE) ImportButtons() else null
         init {
             row.orientation = LinearLayout.HORIZONTAL
             row.gravity = Gravity.CENTER_VERTICAL
@@ -324,6 +364,7 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             detail.ellipsize = TextUtils.TruncateAt.END
             names.addView(title)
             names.addView(detail)
+            imports?.let { names.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }) }
             row.addView(disclosure, LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) })
             row.addView(names, LinearLayout.LayoutParams(0, -2, 1f))
             row.addView(toggle, LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(4) })
@@ -340,13 +381,13 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             toggle.setOnCheckedChangeListener(null)
             action.setOnClickListener(null)
             row.setOnClickListener(null)
-            names.setOnClickListener(null)
             row.isClickable = false
             row.isFocusable = false
             val level = entry.level
             val indent = when (level) {
                 Level.MESSAGE, Level.SCHEME -> 16
-                Level.RESOURCE -> 32
+                Level.CATEGORY -> 24
+                Level.RESOURCE -> if (entry.grouped) 40 else 24
                 Level.FILE -> 56
             }
             row.setPaddingRelative(dp(indent), 0, dp(8), 0)
@@ -355,10 +396,13 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                 com.google.android.material.R.attr.colorSurfaceContainerLow else com.google.android.material.R.attr.colorSurface))
             title.text = entry.title
             title.textSize = if (level == Level.SCHEME) 17f else if (level == Level.FILE) 15f else 16f
-            title.setTypeface(null, if (level == Level.SCHEME || level == Level.RESOURCE) Typeface.BOLD else Typeface.NORMAL)
+            title.setTypeface(null, if (entry.expandable || level == Level.SCHEME) Typeface.BOLD else Typeface.NORMAL)
             detail.text = entry.summary
+            if (level == Level.RESOURCE) detail.maxLines = Int.MAX_VALUE
+            imports?.bind(entry)
             detail.visibility = if (entry.summary.isBlank()) View.GONE else View.VISIBLE
-            detail.setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            detail.setTextColor(settingsColor(if (entry.warning) androidx.appcompat.R.attr.colorError
+                else com.google.android.material.R.attr.colorOnSurfaceVariant))
             disclosure.visibility = when {
                 entry.expandable -> View.VISIBLE
                 level == Level.SCHEME -> View.INVISIBLE
@@ -372,7 +416,8 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                         val id = requireNotNull(entry.scheme).id
                         if (!expandedSchemes.add(id)) expandedSchemes.remove(id)
                     } else {
-                        val key = groupKey(requireNotNull(entry.scheme), requireNotNull(entry.resource))
+                        val key = if (level == Level.CATEGORY) entry.key
+                            else groupKey(requireNotNull(entry.scheme), requireNotNull(entry.resource))
                         if (!collapsedResources.add(key)) collapsedResources.remove(key)
                     }
                     render()
@@ -403,7 +448,7 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                 action.setOnClickListener { openLogs() }
                 row.setOnClickListener { openLogs() }
                 row.isFocusable = true
-            } else if (level == Level.SCHEME || level == Level.RESOURCE) {
+            } else if (level == Level.SCHEME || (level == Level.RESOURCE && !entry.expanded)) {
                 action.visibility = View.VISIBLE
                 action.setImageResource(R.drawable.ic_resource_import_add)
                 val description = getString(R.string.resource_import_add)
@@ -413,13 +458,13 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                     entry.scheme?.resources.orEmpty().any { it.importable } else entry.resource?.importable == true
                 action.setOnClickListener {
                     val scheme = requireNotNull(entry.scheme)
-                    if (level == Level.SCHEME) chooseCategory(scheme) else showImport(scheme, requireNotNull(entry.resource))
+                    if (level == Level.SCHEME) chooseCategory(scheme)
+                    else showImport(scheme, requireNotNull(entry.resource), entry.target)
                 }
             } else if (level == Level.FILE) {
                 val binding = requireNotNull(entry.binding)
                 val resource = requireNotNull(entry.resource)
-                val scheme = requireNotNull(entry.scheme)
-                val selected = target(scheme, resource)
+                val selected = requireNotNull(entry.target)
                 toggle.visibility = View.VISIBLE
                 toggle.isChecked = binding.enabled
                 toggle.isEnabled = !entry.busy && (binding.enabled || resource.importable && !entry.missing)
@@ -452,6 +497,30 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
                 }
             }
             action.alpha = if (action.isEnabled) 1f else 0.38f
+        }
+    }
+
+    private inner class ImportButtons : WrappingActionRow(this@RimeResourceImportsActivity) {
+        private lateinit var entry: RimeResourceImportsActivity.Row
+        private val file = EditorUi.button(context, R.string.resource_import_file) {
+            showImport(requireNotNull(entry.scheme), requireNotNull(entry.resource), entry.target, offerExisting = false)
+        }
+        private val existing = EditorUi.button(context, R.string.resource_import_existing, tonal = true) {
+            chooseExisting(requireNotNull(entry.target), requireNotNull(entry.resource))
+        }
+
+        init {
+            startAligned = true
+            addView(file)
+            addView(existing)
+        }
+
+        fun bind(row: RimeResourceImportsActivity.Row) {
+            entry = row
+            visibility = if (row.expanded && row.resource?.importable == true) VISIBLE else GONE
+            existing.visibility = if (row.hasAvailable) VISIBLE else GONE
+            file.isEnabled = !row.busy
+            existing.isEnabled = !row.busy
         }
     }
 
@@ -542,8 +611,10 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
 
     private fun chooseCategory(scheme: Scheme) {
         if (current.busy) return
+        if (scheme.resources.size == 1) return showImport(scheme, scheme.resources.single())
         val categories = Kind.entries.filter { kind -> scheme.resources.any { it.kind == kind } }
         if (categories.isEmpty()) return
+        if (categories.size == 1) return chooseResource(scheme, scheme.resources)
         MaterialAlertDialogBuilder(this).setTitle(scheme.name)
             .setItems(categories.map { getString(categoryTitle(it)) }.toTypedArray()) { _, index ->
                 chooseResource(scheme, scheme.resources.filter { it.kind == categories[index] })
@@ -558,8 +629,11 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
-    private fun showImport(scheme: Scheme, resource: Resource) {
-        if (current.busy) return
+    private fun showImport(scheme: Scheme, resource: Resource, displayed: Target? = null, offerExisting: Boolean = true) {
+        val catalog = current.catalog ?: return
+        if (current.busy || scheme !in catalog.schemes || resource !in scheme.resources) return
+        val selection = target(scheme, resource)
+        if (displayed != null && displayed != selection) return
         if (!resource.importable) {
             MaterialAlertDialogBuilder(this).setTitle(resource.label).setMessage(resource.reason)
                 .setPositiveButton(android.R.string.ok, null).show()
@@ -579,23 +653,34 @@ class RimeResourceImportsActivity : SettingsUiActivity() {
             if (count > 1) append("\n\n").append(getString(R.string.resource_import_shared, count))
         }
         expandedSchemes += scheme.id
+        collapsedResources -= categoryKey(scheme, resource.kind)
         collapsedResources -= groupKey(scheme, resource)
-        val selection = target(scheme, resource)
-        val catalog = current.catalog
-        val available = catalog?.manifest?.assets.orEmpty().filter {
-            it.kind == resource.kind && it !in catalog?.missingAssets.orEmpty()
-        }
         val dialog = MaterialAlertDialogBuilder(this).setTitle(resource.label)
             .setMessage(message)
             .setPositiveButton(R.string.resource_import_file) { _, _ -> launchFile(selection) }
             .setNegativeButton(android.R.string.cancel, null)
-        if (available.isNotEmpty()) dialog.setNeutralButton(R.string.resource_import_existing) { _, _ ->
-            MaterialAlertDialogBuilder(this).setTitle(R.string.resource_import_existing)
-                .setItems(available.map { "${it.name}\n${it.file}" }.toTypedArray()) { _, index ->
-                    model.change(selection, Action.ATTACH, available[index].file)
-                }.setNegativeButton(android.R.string.cancel, null).show()
+        if (offerExisting && catalog.availableAssets(resource).isNotEmpty()) {
+            dialog.setNeutralButton(R.string.resource_import_existing) { _, _ -> chooseExisting(selection, resource) }
         }
         dialog.show()
+    }
+
+    private fun chooseExisting(selection: Target, resource: Resource) {
+        val catalog = current.catalog ?: return
+        if (current.busy || !resource.importable || selection.profile != catalog.profile ||
+            selection.path != catalog.path || selection.revision != catalog.revision) return
+        val available = catalog.availableAssets(resource)
+        if (available.isEmpty()) return
+        val title = buildString {
+            append(getString(R.string.resource_import_attach_here, resource.label))
+            val count = ownerCount(resource)
+            if (count > 1) append("\n").append(getString(R.string.resource_import_shared_short, count))
+            if (resource.kind == Kind.AUXILIARY) append("\n").append(getString(R.string.resource_import_single_source))
+        }
+        MaterialAlertDialogBuilder(this).setTitle(title)
+            .setItems(available.map { "${it.name}\n${it.file}" }.toTypedArray()) { _, index ->
+                model.change(selection, Action.ATTACH, available[index].file)
+            }.setNegativeButton(android.R.string.cancel, null).show()
     }
 
     private fun launchFile(target: Target, replacement: String? = null) {

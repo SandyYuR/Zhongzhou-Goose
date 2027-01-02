@@ -104,6 +104,7 @@ internal class SchemeSettingsList(
     }
 
     fun showOptions(id: String, groups: List<RuntimeSetting>?, legacy: Boolean = false) {
+        if (closed || deploying) return
         cards.getValue(id).showOptions(groups, legacy)
         restorePosition()
     }
@@ -174,10 +175,17 @@ internal class SchemeSettingsList(
         ))
     }
 
+    private class SettingRow(
+        var setting: RuntimeSetting,
+        val summary: TextView,
+        var showSaving: ((Boolean) -> Unit)? = null,
+    )
+
     private inner class SchemeCard(private val item: MultiItem) {
         private val expandable = item.selected && !item.failed
-        private val savingIndicators = mutableMapOf<String, (Boolean) -> Unit>()
-        private var currentSettings = emptyList<RuntimeSetting>()
+        private val rows = linkedMapOf<String, SettingRow>()
+        private var legacyOptions = false
+        private val collapsedSummary = label("", 13f, secondary)
         private var keyboardSummary: TextView? = null
         private val check = MaterialCheckBox(context).apply {
             isChecked = item.selected
@@ -191,6 +199,7 @@ internal class SchemeSettingsList(
         private val title = line().apply {
             addView(column().apply {
                 addView(label(item.label, 16f).apply { setTypeface(typeface, Typeface.BOLD) })
+                addView(collapsedSummary)
                 if (item.current) addView(label(context.getString(R.string.rime_schema_current), 13f, primary))
                 if (item.failed) addView(label(context.getString(R.string.rime_scheme_deploy_failed), 13f,
                     context.settingsColor(androidx.appcompat.R.attr.colorError)))
@@ -247,6 +256,7 @@ internal class SchemeSettingsList(
             if (deploying) body.allViews.filter { it.isClickable }.forEach { it.isEnabled = false }
             if (expandable) title.showExpansion(icon, open)
             body.isVisible = open
+            refreshKeyboard()
             if (open && !loaded && body.childCount == 0) {
                 body.addView(ProgressBar(context, null, android.R.attr.progressBarStyleSmall).apply {
                     contentDescription = context.getString(R.string.rime_scheme_list_loading)
@@ -255,15 +265,35 @@ internal class SchemeSettingsList(
         }
 
         fun showOptions(groups: List<RuntimeSetting>?, legacy: Boolean) {
-            currentSettings = groups.orEmpty()
-            savingIndicators.clear()
+            val ordered = groups?.inSchemeDisplayOrder()
+            // A value change can affect other groups. Keep the live headers and pending indicators
+            // when the same groups remain visible in the same order.
+            if (ordered != null && keyboardSummary != null && legacy == legacyOptions &&
+                ordered.size == rows.size && rows.values.withIndex().all { (index, row) ->
+                    val old = row.setting
+                    val next = ordered[index]
+                    old.id == next.id && old.label == next.label && old.fixed == next.fixed && old.multiple == next.multiple
+                }
+            ) {
+                for (next in ordered) {
+                    val row = rows.getValue(next.id)
+                    if (row.setting == next) continue
+                    row.setting = next
+                    row.summary.text = settingSummary(next)
+                }
+                refreshKeyboard()
+                return
+            }
+            legacyOptions = legacy
+            rows.clear()
             body.removeAllViews()
             loaded = true
             keyboardSummary = null
-            if (groups == null) {
+            if (ordered == null) {
                 body.addView(label(context.getString(R.string.rime_runtime_settings_retry), 14f, primary).apply {
                     gravity = Gravity.CENTER_VERTICAL
                     clickSurface {
+                        if (parent !== body || item.id !in expanded) return@clickSurface
                         body.removeAllViews()
                         loaded = false
                         refresh()
@@ -271,16 +301,14 @@ internal class SchemeSettingsList(
                     }
                 })
             } else {
-                val ordered = groups.inSchemeDisplayOrder()
                 val inputType = ordered.firstOrNull { it.id == "input_types" }
                 if (inputType != null) addSetting(inputType, legacy)
                 val (row, summary) = settingHeader(context.getString(R.string.rime_schema_keyboard), "")
                 keyboardSummary = summary
-                refreshKeyboard()
                 row.addView(arrow())
                 row.clickSurface { onChooseKeyboard(item.id) }
                 ordered.filterNot { it === inputType }.forEach { addSetting(it, legacy) }
-                if (groups.isEmpty()) {
+                if (ordered.isEmpty()) {
                     body.addView(label(context.getString(R.string.rime_scheme_settings_empty), 14f, secondary))
                 }
             }
@@ -288,7 +316,17 @@ internal class SchemeSettingsList(
         }
 
         fun refreshKeyboard() {
-            keyboardSummary?.text = keyboardName(SchemaKeyboardBindings.profile(item.id))
+            val profile = SchemaKeyboardBindings.profile(item.id)
+            val name = keyboardName(profile)
+            if (keyboardSummary?.text != name) keyboardSummary?.text = name
+            // Only report a confirmed input type. Collapsing a card never starts a native read.
+            val summary = if (item.id in expanded || item.failed) "" else buildList {
+                val types = rows["input_types"]?.setting?.values.orEmpty().filter { it.selected }
+                if (types.isNotEmpty()) add(types.first().label + if (types.size > 1) " +${types.size - 1}" else "")
+                if (profile != null) add(context.getString(R.string.rime_schema_keyboard_summary, name))
+            }.joinToString(" · ")
+            collapsedSummary.isVisible = summary.isNotEmpty()
+            if (collapsedSummary.text != summary) collapsedSummary.text = summary
         }
 
         private fun settingHeader(name: String, summary: String): Pair<LinearLayout, TextView> {
@@ -304,23 +342,30 @@ internal class SchemeSettingsList(
             return header to value
         }
 
-        private fun addSetting(setting: RuntimeSetting, legacy: Boolean) {
+        private fun settingSummary(setting: RuntimeSetting): String {
             val selected = setting.values.filter { it.selected }
             val value = when {
                 selected.isEmpty() -> context.getString(R.string.none)
                 setting.multiple && selected.size > 3 -> context.getString(R.string.rime_settings_selected_count, selected.size)
                 else -> selected.joinToString("、") { it.label }
             }
-            val summary = if (setting.fixed) context.getString(R.string.rime_setting_fixed_value, value) else value
-            val (header, _) = settingHeader(setting.label, summary)
-            if (setting.fixed) {
+            return if (setting.fixed) context.getString(R.string.rime_setting_fixed_value, value) else value
+        }
+
+        private fun addSetting(initial: RuntimeSetting, legacy: Boolean) {
+            val (header, summary) = settingHeader(initial.label, settingSummary(initial))
+            val row = SettingRow(initial, summary)
+            rows[initial.id] = row
+            if (initial.fixed) {
                 if (legacy) body.addView(label(context.getString(R.string.rime_input_types_evo_only), 14f, secondary))
                 return
             }
             val indicator = arrow()
             header.addView(indicator)
             header.clickSurface {
-                if (dialog != null || header.parent !== body) return@clickSurface
+                if (dialog != null || header.parent !== body || item.id !in expanded) return@clickSurface
+                val setting = row.setting
+                val selected = setting.values.filter { it.selected }
                 val labels = setting.values.map { it.label }.toTypedArray()
                 val builder = MaterialAlertDialogBuilder(context)
                     .setTitle(setting.label)
@@ -331,14 +376,14 @@ internal class SchemeSettingsList(
                     builder.setMultiChoiceItems(labels, draft) { _, index, checked -> draft[index] = checked }
                     builder.setPositiveButton(android.R.string.ok) { _, _ ->
                         val values = setting.values.filterIndexed { index, _ -> draft[index] }
-                        if (values != selected) submit(setting, values.map { it.id }, legacy)
+                        if (values != selected) submit(row, setting, values.map { it.id }, legacy)
                     }
                     dialog = builder.show()
                 } else {
                     val current = setting.values.indexOfFirst { it.selected }
                     builder.setSingleChoiceItems(labels, current) { choice, index ->
                         choice.dismiss()
-                        if (current != index) submit(setting, listOf(setting.values[index].id), legacy)
+                        if (current != index) submit(row, setting, listOf(setting.values[index].id), legacy)
                     }
                     dialog = builder.show().also { if (current >= 0) it.listView.setSelection(current) }
                 }
@@ -348,21 +393,21 @@ internal class SchemeSettingsList(
                 isVisible = false
             }
             header.addView(progress, LayoutParams(context.dp(24), context.dp(24)))
-            savingIndicators[setting.id] = { busy ->
+            row.showSaving = { busy ->
                 progress.isVisible = busy
                 indicator.isVisible = !busy
                 header.isEnabled = !busy
             }
-            if (item.id to setting.id in pending) showSaving(setting.id, true)
+            if (item.id to initial.id in pending) showSaving(initial.id, true)
         }
 
         fun showSaving(group: String, busy: Boolean) {
-            savingIndicators[group]?.invoke(busy)
+            rows[group]?.showSaving?.invoke(busy)
         }
 
-        private fun submit(setting: RuntimeSetting, values: List<String>, legacy: Boolean) {
+        private fun submit(row: SettingRow, setting: RuntimeSetting, values: List<String>, legacy: Boolean) {
             // Another group's readback can rebuild this card while a draft is open.
-            if (setting !in currentSettings) {
+            if (rows[setting.id] !== row || row.setting !== setting) {
                 if (!closed) context.toast(context.getString(R.string.rime_scheme_settings_changed))
                 return
             }

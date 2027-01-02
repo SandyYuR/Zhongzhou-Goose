@@ -65,6 +65,15 @@
             android:minHeight="56dp"
             tools:text="启用输入法" />
 
+        <LinearLayout
+            android:id="@+id/scheme_options"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/completion_card"
             android:layout_width="wrap_content"

@@ -45,6 +45,8 @@ class GenericMultiSelectFragment : SettingsPageFragment() {
     private var ui: BaseDynamicListUi<MultiItem>? = null
     private var listJob: Job? = null
     private val optionLoads = mutableMapOf<String, Job>()
+    private var nextOptionRead = 0L
+    private val appliedOptionReads = mutableMapOf<String, Long>()
     private var observedRevision: Long? = null
     private var deploying = false
     private var schemaListTarget: RawConfig? = null
@@ -271,18 +273,19 @@ class GenericMultiSelectFragment : SettingsPageFragment() {
     }
 
     private suspend fun readOptions(list: SchemeSettingsList, schema: String, target: RawConfig) {
-        try {
-            val (groups, legacy) = viewModel.fcitx.runOnReady { schemeOptions(schema, target) }
-            if (schemes === list) list.showOptions(schema, groups, legacy)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Exception) {
+        // Different groups may finish saving out of order. A late read cannot replace a newer result.
+        val request = ++nextOptionRead
+        val result = runCatching { viewModel.fcitx.runOnReady { schemeOptions(schema, target) } }
+            .onFailure { if (it is CancellationException || it !is Exception) throw it }
+        if (schemes !== list || request <= (appliedOptionReads[schema] ?: 0L)) return
+        appliedOptionReads[schema] = request
+        val (groups, legacy) = result.getOrElse { error ->
             Timber.w(error, "Failed to read options for scheme %s", schema)
-            if (schemes === list) {
-                list.showOptions(schema, null)
-                context?.toast(error.localizedMessage ?: getString(R.string.rime_scheme_settings_failed))
-            }
+            list.showOptions(schema, null)
+            context?.toast(error.localizedMessage ?: getString(R.string.rime_scheme_settings_failed))
+            return
         }
+        list.showOptions(schema, groups, legacy)
     }
 
     private fun saveOption(schema: String, setting: RuntimeSetting, values: List<String>, legacy: Boolean) {
@@ -324,6 +327,7 @@ class GenericMultiSelectFragment : SettingsPageFragment() {
     private fun detachSchemes() {
         optionLoads.values.forEach { it.cancel() }
         optionLoads.clear()
+        appliedOptionReads.clear()
         schemes?.let {
             schemeState = it.state()
             it.close()

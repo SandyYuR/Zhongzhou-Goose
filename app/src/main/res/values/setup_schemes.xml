@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_add_scheme">添加中文方案（可选）</string>
+    <string name="setup_scheme_enabled">已选中%1$s。%2$s\n点「完成」可稍后设置。</string>
+    <string name="setup_scheme_installed">当前目录已有方案，可在「输入方案」中勾选并部署。</string>
+    <string name="setup_scheme_classic">当前使用普通中州韵。在「万象更新」中可选择「Base 基础版」。使用「万象 EVO」需先切换到 EVO 引擎。</string>
+    <string name="setup_scheme_evo">当前使用 EVO 引擎。在「万象更新」中选择「万象 EVO」，勾选方案和词库后下载。</string>
+    <string name="setup_scheme_restore">从备份恢复</string>
+</resources>
