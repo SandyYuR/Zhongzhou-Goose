@@ -46,6 +46,55 @@ class WebDavSyncEngineTest {
         writeText(snapshot)
     }
 
+    @Test fun badLocalSnapshotsAreSkippedAndOnlyTheValidatedLegacyCopyIsSent() {
+        val wrongCount = localFile().apply { appendText("extra record\n") }
+        val wrongName = File(sync, "Phone/abc.userdb.tsv").apply { writeText(snapshot) }
+        val legacyPath = "Phone/legacy.userdb.txt"
+        val legacy = "#@/db_type\tuserdb\n#@/db_name\tlegacy.userdb\n# no comment\n#@word\t字\tc=1\n"
+        File(sync, legacyPath).writeText(legacy)
+        MockWebServer().use { server ->
+            server.dispatcher = object : Dispatcher() {
+                override fun dispatch(request: RecordedRequest) = when (request.method) {
+                    "MKCOL" -> MockResponse().setResponseCode(405)
+                    "PUT" -> MockResponse().setResponseCode(201).setHeader("ETag", "\"v1\"")
+                    else -> if (request.path == "/sync/") listing("Other.txt")
+                        else listing(legacyPath, size = legacy.toByteArray().size)
+                }
+            }
+            val outcome = runBlocking { engine(server).run() }
+            assertEquals(1, outcome.uploaded)
+            assertEquals(2, outcome.failures.size)
+            for (file in listOf(wrongCount, wrongName)) {
+                assertTrue(outcome.failures.any { it.contains(file.name) })
+            }
+            val put = List(server.requestCount) { server.takeRequest() }.single { it.method == "PUT" }
+            assertEquals("/sync/$legacyPath", put.path)
+            assertEquals(legacy, put.body.readUtf8())
+            assertEquals(setOf(legacyPath), store.load().files.keys)
+        }
+    }
+
+    @Test fun caseOnlyDeviceAndFileConflictsStopThePlanBeforeAnyTransfer() {
+        val file = localFile()
+        for (entry in listOf("phone/", "LOCAL/", "Phone/ZC.userdb.tsv")) {
+            MockWebServer().use { server ->
+                server.dispatcher = object : Dispatcher() {
+                    override fun dispatch(request: RecordedRequest) = when (request.path) {
+                        "/sync/" -> listing(entry.substringBefore('/') + "/")
+                        "/sync/Phone/" -> listing(entry)
+                        else -> MockResponse().setResponseCode(404)
+                    }
+                }
+                val mirror = engine(server)
+                val error = assertThrows(IllegalStateException::class.java) { runBlocking { mirror.run() } }
+                assertTrue(error.message.orEmpty().contains("大小写"))
+                assertTrue(List(server.requestCount) { server.takeRequest() }.all { it.method == "PROPFIND" })
+            }
+        }
+        assertEquals(snapshot, file.readText())
+        assertTrue(store.load().files.isEmpty())
+    }
+
     @Test fun sameIdProtectsBothCopiesEvenWhenALocalRewriteHasTheNewerTimestamp() {
         MockWebServer().use { server ->
             val mirror = engine(server, "Phone")

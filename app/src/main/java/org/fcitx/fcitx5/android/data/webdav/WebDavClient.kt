@@ -11,6 +11,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import java.text.ParseException
@@ -88,10 +89,11 @@ class WebDavClient(
     }
 
     /** Read completed snapshots directly inside each device collection. */
-    fun listSnapshots(): List<Entry> = list("").asSequence()
+    fun listSnapshots(onDevice: (String) -> Unit = {}): List<Entry> = list("").asSequence()
         .filter { it.isDirectory && RimeUserDictionaryFiles.validSyncId(it.path) }
         .map { it.path }
         .distinct()
+        .onEach(onDevice)
         .flatMap { device ->
             list(device).asSequence().filter {
                 !it.isDirectory && it.path.substringBefore('/') == device &&
@@ -141,6 +143,29 @@ class WebDavClient(
     }
 
     internal fun uploadSnapshot(
+        local: File,
+        relativePath: String,
+        observed: RemoteSnapshot?,
+        expectedHash: String,
+        beforeUpload: () -> Unit = {}
+    ): RemoteSnapshot {
+        require(RimeUserDictionaryFiles.isSyncSnapshotPath(relativePath))
+        // PUT must read the exact bytes we checked, even if Rime re-exports the local file.
+        val staging = File.createTempFile("webdav-snapshot-", ".tmp")
+        try {
+            val hash = local.inputStream().use { input ->
+                staging.outputStream().use { output -> copyChecked(input, output, relativePath) }
+            }
+            check(hash == expectedHash) { "本地快照已变化，请重新同步" }
+            ensureDirectory(relativePath.substringBefore('/'))
+            beforeUpload()
+            return publishSnapshot(staging, relativePath, observed, expectedHash)
+        } finally {
+            staging.delete()
+        }
+    }
+
+    private fun publishSnapshot(
         local: File,
         relativePath: String,
         observed: RemoteSnapshot?,
@@ -205,36 +230,45 @@ class WebDavClient(
         expectedHash: String? = null,
         beforePublish: () -> Unit = {}
     ): String = readRemote(relativePath, observed) { input ->
-        val digest = MessageDigest.getInstance("SHA-256")
         lateinit var hash: String
         // Validate the complete response before replacing the previous copy, including for
         // chunked GETs whose HTTP headers don't contain a length.
         FileUtil.writeAtomically(target, trustedRoot) { output ->
-            val snapshot = if (RimeUserDictionaryFiles.isSyncSnapshotPath(relativePath)) {
-                UserDictionarySnapshotValidator(relativePath.substringAfter('/'))
-            } else null
-            val expectedSize = observed?.size ?: -1L
-            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-            var total = 0L
-            while (true) {
-                val count = input.read(buffer)
-                if (count == -1) break
-                if (count > maxBytes - total) throw IOException("文件超过下载上限")
-                total += count
-                check(expectedSize < 0 || total <= expectedSize) { "远端快照长度不符，请重新同步" }
-                snapshot?.accept(buffer, count)
-                digest.update(buffer, 0, count)
-                output.write(buffer, 0, count)
-            }
-            check(expectedSize < 0 || total == expectedSize) { "远端快照长度不符，请重新同步" }
-            snapshot?.finish()
-            hash = digest.digest().toHexString()
+            hash = copyChecked(input, output, relativePath, maxBytes, observed?.size ?: -1L)
             // This server may lack both a strong ETag and a modification date. Only
             // publish the bytes that the preceding content comparison actually chose.
             check(expectedHash == null || hash == expectedHash) { "远端快照内容已变化，请重新同步" }
             beforePublish()
         }
         hash
+    }
+
+    private fun copyChecked(
+        input: InputStream,
+        output: OutputStream,
+        relativePath: String,
+        maxBytes: Long = Long.MAX_VALUE,
+        expectedSize: Long = -1L
+    ): String {
+        val snapshot = if (RimeUserDictionaryFiles.isSyncSnapshotPath(relativePath)) {
+            UserDictionarySnapshotValidator(relativePath.substringAfter('/'))
+        } else null
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        var total = 0L
+        while (true) {
+            val count = input.read(buffer)
+            if (count == -1) break
+            if (count > maxBytes - total) throw IOException("文件超过下载上限")
+            total += count
+            check(expectedSize < 0 || total <= expectedSize) { "远端快照长度不符，请重新同步" }
+            snapshot?.accept(buffer, count)
+            digest.update(buffer, 0, count)
+            output.write(buffer, 0, count)
+        }
+        check(expectedSize < 0 || total == expectedSize) { "远端快照长度不符，请重新同步" }
+        snapshot?.finish()
+        return digest.digest().toHexString()
     }
 
     private fun createCollection(url: String) {

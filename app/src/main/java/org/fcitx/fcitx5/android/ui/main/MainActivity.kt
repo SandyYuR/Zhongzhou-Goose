@@ -20,6 +20,7 @@ import org.fcitx.fcitx5.android.BuildConfig
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
+import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
 import org.fcitx.fcitx5.android.databinding.ActivityMainBinding
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
@@ -59,6 +60,7 @@ class MainActivity : SettingsUiActivity() {
         }
         processIntent(intent, savedInstanceState)
         checkNotificationPermission()
+        if (savedInstanceState == null) WebDavSyncScheduler.ensureScheduled(applicationContext)
     }
 
     override fun onNewIntent(intent: Intent) {

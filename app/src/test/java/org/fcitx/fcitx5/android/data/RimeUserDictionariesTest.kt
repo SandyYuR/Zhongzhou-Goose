@@ -2,6 +2,7 @@
 package org.fcitx.fcitx5.android.data
 
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,6 +17,12 @@ class RimeUserDictionariesTest {
 
     private val snapshot = "#@/db_type\tuserdb\r\n#@/user_id\told\r\n#@/record_count\t1\r\n" +
         "old\t碼表\tc=1 t=2 d=0 r=0 p=0\r\n"
+
+    @Test fun unreadableWorkspaceIsDifferentFromAnEmptyDictionaryList() {
+        assertTrue(RimeUserDictionaryFiles.dictionaries(temporary.newFolder("empty")).isEmpty())
+        val invalid = temporary.newFile("not-a-directory")
+        assertThrows(IOException::class.java) { RimeUserDictionaryFiles.dictionaries(invalid) }
+    }
 
     @Test fun backupDiscoveryOnlyOffersMatchingDeviceSnapshots() {
         val workspace = temporary.newFolder("profile")

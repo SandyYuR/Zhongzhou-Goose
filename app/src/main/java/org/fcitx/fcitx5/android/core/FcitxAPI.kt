@@ -115,6 +115,13 @@ interface FcitxAPI : FcitxImmediateState {
     suspend fun synchronizeUserDataAndGetDirectory(whenIdle: Boolean): String? =
         synchronizeUserDataAndGetDirectory()
 
+    /** Recheck the selected dictionaries' location and input activity when maintenance is admitted. */
+    suspend fun synchronizeUserDataAndGetDirectory(
+        whenIdle: Boolean,
+        expected: RimeUserDictionaryState?,
+        deferRecentInput: Boolean
+    ): String? = null
+
     suspend fun userDictionaryState(): RimeUserDictionaryState? = null
 
     suspend fun userDictionaryOperation(

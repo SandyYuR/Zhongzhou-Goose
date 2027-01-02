@@ -20,6 +20,15 @@ data class WebDavSchedule(
     val normalizedIntervalMinutes: Int
         get() = intervalMinutes.coerceAtLeast(MIN_INTERVAL_MINUTES)
 
+    internal fun nextRunAt(now: Long): Long = now + when (mode) {
+        Mode.DAILY -> dailyInitialDelayMillis(now, hour, minute, TimeZone.getDefault())
+        Mode.INTERVAL -> normalizedIntervalMinutes.toLong() * 60_000L
+    }
+
+    /** A saved plan may have no usable password after moving to a different device. */
+    internal fun canRunWith(config: WebDavConfig?): Boolean =
+        enabled && config != null && config.isValid() && !config.passwordUnavailable
+
     companion object {
         const val MIN_INTERVAL_MINUTES = 15
         const val DEFAULT_INTERVAL_MINUTES = 240
@@ -41,16 +50,4 @@ data class WebDavSchedule(
             return target.timeInMillis - now.timeInMillis
         }
     }
-}
-
-/** Keep an existing periodic request and next-run time when editing a usable destination. */
-internal fun scheduleAfterConfigChange(
-    schedule: WebDavSchedule,
-    previous: WebDavConfig?,
-    updated: WebDavConfig
-): WebDavSchedule? {
-    if (!schedule.enabled) return null
-    val wasUsable = previous?.isValid() == true
-    val isUsable = updated.isValid()
-    return if (wasUsable == isUsable) null else schedule.copy(enabled = isUsable)
 }

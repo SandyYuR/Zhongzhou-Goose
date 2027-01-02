@@ -10,11 +10,24 @@ import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
 import org.fcitx.fcitx5.android.utils.FileUtil
 
+/** Only counts and completion state are retained. URLs and server errors stay out of history. */
+@Serializable
+data class WebDavRun(
+    val finishedAt: Long,
+    val uploaded: Int,
+    val downloaded: Int,
+    val conflicts: Int,
+    val failed: Int,
+    val completed: Boolean
+)
+
 @Serializable
 data class WebDavSyncState(
     val version: Int = 1,
     val files: Map<String, SyncRecord> = emptyMap(),
-    val pendingMerge: Boolean = false
+    val pendingMerge: Boolean = false,
+    val lastManual: WebDavRun? = null,
+    val lastScheduled: WebDavRun? = null
 )
 
 /** Persists what was synced last time, so the next run can tell "changed here" from "changed there". */
@@ -59,6 +72,15 @@ class WebDavSyncStateStore(private val file: File) {
     fun markMerged() {
         val current = load()
         if (current.pendingMerge) save(current.copy(pendingMerge = false))
+    }
+
+    fun recordResult(manual: Boolean, outcome: WebDavSyncEngine.Outcome?) {
+        val current = load()
+        val run = WebDavRun(
+            System.currentTimeMillis(), outcome?.uploaded ?: 0, outcome?.downloaded ?: 0,
+            outcome?.conflicts?.size ?: 0, outcome?.failures?.size ?: 0, completed = outcome != null
+        )
+        save(if (manual) current.copy(lastManual = run) else current.copy(lastScheduled = run))
     }
 
     companion object {

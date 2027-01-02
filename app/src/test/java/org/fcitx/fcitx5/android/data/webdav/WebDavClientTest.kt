@@ -73,7 +73,8 @@ class WebDavClientTest {
                     """<string name="schema_keyboard_bindings">{"fx_t9":"renamed"}</string></map>"""
             )
             files.forEach { (file, text) -> file.writeText(text) }
-            File(local, "local.userdb.tsv").writeText("local dictionary")
+            val localData = remote.replace("remote", "local")
+            File(local, "local.userdb.tsv").writeText(localData)
             val state = WebDavSyncStateStore(File(root, "history.json"))
             state.save(WebDavSyncState(files = mapOf("Phone/${layout.name}" to SyncRecord(1, 2))))
             MockWebServer().use { server ->
@@ -89,7 +90,7 @@ class WebDavClientTest {
                         "MKCOL" to "/sync/", "MKCOL" to "/sync/Phone/" -> MockResponse().setResponseCode(405)
                         "PUT" to "/sync/Phone/local.userdb.tsv" -> MockResponse().setResponseCode(201)
                         "PROPFIND" to "/sync/Phone/local.userdb.tsv" -> listing("/sync/Phone/local.userdb.tsv" to false)
-                        "GET" to "/sync/Phone/local.userdb.tsv" -> MockResponse().setBody("local dictionary")
+                        "GET" to "/sync/Phone/local.userdb.tsv" -> MockResponse().setBody(localData)
                         "GET" to "/sync/Phone/remote.userdb.tsv" -> MockResponse().setBody(remote)
                         else -> MockResponse().setResponseCode(404)
                     }
@@ -102,7 +103,7 @@ class WebDavClientTest {
                     .filter { it.method == "PUT" || it.method == "GET" }
                 assertEquals(setOf("/sync/Phone/local.userdb.tsv", "/sync/Phone/remote.userdb.tsv"),
                     transfers.map { it.path }.toSet())
-                assertEquals("local dictionary", transfers.single { it.method == "PUT" }.body.readUtf8())
+                assertEquals(localData, transfers.single { it.method == "PUT" }.body.readUtf8())
                 assertEquals(remote, File(local, "remote.userdb.tsv").readText())
                 val history = state.load()
                 assertEquals(setOf("Phone/local.userdb.tsv", "Phone/remote.userdb.tsv"), history.files.keys)

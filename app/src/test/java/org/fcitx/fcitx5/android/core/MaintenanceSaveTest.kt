@@ -3,8 +3,11 @@ package org.fcitx.fcitx5.android.core
 
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.fcitx.directrime.Snapshot
 import org.fcitx.fcitx5.android.FcitxApplication
+import org.fcitx.fcitx5.android.input.RecentInput
 import org.fcitx.fcitx5.android.input.status.activateStatusAreaAction
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.After
@@ -85,6 +88,63 @@ class MaintenanceSaveTest {
     @Test fun unavailableEngineDoesNotBlockExportingExistingFiles() = runBlocking {
         ReflectionHelpers.setField(backend, "started", false)
         backend.save() // The default delegate throws if any native API is reached.
+    }
+
+    @Test fun queuedWebDavSyncRechecksWorkspaceAndInputBeforeInvalidatingTheEditor() = runBlocking {
+        val config = ReflectionHelpers.getField<DirectRimeConfig>(backend, "config")
+        config.load()
+        val original = config.current
+        config.create("other")
+        // Two workspaces can share the same sync directory and device ID.
+        val root = File(config.root, "sync").canonicalPath
+        val calls = AtomicInteger()
+        NativeTestShadow.delegate = object : NativeTestDelegate {
+            override fun syncDir() = root
+            override fun syncId() = "Local"
+            override fun end(value: Long) = ready(value)
+            override fun sync(): Boolean {
+                calls.incrementAndGet()
+                return true
+            }
+            override fun schemaEntries(): Array<String> = emptyArray()
+            override fun sessionStats() = longArrayOf(0, 0)
+            override fun beginInput(value: Long, program: String, sensitive: Boolean) = ready(value)
+            override fun options(): Array<String> = emptyArray()
+        }
+        val selected = checkNotNull(backend.userDictionaryState())
+        val generation = backend.inputSession
+        ReflectionHelpers.setField(backend, "snapshot", ready(generation))
+        val coordinator = ReflectionHelpers.getField<Any>(backend, "maintenanceCoordinator")
+        val mutex = ReflectionHelpers.getField<Mutex>(coordinator, "mutex")
+        suspend fun queuedSync(scheduled: Boolean, whileWaiting: () -> Unit) = withContext(owner) {
+            val sync = mutex.withLock {
+                val request = async(start = CoroutineStart.UNDISPATCHED) {
+                    runCatching { backend.synchronizeUserDataAndGetDirectory(true, selected, scheduled) }
+                }
+                assertFalse(request.isCompleted)
+                whileWaiting()
+                request
+            }
+            withTimeout(5_000) { sync.await() }
+        }
+        val previous = ReflectionHelpers.getStaticField<Long>(RecentInput::class.java, "lastInteraction")
+        try {
+            val changed = queuedSync(scheduled = false) { config.switch("other") }
+            assertTrue(changed.exceptionOrNull() is IllegalStateException)
+            config.switch(original)
+            val busy = queuedSync(scheduled = true) { RecentInput.mark() }
+            assertTrue(busy.exceptionOrNull() is RimeUserDataSyncDeferred)
+            assertEquals(0, calls.get())
+            assertEquals(generation, backend.inputSession)
+            assertTrue(backend.acceptsInput)
+
+            // Manual requests wait for composition only, even if there was a recent key.
+            assertEquals(root, backend.synchronizeUserDataAndGetDirectory(true, selected, deferRecentInput = false))
+            assertEquals(1, calls.get())
+        } finally {
+            ReflectionHelpers.setStaticField(RecentInput::class.java, "lastInteraction", previous)
+            if (config.current != original) config.switch(original)
+        }
     }
 
     @Test fun advancedSettingsReadNeverEntersMaintenanceOrInvalidatesPendingInput() = runBlocking {

@@ -4,7 +4,8 @@ package org.fcitx.fcitx5.android.data.webdav
 import java.util.Calendar
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WebDavScheduleTest {
@@ -47,20 +48,15 @@ class WebDavScheduleTest {
     }
 
     @Test
-    fun changingAUsableTargetDoesNotRecreateThePeriodicRequest() {
-        val schedule = WebDavSchedule(enabled = true, intervalMinutes = 90)
-        val previous = WebDavConfig("https://old.example/dav/", "rime", "a", "secret")
-        val updated = WebDavConfig("https://new.example/dav/", "rime", "b", "secret")
-        assertNull(scheduleAfterConfigChange(schedule, previous, updated))
-    }
-
-    @Test
-    fun addingOrRemovingAUsableTargetOnlyTogglesAnExistingSchedule() {
+    fun anEnabledScheduleNeedsAUsableConnectionIncludingRestoredCredentials() {
         val schedule = WebDavSchedule(enabled = true, intervalMinutes = 90)
         val valid = WebDavConfig("https://example.com/dav/", "rime", "", "")
-        val invalid = WebDavConfig("", "rime", "", "")
-        assertEquals(schedule.copy(enabled = true), scheduleAfterConfigChange(schedule, null, valid))
-        assertEquals(schedule.copy(enabled = false), scheduleAfterConfigChange(schedule, valid, invalid))
-        assertNull(scheduleAfterConfigChange(schedule.copy(enabled = false), null, valid))
+        assertTrue(schedule.canRunWith(valid))
+        assertFalse(schedule.canRunWith(null))
+        assertFalse(schedule.canRunWith(valid.copy(baseUrl = "")))
+        assertFalse(schedule.copy(enabled = false).canRunWith(valid))
+        val unavailable = valid.copy(username = "user", passwordUnavailable = true)
+        assertFalse(schedule.canRunWith(unavailable))
+        assertTrue(schedule.canRunWith(unavailable.copy(password = "new", passwordUnavailable = false)))
     }
 }

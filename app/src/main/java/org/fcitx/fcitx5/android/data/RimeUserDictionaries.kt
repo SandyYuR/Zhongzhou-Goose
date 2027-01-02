@@ -14,7 +14,11 @@ data class RimeUserDictionaryState(
     val syncRoot: File,
     val syncId: String,
     val dictionaries: List<String>
-)
+) {
+    // Sync may create dictionaries without changing the selected workspace or device.
+    internal fun hasSameTargetAs(other: RimeUserDictionaryState): Boolean =
+        workspace == other.workspace && syncRoot == other.syncRoot && syncId == other.syncId
+}
 
 enum class RimeUserDictionaryOperation(val nativeCode: Int) {
     BACKUP(0), RESTORE(1), EXPORT(2), IMPORT(3)
@@ -32,7 +36,9 @@ internal object RimeUserDictionaryFiles {
             id.none { it.isISOControl() || it in "\\/:*?\"<>|" } &&
             !reserved.matches(id.substringBefore('.').trimEnd().uppercase(Locale.ROOT))
 
-    fun dictionaries(workspace: File): List<String> = workspace.listFiles().orEmpty()
+    private fun contents(directory: File) = directory.listFiles() ?: throw IOException("无法读取用户词典目录，请检查目录访问权限")
+
+    fun dictionaries(workspace: File): List<String> = contents(workspace)
         .filter { Files.isDirectory(it.toPath(), NOFOLLOW_LINKS) && it.name.endsWith(DB_SUFFIX) }
         .map { it.name.removeSuffix(DB_SUFFIX) }
         .filter { !it.startsWith('.') && validSyncId(it) }
@@ -44,14 +50,18 @@ internal object RimeUserDictionaryFiles {
         snapshotName(dictionary), "$dictionary$LEGACY_SNAPSHOT_SUFFIX"
     )
 
-    fun snapshots(root: File, dictionary: String): List<File> = devices(root)
+    fun snapshots(root: File, dictionary: String): List<File> = devices(root.listFiles().orEmpty())
         .flatMap { device -> snapshotNames(dictionary).map { File(device, it) } }
         .filter { Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS) }
         .sortedBy { it.parentFile?.name }
 
-    fun syncSnapshots(root: File): List<File> = devices(root).flatMap { device ->
-        device.listFiles().orEmpty().filter {
-            isSyncSnapshotName(it.name) && Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)
+    fun syncSnapshots(root: File, onDevice: (String) -> Unit = {}): List<File> {
+        if (Files.notExists(root.toPath(), NOFOLLOW_LINKS)) return emptyList()
+        return devices(contents(root)).flatMap { device ->
+            onDevice(device.name)
+            contents(device).filter {
+                isSyncSnapshotName(it.name) && Files.isRegularFile(it.toPath(), NOFOLLOW_LINKS)
+            }
         }
     }
 
@@ -67,8 +77,9 @@ internal object RimeUserDictionaryFiles {
         return !name.startsWith('.') && !name.endsWith(".pending$suffix") && validSyncId(name)
     }
 
-    private fun devices(root: File): List<File> = root.listFiles().orEmpty()
-        .filter { validSyncId(it.name) && Files.isDirectory(it.toPath(), NOFOLLOW_LINKS) }
+    private fun devices(entries: Array<out File>): List<File> = entries.filter {
+        validSyncId(it.name) && Files.isDirectory(it.toPath(), NOFOLLOW_LINKS)
+    }
 
     fun renameLocalDevice(root: File, previous: String, next: String, writeId: () -> Unit) {
         require(validSyncId(previous) && validSyncId(next))

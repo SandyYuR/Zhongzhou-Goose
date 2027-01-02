@@ -40,16 +40,30 @@ class WebDavSyncEngine(
         require(RimeUserDictionaryFiles.validSyncId(syncId)) { "无效的本机同步 ID" }
         check(localDir.isDirectory) { "local sync directory does not exist" }
 
-        val local = RimeUserDictionaryFiles.syncSnapshots(localDir)
+        // Android may distinguish PC from pc even when another device or its NAS cannot.
+        // Include empty device directories before deciding which files to transfer.
+        val spellings = sortedMapOf<String, String>(String.CASE_INSENSITIVE_ORDER)
+        fun checkSpelling(path: String) {
+            val previous = spellings.putIfAbsent(path, path)
+            check(previous == null || previous == path) { "同步路径仅大小写不同，请核对同步 ID 或词典名：$previous、$path" }
+        }
+        checkSpelling(syncId)
+        val local = RimeUserDictionaryFiles.syncSnapshots(localDir, ::checkSpelling)
             .associate { file ->
-                file.relativeTo(localDir).invariantSeparatorsPath to LocalSnapshot(
+                val path = file.relativeTo(localDir).invariantSeparatorsPath
+                checkSpelling(path)
+                path to LocalSnapshot(
                     file.length(),
                     file.lastModified(),
                     sha256Of(file)
                 )
             }
-        val remote = client.listSnapshots()
-            .associate { entry -> entry.path to RemoteSnapshot(entry.size, entry.lastModified, entry.etag) }
+        val entries = client.listSnapshots(::checkSpelling)
+        val remote = entries.associate { entry ->
+            checkSpelling(entry.path)
+            entry.path to RemoteSnapshot(entry.size, entry.lastModified, entry.etag)
+        }
+        check(remote.size == entries.size) { "WebDAV 目录返回了重复的用户词典快照" }
 
         val previousState = stateStore.load()
         val records = previousState.files.filterKeys(RimeUserDictionaryFiles::isSyncSnapshotPath).toMutableMap()
@@ -73,7 +87,7 @@ class WebDavSyncEngine(
         val conflicts = mutableListOf<String>()
         val failures = mutableListOf<String>()
 
-        fun saveProgress() = stateStore.save(WebDavSyncState(files = records, pendingMerge = pendingMerge))
+        fun saveProgress() = stateStore.save(previousState.copy(files = records, pendingMerge = pendingMerge))
 
         plan.forEachIndexed { index, item ->
             ensureActive()
@@ -101,10 +115,10 @@ class WebDavSyncEngine(
                     }
                     SyncAction.UPLOAD, SyncAction.CONFLICT_UPLOAD -> {
                         val hash = checkNotNull(previous?.sha256) { "无法校验本地快照" }
-                        client.ensureDirectory(path.substringBefore('/'))
-                        checkLocalFile(file, previous)
-                        ensureActive()
-                        val written = client.uploadSnapshot(file, path, observed, hash)
+                        val written = client.uploadSnapshot(file, path, observed, hash) {
+                            checkLocalFile(file, previous)
+                            ensureActive()
+                        }
                         checkLocalFile(file, previous)
                         uploaded++
                         written

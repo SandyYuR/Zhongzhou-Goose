@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.fcitx.fcitx5.android.FcitxApplication
+import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.FcitxLifecycleRegistry
 import org.fcitx.fcitx5.android.core.DirectRimeBackend
 import org.fcitx.fcitx5.android.core.FcitxLifecycle
@@ -24,6 +25,7 @@ import org.fcitx.fcitx5.android.core.RimeUserDataSyncDeferred
 import org.fcitx.fcitx5.android.data.RimeUserDictionaryState
 import org.fcitx.fcitx5.android.data.webdav.WebDavConfig
 import org.fcitx.fcitx5.android.data.webdav.WebDavRimeSync
+import org.fcitx.fcitx5.android.data.webdav.WebDavSchedule
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncPreferences
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncStateStore
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncWorker
@@ -65,6 +67,7 @@ internal class ControlPlaneEngineShadow {
         private var delegate: ControlPlaneEngineDelegate? = null
         private var deferWhenIdle = false
         val inputAwareSyncCalls = mutableListOf<Boolean>()
+        val recentInputChecks = mutableListOf<Boolean>()
         private var deferOnIdleCall: Int? = null
         private var idleSyncCalls = 0
         fun install(value: ControlPlaneEngineDelegate) { delegate = value }
@@ -76,6 +79,7 @@ internal class ControlPlaneEngineShadow {
             deferOnIdleCall = null
             idleSyncCalls = 0
             inputAwareSyncCalls.clear()
+            recentInputChecks.clear()
         }
         private fun current() = checkNotNull(delegate)
     }
@@ -100,6 +104,13 @@ internal class ControlPlaneEngineShadow {
         }
         if (defer) throw RimeUserDataSyncDeferred()
         return File(RuntimeEnvironment.getApplication().cacheDir, "rime-sync").absolutePath
+    }
+    @Implementation suspend fun synchronizeUserDataAndGetDirectory(
+        whenIdle: Boolean, expected: RimeUserDictionaryState?, deferRecentInput: Boolean
+    ): String {
+        check(expected == userDictionaryState())
+        Companion.recentInputChecks += deferRecentInput
+        return synchronizeUserDataAndGetDirectory(whenIdle)
     }
 }
 
@@ -185,19 +196,25 @@ class FcitxDaemonControlPlaneLeaseTest {
 
     @Test fun webDavWorkerReportsBackupBeforeWaitingForEngineReadiness() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
-        WebDavSyncPreferences(context).save(WebDavConfig("https://dav.invalid/", "sync", "", ""))
+        val preferences = WebDavSyncPreferences(context)
+        preferences.save(WebDavConfig("https://dav.invalid/", "sync", "", ""))
+        preferences.saveSchedule(WebDavSchedule(enabled = true))
+        preferences.nextSyncAt = 1_234_567L
         fun immediate() = SettableFuture.create<Void>().apply { set(null) }
-        val request = TestListenableWorkerBuilder.from(context, WebDavSyncWorker::class.java)
-            .setInputData(workDataOf(WebDavSyncWorker.MANUAL to true))
+        fun request(manual: Boolean) = TestListenableWorkerBuilder.from(context, WebDavSyncWorker::class.java)
+            .setInputData(workDataOf(WebDavSyncWorker.MANUAL to manual))
             .setProgressUpdater { _, _, _ -> immediate() }
             .setForegroundUpdater { _, _, _ -> immediate() }
             .build()
         FcitxDaemon.beginUserDataBackup()
         try {
-            val result = withTimeout(5_000) { request.doWork() }
-            assertTrue(result is ListenableWorker.Result.Failure)
-            val failure = result as ListenableWorker.Result.Failure
-            assertEquals("用户数据正在备份或恢复，请完成后重试", failure.outputData.getString(WebDavSyncWorker.OUT_ERROR))
+            for (manual in listOf(true, false)) {
+                val result = withTimeout(5_000) { request(manual).doWork() }
+                assertTrue(result is ListenableWorker.Result.Failure)
+                val failure = result as ListenableWorker.Result.Failure
+                assertEquals("用户数据正在备份或恢复，请完成后重试", failure.outputData.getString(WebDavSyncWorker.OUT_ERROR))
+                assertEquals(1_234_567L, preferences.nextSyncAt)
+            }
             assertNull(FcitxDaemon.getFirstConnectionOrNull())
             assertEquals(0, starts.get())
         } finally {
@@ -284,14 +301,40 @@ class FcitxDaemonControlPlaneLeaseTest {
         assertEquals(0, lock.withLock { leaseCount() })
     }
 
+    @Test fun queuedManualRequestRequiresTheSameTargetBeforeExport() = runBlocking {
+        lifecycle.postEvent(FcitxLifecycle.Event.ON_START)
+        lifecycle.postEvent(FcitxLifecycle.Event.ON_READY)
+        ControlPlaneEngineShadow.deferInputSync(true)
+        val context = RuntimeEnvironment.getApplication()
+        val config = WebDavConfig("https://dav.invalid/", "sync", "", "")
+        WebDavSyncPreferences(context).save(config)
+        val otherDevice = WebDavRimeSync.Target(File(context.cacheDir, "rime-sync"), "OldPhone")
+        val otherTarget = WebDavSyncStateStore.fileForTarget(context.filesDir, config, otherDevice).name
+        for (target in listOf(null, otherTarget)) {
+            val data = workDataOf(WebDavSyncWorker.MANUAL to true, WebDavSyncWorker.TARGET to target)
+            val request = TestListenableWorkerBuilder.from(context, WebDavSyncWorker::class.java)
+                .setInputData(data)
+                .setProgressUpdater { _, _, _ -> SettableFuture.create<Void>().apply { set(null) } }
+                .setForegroundUpdater { _, _, _ -> SettableFuture.create<Void>().apply { set(null) } }
+                .build()
+            val result = withTimeout(5_000) { request.doWork() } as ListenableWorker.Result.Failure
+            assertEquals(context.getString(R.string.webdav_sync_target_changed), result.outputData.getString(WebDavSyncWorker.OUT_ERROR))
+        }
+        assertTrue(ControlPlaneEngineShadow.inputAwareSyncCalls.isEmpty())
+        assertEquals(0, lock.withLock { leaseCount() })
+    }
+
     @Test fun manualWebDavSyncWaitsForActiveInputBeforeStarting() = runBlocking {
         lifecycle.postEvent(FcitxLifecycle.Event.ON_START)
         lifecycle.postEvent(FcitxLifecycle.Event.ON_READY)
         ControlPlaneEngineShadow.deferInputSync(true)
         val context = RuntimeEnvironment.getApplication()
-        WebDavSyncPreferences(context).save(WebDavConfig("https://dav.invalid/", "sync", "", ""))
+        val config = WebDavConfig("https://dav.invalid/", "sync", "", "")
+        WebDavSyncPreferences(context).save(config)
+        val local = WebDavRimeSync.Target(File(context.cacheDir, "rime-sync"), "Local")
+        val target = WebDavSyncStateStore.fileForTarget(context.filesDir, config, local).name
         val request = TestListenableWorkerBuilder.from(context, WebDavSyncWorker::class.java)
-            .setInputData(workDataOf(WebDavSyncWorker.MANUAL to true))
+            .setInputData(workDataOf(WebDavSyncWorker.MANUAL to true, WebDavSyncWorker.TARGET to target))
             .setProgressUpdater { _, _, _ -> SettableFuture.create<Void>().apply { set(null) } }
             .setForegroundUpdater { _, _, _ -> SettableFuture.create<Void>().apply { set(null) } }
             .build()
@@ -300,6 +343,7 @@ class FcitxDaemonControlPlaneLeaseTest {
 
         assertTrue(result is ListenableWorker.Result.Retry)
         assertEquals(listOf(true), ControlPlaneEngineShadow.inputAwareSyncCalls)
+        assertEquals(listOf(false), ControlPlaneEngineShadow.recentInputChecks)
         assertNull(FcitxDaemon.getFirstConnectionOrNull())
         assertEquals(0, lock.withLock { leaseCount() })
     }
@@ -347,6 +391,7 @@ class FcitxDaemonControlPlaneLeaseTest {
         try {
             val first = withTimeout(10_000) { worker().doWork() }
             assertTrue("Expected deferred merge retry, got $first", first is ListenableWorker.Result.Retry)
+            assertEquals(listOf(true, true), ControlPlaneEngineShadow.recentInputChecks)
             assertTrue("Remote snapshot should be downloaded before merge is deferred; sync calls=${ControlPlaneEngineShadow.inputAwareSyncCalls}",
                 File(syncDirectory, "Phone/zc.userdb.tsv").isFile)
             assertTrue(

@@ -17,7 +17,9 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.widget.doAfterTextChanged
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.work.WorkInfo
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import com.google.android.material.button.MaterialButton
@@ -25,7 +27,12 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.text.DateFormat
 import java.util.Date
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
@@ -36,7 +43,8 @@ import org.fcitx.fcitx5.android.data.webdav.LayoutSnapshot
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.fcitx.fcitx5.android.data.webdav.WebDavConfig
 import org.fcitx.fcitx5.android.data.webdav.WebDavRimeSync
-import org.fcitx.fcitx5.android.data.webdav.scheduleAfterConfigChange
+import org.fcitx.fcitx5.android.data.webdav.WebDavRun
+import org.fcitx.fcitx5.android.data.webdav.WebDavSyncStateStore
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncPreferences
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncScheduler
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncWorker
@@ -63,38 +71,59 @@ class WebDavSyncActivity : SettingsUiActivity() {
     private lateinit var urlPreview: TextView
     private lateinit var usernameField: TextInputEditText
     private lateinit var passwordField: TextInputEditText
+    private lateinit var passwordLayout: TextInputLayout
     private lateinit var testButton: MaterialButton
+    private lateinit var saveButton: MaterialButton
+    private lateinit var clearButton: MaterialButton
     private lateinit var syncButton: MaterialButton
     private lateinit var layoutButton: MaterialButton
     private lateinit var scheduleSummary: TextView
     private lateinit var scheduleButton: MaterialButton
+    private lateinit var scheduleTarget: TextView
     private lateinit var directoryPath: TextView
     private lateinit var localInfo: TextView
     private lateinit var status: OperationStatusView
 
     private val preferences by lazy { WebDavSyncPreferences(this) }
+    private var savedConfig: WebDavConfig? = null
+    private var draftAccount: String? = null
+    private var renderingAddress = false
+    private var localInfoJob: Job? = null
+    private var periodicStatus: Int? = null
     private var busy = false
-    private var manualRequested = false
-    private var manualRunning = false
-    private var pendingManualStart = false
+    private var manualRequestId: UUID? = null
+    private var pendingManualTarget: String? = null
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-            if (pendingManualStart) {
-                pendingManualStart = false
-                enqueueManualSync()
-            }
+            pendingManualTarget?.let(::enqueueManualSync)
         }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
-        preferences.load()?.let(::render)
+        render(preferences.load())
+        savedInstanceState?.getBundle("connectionDraft")?.let { draft ->
+            usernameField.setText(draft.getString("username", ""))
+            renderAddress(WebDavAddress(
+                scheme = draft.getString("scheme", "https"),
+                host = draft.getString("host", ""),
+                port = draft.getString("port", ""),
+                directory = draft.getString("directory", ""),
+                basePath = draft.getString("basePath", "")
+            ))
+        }
+        pendingManualTarget = savedInstanceState?.getString(WebDavSyncWorker.TARGET)
+        manualRequestId = savedInstanceState?.getString("manualRequestId")?.let(UUID::fromString)
+        if (pendingManualTarget != null) setBusy(true)
         observeManualSync()
+        observeSchedule()
     }
 
     override fun onResume() {
         super.onResume()
+        val current = preferences.load()
+        if (savedConfig != current) render(current)
         updateScheduleSummary()
         updateLocalInfo()
     }
@@ -104,9 +133,22 @@ class WebDavSyncActivity : SettingsUiActivity() {
         return true
     }
 
-    override fun onPause() {
-        super.onPause()
-        if (::serverField.isInitialized) currentConfig()?.let(::saveConfig)
+    override fun onSaveInstanceState(outState: Bundle) {
+        // The password stays out of both the view hierarchy and saved instance state. A
+        // pasted, not-yet-validated URL can also contain credentials or a query token.
+        val draft = currentAddress()
+        val authority = draft.host.substringAfter("://").substringBefore('/')
+        outState.putBundle("connectionDraft", Bundle().apply {
+            putString("scheme", draft.scheme)
+            if ('@' !in authority && '?' !in draft.host && '#' !in draft.host) putString("host", draft.host)
+            putString("port", draft.port)
+            putString("directory", draft.directory)
+            putString("basePath", draft.basePath)
+            putString("username", usernameField.text.toString())
+        })
+        pendingManualTarget?.let { outState.putString(WebDavSyncWorker.TARGET, it) }
+        manualRequestId?.let { outState.putString("manualRequestId", it.toString()) }
+        super.onSaveInstanceState(outState)
     }
 
     private fun buildUi() {
@@ -194,32 +236,32 @@ class WebDavSyncActivity : SettingsUiActivity() {
             R.string.webdav_sync_password_label,
             R.string.webdav_sync_password_hint,
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-        )
+        ).apply {
+            isSaveEnabled = false
+            doAfterTextChanged { passwordLayout.error = null }
+        }
 
         val actions = WrappingActionRow(this)
-        testButton = MaterialButton(this).apply {
-            setText(R.string.webdav_sync_test)
-            isAllCaps = false
-            textSize = 14f
-            minHeight = dp(48)
-            setOnClickListener { testConnection() }
+        testButton = EditorUi.button(this, R.string.webdav_sync_test, tonal = true, action = ::testConnection)
+        saveButton = EditorUi.button(this, R.string.save, tonal = true) {
+            val config = saveDraft() ?: return@button
+            showStatus(getString(R.string.saved), config.rootUrl, OperationStatusView.State.SUCCESS)
         }
-        syncButton = MaterialButton(this).apply {
-            setText(R.string.webdav_sync_start)
-            isAllCaps = false
-            textSize = 14f
-            minHeight = dp(48)
-            setOnClickListener { startManualSync() }
-        }
-        actions.addView(testButton, ViewGroup.MarginLayoutParams(-2, -2))
-        actions.addView(syncButton, ViewGroup.MarginLayoutParams(-2, -2))
+        syncButton = EditorUi.button(this, R.string.webdav_save_sync, action = ::startManualSync)
+        actions.addView(testButton)
+        actions.addView(saveButton)
+        actions.addView(syncButton)
+        serverCard.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
+        val secondaryActions = WrappingActionRow(this)
+        clearButton = EditorUi.button(this, R.string.webdav_clear_connection, tonal = true, action = ::confirmClear)
+        secondaryActions.addView(clearButton)
         layoutButton = MaterialButton(this).apply {
             text = "手动同步布局…"
             minHeight = dp(48)
             setOnClickListener { chooseLayoutTransfer() }
         }
-        actions.addView(layoutButton, ViewGroup.MarginLayoutParams(-2, -2))
-        serverCard.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(20) })
+        secondaryActions.addView(layoutButton)
+        serverCard.addView(secondaryActions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         status = OperationStatusView(this).apply { visibility = View.GONE }
         serverCard.addView(status, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
 
@@ -230,6 +272,11 @@ class WebDavSyncActivity : SettingsUiActivity() {
             setPadding(dp(20), dp(20), dp(20), dp(20))
         }
         scheduleCard.addView(sectionTitle(R.string.webdav_sync_schedule_title))
+        scheduleTarget = TextView(this).apply {
+            textSize = 13f
+            setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+        }
+        scheduleCard.addView(scheduleTarget, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         scheduleSummary = TextView(this).apply {
             textSize = 16f
             setTextColor(settingsColor(androidx.appcompat.R.attr.colorPrimary))
@@ -270,7 +317,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
         directoryCard.addView(directoryPath, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
         directoryCard.addView(
             TextView(this).apply {
-                setText(R.string.webdav_sync_directory_description)
+                setText(R.string.webdav_local_snapshot_types)
                 textSize = 14f
                 setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
             },
@@ -288,7 +335,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
 
         setContentView(root)
         setSupportActionBar(toolbar)
-        listOf(serverField, portField, remoteDirField).forEach { field ->
+        listOf(serverField, portField, remoteDirField, usernameField).forEach { field ->
             field.doAfterTextChanged { updateAddressPreview() }
         }
         serverField.setOnFocusChangeListener { _, focused ->
@@ -323,6 +370,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
             layout.isExpandedHintEnabled = false
         }
         if (labelRes == R.string.webdav_sync_remote_dir_label) remoteDirLayout = layout
+        if (labelRes == R.string.webdav_sync_password_label) passwordLayout = layout
         return field
     }
 
@@ -332,11 +380,15 @@ class WebDavSyncActivity : SettingsUiActivity() {
         setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurface))
     }
 
-    private fun render(config: WebDavConfig) {
-        val parsed = WebDavAddress.fromUrl(config.baseUrl)?.copy(directory = config.normalizedRemoteDir)
-        parsed?.let(::renderAddress)
-        usernameField.setText(config.username)
-        passwordField.setText(config.password)
+    private fun render(config: WebDavConfig?) {
+        if (savedConfig != config) localInfo.text = ""
+        savedConfig = config
+        clearButton.visibility = if (config == null) View.GONE else View.VISIBLE
+        passwordField.text?.clear()
+        passwordLayout.error = null
+        usernameField.setText(config?.username.orEmpty())
+        val address = config?.let { WebDavAddress.fromUrl(it.baseUrl)?.copy(directory = it.normalizedRemoteDir) }
+        renderAddress(address ?: WebDavAddress())
     }
 
     private fun currentAddress() = WebDavAddress(
@@ -349,17 +401,32 @@ class WebDavSyncActivity : SettingsUiActivity() {
 
     private fun renderAddress(address: WebDavAddress) {
         // Splitting a pasted URL into the visible fields must retain its collection path.
+        renderingAddress = true
         serverBasePath = address.basePath
         protocolField.setSelection(if (address.scheme == "http") 1 else 0)
         if (serverField.text?.toString() != address.host) serverField.setText(address.host)
         if (portField.text?.toString() != address.port) portField.setText(address.port)
         if (remoteDirField.text?.toString() != address.directory) remoteDirField.setText(address.directory)
+        renderingAddress = false
         updateAddressPreview()
     }
 
     private fun updateAddressPreview() {
+        if (renderingAddress) return
         val draft = currentAddress()
         val address = draft.resolve()
+        val account = address?.let { WebDavConfig(it.origin, "", usernameField.text.toString(), "").accountKey }
+        if (account != draftAccount) {
+            draftAccount = account
+            passwordField.text?.clear()
+            passwordLayout.error = null
+        }
+        val sameAccount = savedConfig?.takeIf { account != null && it.accountKey == account }
+        passwordLayout.helperText = getString(when {
+            sameAccount?.passwordUnavailable == true -> R.string.webdav_password_unavailable
+            !sameAccount?.password.isNullOrEmpty() -> R.string.webdav_password_saved
+            else -> R.string.webdav_sync_password_hint
+        })
         val portHint = (address ?: draft).portHint
         if (portLayout.placeholderText != portHint) portLayout.placeholderText = portHint
         val directory = address?.relativeDirectory()
@@ -373,19 +440,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
         }
     }
 
-    private fun currentConfig(): WebDavConfig? {
-        val draft = currentAddress()
-        val address = draft.resolve()
-        val directory = address?.relativeDirectory()
-        if (draft.host.isNotBlank() && directory == null) return null
-        return WebDavConfig(
-            baseUrl = address?.origin.orEmpty(),
-            remoteDir = directory.orEmpty(),
-            username = usernameField.text?.toString().orEmpty().trim(),
-            password = passwordField.text?.toString().orEmpty()
-        )
-    }
-
     private fun collectConfig(): WebDavConfig? {
         val address = currentAddress().resolve()
         if (address == null) {
@@ -393,26 +447,38 @@ class WebDavSyncActivity : SettingsUiActivity() {
             return null
         }
         renderAddress(address)
-        if (address.relativeDirectory() == null) {
+        val directory = address.relativeDirectory()
+        if (directory == null) {
             remoteDirLayout.error = getString(R.string.webdav_sync_invalid_remote_dir)
             return null
         }
-        return currentConfig()
+        if (preferences.load() != savedConfig) {
+            showStatus(getString(R.string.webdav_sync_target_changed), "", OperationStatusView.State.ERROR)
+            return null
+        }
+        val draft = WebDavConfig(address.origin, directory, usernameField.text.toString().trim(), passwordField.text.toString())
+        return draft.withSavedPassword(savedConfig) ?: run {
+            passwordLayout.error = getString(
+                if (savedConfig?.passwordUnavailable == true) R.string.webdav_password_unavailable
+                else R.string.webdav_account_changed
+            )
+            null
+        }
     }
 
     private fun updateScheduleSummary() {
         if (!::scheduleSummary.isInitialized) return
-        scheduleSummary.text = WebDavScheduleText.nextSync(
-            this,
-            preferences.loadSchedule(),
-            preferences.nextSyncAt
-        )
+        val schedule = preferences.loadSchedule()
+        scheduleTarget.text = savedConfig?.let { getString(R.string.webdav_saved_target, it.rootUrl) }
+            ?: getString(R.string.webdav_target_unsaved)
+        scheduleSummary.text = if (schedule.enabled && savedConfig != null && periodicStatus != null) {
+            getString(checkNotNull(periodicStatus))
+        } else WebDavScheduleText.nextSync(this, schedule, preferences.nextSyncAt)
     }
 
     private fun testConnection() {
         if (busy) return
         val config = collectConfig() ?: return
-        saveConfig(config)
         setBusy(true)
         showStatus(getString(R.string.webdav_sync_testing), "", OperationStatusView.State.WORKING, 0)
         lifecycleScope.launch {
@@ -423,6 +489,8 @@ class WebDavSyncActivity : SettingsUiActivity() {
                     config.rootUrl,
                     OperationStatusView.State.SUCCESS
                 )
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 showStatus(getString(R.string.webdav_sync_test_failed, describe(e)), "", OperationStatusView.State.ERROR)
             } finally {
@@ -496,23 +564,31 @@ class WebDavSyncActivity : SettingsUiActivity() {
 
     private fun startManualSync() {
         if (busy) return
-        val config = collectConfig() ?: return
-        saveConfig(config)
-        manualRequested = true
-        if (needsNotificationPermission()) {
-            pendingManualStart = true
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            enqueueManualSync()
+        val config = saveDraft() ?: return
+        setBusy(true)
+        showStatus(getString(R.string.webdav_sync_directory_loading), "", OperationStatusView.State.WORKING)
+        lifecycleScope.launch {
+            val target = withContext(Dispatchers.IO) {
+                WebDavRimeSync.withCurrentTarget { WebDavSyncStateStore.fileForTarget(filesDir, config, it).name }
+            }
+            if (target == null || preferences.load() != config) {
+                setBusy(false)
+                val reason = if (target == null) R.string.webdav_sync_no_local_dir else R.string.webdav_sync_target_changed
+                showStatus(getString(reason), "", OperationStatusView.State.ERROR)
+            } else if (needsNotificationPermission()) {
+                pendingManualTarget = target
+                notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                enqueueManualSync(target)
+            }
         }
     }
 
-    private fun enqueueManualSync() {
-        manualRequested = true
-        manualRunning = true
+    private fun enqueueManualSync(target: String) {
+        pendingManualTarget = null
         setBusy(true)
         showStatus(getString(R.string.webdav_sync_syncing), "", OperationStatusView.State.WORKING, 0)
-        WebDavSyncScheduler.enqueueManual(this)
+        manualRequestId = WebDavSyncScheduler.enqueueManual(this, target)
     }
 
     private fun needsNotificationPermission(): Boolean =
@@ -522,16 +598,36 @@ class WebDavSyncActivity : SettingsUiActivity() {
                 Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
 
+    private fun observeSchedule() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                WebDavSyncScheduler.periodicWorkFlow(this@WebDavSyncActivity).map { infos ->
+                    val task = infos.firstOrNull { !it.state.isFinished }
+                    task?.id to when {
+                        task?.state == WorkInfo.State.RUNNING -> R.string.webdav_scheduled_running
+                        task != null && task.runAttemptCount > 0 -> R.string.webdav_scheduled_deferred
+                        else -> null
+                    }
+                }.distinctUntilChanged().collect { (_, state) ->
+                    periodicStatus = state
+                    updateScheduleSummary()
+                    updateLocalInfo()
+                }
+            }
+        }
+    }
+
     private fun observeManualSync() {
         lifecycleScope.launch {
             WebDavSyncScheduler.manualWorkFlow(this@WebDavSyncActivity).collect { infos ->
-                val info = infos.lastOrNull() ?: return@collect
-                if (!manualRequested && !manualRunning && info.state != WorkInfo.State.RUNNING) {
-                    return@collect
-                }
+                // Unique work can contain old, cancelled requests in any order.
+                val expected = manualRequestId
+                val info = infos.firstOrNull {
+                    if (expected != null) it.id == expected else !busy && it.state == WorkInfo.State.RUNNING
+                } ?: return@collect
+                manualRequestId = info.id
                 when (info.state) {
                     WorkInfo.State.ENQUEUED, WorkInfo.State.BLOCKED -> {
-                        manualRunning = true
                         setBusy(true)
                         showStatus(
                             getString(R.string.webdav_sync_syncing),
@@ -545,7 +641,6 @@ class WebDavSyncActivity : SettingsUiActivity() {
                     }
 
                     WorkInfo.State.RUNNING -> {
-                        manualRunning = true
                         setBusy(true)
                         val phase = info.progress.getString(WebDavSyncWorker.PROGRESS_PHASE).orEmpty()
                         val done = info.progress.getInt(WebDavSyncWorker.PROGRESS_DONE, 0)
@@ -566,8 +661,7 @@ class WebDavSyncActivity : SettingsUiActivity() {
                     }
 
                     WorkInfo.State.SUCCEEDED -> {
-                        manualRequested = false
-                        manualRunning = false
+                        manualRequestId = null
                         setBusy(false)
                         val uploaded = info.outputData.getInt(WebDavSyncWorker.OUT_UPLOADED, 0)
                         val downloaded = info.outputData.getInt(WebDavSyncWorker.OUT_DOWNLOADED, 0)
@@ -593,14 +687,17 @@ class WebDavSyncActivity : SettingsUiActivity() {
                     }
 
                     WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
-                        manualRequested = false
-                        manualRunning = false
+                        manualRequestId = null
                         setBusy(false)
                         val error = info.outputData.getString(WebDavSyncWorker.OUT_ERROR).orEmpty()
+                        val failed = info.outputData.getInt(WebDavSyncWorker.OUT_FAILED, 0)
+                        val uploaded = info.outputData.getInt(WebDavSyncWorker.OUT_UPLOADED, 0)
+                        val downloaded = info.outputData.getInt(WebDavSyncWorker.OUT_DOWNLOADED, 0)
                         showStatus(
-                            if (error.isBlank()) getString(R.string.webdav_sync_failed_unknown)
-                            else getString(R.string.webdav_sync_failed, error),
-                            "",
+                            if (failed > 0) getString(R.string.webdav_history_counts, uploaded, downloaded,
+                                info.outputData.getInt(WebDavSyncWorker.OUT_CONFLICTS, 0), failed)
+                            else getString(R.string.webdav_notify_failed_title),
+                            error,
                             OperationStatusView.State.ERROR
                         )
                         updateLocalInfo()
@@ -612,6 +709,8 @@ class WebDavSyncActivity : SettingsUiActivity() {
 
     private fun setBusy(value: Boolean) {
         busy = value
+        saveButton.isEnabled = !value
+        clearButton.isEnabled = !value
         testButton.isEnabled = !value
         syncButton.isEnabled = !value
         layoutButton.isEnabled = !value
@@ -625,25 +724,46 @@ class WebDavSyncActivity : SettingsUiActivity() {
     }
 
     private fun updateLocalInfo() {
-        val lastSync = preferences.lastSyncAt
-        val lastText = if (lastSync > 0) {
-            DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastSync))
-        } else {
-            getString(R.string.webdav_sync_never)
-        }
-        lifecycleScope.launch {
-            val (directory, count) = withContext(Dispatchers.IO) {
-                val dir = WebDavRimeSync.currentSyncDirectory()
-                val files = dir?.let { RimeUserDictionaryFiles.syncSnapshots(it).size } ?: 0
-                dir to files
+        val config = savedConfig
+        localInfoJob?.cancel()
+        localInfoJob = lifecycleScope.launch {
+            val info = withContext(Dispatchers.IO) {
+                WebDavRimeSync.withCurrentTarget { target ->
+                    target.root.absolutePath to snapshotSummary(target, config)
+                }
             }
-            directoryPath.text = directory?.absolutePath ?: getString(R.string.webdav_sync_directory_unavailable)
-            localInfo.text = getString(
-                R.string.webdav_sync_local_info,
-                count,
-                lastText
-            )
+            directoryPath.text = info?.first ?: getString(R.string.webdav_sync_directory_unavailable)
+            localInfo.text = info?.second.orEmpty()
         }
+    }
+
+    private fun snapshotSummary(target: WebDavRimeSync.Target, config: WebDavConfig?): String = try {
+        val count = RimeUserDictionaryFiles.syncSnapshots(target.root).size
+        val history = config?.let {
+            WebDavSyncStateStore(WebDavSyncStateStore.fileForTarget(filesDir, it, target)).load()
+        }
+        buildList {
+            add(getString(R.string.webdav_local_snapshot_count, count))
+            if (history?.pendingMerge == true) add(getString(R.string.webdav_history_pending))
+            history?.lastManual?.let { add(formatRun(R.string.webdav_history_manual, it)) }
+            history?.lastScheduled?.let { add(formatRun(R.string.webdav_history_scheduled, it)) }
+        }.joinToString("\n")
+    } catch (_: java.io.IOException) {
+        getString(R.string.webdav_target_loading_failed)
+    }
+
+    private fun formatRun(label: Int, run: WebDavRun): String {
+        val time = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(run.finishedAt))
+        val result = when {
+            !run.completed -> R.string.webdav_history_failure
+            run.failed == 0 -> R.string.webdav_history_success
+            run.uploaded + run.downloaded > 0 -> R.string.webdav_history_partial
+            else -> R.string.webdav_history_failure
+        }
+        val title = "${getString(label)} $time · ${getString(result)}"
+        if (!run.completed) return title
+        val counts = getString(R.string.webdav_history_counts, run.uploaded, run.downloaded, run.conflicts, run.failed)
+        return "$title\n$counts"
     }
 
     private fun describe(e: Exception): String =
@@ -659,8 +779,9 @@ class WebDavSyncActivity : SettingsUiActivity() {
         status.show(title, message, state, percent)
     }
 
-    private fun saveConfig(config: WebDavConfig) {
-        val previous = preferences.load()
+    private fun saveDraft(): WebDavConfig? {
+        val config = collectConfig() ?: return null
+        val previous = savedConfig
         val candidate = WebDavAddress.fromUrl(config.baseUrl)
         val oldAddress = previous?.let { WebDavAddress.fromUrl(it.baseUrl) }
         val sameBase = candidate != null && oldAddress != null && candidate.scheme == oldAddress.scheme &&
@@ -670,18 +791,35 @@ class WebDavSyncActivity : SettingsUiActivity() {
             baseUrl = if (sameBase) previous.baseUrl else config.baseUrl,
             remoteDir = if (previous.normalizedRemoteDir == config.remoteDir) previous.remoteDir else config.remoteDir
         ) else config
-        if (previous == effective) return
-        preferences.save(effective)
-
-        val schedule = preferences.loadSchedule()
-        // Editing credentials or the destination must not reset the existing periodic request.
-        val nextSchedule = scheduleAfterConfigChange(schedule, previous, effective) ?: return
-        lifecycleScope.launch {
-            withContext(Dispatchers.IO) {
-                WebDavSyncScheduler.apply(applicationContext, nextSchedule)
+        if (previous != effective) {
+            try {
+                preferences.save(effective)
+            } catch (e: Exception) {
+                showStatus(getString(R.string.save_failed), describe(e), OperationStatusView.State.ERROR)
+                return null
             }
-            updateScheduleSummary()
         }
+        WebDavSyncScheduler.ensureScheduled(applicationContext)
+        render(effective)
+        updateScheduleSummary()
+        updateLocalInfo()
+        return effective
+    }
+
+    private fun confirmClear() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.webdav_clear_connection)
+            .setMessage(R.string.webdav_clear_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.webdav_clear_connection) { _, _ ->
+                preferences.clearConnection()
+                manualRequestId = null
+                WebDavSyncScheduler.cancelSync(this)
+                render(null)
+                updateScheduleSummary()
+                updateLocalInfo()
+                showStatus(getString(R.string.webdav_server_cleared), "", OperationStatusView.State.SUCCESS)
+            }.show()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

@@ -10,17 +10,20 @@ class WebDavSyncPreferences(context: Context) {
     fun load(): WebDavConfig? {
         val baseUrl = prefs.getString(KEY_BASE_URL, "").orEmpty()
         if (baseUrl.isBlank()) return null
+        val username = prefs.getString(KEY_USERNAME, "").orEmpty()
         val stored = prefs.getString(KEY_PASSWORD, "").orEmpty()
-        val password = if (stored.isBlank()) "" else WebDavSecretStore.decrypt(stored).orEmpty()
+        val password = if (stored.isBlank()) "" else WebDavSecretStore.decrypt(stored)
         return WebDavConfig(
             baseUrl = baseUrl,
             remoteDir = prefs.getString(KEY_REMOTE_DIR, "").orEmpty(),
-            username = prefs.getString(KEY_USERNAME, "").orEmpty(),
-            password = password
+            username = username,
+            password = password.orEmpty(),
+            passwordUnavailable = password == null && username.isNotBlank()
         )
     }
 
     fun save(config: WebDavConfig) {
+        require(!config.passwordUnavailable)
         prefs.edit()
             .putString(KEY_BASE_URL, config.baseUrl.trim())
             .putString(KEY_REMOTE_DIR, config.remoteDir.trim())
@@ -55,11 +58,16 @@ class WebDavSyncPreferences(context: Context) {
             .apply()
     }
 
-    var lastSyncAt: Long
-        get() = prefs.getLong(KEY_LAST_SYNC, 0L)
-        set(value) {
-            prefs.edit().putLong(KEY_LAST_SYNC, value).apply()
-        }
+    fun clearConnection() {
+        prefs.edit()
+            .remove(KEY_BASE_URL)
+            .remove(KEY_REMOTE_DIR)
+            .remove(KEY_USERNAME)
+            .remove(KEY_PASSWORD)
+            .remove(KEY_SCHEDULE_ENABLED)
+            .remove(KEY_NEXT_SYNC)
+            .apply()
+    }
 
     /** Whether a finished background run posts a result notification. */
     var notifyOnResult: Boolean
@@ -75,13 +83,17 @@ class WebDavSyncPreferences(context: Context) {
             prefs.edit().putLong(KEY_NEXT_SYNC, value).apply()
         }
 
+    /** The worker must finish the write before releasing its backup/restore lease. */
+    internal fun finishScheduledRun(nextSyncAt: Long) {
+        check(prefs.edit().putLong(KEY_NEXT_SYNC, nextSyncAt).commit()) { "下次同步时间保存失败" }
+    }
+
     companion object {
         private const val PREF_NAME = "webdav_sync"
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_REMOTE_DIR = "remote_dir"
         private const val KEY_USERNAME = "username"
         private const val KEY_PASSWORD = "password"
-        private const val KEY_LAST_SYNC = "last_sync_at"
         private const val KEY_SCHEDULE_ENABLED = "schedule_enabled"
         private const val KEY_SCHEDULE_MODE = "schedule_mode"
         private const val KEY_SCHEDULE_INTERVAL = "schedule_interval_minutes"

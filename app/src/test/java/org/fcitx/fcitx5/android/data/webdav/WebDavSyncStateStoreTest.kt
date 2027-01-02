@@ -48,6 +48,25 @@ class WebDavSyncStateStoreTest {
         assertTrue(history(target.copy(root = File(target.root, "."))).load().pendingMerge)
     }
 
+    @Test fun lastResultsAreIndependentAndDoNotErasePendingTransfersOrPersistErrorText() {
+        val file = temporary.root.resolve("history.json")
+        file.writeText("""{"files":{},"pendingMerge":true}""")
+        val history = WebDavSyncStateStore(file)
+        val outcome = WebDavSyncEngine.Outcome(1, 2, listOf("record"), listOf("server-secret"))
+        history.recordResult(manual = true, outcome = outcome)
+        history.recordResult(manual = false, outcome = null)
+        val state = history.load()
+        assertTrue(state.pendingMerge)
+        assertEquals(1, state.lastManual?.uploaded)
+        assertEquals(2, state.lastManual?.downloaded)
+        assertEquals(1, state.lastManual?.failed)
+        assertEquals(1, state.lastManual?.conflicts)
+        assertEquals(false, state.lastScheduled?.completed)
+        assertTrue("server-secret" !in file.readText())
+        history.markMerged()
+        assertEquals(state.copy(pendingMerge = false), history.load())
+    }
+
     @Test
     fun onlyAMissingStateFileStartsWithEmptyHistory() {
         val directory = temporary.newFolder("state")

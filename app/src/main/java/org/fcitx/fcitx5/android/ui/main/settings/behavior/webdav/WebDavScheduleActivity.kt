@@ -269,12 +269,10 @@ class WebDavScheduleActivity : SettingsUiActivity() {
         summary.text = WebDavScheduleText.nextSync(this, currentSchedule(), preferences.nextSyncAt)
     }
 
-    /** A schedule without a usable server URL stays stored but is not enqueued. */
+    /** Retain the user's plan until the connection is usable. */
     private fun applySchedule() {
         val schedule = preferences.loadSchedule()
-        val config = preferences.load()
-        val active = schedule.enabled && config != null && config.isValid()
-        val effective = if (active) schedule else schedule.copy(enabled = false)
+        val effective = schedule.copy(enabled = schedule.canRunWith(preferences.load()))
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { WebDavSyncScheduler.apply(applicationContext, effective) }
             updateSummary()

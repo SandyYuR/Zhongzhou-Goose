@@ -4,8 +4,10 @@ package org.fcitx.fcitx5.android.ui.main.settings.im
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.os.FileObserver
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.LinearLayout
@@ -23,6 +25,7 @@ import java.nio.file.Files
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -32,6 +35,8 @@ import org.fcitx.fcitx5.android.data.RimeUserDictionaryFiles
 import org.fcitx.fcitx5.android.data.RimeUserDictionaryOperation
 import org.fcitx.fcitx5.android.data.RimeUserDictionaryState
 import org.fcitx.fcitx5.android.data.webdav.WebDavSyncWorker
+import org.fcitx.fcitx5.android.input.config.DirectoryObserverRegistry
+import org.fcitx.fcitx5.android.input.config.DirectoryObservers
 import org.fcitx.fcitx5.android.ui.common.MaterialSpinner
 import org.fcitx.fcitx5.android.ui.common.OperationStatusView
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
@@ -53,7 +58,11 @@ class RimeUserDictionariesActivity : SettingsUiActivity() {
     private lateinit var rename: MaterialButton
     private lateinit var synchronize: MaterialButton
     private lateinit var status: OperationStatusView
+    private lateinit var retry: MaterialButton
     private val dictButtons = mutableListOf<MaterialButton>()
+    private var observer: DirectoryObserverRegistry.Subscription? = null
+    private var refreshJob: Job? = null
+    private var foreground = false
     private var state: RimeUserDictionaryState? = null
     private var pendingFile: Selection? = null
     private var busy = false
@@ -104,7 +113,16 @@ class RimeUserDictionariesActivity : SettingsUiActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (!busy) lifecycleScope.launch { refresh() }
+        foreground = true
+        requestRefresh()
+    }
+
+    override fun onPause() {
+        foreground = false
+        observer?.close()
+        observer = null
+        refreshJob?.cancel()
+        super.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -169,6 +187,9 @@ class RimeUserDictionariesActivity : SettingsUiActivity() {
             contentDescription = getString(R.string.user_dictionaries_select)
         }
         dictionaryCard.addView(dictionaries, LinearLayout.LayoutParams(-1, -2))
+        retry = EditorUi.button(this, R.string.ui_retry, tonal = true, action = ::requestRefresh)
+        retry.visibility = View.GONE
+        dictionaryCard.addView(retry)
         listOf(
             R.string.user_dictionaries_backup to ::backup,
             R.string.user_dictionaries_restore to ::chooseRestore,
@@ -235,7 +256,9 @@ class RimeUserDictionariesActivity : SettingsUiActivity() {
         val names = current?.dictionaries.orEmpty()
         dictionaries.adapter = ArrayAdapter(
             this, android.R.layout.simple_spinner_item,
-            names.ifEmpty { listOf(getString(R.string.user_dictionaries_empty)) }
+            names.ifEmpty {
+                listOf(getString(if (current == null) R.string.user_dictionaries_unavailable else R.string.user_dictionaries_empty))
+            }
         ).apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
         dictionaries.setSelection(selected?.let(names::indexOf)?.coerceAtLeast(0) ?: 0)
         syncId.text = current?.syncId?.takeIf { it.isNotBlank() } ?: getString(R.string.user_dictionaries_unavailable)
@@ -246,16 +269,46 @@ class RimeUserDictionariesActivity : SettingsUiActivity() {
         dictButtons.forEach { it.isEnabled = !busy && names.isNotEmpty() }
     }
 
+    private fun requestRefresh() {
+        if (busy) return
+        refreshJob?.cancel()
+        refreshJob = lifecycleScope.launch { refresh() }
+    }
+
+    private fun watchDictionaries(workspace: File) {
+        if (observer?.isWatching == true && workspace == state?.workspace) return
+        observer?.close()
+        val events = FileObserver.CREATE or FileObserver.MOVED_TO or FileObserver.MOVED_FROM or
+            FileObserver.DELETE or FileObserver.DELETE_SELF or FileObserver.MOVE_SELF
+        observer = DirectoryObservers.shared.subscribe(workspace, events) { _, path ->
+            if (path != null && !path.endsWith(".userdb")) return@subscribe
+            lifecycleScope.launch {
+                if (foreground && workspace == state?.workspace) requestRefresh()
+            }
+        }
+    }
+
     private suspend fun refresh() {
         try {
-            state = FcitxDaemon.controlPlaneLease().use {
+            val updated = FcitxDaemon.controlPlaneLease().use {
                 connection.runOnReady { userDictionaryState() }
             }
+            if (updated != null && foreground) {
+                watchDictionaries(updated.workspace)
+            }
+            if (updated == null) observer?.close()
+            if (updated != null && retry.visibility == View.VISIBLE) status.visibility = View.GONE
+            retry.visibility = if (updated == null) View.VISIBLE else View.GONE
+            if (updated != null && updated == state) return
+            state = updated
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             state = null
-            status.show(getString(R.string.user_dictionaries_unavailable), e.localizedMessage.orEmpty(),
+            observer?.close()
+            retry.visibility = View.VISIBLE
+            status.visibility = View.VISIBLE
+            status.show(getString(R.string.user_dictionaries_read_failed), e.localizedMessage.orEmpty(),
                 OperationStatusView.State.ERROR)
         }
         render()
@@ -263,8 +316,10 @@ class RimeUserDictionariesActivity : SettingsUiActivity() {
 
     private fun runOperation(operation: suspend () -> String) {
         if (busy) return
+        refreshJob?.cancel()
         busy = true
         render()
+        status.visibility = View.VISIBLE
         status.show(getString(R.string.user_dictionaries_working), "", OperationStatusView.State.WORKING)
         lifecycleScope.launch {
             try {

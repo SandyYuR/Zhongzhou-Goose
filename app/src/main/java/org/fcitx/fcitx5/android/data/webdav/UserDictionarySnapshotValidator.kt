@@ -5,7 +5,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import org.fcitx.fcitx5.android.data.RimeUserDictionaryFiles
 
-/** Check downloaded metadata before the atomic rename, without buffering dictionary entries. */
+/** Validate metadata before upload or atomic download publication without buffering dictionary entries. */
 internal class UserDictionarySnapshotValidator(fileName: String) {
     private val legacy = fileName.endsWith(RimeUserDictionaryFiles.LEGACY_SNAPSHOT_SUFFIX)
     private val expected = fileName.removeSuffix(

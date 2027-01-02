@@ -16,7 +16,9 @@ data class WebDavConfig(
     val baseUrl: String,
     val remoteDir: String,
     val username: String,
-    val password: String
+    val password: String,
+    /** A restored device-bound secret is different from an intentionally empty password. */
+    internal val passwordUnavailable: Boolean = false
 ) {
     /** Base URL with exactly one trailing slash. */
     val normalizedBaseUrl: String
@@ -53,6 +55,21 @@ data class WebDavConfig(
         if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) return false
         val host = runCatching { URI(normalizedBaseUrl).host }.getOrNull()
         return !host.isNullOrBlank()
+    }
+
+    internal val accountKey: String?
+        get() = WebDavAddress.fromUrl(baseUrl)?.let {
+            "${it.scheme}://${it.host.lowercase(Locale.ROOT)}:${it.portHint}/${username.trim()}"
+        }
+
+    /** An empty password may reuse a saved secret only for the same server and account. */
+    internal fun withSavedPassword(saved: WebDavConfig?): WebDavConfig? {
+        if (password.isNotEmpty() || username.isBlank() || saved == null) return this
+        if (saved.passwordUnavailable) return null
+        if (saved.password.isEmpty()) return this
+        val key = accountKey ?: return null
+        if (saved.accountKey != key) return null
+        return copy(password = saved.password)
     }
 
     /** Turns an absolute or path-only `href` from a PROPFIND response into a relative path. */

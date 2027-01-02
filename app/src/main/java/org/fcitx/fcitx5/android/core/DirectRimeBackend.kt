@@ -1176,16 +1176,23 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     }
     override suspend fun synchronizeUserDataAndGetDirectory(whenIdle: Boolean): String {
         if (!whenIdle) return synchronizeUserDataAndGetDirectory()
-        return withContext(owner) {
-            maintenanceCoordinator.run(
-                checkAdmission = {
-                    if (!snapshot?.preedit.isNullOrEmpty()) throw RimeUserDataSyncDeferred()
-                }
-            ) {
-                check(started && !directBootMode) { "Rime engine is unavailable" }
-                check(Native.sync()) { "用户词典同步失败" }
-                Native.syncDir()
+        return synchronizeUserDataAndGetDirectory(whenIdle, expected = null, deferRecentInput = false)
+    }
+    override suspend fun synchronizeUserDataAndGetDirectory(
+        whenIdle: Boolean,
+        expected: RimeUserDictionaryState?,
+        deferRecentInput: Boolean
+    ): String = withContext(owner) {
+        maintenanceCoordinator.run(checkAdmission = {
+            // A queued profile change can finish while this sync waits for the maintenance mutex.
+            if (expected != null) requireUserDictionaryState(expected)
+            if ((whenIdle && !snapshot?.preedit.isNullOrEmpty()) || (deferRecentInput && RecentInput.isBusy())) {
+                throw RimeUserDataSyncDeferred()
             }
+        }) {
+            check(started && !directBootMode) { "Rime engine is unavailable" }
+            check(Native.sync()) { "用户词典同步失败" }
+            Native.syncDir()
         }
     }
     override suspend fun userDictionaryState(): RimeUserDictionaryState? = onOwner {
@@ -1201,8 +1208,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     private fun requireUserDictionaryState(expected: RimeUserDictionaryState): RimeUserDictionaryState {
         check(started && !directBootMode) { "Rime user dictionaries are unavailable" }
         val current = readUserDictionaryState()
-        check(current.workspace == expected.workspace && current.syncRoot == expected.syncRoot &&
-            current.syncId == expected.syncId) { "The Rime workspace or sync ID has changed" }
+        check(current.hasSameTargetAs(expected)) { "The Rime workspace or sync ID has changed" }
         return current
     }
 

@@ -9,6 +9,19 @@ import org.junit.Test
 import java.net.URI
 
 class WebDavConfigTest {
+    @Test fun onlyTheSameServerAndAccountMayReuseTheSavedPassword() {
+        val saved = WebDavConfig("https://Example.com:443/dav/", "a", "alice", "saved-password")
+        val draft = WebDavConfig("https://example.com/", "b", "alice", "")
+        assertEquals(saved.password, draft.withSavedPassword(saved)?.password)
+        assertNull(draft.copy(baseUrl = "http://example.com:443").withSavedPassword(saved))
+        assertNull(draft.copy(baseUrl = "https://example.com:5006").withSavedPassword(saved))
+        assertNull(draft.copy(baseUrl = "https://other.example").withSavedPassword(saved))
+        assertNull(draft.copy(username = "Alice").withSavedPassword(saved))
+        assertEquals("", draft.copy(username = "").withSavedPassword(saved)?.password)
+        val newAccount = draft.copy(username = "bob", password = "new-password")
+        assertEquals(newAccount, newAccount.withSavedPassword(saved))
+    }
+
     @Test
     fun rootUrlKeepsBasePathAndEncodesEverySegment() {
         val config = WebDavConfig(
