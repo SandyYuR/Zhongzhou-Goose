@@ -106,6 +106,8 @@ expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引
 
 ### 候选目标、坐标与展示快照
 
+「始终」模式下，`InputDeviceManager` 开启浮动候选窗的事件接收，不能在回放当前帧后强制显示窗口。初次绑定、深浅色主题切换和模式重设都由 `CandidatesView` 按预编辑区是否可见、主候选是否非空决定显隐。空菜单的 `is_last_page` 可能未置位，`DirectRimePresentation` 将空分页统一为 `PagedCandidateEvent.Data.Empty`，避免在仅有提示或笔画的窗口中显示翻页按钮。
+
 `CandidateWord.selectionTarget` 由生产者在发布前登记，包含编辑器/候选版本、原始序号及其局部页/全局含义。它不参与文字显示相等性。界面可以在不重绑相同文字的情况下更新目标，但不能用 backend 的最新版本给仍未加载完成的旧分页数据重新贴标签；点击时还需确认 adapter 项与 holder 实际显示的文字相符。`CandidateGenerationTracker` 同时观察引擎版本，避免第一屏相同就漏刷懒候选尾部。
 
 EVO 辅助候选仅在实际引擎提供完整面板接口时启用。会话绑定或方案切换后重新配置，失焦清理交互状态。触摸目标 `AuxiliaryTarget` 携带编辑器代次、引擎面板修订及原始序号，经过 `postCandidateSelection` 进入 owner。执行前核对当前会话、修订、索引和笔画状态，原生层再检查可选标志并把原修订交给引擎。跳过无效项时保留原始序号。点选通过引擎产生上屏和统计，过期点击直接失效。

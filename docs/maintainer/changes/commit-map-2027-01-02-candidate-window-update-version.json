@@ -1,0 +1,27 @@
+{
+  "base": "2128d972824d03a956c04bc1528326834eac01d3",
+  "head": "f849cd68fc33c1af9fa7f8ff3130481a2a233d59",
+  "code_tree": "41a24ca4bc3f526400c20563b6df78dc5a6a6637",
+  "documentation_baseline": "290aebd9753ef1774536a4a852f3e4a2de33c0d6",
+  "generated": "2027-01-02",
+  "commits": [
+    {
+      "sha": "f849cd68fc33c1af9fa7f8ff3130481a2a233d59",
+      "subject": "修复(候选与更新): 隐藏空候选窗并修正短版本识别",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimePresentation.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputDeviceManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/update/UpdateRepository.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimePresentationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/KeyboardWindowLayoutNotificationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/update/UpdateVersionTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "features/update-checker.md",
+        "maintainer/changes/2027-01-02-candidate-window-update-version.md",
+        "maintainer/implementation/correctness-contracts.md"
+      ]
+    }
+  ]
+}
