@@ -1,0 +1,45 @@
+{
+  "base": "0dacf6078dec91a404b50015cbfd00a8c8bdb8d0",
+  "head": "59516618f4685a7f2159efe66ccbacaba5d43d85",
+  "code_tree": "5a1ff6182af8c0b9f9196654100e8f2b2010892a",
+  "documentation_baseline": "93c599195bf6d0a556e0bbf1572540384d221046",
+  "generated": "2027-01-02",
+  "commits": [
+    {
+      "sha": "0dc9bdddedab1c0d93b7525c65c69d7f0b83faed",
+      "subject": "优化(输入方案): 按辅助方式排列联动设置并覆盖旧方案切换",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/engine/RimeEngineVariantDeviceTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsList.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsFeedbackTest.kt",
+        "tools/test-external-evo.sh"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/DIRECT_RIME_MAINTAINER_GUIDE_zh-CN.md",
+        "maintainer/changes/2027-01-02-evo-auxiliary-settings.md"
+      ]
+    },
+    {
+      "sha": "59516618f4685a7f2159efe66ccbacaba5d43d85",
+      "subject": "更新(EVO 助手): 同步派生设置和多值显示条件的上游 Skill",
+      "files": [
+        "app/src/main/assets/assistants/rime-evo/index.md",
+        "app/src/main/assets/assistants/rime-evo/references/configuration.md",
+        "app/src/main/assets/assistants/rime-evo/source-manifest.json",
+        "app/src/main/assets/assistants/rime-evo/system.md",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantKnowledgeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantWorkspaceTest.kt"
+      ],
+      "documentation": [
+        "features/configuration-assistants.md",
+        "about/credits.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-evo-auxiliary-settings.md"
+      ]
+    }
+  ]
+}

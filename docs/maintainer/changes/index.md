@@ -32,10 +32,13 @@
 | EVO 助手输入面板与辅助候选示例 | [2027-01-02 核对记录](./2027-01-02-evo-skill-panel) · [提交映射](./commit-map-2027-01-02-evo-skill-panel.json) |
 | 万象更新的 GitHub 前缀代理 | [2027-01-02 核对记录](./2027-01-02-wanxiang-github-proxy) · [提交映射](./commit-map-2027-01-02-wanxiang-github-proxy.json) |
 | 按应用输入、方案管理与网页互导 | [2027-01-02 核对记录](./2027-01-02-mobile-input-editor) · [提交映射](./commit-map-2027-01-02-mobile-input-editor.json) |
+| 辅助方式联动与 EVO 助手 | [2027-01-02 核对记录](./2027-01-02-evo-auxiliary-settings) · [提交映射](./commit-map-2027-01-02-evo-auxiliary-settings.json) |
 
 ## 各轮对照与核对记录
 
 ### 2027-01
+
+- [2027-01-02 辅助方式联动与 EVO 助手](./2027-01-02-evo-auxiliary-settings) 记录辅助方式与子设置的顺序、方案回读、外置 EVO 设备回归及助手知识来源。
 
 - [2027-01-02 按应用输入、方案管理与网页互导](./2027-01-02-mobile-input-editor) 记录应用规则与编辑器上下文、辅助候选、单手键盘、补充导入、定时同步恢复和网页图标往返。
 

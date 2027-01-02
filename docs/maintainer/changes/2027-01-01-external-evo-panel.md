@@ -1,5 +1,7 @@
 # 2027-01-01 外置 EVO 与辅助候选回归
 
+> **后续复核**　这次验证使用的外置样本已从发布页移除。新版测试库、摘要与联动用例见[辅助方式联动与 EVO 助手](./2027-01-02-evo-auxiliary-settings)。
+
 默认代码从 `2db69329bb6ab42eca8cd8117316dc68075d0765` 更新至 `0bdb6e98981ece0a10beab7e0c2981b293e72485`，文档基线为 `532273dbaa0d61367da827b7dc311c1dc04a0195`。本次将 [#148](https://github.com/SandyYuR/Zhongzhou-Goose/pull/148) 原提交 `f1c999cb7c614a619648835217a25df078a64213` 和 [#149](https://github.com/SandyYuR/Zhongzhou-Goose/pull/149) 原提交 `43bae06e7c361ad77875f72377aaf7d2717aea65` 中可共用的部分移入默认分支。[逐提交对照](./commit-map-2027-01-01-external-evo-panel.json)
 
 ## 分支与使用条件

@@ -105,6 +105,8 @@
 
 ## 增量记录
 
+[2027-01-02 辅助方式联动与 EVO 助手](./2027-01-02-evo-auxiliary-settings) 覆盖 `SchemeSettingsList`、`SchemeSettingsFeedbackTest`、外置 EVO 联动用例及 `assistants/rime-evo`。源码与文档对应关系见[提交映射](./commit-map-2027-01-02-evo-auxiliary-settings.json)。
+
 [2027-01-02 按应用输入、方案管理与网页互导](./2027-01-02-mobile-input-editor) 对应应用规则、候选与键面、方案补充导入、万象高级设置、WebDAV、字体和图标。各项本地提交及源码路径见[提交映射](./commit-map-2027-01-02-mobile-input-editor.json)。
 
 [2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 对应退格和键盘层、共键标签、辅助候选展示、单行编码、空闲日期、WebDAV 与剪贴板同步。

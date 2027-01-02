@@ -264,11 +264,15 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 内置槽的 EVO 能力取自 `Native.selectBuiltin()` 对实际链接引擎的识别。`Engine::schemaSelection` 在原有的首列 `0`（未启用）、`1`（已启用）之外，按 EVO 部署结果中明确列出的 `failed_schemas` 标出 `2`（已启用且部署失败）和 `3`（未启用且部署失败）。`SchemeSettingsList` 允许取消已启用的失败项，计算可用方案下限时排除失败项。勾选变更携带 `Target` 交给 `schema-selector`，以 `1` 和 `0` 编码启用状态。部署后从引擎重新加载列表。
 
-打开「输入方案」时，`GenericMultiSelectFragment` 先获取方案列表和当前方案。展开已启用的卡片后，按方案 ID 读取 `runtime-settings/<id>`。`SchemeSettingsList` 优先展示 `input_types`、`page_size`、`aux_types`、`fuzzy_types`，其他组沿用引擎顺序。单选、多选和只读状态依据各组声明。单选选择后立即提交该值；多选在复选对话框中只修改本地草稿，点确定才按方案声明顺序将所选值一次性提交，空集按方案允许范围处理，无变化不提交，取消或关闭丢弃草稿。回调须确认行仍附着且原设置对象未被回读重建，提交前还要核对对象仍属于当前卡片设置，过期草稿不写入。候选数量由方案给出可选值，分页由引擎处理；`SchemeSettingsListTest` 检查声明顺序和空集，`SchemeSettingsFeedbackTest` 检查确认前零写入、取消与无变化不提交、一次有序写入、过期与已关闭对话框丢弃草稿。
+打开「输入方案」时，`GenericMultiSelectFragment` 先获取方案列表和当前方案。展开已启用的卡片后，按方案 ID 读取 `runtime-settings/<id>`。`SchemeSettingsList` 对引擎返回的可见组做稳定排序，优先级依次为 `input_types`、`page_size`、`aux_input`、`aux_types`、`direct_aux_mode`、`enable_aux_yield`、`fuzzy_types`。其他组沿用引擎顺序。键盘套装是前端独立入口，排在输入方式之后。旧方案可以独立提供 `direct_aux_mode`，选项和顺序由该方案声明。
+
+单选、多选和只读状态依据各组声明。单选立即提交，多选在复选对话框中调整草稿，点确定才按声明顺序一次写入，空集按方案允许范围处理。无变化、取消或关闭时丢弃草稿。提交前核对行和设置对象仍属于当前卡片，拒绝旧弹窗和迟到的回读。候选数量由方案给出可选值，分页由引擎处理。
+
+`SchemeSettingsFeedbackTest` 通过方案列表页面检查直接辅助、间接辅助和关闭之间的联动、辅助码选中值与固定项，还覆盖旧方案、其他组相对顺序、多选提交和过期回读。`derive` 和 `visible_if` 由引擎解释，前端按可见组刷新。[运行时设置示例](https://github.com/amzxyz/librime-evo/blob/a3c648249e71d29595b06c21307db2b45783b10f/docs/deployment.zh-CN.md#L195)
 
 内置和外置 EVO 共用运行时设置路径。原生层检查当前引擎的扩展表长度和六个接口（获取组、释放组、获取值、释放值、获取描述和选择设置），缺少任一项就返回空组。引擎运行异常导致的读取失败沿用卡片的重试提示。
 
-写入 `runtime-setting` 前，`DirectRimeInputTypeOperations` 校验工作目录、引擎身份、部署修订及可选值。后端在调用原生写入前清理该方案的设置缓存，覆盖引擎已经修改部分状态又报告失败的情况。应用后回读该方案各组，刷新当前输入的候选展示。部署修订变化时，列表重新加载，旧卡片的异步结果失效。只有引擎返回的运行时设置组为空时，才查询下述旧式输入类型。回归见 `SchemeSettingsFeedbackTest`、`DirectRimeFrontendTest.candidatePageSizeChangesWithoutRedeployment` 和 `DirectRimeFrontendTest.evoSchemeCardSavesCandidatePageSize`。
+写入 `runtime-setting` 前，`DirectRimeInputTypeOperations` 校验工作目录、引擎身份、部署修订及可选值。后端在调用原生写入前清理该方案的设置缓存，覆盖引擎已经修改部分状态又报告失败的情况。应用后回读该方案各组，刷新当前输入的候选展示。部署修订变化时，列表重新加载，旧卡片的异步结果失效。只有引擎返回的运行时设置组为空时，才查询下述旧式输入类型。相关回归见 `InputBindingStartupTest.failedRuntimeWriteReadsBackTheActualGroupInsteadOfTheWarmCache` 和 `RimeEngineVariantDeviceTest.externalEvoSupportsSettingsAuxiliaryAndSpelling`。外置引擎设备用例在独立方案中检查候选数量、三种辅助方式的可见组、固定与派生项拒写，以及设置隐藏再显示后的选择。
 
 运行时设置通过页面已有连接写入，按方案 ID 和组 ID 阻止重复提交。写入和回读期间，进度显示在当前组内，其他组可以操作。全部回读结束后恢复方案启停。启停会切换已部署方案集合，沿用部署进度对话框。
 
@@ -549,7 +553,7 @@ AI、剪贴板搜索和剪贴板编辑共用的 `JsAppDialog` 位于父 IME 窗�
 - **Rime 范围：** 打开页面锁定当前 Profile 和规范化的工作目录，读取和写入均限当前根目录中受支持的非词典 YAML 配置。用户词典、Lua、运行状态文件及子目录不进入写入范围，不能接受任意路径、Shell 或远端工具调用。可刷新后重新捕获上下文。
 - **生成数据排除：** 万象 EVO 的 `aux_code.yaml` 虽有 YAML 后缀，实际是大型 TSV 辅助码数据表，不属于助手配置工作区。文件名在允许列表之前排除，因此不会触发普通配置的 256 KiB 单文件上限，也不能被提案覆盖；其他超过上限的普通 YAML 仍失败关闭。
 - **Rime 资料：** 保留 Foxy 的 24 份原资源（八套 SKILL、引用、示例、fixtures、Lua 类型及 JSON Schema），另归档实际提示词装配方法的静态字符串；原文按原始字节清单校验，宿主适配与能力差异单独说明。常驻索引给出主题、UTF-16 章节 offset 与全文页数；`read_knowledge(path, offset, limit)` 仅访问独立的随包精确白名单，不能访问用户目录。默认每页 4096、最多 16384 个 UTF-16 code units，页边界不拆代理对；返回原字节 SHA-256、原字节数、连续 `nextOffset` 和 `complete`。与用户文件混合读取时，每批总项最多八、其中资料项最多四，共享 65536 个 UTF-16 code units，序列化 UTF-8 不超过 507904 字节，最多四轮。资料不计作用户文件全文读取；整批失败不登记任何读取覆盖。Foxy 专用工具、测试器与命令只作原平台资料，不能扩展宿主操作或伪造执行结果。
-- **EVO 资料：** 运行引擎识别为 EVO 家族时选择 `assistants/rime-evo`，来源固定为 `amzxyz/librime-evo@2073e667bdcdccf6cf7aaffb95aee791e42cd9ac` 的 `.agents/skills/rime-evo`，随包保留 25 个上游技能文件和仓库的 BSD-3-Clause 许可。`source-manifest.json` 校验全部 26 个文件的原始字节。知识索引包含根 `SKILL.md`、12 份专题参考和 11 份示例及类型资源，其中 `references/panel.md` 对应输入面板，`assets/example/shortcuts.txt` 是辅助候选示例数据。非 EVO 家族使用通用 `assistants/rime`。固定主线 `a3d9822` 的 `engineUsesBuiltinEvoFlow` 虽沿用旧命名，发布值实际来自 `configuredEvoFamily`；外部引擎也可通过已核验的 `evoFamily` 识别为 EVO，不以来源或方案名代替家族判断。Rime 历史与待应用记录使用 `rime`／`rime-evo` 分开的命名空间；家族布尔流变化会重建页面、失效工作区，不应描述为已具备同家族不同引擎身份的全程检查或原子并发隔离。
+- **EVO 资料：** 运行引擎识别为 EVO 家族时选择 `assistants/rime-evo`，来源固定为 `amzxyz/librime-evo@a3c648249e71d29595b06c21307db2b45783b10f` 的 `.agents/skills/rime-evo`，随包保留 25 个上游技能文件和仓库的 BSD-3-Clause 许可。`source-manifest.json` 校验全部 26 个文件的原始字节。知识索引包含根 `SKILL.md`、12 份专题参考和 11 份示例及类型资源，常驻 `references/configuration.md` 说明 `derive` 的分支覆盖、来源限制和多值 `visible_if`。`references/panel.md` 对应输入面板，`assets/example/shortcuts.txt` 是辅助候选示例数据。非 EVO 家族使用通用 `assistants/rime`。固定主线 `a3d9822` 的 `engineUsesBuiltinEvoFlow` 虽沿用旧命名，发布值实际来自 `configuredEvoFamily`；外部引擎也可通过已核验的 `evoFamily` 识别为 EVO，不以来源或方案名代替家族判断。Rime 历史与待应用记录使用 `rime`／`rime-evo` 分开的命名空间；家族布尔流变化会重建页面、失效工作区，不应描述为已具备同家族不同引擎身份的全程检查或原子并发隔离。
 - **模板与条目边界：** `数字`、`editor`、`text_editor` 由 `LayoutPurposeTemplates` 经布局管理／编辑器的显式入口加入未保存草稿，不自动切换全局／方案选择或用途偏好，不覆盖已占用名称。助手不能用当前 entry 的 `replace_rows` 伪装跨 entry 新建；模板创建后应重新选定条目并捕获上下文。重命名／复制粘贴与依赖处理沿原生结构操作，不扩大提案字段或 T9 修改权限。
 - **Rime 确认：** 用户配置读取使用 `read_file(path, startLine, endLine)`，每项最多 1000 行；批次与内容预算和资料共享，现有文件必须完整读取后才能替换。提案只允许 `write_file(path, expectedSha256, content)`；已有文件携带原 SHA-256，新建文件使用 `null`，拒绝删除、重复路径和读取／写入混合回复。先展示路径与差异；确认时复核目录、目标和内容指纹、YAML 及整批大小。由唯一 native owner 调用既有配置保存／部署事务；整批准备失败不写入，部署失败沿原事务恢复。模型输出及预览不是保存成功的证据。
 - **写入时核验引擎家族**　`engineUsesBuiltinEvoFlow` 在启动成功后发布实际家族，启动失败或停止时复位。保存和撤销进入维护线程后，再比较请求目标的 `evo` 与当前家族。排队期间切换了家族，即使工作目录相同也会拒绝写入。保存期间收到的重载请求在保存结束后处理。

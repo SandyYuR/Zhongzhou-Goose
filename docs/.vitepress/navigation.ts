@@ -108,6 +108,7 @@ const maintenance = [
   ] },
   { text: '代码与文档对照', collapsed: false, items: [
     { text: '现行功能与源码入口', link: '/maintainer/changes/feature-coverage' },
+    { text: '最新 · 01-02 辅助方式联动与 EVO 助手', link: '/maintainer/changes/2027-01-02-evo-auxiliary-settings' },
     { text: '最新 · 01-02 按应用输入、方案管理与网页互导', link: '/maintainer/changes/2027-01-02-mobile-input-editor' },
     { text: '最新 · 01-02 万象更新的 GitHub 前缀代理', link: '/maintainer/changes/2027-01-02-wanxiang-github-proxy' },
     { text: '最新 · 01-02 EVO 助手输入面板与辅助候选', link: '/maintainer/changes/2027-01-02-evo-skill-panel' },

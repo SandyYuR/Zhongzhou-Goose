@@ -262,7 +262,7 @@ tools/test-material-settings.sh
 
 默认分支推送修改原生桥、引擎变体、Direct Rime 后端、核心设备测试、SDK 锁或前端测试脚本时，Commit CI 也调用完整前端设备回归。路径范围由 `tools/ci_pr_checks.py` 计算。无法核实改动范围时一并执行前端、设置页和导航检查。
 
-完整前端任务在同一台可重置的 API 35 x86_64 设备上依次运行 `bash tools/test-external-evo.sh` 和 `bash tools/test-direct-rime-frontend.sh`。前者下载固定版本，核对 SHA-256 后才传入独立测试进程，验证外置引擎隔离探测、激活、运行时选项回读、辅助候选上屏和九键筛选。后者通过实际键盘和当前内置引擎验证输入及设置页。下载的外置库只用于测试。排查失败时，查看 `direct-rime-frontend-android-results` 中的 `external-evo` 和 `connected` 两组 JUnit 报告。[外置引擎样本与测试范围](changes/2027-01-01-external-evo-panel)
+完整前端任务在同一台可重置的 API 35 x86_64 设备上依次运行 `bash tools/test-external-evo.sh` 和 `bash tools/test-direct-rime-frontend.sh`。前者下载固定的外置 EVO 测试库，传输前和设备隔离探测前分别核对 SHA-256。测试会从关闭切到直接辅助、间接辅助，再关闭并重新打开，核对可见组、只读项和已保存的辅助码。还会检查候选数量、辅助候选上屏和九键筛选。后者通过实际键盘和当前内置引擎验证输入及设置页。排查时，在 `direct-rime-frontend-android-results` 中分别查看 `external-evo` 和 `connected` 的 JUnit 报告。[外置引擎样本与联动回归](changes/2027-01-02-evo-auxiliary-settings)
 
 默认分支的 **Commit CI** 构建签名的 `arm64-v8a`、`x86_64` Release，运行 ART profile 审计与 JVM 测试，并上传 `direct-rime-frontend-<abi>-release`。推送不会创建标签或 GitHub Release。
 

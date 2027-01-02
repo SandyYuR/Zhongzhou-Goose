@@ -1,5 +1,7 @@
 # 2027-01-02 按应用输入、方案管理与网页互导
 
+> **后续复核**　这批提交已进入代码默认分支。文中评估的辅助方式排序已在后续提交完成，复核见[辅助方式联动与 EVO 助手](./2027-01-02-evo-auxiliary-settings)。
+
 本次核对使用本地代码分支 `feat/mobile-input-sync`。从 `c2b7f41a1584178cb4e979c0f5462e07d7ffe4ef` 到 `0dacf6078dec91a404b50015cbfd00a8c8bdb8d0` 共 11 个提交，涉及 136 个文件。代码树为 `877d3da2fa75819c605100cc9905999dd79dc7e3`，文档基线为 `4a97b0d472bdcbf9a96303f172aa5bd251debdc5`。每个提交的文件和说明页见[提交映射](./commit-map-2027-01-02-mobile-input-editor.json)。
 
 ## 输入与显示
