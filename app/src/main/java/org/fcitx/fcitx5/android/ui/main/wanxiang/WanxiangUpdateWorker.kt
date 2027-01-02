@@ -17,6 +17,8 @@ import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.RawConfig
+import org.fcitx.fcitx5.android.core.RimeInstallDeferred
+import org.fcitx.fcitx5.android.input.RecentInput
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.WanxiangPayload
 import org.fcitx.fcitx5.android.data.WanxiangProtection
@@ -39,6 +41,7 @@ internal interface WanxiangUpdateHost {
     fun url(asset: WanxiangPackage): String = asset.url
     fun resolvedUrl(client: OkHttpClient, asset: WanxiangPackage): String = url(asset)
     suspend fun verify(target: WanxiangTarget)
+    suspend fun inputBusy(): Boolean = false
     suspend fun install(target: WanxiangTarget, id: UUID)
     fun close()
 }
@@ -52,10 +55,13 @@ private class EngineWanxiangUpdateHost(private val context: Context, id: UUID) :
         val raw = connection.runOnReady { getAddonSubConfig("rime", "profile-manager") }
         require(WanxiangTarget.from(context, raw) == target) { context.getString(R.string.wanxiang_target_changed) }
     }
+    override suspend fun inputBusy() = RecentInput.isTyping() || connection.runOnReady { !isEmpty() }
+
     override suspend fun install(target: WanxiangTarget, id: UUID) {
         connection.runOnReady {
             setAddonSubConfig("rime", "wanxiang-update", RawConfig(arrayOf(
-                RawConfig("Profile", target.profile), RawConfig("Path", target.path), RawConfig("RequestId", id.toString())
+                RawConfig("Profile", target.profile), RawConfig("Path", target.path), RawConfig("RequestId", id.toString()),
+                RawConfig("WaitForInput", true)
             )))
         }
     }
@@ -237,15 +243,28 @@ class WanxiangUpdateWorker internal constructor(context: Context, parameters: Wo
             if (payload.walkTopDown().none { it.isFile }) {
                 return@withContext complete(noChanges = true)
             }
-            phase("install", applicationContext.getString(R.string.wanxiang_installing), installing = true)
-            ensureActive()
-            installing = true
-            // Finishing or rolling back an installation must outlive cancellation of the worker.
-            withContext(NonCancellable) {
-                runtime.install(target, id)
-                // Protection is checked again by the owner immediately before installation.
-                complete(noChanges = payload.walkTopDown().none { it.isFile })
-            }
+            var waitForInput = runtime.inputBusy()
+            do {
+                if (waitForInput) {
+                    phase("input", applicationContext.getString(R.string.wanxiang_waiting_for_input))
+                    // Keep the staged files, but never hold the engine's maintenance lock while waiting.
+                    do { delay(1_000) } while (runtime.inputBusy())
+                    runtime.verify(target)
+                }
+                phase("install", applicationContext.getString(R.string.wanxiang_installing), installing = true)
+                ensureActive()
+                installing = true
+                try {
+                    // The owner rechecks admission before invalidating the editor. A new keystroke
+                    // between the preflight and admission returns us to the cancellable phase.
+                    withContext(NonCancellable) { runtime.install(target, id) }
+                    waitForInput = false
+                } catch (_: RimeInstallDeferred) {
+                    installing = false
+                    waitForInput = true
+                }
+            } while (waitForInput)
+            complete(noChanges = payload.walkTopDown().none { it.isFile })
         } catch (error: CancellationException) {
             withContext(NonCancellable + Dispatchers.IO) {
                 // Constraint loss stops and reschedules a CoroutineWorker too. Only an explicit

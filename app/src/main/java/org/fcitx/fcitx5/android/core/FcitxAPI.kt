@@ -9,6 +9,7 @@ import org.fcitx.fcitx5.android.data.RimeUserDictionaryOperation
 import org.fcitx.fcitx5.android.data.RimeUserDictionaryState
 
 internal class RimeUserDataSyncDeferred : Exception()
+internal class RimeInstallDeferred : Exception()
 
 /**
  * Snapshot state that is safe to read without dispatching to the fcitx owner thread.

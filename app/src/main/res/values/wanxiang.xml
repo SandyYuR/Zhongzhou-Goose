@@ -46,6 +46,7 @@
     <string name="wanxiang_size_unknown">总大小未知</string>
     <string name="wanxiang_extracting">正在检查并解压资源…</string>
     <string name="wanxiang_installing">正在更新文件并重新部署 Rime…</string>
+    <string name="wanxiang_waiting_for_input">下载完成，等待输入结束后部署…</string>
     <string name="wanxiang_finished">万象更新完成</string>
     <string name="wanxiang_protection">防覆盖保护</string>
     <string name="wanxiang_protection_hint">每行一个正则表达式，仅保护已存在的文件。删除规则后对应资源可被覆盖；用户词库、同步和运行数据始终保护。</string>

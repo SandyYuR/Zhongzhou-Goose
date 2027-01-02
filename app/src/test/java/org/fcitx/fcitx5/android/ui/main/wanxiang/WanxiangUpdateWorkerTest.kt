@@ -547,6 +547,23 @@ class WanxiangUpdateWorkerTest {
         assertEquals("old", File(user, "wanxiang.schema.yaml").readText())
     }
 
+    @Test fun idleAdmissionReusesTheDownloadedFilesAndRechecksTheDirectory() = runBlocking {
+        var attempts = 0
+        val runtime = object : WanxiangUpdateHost by host {
+            override suspend fun install(target: WanxiangTarget, id: UUID) {
+                if (attempts++ == 0) throw org.fcitx.fcitx5.android.core.RimeInstallDeferred()
+                host.install(target, id)
+            }
+        }
+        server.enqueue(MockResponse().setBody(zip("wanxiang.schema.yaml" to "new")))
+        val result = worker(WanxiangSelection(scope = WanxiangSelection.Scope.SCHEME), runtime = runtime).doWork()
+        assertTrue(result.toString(), result is ListenableWorker.Result.Success)
+        assertTrue(progress.any { it.getString(WanxiangUpdateWorker.PHASE) == "input" })
+        assertEquals(1, server.requestCount)
+        assertEquals(3, verifies)
+        assertEquals(1, installs)
+    }
+
     @Test fun switchingTheDirectoryDuringDownloadRejectsInstallation() = runBlocking {
         changedDirectory = true
         server.enqueue(MockResponse().setBody(zip("wanxiang.schema.yaml" to "new")))

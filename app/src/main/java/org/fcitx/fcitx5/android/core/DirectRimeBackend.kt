@@ -28,6 +28,7 @@ import org.fcitx.fcitx5.android.data.RimeProfileImportTransaction
 import org.fcitx.fcitx5.android.data.RimeProfileUpdateInstaller
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.AppInputPreferences
+import org.fcitx.fcitx5.android.input.RecentInput
 import org.fcitx.fcitx5.android.input.InputEditorContext
 import org.fcitx.fcitx5.android.utils.LogTag
 import org.fcitx.fcitx5.android.utils.Logx
@@ -1383,22 +1384,29 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                     config,
                 )?.let { RimeProfileUpdateInstaller.install(it, ::stopNativeForRestart, ::restartNative) }
             } }
-            "wanxiang-update" -> withContext(NonCancellable) { maintain {
-                org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
-                DirectRimeMaintenanceFiles.prepareWanxiangUpdate(
-                    context,
-                    this@DirectRimeBackend.config,
-                    config,
-                    shared,
-                )?.let { plan ->
-                    RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative) {
-                        plan.extraMount?.let { mount ->
-                            check(!Native.deploymentDegraded()) { "部分方案部署失败，挂载已回滚" }
-                            RimeResourceImports.verifyWanxiangExtras(plan.user, shared, mount)
+            "wanxiang-update" -> withContext(NonCancellable + owner) {
+                maintenanceCoordinator.run(checkAdmission = {
+                    if (config.findByName("WaitForInput")?.value == "True" &&
+                        (RecentInput.isTyping() || !snapshot?.preedit.isNullOrEmpty())) {
+                        throw RimeInstallDeferred()
+                    }
+                }) {
+                    org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
+                    DirectRimeMaintenanceFiles.prepareWanxiangUpdate(
+                        context,
+                        this@DirectRimeBackend.config,
+                        config,
+                        shared,
+                    )?.let { plan ->
+                        RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative) {
+                            plan.extraMount?.let { mount ->
+                                check(!Native.deploymentDegraded()) { "部分方案部署失败，挂载已回滚" }
+                                RimeResourceImports.verifyWanxiangExtras(plan.user, shared, mount)
+                            }
                         }
                     }
                 }
-            } }
+            }
             "clean-deploy" -> withContext(NonCancellable) { maintain {
                 org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
                 val target = requireNotNull(config.findByName("Target"))
