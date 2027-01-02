@@ -1234,10 +1234,8 @@ class InputView(
     }
 
     private fun maxKeyboardSidePaddingInAdjustingMode(): Int {
-        val containerWidthPx = keyboardView.width
-            .takeIf { it > 0 }
-            ?: width.takeIf { it > 0 }
-            ?: resources.displayMetrics.widthPixels
+        val containerWidthPx = keyboardView.width.takeIf { isEffectiveFloating && it > 0 }
+            ?: dockedContainerWidth
         val minKeyboardContentWidthPx = containerWidthPx / 2
         val maxPaddingPx = ((containerWidthPx - minKeyboardContentWidthPx) / 2).coerceAtLeast(0)
         return (maxPaddingPx / resources.displayMetrics.density).toInt()
@@ -1283,26 +1281,27 @@ class InputView(
         oneHandHandle.background = drawable
     }
 
-    private fun updateOneHandHandlePosition() {
-        val safeGap = dp(6)
-        oneHandHandle.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            topToTop = windowManager.view.id
-            bottomToBottom = windowManager.view.id
-            if (oneHandOnRight) {
-                startToStart = unset
-                endToEnd = unset
-                startToEnd = unset
-                endToStartOf(windowManager.view)
-                marginStart = 0
-                marginEnd = safeGap
-            } else {
-                startToStart = unset
-                endToEnd = unset
-                endToStart = unset
-                startToEndOf(windowManager.view)
-                marginStart = safeGap
-                marginEnd = 0
-            }
+    private fun updateOneHandCardAndHandle() {
+        if (!isDockedOneHandMode) return
+        // 靠左、靠右指物理方向。整张卡片一起收窄，背景、工具栏和模糊层继续共用卡片坐标。
+        val gap = dp(6)
+        val handleSpace = oneHandHandle.layoutParams.width + gap
+        keyboardView.updateLayoutParams<LayoutParams> {
+            width = 0
+            matchConstraintMaxWidth = resolveOneHandWidth()
+            startToStart = unset
+            endToEnd = unset
+            leftToLeft = LayoutParams.PARENT_ID
+            rightToRight = LayoutParams.PARENT_ID
+            horizontalBias = if (oneHandOnRight) 1f else 0f
+            leftMargin = if (oneHandOnRight) handleSpace else 0
+            rightMargin = if (oneHandOnRight) 0 else handleSpace
+        }
+        oneHandHandle.updateLayoutParams<LayoutParams> {
+            rightToLeft = if (oneHandOnRight) keyboardView.id else unset
+            leftToRight = if (oneHandOnRight) unset else keyboardView.id
+            rightMargin = if (oneHandOnRight) gap else 0
+            leftMargin = if (oneHandOnRight) 0 else gap
         }
     }
 
@@ -1310,13 +1309,10 @@ class InputView(
         oneHandHandle.visibility = if (isOneHanded && !isFloating) VISIBLE else GONE
     }
 
-    private fun syncOneHandHandleUi(bringToFront: Boolean = false) {
+    private fun syncOneHandHandleUi() {
         updateOneHandHandleAppearance()
-        updateOneHandHandlePosition()
+        updateOneHandCardAndHandle()
         updateOneHandHandleVisibility()
-        if (bringToFront) {
-            oneHandHandle.bringToFront()
-        }
     }
 
     private fun syncKeyboardBoundsAfterLayout() {
@@ -1328,16 +1324,12 @@ class InputView(
         saveOneHandSide(oneHandOnRight)
         if (!isDockedOneHandMode) return
         updateKeyboardSize()
-        syncOneHandHandleUi(bringToFront = true)
-        syncKeyboardBoundsAfterLayout()
         requestLayout()
     }
 
     private fun applyOneHandWidth() {
         if (!isDockedOneHandMode) return
         updateKeyboardSize()
-        updateOneHandHandlePosition()
-        syncKeyboardBoundsAfterLayout()
         keyboardView.invalidateOutline()
         requestLayout()
     }
@@ -1353,7 +1345,7 @@ class InputView(
             keyboard.setHorizontalGapScale(1f)
             return
         }
-        val containerWidth = oneHandContainerWidth
+        val containerWidth = dockedContainerWidth
         val scale = resolveOneHandWidth().toFloat() / containerWidth.toFloat()
         keyboard.setHorizontalGapScale(scale)
     }
@@ -1776,19 +1768,9 @@ class InputView(
     private val isDockedOneHandMode: Boolean
         get() = isOneHanded && !isFloating
 
-    /**
-     * Full container width available for docked one-handed layout.
-     *
-     * In docked mode [keyboardView] spans the whole InputView width, but right
-     * after leaving floating mode its measured width is still the (narrower)
-     * floating width because layout hasn't run yet. Reading [keyboardView.width]
-     * then would compute a too-small edge gap. Prefer the stable InputView width
-     * (which stays full-width across floating/docked transitions).
-     */
-    private val oneHandContainerWidth: Int
-        get() = width.takeIf { it > 0 }
-            ?: keyboardView.width.takeIf { it > 0 }
-            ?: resources.displayMetrics.widthPixels
+    /** 停靠边距和单手间距比例都以容器全宽为准，切换模式时卡片可能仍是上次的窄宽度。 */
+    private val dockedContainerWidth: Int
+        get() = width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
 
     private val isEffectiveFloating: Boolean
         get() = isFloating && !isPhysicalCandidateBarMode
@@ -1862,8 +1844,6 @@ class InputView(
         oneHandOnRight = stored
         if (isDockedOneHandMode) {
             updateKeyboardSize()
-            syncOneHandHandleUi(bringToFront = true)
-            syncKeyboardBoundsAfterLayout()
         } else {
             syncOneHandHandleUi()
         }
@@ -2511,15 +2491,6 @@ class InputView(
         keyboardView.translationX = 0f
         keyboardView.translationY = 0f
 
-        preedit.ui.root.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            width = matchParent
-            startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-            bottomToTop = keyboardView.id
-            topToBottom = unset
-            topToTop = unset
-            bottomToBottom = unset
-        }
         preedit.ui.root.translationX = 0f
         preedit.ui.root.translationY = 0f
 
@@ -2872,138 +2843,29 @@ class InputView(
     }
 
     fun getDockedKeyboardRegion(outRegion: Region) {
-        val keyboardLocation = IntArray(2)
-        keyboardView.getLocationInWindow(keyboardLocation)
-        val rect = Rect(
-            keyboardLocation[0],
-            keyboardLocation[1],
-            keyboardLocation[0] + keyboardView.width,
-            keyboardLocation[1] + keyboardView.height
-        )
-
-        var preeditRectForRegion: Rect? = null
-        if (preedit.ui.root.visibility == View.VISIBLE) {
-            val preeditLocation = IntArray(2)
-            preedit.ui.root.getLocationInWindow(preeditLocation)
-            val textWidth = preedit.ui.actualContentWidth
-            if (textWidth > 0) {
-                preeditRectForRegion = Rect(
-                    preeditLocation[0],
-                    preeditLocation[1],
-                    preeditLocation[0] + textWidth,
-                    preeditLocation[1] + preedit.ui.root.height
-                )
-            }
+        // 这些视图都是 InputView 的直接子项。独立合并可见矩形，避免手柄上下的空白拦截点击。
+        val bounds = Rect()
+        fun include(view: View, contentWidth: Int = view.width) {
+            if (view.visibility != VISIBLE || contentWidth <= 0) return
+            view.getHitRect(bounds)
+            bounds.right = minOf(bounds.right, bounds.left + contentWidth)
+            outRegion.op(bounds, Region.Op.UNION)
         }
-
-        var auxBarRectForRegion: Rect? = null
-        if (auxBarScrollView.visibility == View.VISIBLE) {
-            val auxLocation = IntArray(2)
-            auxBarScrollView.getLocationInWindow(auxLocation)
-            val auxWidth = auxBarContentWidth()
-            if (auxWidth > 0) {
-                auxBarRectForRegion = Rect(
-                    auxLocation[0],
-                    auxLocation[1],
-                    auxLocation[0] + auxWidth,
-                    auxLocation[1] + auxBarScrollView.height
-                )
-            }
-        }
-
-        if (oneHandHandle.visibility == View.VISIBLE) {
-            val handleLocation = IntArray(2)
-            oneHandHandle.getLocationInWindow(handleLocation)
-            val handleRect = Rect(
-                handleLocation[0],
-                handleLocation[1],
-                handleLocation[0] + oneHandHandle.width,
-                handleLocation[1] + oneHandHandle.height
-            )
-            rect.union(handleRect)
-        }
-
-        // Include adjusting mode handles if in adjusting mode
+        outRegion.setEmpty()
+        include(keyboardView)
+        include(oneHandHandle)
+        include(preedit.ui.root, preedit.ui.actualContentWidth)
+        include(auxBarScrollView, auxBarContentWidth())
         if (isAdjustingMode) {
-            if (adjustingHeightHandle.visibility == View.VISIBLE) {
-                val handleLocation = IntArray(2)
-                adjustingHeightHandle.getLocationInWindow(handleLocation)
-                val handleRect = Rect(
-                    handleLocation[0],
-                    handleLocation[1],
-                    handleLocation[0] + adjustingHeightHandle.width,
-                    handleLocation[1] + adjustingHeightHandle.height
-                )
-                rect.union(handleRect)
-            }
-
-            if (adjustingLeftMarginHandle.visibility == View.VISIBLE) {
-                val handleLocation = IntArray(2)
-                adjustingLeftMarginHandle.getLocationInWindow(handleLocation)
-                val handleRect = Rect(
-                    handleLocation[0],
-                    handleLocation[1],
-                    handleLocation[0] + adjustingLeftMarginHandle.width,
-                    handleLocation[1] + adjustingLeftMarginHandle.height
-                )
-                rect.union(handleRect)
-            }
-
-            if (adjustingRightMarginHandle.visibility == View.VISIBLE) {
-                val handleLocation = IntArray(2)
-                adjustingRightMarginHandle.getLocationInWindow(handleLocation)
-                val handleRect = Rect(
-                    handleLocation[0],
-                    handleLocation[1],
-                    handleLocation[0] + adjustingRightMarginHandle.width,
-                    handleLocation[1] + adjustingRightMarginHandle.height
-                )
-                rect.union(handleRect)
-            }
-
-            // adjustingBottomHandle has been merged with floatingMoveHandle
-            if (adjustableHandle.visibility == View.VISIBLE) {
-                val handleLocation = IntArray(2)
-                adjustableHandle.getLocationInWindow(handleLocation)
-                val handleRect = Rect(
-                    handleLocation[0],
-                    handleLocation[1],
-                    handleLocation[0] + adjustableHandle.width,
-                    handleLocation[1] + adjustableHandle.height
-                )
-                rect.union(handleRect)
-            }
-            if (adjustingConfirmButton.visibility == View.VISIBLE) {
-                val confirmLocation = IntArray(2)
-                adjustingConfirmButton.getLocationInWindow(confirmLocation)
-                val confirmRect = Rect(
-                    confirmLocation[0],
-                    confirmLocation[1],
-                    confirmLocation[0] + adjustingConfirmButton.width,
-                    confirmLocation[1] + adjustingConfirmButton.height
-                )
-                rect.union(confirmRect)
-            }
-            if (adjustingDefaultButton.visibility == View.VISIBLE) {
-                val defaultLocation = IntArray(2)
-                adjustingDefaultButton.getLocationInWindow(defaultLocation)
-                val defaultRect = Rect(
-                    defaultLocation[0],
-                    defaultLocation[1],
-                    defaultLocation[0] + adjustingDefaultButton.width,
-                    defaultLocation[1] + adjustingDefaultButton.height
-                )
-                rect.union(defaultRect)
-            }
+            include(adjustingHeightHandle)
+            include(adjustingLeftMarginHandle)
+            include(adjustingRightMarginHandle)
+            include(adjustableHandle)
+            include(adjustingConfirmButton)
+            include(adjustingDefaultButton)
         }
-
-        outRegion.set(rect)
-        if (preeditRectForRegion != null) {
-            outRegion.op(preeditRectForRegion, Region.Op.UNION)
-        }
-        if (auxBarRectForRegion != null) {
-            outRegion.op(auxBarRectForRegion, Region.Op.UNION)
-        }
+        getLocationInWindow(floatingInputLocation)
+        outRegion.translate(floatingInputLocation[0], floatingInputLocation[1])
     }
 
     private fun updateFloatingState() {
@@ -3011,6 +2873,13 @@ class InputView(
         if (isEffectiveFloating) updateFloatingArea()
         updateFloatingChromeLayout()
         val params = keyboardView.layoutParams as ConstraintLayout.LayoutParams
+        // 浮动和普通停靠使用原有相对约束，清除单手模式设置的物理边距和宽度上限。
+        params.leftToLeft = params.unset
+        params.rightToRight = params.unset
+        params.leftMargin = 0
+        params.rightMargin = 0
+        params.horizontalBias = 0.5f
+        params.matchConstraintMaxWidth = 0
         if (isEffectiveFloating) {
             // Floating mode
             params.width = resolveFloatingWidth()
@@ -3038,19 +2907,6 @@ class InputView(
             // Post update to ensure layout has happened
             scheduleFloatingWindowFit()
 
-            // Update preedit constraints for floating mode
-            // It should be attached to top of keyboardView
-            preedit.ui.root.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                width = 0 // match constraints
-                // Remove centerHorizontally (startToStart=parent, endToEnd=parent) if present from initial setup
-                startToStart = keyboardView.id
-                endToEnd = keyboardView.id
-                bottomToTop = keyboardView.id
-                // Remove other vertical constraints
-                topToBottom = unset
-                topToTop = unset
-                bottomToBottom = unset
-            }
             preedit.ui.root.translationX = keyboardView.translationX
             preedit.ui.root.translationY = keyboardView.translationY
 
@@ -3328,10 +3184,6 @@ class InputView(
                  * set start and end constrain in [updateKeyboardSize]
                  */
             })
-            add(oneHandHandle, lParams(dp(16), dp(44)) {
-                topToTop = ConstraintLayout.LayoutParams.PARENT_ID
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-            })
             add(bottomPaddingSpace, lParams {
                 startToEndOf(leftPaddingSpace)
                 endToStartOf(rightPaddingSpace)
@@ -3376,22 +3228,28 @@ class InputView(
         addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
             if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) scheduleFloatingWindowFit()
         }
-        updateKeyboardSize()
 
         if (preedit.ui.root.id == View.NO_ID) {
             preedit.ui.root.id = View.generateViewId()
         }
-        add(auxBarScrollView, lParams(matchParent, wrapContent) {
+        add(auxBarScrollView, lParams(0, wrapContent) {
+            startToStart = keyboardView.id
+            endToEnd = keyboardView.id
             bottomToTop = preedit.ui.root.id
             bottomMargin = dp(2)
         })
-        add(preedit.ui.root, lParams(matchParent, wrapContent) {
+        add(preedit.ui.root, lParams(0, wrapContent) {
+            startToStart = keyboardView.id
+            endToEnd = keyboardView.id
             bottomToTop = keyboardView.id
-            centerHorizontally()
         })
         add(keyboardView, lParams(matchParent, wrapContent) {
             centerHorizontally()
             bottomOfParent()
+        })
+        add(oneHandHandle, lParams(dp(16), dp(44)) {
+            topToTop = keyboardView.id
+            bottomToBottom = keyboardView.id
         })
         add(adjustableHandle, lParams(dp(24), dp(24)) {
             startToStart = ConstraintLayout.LayoutParams.PARENT_ID
@@ -3449,6 +3307,7 @@ class InputView(
         ThemeManager.prefs.registerOnChangeListener(onTypingEffectPreferenceChange)
         restoreFloatingAndOneHandState()
         updateFloatingState()
+        updateKeyboardSize()
         updateFloatingHandlesVisibility()
         updateOneHandHandleVisibility()
         updateSplitBackgroundVisibility()
@@ -3518,56 +3377,7 @@ class InputView(
         bottomPaddingSpace.updateLayoutParams {
             height = keyboardBottomPaddingPx
         }
-        if (isDockedOneHandMode) {
-            val containerWidth = oneHandContainerWidth
-            val oneHandWidth = resolveOneHandWidth().coerceAtMost(containerWidth)
-            val remaining = (containerWidth - oneHandWidth).coerceAtLeast(0)
-
-            leftPaddingSpace.visibility = VISIBLE
-            rightPaddingSpace.visibility = VISIBLE
-            if (oneHandOnRight) {
-                leftPaddingSpace.updateLayoutParams {
-                    width = remaining
-                }
-                rightPaddingSpace.updateLayoutParams {
-                    width = 0
-                }
-            } else {
-                leftPaddingSpace.updateLayoutParams {
-                    width = 0
-                }
-                rightPaddingSpace.updateLayoutParams {
-                    width = remaining
-                }
-            }
-
-            windowManager.view.updateLayoutParams<LayoutParams> {
-                startToStart = unset
-                endToEnd = unset
-                startToEndOf(leftPaddingSpace)
-                endToStartOf(rightPaddingSpace)
-            }
-            kawaiiBar.view.updateLayoutParams<LayoutParams> {
-                width = 0
-                startToStart = unset
-                endToEnd = unset
-                startToEndOf(leftPaddingSpace)
-                endToStartOf(rightPaddingSpace)
-            }
-            preedit.ui.root.setPadding(
-                if (oneHandOnRight) remaining else 0,
-                0,
-                if (oneHandOnRight) 0 else remaining,
-                0
-            )
-            kawaiiBar.view.setPadding(0, 0, 0, 0)
-            kawaiiBar.view.post { kawaiiBar.refreshButtonsLayout() }
-            syncOneHandHandleUi()
-            updateHandlePosition()
-            syncKeyboardBoundsAfterLayout()
-            return
-        }
-        val sidePadding = keyboardSidePaddingPx
+        val sidePadding = if (isDockedOneHandMode) 0 else keyboardSidePaddingPx
         if (sidePadding == 0) {
             // hide side padding space views when unnecessary
             leftPaddingSpace.visibility = GONE
@@ -3593,22 +3403,15 @@ class InputView(
                 startToEndOf(leftPaddingSpace)
                 endToStartOf(rightPaddingSpace)
             }
-            kawaiiBar.view.updateLayoutParams<LayoutParams> {
-                width = LayoutParams.MATCH_PARENT
-                height = KawaiiBarComponent.resolveHeightPx(context)
-                startToEnd = unset
-                endToStart = unset
-                startToStart = ConstraintLayout.LayoutParams.PARENT_ID
-                endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
-            }
         }
         preedit.ui.root.setPadding(sidePadding, 0, sidePadding, 0)
         kawaiiBar.view.setPadding(sidePadding, 0, sidePadding, 0)
         kawaiiBar.view.post { kawaiiBar.refreshButtonsLayout() }
         if (isEffectiveFloating) {
             scheduleFloatingWindowFit()
-        } else if (isOneHanded) {
+        } else if (isDockedOneHandMode) {
             syncOneHandHandleUi()
+            syncKeyboardBoundsAfterLayout()
         }
         // Sync handles when size changes
         updateHandlePosition()

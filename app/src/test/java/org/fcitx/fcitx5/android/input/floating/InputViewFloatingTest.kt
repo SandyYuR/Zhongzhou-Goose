@@ -4,6 +4,9 @@ package org.fcitx.fcitx5.android.input.floating
 import android.os.Looper
 import android.app.Dialog
 import android.inputmethodservice.InputMethodService
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Region
 import android.view.MotionEvent
@@ -17,6 +20,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.core.Action
+import org.fcitx.fcitx5.android.core.AuxBarAction
 import org.fcitx.fcitx5.android.core.FcitxAPI
 import org.fcitx.fcitx5.android.core.FcitxEvent
 import org.fcitx.fcitx5.android.core.FcitxImmediateState
@@ -29,6 +33,7 @@ import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.input.FcitxInputMethodService
 import org.fcitx.fcitx5.android.input.InputView
 import org.fcitx.fcitx5.android.input.bar.KawaiiBarComponent
+import org.fcitx.fcitx5.android.input.preedit.PreeditComponent
 import org.fcitx.fcitx5.android.input.wm.InputWindowManager
 import org.fcitx.fcitx5.android.input.keyboard.KeyboardHeightPercentBase
 import org.fcitx.fcitx5.android.input.popup.PopupAction
@@ -227,6 +232,101 @@ class InputViewFloatingTest {
         chrome.frame.hide()
         input.getFloatingKeyboardRegion(region)
         assertFalse(region.contains(0, 0))
+    }
+
+    @Test fun oneHandCardAndAuxiliaryRowsLeaveOnlyTheGripTouchableOnTheEmptySide() {
+        prefs.oneHandOnRightPortrait.setValue(true)
+        prefs.oneHandKeyboardWidthPortraitRatio.setValue(.7f)
+        create(floating = false)
+        input.toggleOneHandMode()
+        val card = input.keyboardView
+        val grip = ReflectionHelpers.getField<View>(input, "oneHandHandle")
+        val toolbar = ReflectionHelpers.getField<KawaiiBarComponent>(input, "kawaiiBar").view
+        val background = ReflectionHelpers.getField<View>(input, "customBackground")
+        val preedit = ReflectionHelpers.getField<PreeditComponent>(input, "preedit")
+        preedit.onInputPanelUpdate(panel.copy(preedit = FormattedText(arrayOf("ni"), intArrayOf(0), 2)))
+        val aux = ReflectionHelpers.getField<View>(input, "auxBarScrollView")
+        val region = Region()
+        fun checkSide(right: Boolean) {
+            // Dragging rebuilds the fixture's default layout, which has no external syllable source.
+            // Present the same tab at each width to check its actual layout and touch region.
+            input.updateAuxBar(listOf(AuxBarAction(1, "ni"))) { _, _ -> }
+            layout()
+            assertEquals(if (right) input.width else 0, if (right) card.right else card.left)
+            assertTrue(if (right) grip.right < card.left else grip.left > card.right)
+            assertEquals(card.width, toolbar.width)
+            assertEquals(card.width, background.width)
+            assertEquals(card.height, background.height)
+            for (row in listOf(preedit.ui.root, aux)) {
+                assertEquals(row.javaClass.simpleName, View.VISIBLE, row.visibility)
+                assertEquals(card.left, row.left)
+                assertEquals(card.right, row.right)
+            }
+            val x = (grip.left + grip.right) / 2
+            val y = (grip.top + grip.bottom) / 2
+            input.getDockedKeyboardRegion(region)
+            assertTrue(region.contains(x, y))
+            assertTrue(region.contains(card.left + card.width / 2, y))
+            assertTrue(region.contains(aux.left + 2, aux.top + aux.height / 2))
+            assertTrue(region.contains(preedit.ui.root.left + 2, preedit.ui.root.top + preedit.ui.root.height / 2))
+            assertFalse(region.contains(x, card.top + 1))
+            assertFalse(region.contains(x, card.bottom - 1))
+            assertFalse(region.contains(x, preedit.ui.root.top + 1))
+            assertFalse(region.contains(x, aux.top + 1))
+            val bitmap = Bitmap.createBitmap(input.width, input.height, Bitmap.Config.ARGB_8888)
+            try {
+                input.draw(Canvas(bitmap))
+                assertEquals(0, Color.alpha(bitmap.getPixel(x, card.top + 1)))
+                assertEquals(0, Color.alpha(bitmap.getPixel(x, card.bottom - 1)))
+                assertTrue(Color.alpha(bitmap.getPixel(card.left + card.width / 2, y)) > 0)
+            } finally {
+                bitmap.recycle()
+            }
+        }
+        checkSide(right = true)
+        grip.performClick()
+        checkSide(right = false)
+        val originalWidth = card.width
+        touch(grip, MotionEvent.ACTION_DOWN, 5f, 10f)
+        touch(grip, MotionEvent.ACTION_MOVE, 65f, 10f)
+        touch(grip, MotionEvent.ACTION_UP, 65f, 10f)
+        checkSide(right = false)
+        assertEquals(originalWidth + 60, card.width)
+        input.toggleOneHandMode()
+        layout()
+        input.getDockedKeyboardRegion(region)
+        assertEquals(View.GONE, grip.visibility)
+        assertEquals(input.width, card.width)
+        assertTrue(region.contains(input.width - 1, card.top + 1))
+    }
+
+    @Test fun adjustingOneHandedPreservesTheFullWidthDockedMargins() {
+        val sidePadding = AppPrefs.getInstance().keyboard.keyboardSidePadding
+        sidePadding.setValue(80)
+        prefs.oneHandKeyboardWidthPortraitRatio.setValue(.6f)
+        create(floating = false)
+        val margin = input.context.dp(80)
+        assertEquals(margin, wm.view.left)
+        input.toggleOneHandMode()
+        layout()
+        val cardWidth = input.keyboardView.width
+        assertTrue(cardWidth / 4 < margin)
+
+        input.enterAdjustingMode()
+        layout()
+        assertTrue(input.isAdjustingMode)
+        assertEquals(80, sidePadding.getValue())
+        assertEquals(cardWidth, wm.view.width)
+        input.exitAdjustingMode()
+        layout()
+        assertFalse(input.isAdjustingMode)
+        assertEquals(cardWidth, input.keyboardView.width)
+        assertEquals(80, sidePadding.getValue())
+
+        input.toggleOneHandMode()
+        layout()
+        assertEquals(margin, wm.view.left)
+        assertEquals(input.width - margin, wm.view.right)
     }
 
     @Test fun pooledPreviewTouchRegionFollowsTranslationAndDisappearsWithoutRelayout() {

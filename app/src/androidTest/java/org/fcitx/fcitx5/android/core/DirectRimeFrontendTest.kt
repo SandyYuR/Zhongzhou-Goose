@@ -4,6 +4,7 @@ package org.fcitx.fcitx5.android.core
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Region
 import android.graphics.drawable.BitmapDrawable
 import android.os.SystemClock
 import android.text.InputType
@@ -1267,6 +1268,10 @@ end
         keyboardTouchScenario(false, layout = TouchLayout.IconTheme)
     }
 
+    @Test fun oneHandKeyboardOnlyReceivesTouchesOnTheCardAndGrip(): Unit = runBlocking {
+        keyboardTouchScenario(false, layout = TouchLayout.OneHand)
+    }
+
     @Test fun originalKeyboardCanTypeUsingTouch(): Unit = runBlocking { keyboardTouchScenario(false) }
 
     @Test fun immediateTypingAndCandidateTapAfterRebind(): Unit = runBlocking { keyboardTouchScenario(true) }
@@ -1875,7 +1880,53 @@ end
         }
     }
 
-    private enum class TouchLayout { Default, Punctuation, LetterMacros, WanxiangNumber, WanxiangNine, IconTheme }
+    private enum class TouchLayout { Default, Punctuation, LetterMacros, WanxiangNumber, WanxiangNine, IconTheme, OneHand }
+
+    private suspend fun verifyOneHandKeyboard(input: InputView, typeLetter: () -> Unit) {
+        val handle = InputView::class.java.getDeclaredField("oneHandHandle").apply { isAccessible = true }
+            .get(input) as View
+        val initialMode = input.isOneHanded
+        val floating = input.isFloating
+        var switched = false
+        try {
+            withContext(Dispatchers.Main) { if (!initialMode) input.toggleOneHandMode() }
+            var firstSide: Boolean? = null
+            repeat(2) { step ->
+                await("The one-hand card and grip must settle after switching sides") {
+                    var settled = false
+                    instrumentation.runOnMainSync {
+                        val card = input.keyboardView
+                        settled = handle.isShown && handle.width > 0 && card.width in 1 until input.width &&
+                            (card.left > 0) != firstSide && (handle.right <= card.left || handle.left >= card.right)
+                    }
+                    settled
+                }
+                withContext(Dispatchers.Main) {
+                    val card = input.keyboardView
+                    if (step == 0) firstSide = card.left > 0
+                    val location = IntArray(2)
+                    handle.getLocationInWindow(location)
+                    val x = location[0] + handle.width / 2
+                    val y = location[1] + handle.height / 2
+                    card.getLocationInWindow(location)
+                    val region = Region()
+                    input.getDockedKeyboardRegion(region)
+                    assertTrue(region.contains(x, y))
+                    assertTrue(region.contains(location[0] + card.width / 2, y))
+                    assertFalse(region.contains(x, location[1] + 1))
+                    assertFalse(region.contains(x, location[1] + card.height - 1))
+                    if (step == 0) switched = handle.performClick()
+                }
+            }
+            typeLetter()
+        } finally {
+            withContext(Dispatchers.Main) {
+                if (switched) handle.performClick()
+                if (initialMode != input.isOneHanded) input.toggleOneHandMode()
+                if (floating && !input.isFloating) input.toggleFloatingMode()
+            }
+        }
+    }
 
     private suspend fun keyboardTouchScenario(immediate: Boolean, layout: TouchLayout = TouchLayout.Default) {
         val component = "${context.packageName}/org.fcitx.fcitx5.android.input.FcitxInputMethodService"
@@ -2051,6 +2102,14 @@ end
                 return
             }
             await("Keyboard must be visible before mode switching") { key("n") != null }
+            if (layout == TouchLayout.OneHand) {
+                await("The one-handed keyboard must bind its editor") { androidBinding(editor) != null }
+                verifyOneHandKeyboard(requireNotNull(androidBinding(editor)?.service?.inputView)) {
+                    tap("n")
+                    expectPreedit("n")
+                }
+                return
+            }
             if (layout == TouchLayout.IconTheme) {
                 await("The icon test must bind its editor") { androidBinding(editor) != null }
                 verifyIconThemeAfterPicker(requireNotNull(androidBinding(editor)?.service?.inputView))
