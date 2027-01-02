@@ -1119,10 +1119,10 @@
     <string name="custom_theme_preview_active">激活</string>
     <string name="fontset_sample_main">QWER 你好</string>
     <string name="fontset_sample_alt">!@#（）</string>
-    <string name="fontset_sample_candidate">候选词示例</string>
+    <string name="fontset_sample_candidate">1. 你好 Goose 😊</string>
     <string name="fontset_sample_popup">弹出键</string>
     <string name="fontset_sample_preedit">预编辑文本</string>
-    <string name="fontset_sample_comment">注释示例</string>
+    <string name="fontset_sample_comment">nǐ hǎo</string>
     <string name="picker_category_fullwidth">全角</string>
     <string name="symbol_panel_recent">最近</string>
     <string name="symbol_catalog_symbols_title">自定义符号数据</string>

@@ -11,6 +11,13 @@ import org.fcitx.fcitx5.android.FcitxApplication
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
+/** Resolve within one published set so a comment never picks up a different generation's candidate. */
+internal fun Map<String, Typeface?>.configuredTypeface(key: String): Typeface? {
+    this[key]?.let { return it }
+    if (key == FontRole.Comment.key) this[FontRole.Candidate.key]?.let { return it }
+    return this[FontRole.Base.key]
+}
+
 interface FontProviderApi {
     fun clearCache()
     val fontTypefaceMap: MutableMap<String, Typeface?>
@@ -25,10 +32,7 @@ interface FontProviderApi {
         get() = 0L
 
     fun resolveTypeface(key: String, current: Typeface? = null): Typeface {
-        return fontTypefaceMap[key]
-            ?: fontTypefaceMap["font"]
-            ?: current
-            ?: Typeface.DEFAULT
+        return fontTypefaceMap.configuredTypeface(key) ?: current ?: Typeface.DEFAULT
     }
 }
 
@@ -159,6 +163,10 @@ object FontProviders {
      * @return Font size in sp
      */
     fun getFontSize(key: String, default: Float): Float {
+        // A theme preview is scoped to the calling thread and must bypass both cache reads and writes.
+        FontSets.previewSnapshot?.let { preview ->
+            return preview.config.sizes[key]?.takeIf { it in 8f..72f } ?: default
+        }
         // Nested maps: this runs during key measurement and candidate binding, so it must not
         // build a cache-key string or take a lock on every call.
         fontSizeResultCache[key]?.get(default)?.let { return it }
@@ -186,20 +194,19 @@ object FontProviders {
     }
 
     /**
-     * Resolve typeface with fallback chain:
-     * specific key -> global "font" -> current view typeface (if provided) -> system default.
+     * Resolve the configured role (including candidate fallback for comments), then the base
+     * font, current view typeface and system default.
      */
     fun resolveTypeface(key: String, current: Typeface? = null): Typeface {
+        FontSets.previewSnapshot?.let { preview ->
+            val role = FontRole.entries.firstOrNull { it.key == key } ?: FontRole.Base
+            return FontSets.resolveTypeface(role, current ?: Typeface.DEFAULT, preview)
+        }
         return provider.resolveTypeface(key, current)
     }
 
-    /**
-     * Resolve the candidate comment typeface with the same fallback chain as
-     * [resolveTypeface] but starting from the dedicated comment font key:
-     * comment_font -> cand_font -> current -> system default.
-     */
     fun resolveCommentTypeface(current: Typeface? = null): Typeface =
-        resolveTypeface(KEY_COMMENT_FONT, resolveTypeface("cand_font", current))
+        resolveTypeface(KEY_COMMENT_FONT, current)
 
     /**
      * Candidate comment font size in pixels (sp * scaledDensity).

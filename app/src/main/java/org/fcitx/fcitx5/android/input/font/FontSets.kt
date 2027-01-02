@@ -76,13 +76,13 @@ object FontSets {
     private val typefaceCache = linkedMapOf<String, Typeface?>()
     private val resolvedSetCache = linkedMapOf<String, Pair<String, Snapshot>>()
 
+    /** An unbound preview follows the global font set, even if the active keyboard has a binding. */
+    internal val previewSnapshot: Snapshot?
+        get() = previewOverrideLocal.get()?.let { it.snapshot ?: globalSnapshot }
+
     /** 当前实际生效的字体集快照（优先级：局部预览 > 主题绑定字体集 > 全局字体集）。 */
     val snapshot: Snapshot
-        get() {
-            val preview = previewOverrideLocal.get()
-            if (preview != null) return preview.snapshot ?: globalSnapshot
-            return boundFontSetSnapshot ?: globalSnapshot
-        }
+        get() = previewSnapshot ?: boundFontSetSnapshot ?: globalSnapshot
 
     /** 仅在未绑定字体集且命中旧单字体字段或单字体预览时非空。 */
     fun activeBoundTypeface(): Typeface? {
@@ -277,11 +277,24 @@ object FontSets {
         boundFontSet: String?,
         legacyBoundFont: String? = null,
         block: () -> T,
+    ): T = withPreviewFontSet(context, boundFontSet, legacyBoundFont, null, block)
+
+    /** Repeated color edits may reuse only the exact entry kept by the regular font cache.
+     * Saving an inactive set invalidates that entry even when the active IME revision is unchanged. */
+    internal fun <T> withPreviewFontSet(
+        context: Context,
+        boundFontSet: String?,
+        legacyBoundFont: String?,
+        rendered: Snapshot?,
+        block: () -> T,
     ): T {
         val previous = previewOverrideLocal.get()
         val normalizedSet = boundFontSet?.trim()?.takeIf { it.isNotEmpty() }
         val override = if (normalizedSet != null) {
-            val snap = resolveNamedSetSnapshotBlocking(context, normalizedSet)
+            val reusable = rendered?.takeIf { snapshot ->
+                synchronized(resolvedSetCache) { resolvedSetCache[normalizedSet]?.second === snapshot }
+            }
+            val snap = reusable ?: resolveNamedSetSnapshotBlocking(context, normalizedSet)
             PreviewOverride(snapshot = snap, legacyTypeface = null)
         } else {
             val legacy = resolveBoundFontTypeface(context, legacyBoundFont)
@@ -368,15 +381,15 @@ object FontSets {
         val validated = FontSet.decode(config.encode())
         val resolved = resolve(context, validated, targetName).copy(config = validated)
         val file = configFile(context, targetName)
-        check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs()) { "无法创建字体集目录" }
-        val atomic = AtomicFile(file)
-        val output = atomic.startWrite()
-        try {
+        // AtomicFile.finishWrite can log a failed rename and return normally. Publish the
+        // new preview only after a checked replacement, preserving old AtomicFile backups.
+        FileUtil.writeAtomically(file) { output ->
+            val backup = File(file.path + ".bak")
+            if (backup.exists()) {
+                check(backup.isFile && !Files.isSymbolicLink(backup.toPath())) { "字体集备份无效" }
+                FileUtil.replaceAtomically(backup, file)
+            }
             output.write(validated.encode().toByteArray(Charsets.UTF_8))
-            atomic.finishWrite(output)
-        } catch (e: Exception) {
-            atomic.failWrite(output)
-            throw e
         }
         synchronized(resolvedSetCache) { resolvedSetCache.remove(targetName) }
 
@@ -664,14 +677,10 @@ object FontSets {
     }
 
     fun resolveTypeface(role: FontRole, fallback: Typeface, data: Snapshot = snapshot): Typeface {
-        val effectiveData = data
         if (data === snapshot) {
             activeBoundTypeface()?.let { return it }
         }
-        return effectiveData.typefaces[role.key]
-            ?: (if (role == FontRole.Comment) effectiveData.typefaces[FontRole.Candidate.key] else null)
-            ?: effectiveData.typefaces[FontRole.Base.key]
-            ?: fallback
+        return data.typefaces.configuredTypeface(role.key) ?: fallback
     }
 
     suspend fun deleteFont(context: Context, name: String) = withContext(dispatcher) {

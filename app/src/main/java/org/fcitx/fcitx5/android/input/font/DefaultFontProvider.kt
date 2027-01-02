@@ -209,8 +209,7 @@ class DefaultFontProvider : FontProviderApi {
 
     override fun resolveTypeface(key: String, current: Typeface?): Typeface {
         val fallback = synchronized(this) {
-            servedFontTypefaceMap[key]?.let { return it }
-            servedFontTypefaceMap["font"]?.let { return it }
+            servedFontTypefaceMap.configuredTypeface(key)?.let { return it }
             current?.takeUnless { previouslyServed.containsKey(it) } ?: Typeface.DEFAULT
         }
         requestPreloadIfNeeded()

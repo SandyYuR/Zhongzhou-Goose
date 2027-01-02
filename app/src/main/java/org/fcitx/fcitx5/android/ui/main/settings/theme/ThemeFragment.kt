@@ -28,8 +28,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.Keep
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.updateLayoutParams
-import androidx.core.text.buildSpannedString
-import androidx.core.text.color
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.FragmentContainerView
 import androidx.lifecycle.lifecycleScope
@@ -44,7 +42,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeBundleArchive
 import org.fcitx.fcitx5.android.data.theme.ThemeFamily
@@ -53,9 +50,6 @@ import org.fcitx.fcitx5.android.data.theme.IconThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemeResource
 import org.fcitx.fcitx5.android.input.font.FontSets
 import org.fcitx.fcitx5.android.data.theme.ThemeManager
-import org.fcitx.fcitx5.android.input.candidates.candidateSurface
-import org.fcitx.fcitx5.android.input.font.FontRole
-import org.fcitx.fcitx5.android.input.font.ShellFonts
 import org.fcitx.fcitx5.android.ui.common.withLoadingDialog
 import org.fcitx.fcitx5.android.ui.main.SettingsPageFragment
 import org.fcitx.fcitx5.android.ui.main.withSettingsPage
@@ -73,13 +67,14 @@ class ThemeFragment : SettingsPageFragment() {
 
     private var scrollView: NestedScrollView? = null
     private var previewUi: KeyboardPreviewUi? = null
+    private var candidatePreview: ThemeCandidatePreview? = null
     private var activeThemeLabel: TextView? = null
     private var sunButton: ImageView? = null
     private var moonButton: ImageView? = null
     private var keyboardStyleHeader: View? = null
     private var horizontalAdapter: ThemeFamilyAdapter? = null
     private var allThemesDialog: AlertDialog? = null
-    private var allThemesGridAdapter: ThemeFamilyAdapter? = null
+    private var refreshAllThemes: (() -> Unit)? = null
 
     private var previewDarkMode: Boolean = false
     private var beingExported: Theme.Custom? = null
@@ -308,6 +303,12 @@ class ThemeFragment : SettingsPageFragment() {
             val inner = LinearLayout(this@with).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), dp(12), dp(12), dp(12))
+                val candidates = ThemeCandidatePreview(this@with)
+                candidatePreview = candidates
+                addView(candidates, LinearLayout.LayoutParams(wrapContent, wrapContent).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    bottomMargin = dp(8)
+                })
                 addView(previewClip, LinearLayout.LayoutParams(matchParent, wrapContent))
                 addView(previewFooter, LinearLayout.LayoutParams(matchParent, wrapContent))
             }
@@ -500,7 +501,12 @@ class ThemeFragment : SettingsPageFragment() {
             val missingLabel = if (family.light != null) "深色" else "浅色"
             requireContext().toast("当前主题仅含${onlyLabel}版本，点卡片右上角 ⋮ 可添加${missingLabel}版")
         }
-        previewUi?.setTheme(family.themeFor(previewDarkMode))
+        previewTheme(family.themeFor(previewDarkMode))
+    }
+
+    private fun previewTheme(theme: Theme) {
+        previewUi?.setTheme(theme)
+        candidatePreview?.setTheme(theme)
     }
 
     private fun updateToggleVisuals() {
@@ -526,7 +532,6 @@ class ThemeFragment : SettingsPageFragment() {
         val families = ThemeManager.getAllThemeFamilies()
         val active = ThemeManager.activeThemeFamily(families)
         horizontalAdapter?.submit(families, active.id)
-        allThemesGridAdapter?.submit(families, active.id)
         refreshPreviewAndSelection(active)
     }
 
@@ -537,8 +542,8 @@ class ThemeFragment : SettingsPageFragment() {
         }
         activeThemeLabel?.text = "使用中 · ${family.displayName}"
         horizontalAdapter?.updateActive(family.id)
-        allThemesGridAdapter?.updateActive(family.id)
-        previewUi?.setTheme(family.themeFor(previewDarkMode))
+        refreshAllThemes?.invoke()
+        previewTheme(family.themeFor(previewDarkMode))
         updateToggleVisuals()
     }
 
@@ -568,21 +573,28 @@ class ThemeFragment : SettingsPageFragment() {
     private fun showAllThemesDialog() {
         val ctx = requireContext()
         allThemesDialog?.dismiss()
-        val families = ThemeManager.getAllThemeFamilies()
-        val active = ThemeManager.activeThemeFamily(families)
+        var families = ThemeManager.getAllThemeFamilies()
+        var visible = families
+        var query = ""
         var selection: Set<String>? = null
         lateinit var dialog: AlertDialog
+        lateinit var gridAdapter: ThemeFamilyAdapter
 
-        fun updateSelection(ids: Set<String>?) {
+        fun eligibleIds() = visible.filter { it.deletableThemes.isNotEmpty() }.mapTo(mutableSetOf()) { it.id }
+
+        fun updateSelection(requested: Set<String>?) {
+            val eligible = eligibleIds()
+            // Remove filtered or deleted cards from the active batch immediately.
+            val ids = requested?.intersect(eligible)
             selection = ids
-            val current = ThemeManager.getAllThemeFamilies()
-            val eligible = current.filter { it.deletableThemes.isNotEmpty() }.mapTo(mutableSetOf()) { it.id }
-            allThemesGridAdapter?.updateDeletionSelection(ids)
-            dialog.setTitle(
-                if (ids == null) getString(R.string.theme_all_skins_count, current.size)
-                else getString(R.string.theme_batch_delete_count, ids.size)
-            )
+            gridAdapter.updateDeletionSelection(ids)
+            dialog.setTitle(when {
+                ids != null -> getString(R.string.theme_batch_delete_count, ids.size)
+                query.isEmpty() -> getString(R.string.theme_all_skins_count, families.size)
+                else -> getString(R.string.theme_library_results, visible.size, families.size)
+            })
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).apply {
+                isEnabled = ids == null || eligible.isNotEmpty()
                 setText(when {
                     ids == null -> R.string.new_theme
                     ids == eligible -> R.string.theme_batch_clear_selection
@@ -599,7 +611,7 @@ class ThemeFragment : SettingsPageFragment() {
             }
         }
 
-        val gridAdapter = ThemeFamilyAdapter(
+        gridAdapter = ThemeFamilyAdapter(
             horizontal = false,
             onSelect = { family ->
                 val ids = selection
@@ -611,10 +623,7 @@ class ThemeFragment : SettingsPageFragment() {
                 }
             },
             onMore = { family, _ -> showFamilyMenu(family) }
-        ).also {
-            it.submit(families, active.id)
-            allThemesGridAdapter = it
-        }
+        )
 
         val recycler = RecyclerView(ctx).apply {
             layoutManager = GridLayoutManager(ctx, 2)
@@ -633,18 +642,34 @@ class ThemeFragment : SettingsPageFragment() {
             })
         }
 
+        fun filterGrid() {
+            visible = if (query.isEmpty()) families else families.filter { family ->
+                family.displayName.contains(query, ignoreCase = true) ||
+                    family.id.contains(query, ignoreCase = true) ||
+                    family.light?.name?.contains(query, ignoreCase = true) == true ||
+                    family.dark?.name?.contains(query, ignoreCase = true) == true
+            }
+            gridAdapter.submit(visible, ThemeManager.activeThemeFamily(families).id)
+            updateSelection(selection)
+        }
+
+        val picker = ThemeResourcePicker(recycler, R.string.theme_library_search) { text ->
+            query = text
+            filterGrid()
+            if (visible.isNotEmpty()) recycler.scrollToPosition(0)
+        }
         dialog = MaterialAlertDialogBuilder(ctx, R.style.ThemeOverlay_FcitxSettings_ThemeLibrary)
             .setBackgroundInsetTop(ctx.dp(16))
             .setBackgroundInsetBottom(ctx.dp(16))
             .setTitle(R.string.theme_all_skins)
-            .setView(recycler)
+            .setView(picker.root)
             .setNeutralButton(R.string.new_theme, null)
             .setNegativeButton(R.string.theme_library_batch_delete, null)
             .setPositiveButton(android.R.string.ok, null)
             .setOnDismissListener {
                 if (allThemesDialog === dialog) {
                     allThemesDialog = null
-                    allThemesGridAdapter = null
+                    refreshAllThemes = null
                 }
             }
             .show()
@@ -655,15 +680,20 @@ class ThemeFragment : SettingsPageFragment() {
                 weight = 1f
             }
         }
-        updateSelection(null)
+        refreshAllThemes = {
+            families = ThemeManager.getAllThemeFamilies()
+            filterGrid()
+            picker.updateEmptyState()
+        }
+        filterGrid()
+        picker.updateEmptyState()
         dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
             val ids = selection
             if (ids == null) {
                 dialog.dismiss()
                 showAddThemeDialog()
             } else {
-                val all = ThemeManager.getAllThemeFamilies().filter { it.deletableThemes.isNotEmpty() }
-                    .mapTo(mutableSetOf()) { it.id }
+                val all = eligibleIds()
                 updateSelection(if (ids == all) emptySet() else all)
             }
         }
@@ -674,8 +704,7 @@ class ThemeFragment : SettingsPageFragment() {
             val ids = selection
             if (ids == null) dialog.dismiss()
             else {
-                val selectedFamilies = ThemeManager.getAllThemeFamilies()
-                    .filter { it.id in ids && it.deletableThemes.isNotEmpty() }
+                val selectedFamilies = visible.filter { it.id in ids && it.deletableThemes.isNotEmpty() }
                 confirmBatchDelete(selectedFamilies) { updateSelection(null) }
             }
         }
@@ -1284,9 +1313,10 @@ class ThemeFragment : SettingsPageFragment() {
         ThemeManager.removeOnThemeListChangedListener(onThemeListChangeListener)
         allThemesDialog?.dismiss()
         allThemesDialog = null
-        allThemesGridAdapter = null
+        refreshAllThemes = null
         previewUi?.dispose()
         previewUi = null
+        candidatePreview = null
         activeThemeLabel = null
         sunButton = null
         moonButton = null
@@ -1304,66 +1334,5 @@ class ThemeFragment : SettingsPageFragment() {
         internal const val THEME_ACTION = "action"
         internal const val ACTION_ADD = "add"
         internal const val ACTION_SHARE = "share"
-    }
-}
-
-internal fun bindFloatingCandidatePreview(container: LinearLayout, theme: Theme) {
-    val ctx = container.context
-    val prefs = AppPrefs.getInstance().candidates
-    val winPadding = ctx.dp(prefs.windowPadding.getValue())
-    val winRadius = ctx.dp(prefs.windowRadius.getValue()).toFloat()
-    val hiRadius = ctx.dp(prefs.candidateHighlightRadius.getValue()).toFloat()
-    val itemH = ctx.dp(prefs.itemPaddingHorizontal.getValue())
-    val itemV = ctx.dp(prefs.itemPaddingVertical.getValue())
-    val useNinePatch = (theme as? Theme.Custom)?.floatingCandidatesUseNinePatch != false
-
-    container.removeAllViews()
-    org.fcitx.fcitx5.android.input.candidates.applyFloatingCandidateWindowStyle(
-        container,
-        theme,
-        winPadding,
-        winRadius,
-    )
-
-    val items = listOf(
-        ctx.getString(R.string.text_keyboard_layout_preview),
-        ctx.getString(R.string.custom_theme_preview_candidate)
-    )
-    FontSets.withPreviewFontSet(
-        ctx,
-        ThemeManager.binding(theme, ThemeResource.FONTS),
-        null,
-    ) {
-        items.forEachIndexed { index, word ->
-            val active = index == 0
-            val labelFg = if (active) theme.genericActiveForegroundColor else theme.candidateLabelColor
-            val wordFg = if (active) theme.genericActiveForegroundColor else theme.candidateTextColor
-            val tv = TextView(ctx).apply {
-                ShellFonts.apply(this, 16f, role = FontRole.Candidate)
-                isSingleLine = true
-                setPadding(itemH, itemV, itemH, itemV)
-                text = buildSpannedString {
-                    color(labelFg) { append("${index + 1}. ") }
-                    color(wordFg) { append(word) }
-                }
-                val surface = theme.candidateSurface(hiRadius, useNinePatch)
-                if (surface != null) {
-                    background = surface
-                    isSelected = active
-                } else {
-                    background = GradientDrawable().apply {
-                        setColor(if (active) theme.genericActiveBackgroundColor else Color.TRANSPARENT)
-                        cornerRadius = hiRadius
-                    }
-                }
-            }
-            container.addView(
-                tv,
-                LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                )
-            )
-        }
     }
 }

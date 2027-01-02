@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.checkbox.MaterialCheckBox
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
@@ -43,6 +44,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import org.fcitx.fcitx5.android.ui.common.SettingsSlider as SeekBar
 import android.widget.TextView
 import android.widget.LinearLayout.LayoutParams
@@ -55,6 +57,7 @@ import androidx.annotation.StringRes
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import androidx.core.view.ViewCompat
+import androidx.core.view.children
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updateLayoutParams
 import androidx.lifecycle.lifecycleScope
@@ -63,6 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import org.fcitx.fcitx5.android.R
+import org.fcitx.fcitx5.android.data.clipboard.plainTextClip
 import com.google.android.material.materialswitch.MaterialSwitch
 import org.fcitx.fcitx5.android.data.theme.ThemeSurface
 import org.fcitx.fcitx5.android.data.theme.ThemeSurfaceImage
@@ -79,6 +83,7 @@ import org.fcitx.fcitx5.android.ui.main.CropImageActivity.CropOption
 import org.fcitx.fcitx5.android.ui.main.CropImageActivity.CropResult
 import org.fcitx.fcitx5.android.utils.DarkenColorFilter
 import org.fcitx.fcitx5.android.utils.DeviceUtil
+import org.fcitx.fcitx5.android.utils.clipboardManager
 import org.fcitx.fcitx5.android.utils.copyBoundedTo
 import org.fcitx.fcitx5.android.utils.item
 import org.fcitx.fcitx5.android.utils.parcelable
@@ -162,7 +167,7 @@ class CustomThemeActivity : SettingsUiActivity() {
     }
 
     private lateinit var previewUi: KeyboardPreviewUi
-    private lateinit var floatingPreview: LinearLayout
+    private lateinit var floatingPreview: ThemeCandidatePreview
     private var previewScale = 1f
     private val colorPreviewDrawables = mutableMapOf<String, GradientDrawable>()
     private val toolbarBackgroundLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -457,14 +462,14 @@ class CustomThemeActivity : SettingsUiActivity() {
     private fun applyThemePreview(
         themeForPreview: Theme.Custom,
         background: BitmapDrawable? = currentBackgroundDrawable(themeForPreview),
-        persistRandomTheme: Boolean = true
+        editingColors: Boolean = false
     ) {
-        if (persistRandomTheme && ThemeManager.isRandomTheme(themeForPreview) &&
+        if (!editingColors && ThemeManager.isRandomTheme(themeForPreview) &&
             ThemeManager.currentRandomTheme != themeForPreview
         ) {
             ThemeManager.updateRandomTheme(themeForPreview)
         }
-        bindFloatingCandidatePreview(floatingPreview, themeForPreview)
+        floatingPreview.setTheme(themeForPreview, editingColors)
         previewUi.setTheme(themeForPreview, background)
         updateSupplementColorPreview(themeForPreview)
         updateScorePreview(themeForPreview)
@@ -906,6 +911,99 @@ class CustomThemeActivity : SettingsUiActivity() {
         }
     }
 
+    private fun paletteActions(onApply: (Theme.Custom, Set<String>) -> Unit): View {
+        val copy = MaterialButton(this).apply {
+            setText(R.string.candidate_palette_copy)
+            setOnClickListener {
+                val code = CandidatePaletteYaml.encode(theme, colorEditItems)
+                try {
+                    clipboardManager.setPrimaryClip(plainTextClip(code, sensitive = false))
+                    if (Build.VERSION.SDK_INT < 33) toast(R.string.candidate_palette_copied)
+                } catch (_: SecurityException) {
+                    toast(R.string.candidate_palette_copy_failed)
+                }
+            }
+        }
+        val paste = MaterialButton(this).apply {
+            setText(R.string.candidate_palette_paste)
+            setOnClickListener {
+                val text = runCatching {
+                    clipboardManager.primaryClip?.takeIf { it.itemCount == 1 }?.getItemAt(0)?.text
+                }.getOrNull()
+                if (text.isNullOrEmpty()) {
+                    toast(R.string.candidate_palette_invalid)
+                    return@setOnClickListener
+                }
+                isEnabled = false
+                val original = theme
+                lifecycleScope.launch {
+                    try {
+                        val colors = withContext(Dispatchers.Default) {
+                            runCatching { CandidatePaletteYaml.decode(text.toString()) }.getOrNull()
+                        }
+                        when {
+                            isFinishing || isDestroyed -> Unit
+                            original !== theme || saving -> toast(R.string.candidate_palette_changed)
+                            colors == null -> toast(R.string.candidate_palette_invalid)
+                            else -> previewPalette(colors, onApply)
+                        }
+                    } finally {
+                        isEnabled = true
+                    }
+                }
+            }
+        }
+        return WrappingActionRow(this).apply {
+            equalWidth = true
+            horizontalPadding = dp(16)
+            addView(copy)
+            addView(paste)
+        }
+    }
+
+    private fun previewPalette(colors: Map<String, Int>, onApply: (Theme.Custom, Set<String>) -> Unit) {
+        val original = theme
+        val changes = colorEditItems.filter { it.id in colors && it.getter(original) != colors[it.id] }
+        if (changes.isEmpty()) {
+            toast(R.string.candidate_palette_unchanged)
+            return
+        }
+        val selected = changes.toMutableSet()
+        fun draft() = selected.fold(original) { result, item -> item.setter(result, colors.getValue(item.id)) }
+        val preview = ThemeCandidatePreview(this).apply { setTheme(draft()) }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(preview, LayoutParams(wrapContent, wrapContent).apply { gravity = Gravity.CENTER_HORIZONTAL })
+            addView(TextView(context).apply {
+                setText(R.string.candidate_palette_shared)
+                setPadding(0, dp(12), 0, dp(8))
+            })
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.candidate_palette_preview)
+            .setView(ScrollView(this).apply { addView(content) })
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.candidate_palette_confirm) { _, _ ->
+                if (original !== theme || saving) toast(R.string.candidate_palette_changed)
+                else onApply(draft(), selected.mapTo(mutableSetOf()) { it.id })
+            }.create()
+        for (item in changes) {
+            content.addView(MaterialCheckBox(this).apply {
+                minHeight = dp(48)
+                text = getString(R.string.candidate_palette_change, getString(item.titleRes),
+                    formatArgbHex(item.getter(original)), formatArgbHex(colors.getValue(item.id)))
+                isChecked = true
+                setOnCheckedChangeListener { _, checked ->
+                    if (checked) selected.add(item) else selected.remove(item)
+                    preview.setTheme(draft(), editingColors = true)
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = selected.isNotEmpty()
+                }
+            })
+        }
+        dialog.show()
+    }
+
     private val scrollView by lazy {
         val lineHeight = dp(48)
         val itemMargin = dp(30)
@@ -985,6 +1083,22 @@ class CustomThemeActivity : SettingsUiActivity() {
                             draft.copy(barUsesSurfaceImage = enabled)
                         }.also { toolbarImageSwitch = it }, android.widget.LinearLayout.LayoutParams(matchParent, wrapContent))
                     }
+                    if (!isRandomMode && item.groupRes == R.string.theme_color_group_candidates) {
+                        group.addView(paletteActions { draft, affected ->
+                            // A still-open color picker must not confirm its old value over the pasted field.
+                            for (section in children.filterIsInstance<LinearLayout>()) {
+                                val index = findInlineEditorIndex(section)
+                                if (index > 0 && section.getChildAt(index - 1).tag.toString() in affected) {
+                                    section.removeViewAt(index)
+                                }
+                            }
+                            inlinePreviewDirty = false
+                            theme = draft
+                            refreshColorPreviews()
+                            applyThemePreview(theme)
+                            refreshSaveButtonState()
+                        })
+                    }
                     if (item.groupRes == R.string.theme_color_group_candidates &&
                         theme.surfaceImages.values.any(ThemeSurfaceImage::isNinePatch)
                     ) {
@@ -1000,6 +1114,7 @@ class CustomThemeActivity : SettingsUiActivity() {
                 }
                 val label = createTextView(null, ripple = true).apply {
                     text = getString(item.titleRes)
+                    tag = item.id
                 }
                 val preview = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
@@ -1056,7 +1171,7 @@ class CustomThemeActivity : SettingsUiActivity() {
                                 applyThemePreview(
                                     tmpTheme,
                                     currentBackgroundDrawable(originalTheme),
-                                    persistRandomTheme = false
+                                    editingColors = true
                                 )
                             } else if (inlinePreviewDirty) {
                                 inlinePreviewDirty = false
@@ -1175,10 +1290,7 @@ class CustomThemeActivity : SettingsUiActivity() {
                 below(toolbar)
                 centerHorizontally()
             })
-            floatingPreview = LinearLayout(this@CustomThemeActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
+            floatingPreview = ThemeCandidatePreview(this@CustomThemeActivity)
             previewWrapper.addView(floatingPreview, LayoutParams(wrapContent, wrapContent).apply {
                 topMargin = dp(4)
                 bottomMargin = dp(6)

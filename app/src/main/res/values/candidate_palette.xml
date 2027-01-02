@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="candidate_palette_copy">复制候选配色</string>
+    <string name="candidate_palette_paste">粘贴候选配色</string>
+    <string name="candidate_palette_copied">已复制候选配色 YAML</string>
+    <string name="candidate_palette_copy_failed">无法复制配色</string>
+    <string name="candidate_palette_invalid">请复制一套有效的 preset_color_schemes 配色，使用 6 位或 8 位十六进制颜色。</string>
+    <string name="candidate_palette_unchanged">支持的颜色与当前草稿相同</string>
+    <string name="candidate_palette_changed">草稿已更新，请重新粘贴</string>
+    <string name="candidate_palette_preview">预览候选配色</string>
+    <string name="candidate_palette_confirm">应用到草稿</string>
+    <string name="candidate_palette_shared">顶栏和选中项颜色也会影响使用这些颜色的其他控件。高亮贴图和个人高亮配色优先显示。</string>
+    <string name="candidate_palette_change">%1$s\n%2$s → %3$s</string>
+</resources>

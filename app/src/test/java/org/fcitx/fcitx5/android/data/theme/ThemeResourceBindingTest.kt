@@ -45,6 +45,8 @@ class ThemeResourceBindingTest {
         resetUserChoices()
         ThemeManager.refreshThemes(emptyList())
         ThemeManager.selectThemeFamily(card(ThemePreset.PixelLight.name), preferDark = false)
+        // The editor shadow can already show PixelLight while a previous kit still owns the icons.
+        IconThemeManager.syncThemeBinding(null)
         IconThemeManager.selectTheme(IconThemeManager.iconThemes.first())
         runBlocking { FontSets.selectGlobalFontSet(appContext, FontSets.DEFAULT_SET_NAME) }
         AppPrefs.getInstance().keyboard.textKeyboardLayoutProfile.setValue(originalLayout)

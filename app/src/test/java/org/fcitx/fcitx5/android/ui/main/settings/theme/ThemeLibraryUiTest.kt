@@ -4,8 +4,13 @@ package org.fcitx.fcitx5.android.ui.main.settings.theme
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.os.Looper
+import android.text.Spanned
+import android.text.style.AbsoluteSizeSpan
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.allViews
@@ -17,6 +22,7 @@ import kotlinx.coroutines.job
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.BundledPresets
+import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.SplitKeyboardStateManager
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.data.theme.ThemeFamily
@@ -25,6 +31,10 @@ import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.data.theme.ThemeStoragePaths
 import org.fcitx.fcitx5.android.data.theme.withDefaultThemeBindings
+import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
+import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesOrientation
+import org.fcitx.fcitx5.android.input.font.FontSet
+import org.fcitx.fcitx5.android.input.font.FontSets
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.*
@@ -194,7 +204,9 @@ class ThemeLibraryUiTest {
             for (height in listOf(740, 340, 740)) {
                 val grid = measureLibrary(dialog, height)
                 assertEquals(height, panel.height)
-                assertEquals(height - title.height - footer.height, grid.height)
+                val search = panel.allViews.filterIsInstance<EditText>().single()
+                assertTrue(search.height > 0 && grid.top >= search.height)
+                assertEquals(height - title.height - footer.height, grid.top + grid.height)
                 assertTrue(grid.height > 0)
                 assertTrue("The full action row must be visible", footer.height >= row.height && row.height >= 48)
                 assertTrue(grid.canScrollVertically(1))
@@ -206,6 +218,120 @@ class ThemeLibraryUiTest {
             assertEquals(last, (grid.layoutManager as GridLayoutManager).findLastVisibleItemPosition())
             assertEquals(340, footer.bottom)
         } finally { controller.pause().stop().destroy(); RuntimeEnvironment.setFontScale(1f) }
+    }
+
+    @Test fun searchingSkinsLimitsSelectAllAndDropsHiddenDeletionTargets() {
+        val controller = Robolectric.buildActivity(Host::class.java).setup()
+        try {
+            val activity = controller.get()
+            val dialog = openLibrary(activity)
+            val grid = measureLibrary(dialog, 740)
+            val search = dialog.window!!.decorView.allViews.filterIsInstance<EditText>().single()
+            val title = dialog.findViewById<TextView>(androidx.appcompat.R.id.alertTitle)!!
+            val families = ThemeManager.getAllThemeFamilies()
+            val water = families.single { it.containsName("水彩") }
+            val active = ThemeManager.activeTheme.name
+            search.setText("  " + water.id.uppercase() + "  ")
+            assertEquals(1, grid.adapter!!.itemCount)
+            assertEquals(activity.getString(R.string.theme_library_results, 1, families.size), title.text.toString())
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+            assertEquals(activity.getString(R.string.theme_batch_delete_count, 1), title.text.toString())
+            val delete = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            assertTrue(delete.isEnabled)
+            search.setText("__no_matching_theme__")
+            assertEquals(0, grid.adapter!!.itemCount)
+            assertFalse(delete.isEnabled)
+            assertFalse(dialog.getButton(AlertDialog.BUTTON_NEUTRAL).isEnabled)
+            search.setText("")
+            assertEquals(families.size, grid.adapter!!.itemCount)
+            assertFalse(delete.isEnabled)
+            assertEquals(active, ThemeManager.activeTheme.name)
+            dialog.dismiss()
+        } finally { controller.pause().stop().destroy() }
+    }
+
+    @Test fun candidatePreviewUsesTheActualAccentAndDirectionAndFitsLargeText() {
+        val controller = Robolectric.buildActivity(Host::class.java).setup()
+        val prefs = AppPrefs.getInstance()
+        val accent = prefs.keyboard.candidateAccent
+        val gradient = prefs.keyboard.auxiliaryGradient
+        val orientation = prefs.candidates.orientation
+        val size = prefs.candidates.fontSize
+        val oldAccent = accent.getValue()
+        val oldGradient = gradient.getValue()
+        val oldOrientation = orientation.getValue()
+        val oldSize = size.getValue()
+        try {
+            accent.setValue(CandidateAccent.Ocean)
+            gradient.setValue(true)
+            size.setValue(64)
+            val host = controller.get()
+            val sample = ThemeCandidatePreview(host)
+            for (theme in listOf(ThemePreset.PixelLight, ThemePreset.PixelDark)) {
+                orientation.setValue(FloatingCandidatesOrientation.VerticalReversed)
+                sample.setTheme(theme)
+                sample.measure(View.MeasureSpec.makeMeasureSpec(190, View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.AT_MOST))
+                sample.layout(0, 0, sample.measuredWidth, sample.measuredHeight)
+                val words = sample.allViews.filterIsInstance<TextView>().filter { it.text.contains(". ") }.toList()
+                assertEquals(2, words.size)
+                assertTrue(words.last().text.startsWith("1. "))
+                val fill = words.last().background as GradientDrawable
+                assertEquals(CandidateAccent.Ocean.background(theme), fill.color!!.defaultColor)
+                assertTrue(sample.width in 1..190 && sample.height in 1..100)
+                assertTrue(sample.allViews.filterIsInstance<TextView>().any { it.text.toString() == host.getString(R.string.theme_candidate_hint) })
+            }
+        } finally {
+            accent.setValue(oldAccent)
+            gradient.setValue(oldGradient)
+            orientation.setValue(oldOrientation)
+            size.setValue(oldSize)
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun candidateColorDraftRefreshesAfterFontEditsBindingChangesAndReattachment() {
+        val controller = Robolectric.buildActivity(Host::class.java).setup()
+        try {
+            val host = controller.get()
+            val holder = FrameLayout(host)
+            host.setContentView(holder)
+            val sample = ThemeCandidatePreview(host)
+            holder.addView(sample)
+            fun config(size: Float) = FontSet(sizes = mapOf("comment_font" to size))
+            fun commentSize(): Int {
+                val suffix = host.getString(R.string.theme_candidate_second_comment)
+                val text = sample.allViews.filterIsInstance<TextView>().single { it.text.endsWith(suffix) }.text as Spanned
+                return text.getSpans(text.length - suffix.length, text.length, AbsoluteSizeSpan::class.java).single().size
+            }
+            FontSets.saveFontSetBlocking(host, "Small", config(11f))
+            FontSets.saveFontSetBlocking(host, "Large", config(23f))
+            var theme = ThemePreset.PixelLight.deriveCustomNoBackground("A").copy(boundFontSet = "Small")
+            sample.setTheme(theme)
+            assertEquals(11, commentSize())
+            sample.setTheme(theme.copy(barColor = 0xff123456.toInt()), editingColors = true)
+            assertEquals(11, commentSize())
+            FontSets.saveFontSetBlocking(host, "Small", config(15f))
+            val saved = FontSet.decode(FontSets.configFile(host, "Small").readText())
+            assertEquals("A successful edit must reach disk before refreshing the preview", 15f, saved.sizes["comment_font"])
+            sample.setTheme(theme, editingColors = true)
+            assertEquals(15, commentSize())
+            theme = theme.copy(boundFontSet = "Large")
+            sample.setTheme(theme, editingColors = true)
+            assertEquals(23, commentSize())
+            // A theme switch and reattachment must recheck disk, even without an IME revision change.
+            val file = FontSets.configFile(host, "Large")
+            file.writeText(config(24f).encode())
+            sample.setTheme(theme.copy(name = "B"), editingColors = true)
+            assertEquals(24, commentSize())
+            holder.removeView(sample)
+            file.writeText(config(25f).encode())
+            holder.addView(sample)
+            assertEquals(25, commentSize())
+        } finally {
+            controller.pause().stop().destroy()
+        }
     }
 
     @Test fun shortLibraryWrapsItsCardsAndActions() {

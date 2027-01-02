@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="font_file_missing_name">%1$s（未安装）</string>
+    <string name="font_face_order_and_range">%1$d. %2$s\n%3$s</string>
+    <string name="font_picker_search">搜索字体文件</string>
+    <string name="theme_library_search">搜索皮肤</string>
+    <string name="theme_candidate_first">你好</string>
+    <string name="theme_candidate_second">年华</string>
+    <string name="theme_candidate_second_comment">nián huá</string>
+    <string name="theme_candidate_hint">您好</string>
+    <string name="theme_library_results">匹配 %1$d / %2$d 套</string>
+    <string name="theme_resource_no_match">没有匹配的结果</string>
+</resources>

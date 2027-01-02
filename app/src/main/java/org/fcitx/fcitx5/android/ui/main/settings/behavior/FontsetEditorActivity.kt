@@ -11,12 +11,10 @@ import com.google.android.material.button.MaterialButton
 
 import android.content.Intent
 import android.graphics.Typeface
-import android.graphics.fonts.Font
-import android.graphics.fonts.FontFamily
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
+import android.text.style.AbsoluteSizeSpan
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -33,6 +31,8 @@ import androidx.core.content.FileProvider
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import com.google.android.material.appbar.MaterialToolbar as Toolbar
 import androidx.annotation.StringRes
+import androidx.core.text.buildSpannedString
+import androidx.core.text.inSpans
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -40,11 +40,13 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
-import org.fcitx.fcitx5.android.input.AutoScaleTextView
+import org.fcitx.fcitx5.android.input.candidates.CustomTypefaceSpan
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.input.font.FontSet
 import org.fcitx.fcitx5.android.input.font.FontSetArchive
@@ -55,6 +57,7 @@ import org.fcitx.fcitx5.android.input.font.FontRangePresets
 import org.fcitx.fcitx5.android.input.font.FontRole
 import org.fcitx.fcitx5.android.input.font.FontSets
 import org.fcitx.fcitx5.android.input.font.SystemFamilies
+import org.fcitx.fcitx5.android.ui.main.settings.theme.ThemeResourcePicker
 import splitties.dimensions.dp
 import org.fcitx.fcitx5.android.utils.settingsColor
 import splitties.views.backgroundColor
@@ -65,6 +68,7 @@ import org.fcitx.fcitx5.android.utils.toast
 import org.fcitx.fcitx5.android.BuildConfig
 import java.io.FileOutputStream
 import java.io.File
+import kotlin.math.roundToInt
 
 class FontsetEditorActivity : SettingsUiActivity() {
     @kotlinx.serialization.Serializable
@@ -101,6 +105,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
     private lateinit var fontFaceRows: LinearLayout
     private lateinit var fontFaceSwitch: com.google.android.material.materialswitch.MaterialSwitch
     private lateinit var fontFacePreview: TextView
+    private var previewJob: Job? = null
     private var availableFontSets: List<String> = listOf(FontSets.DEFAULT_SET_NAME)
     private var fontSetConfig = FontSet()
     private var initialConfig = FontSet()
@@ -467,7 +472,8 @@ class FontsetEditorActivity : SettingsUiActivity() {
                 setOnClickListener { editFontFace(index) }
             }
             row.addView(TextView(this).apply {
-                text = (index + 1).toString() + ". " + face.displayName + "\n" + rangeLabel
+                val name = face.fileName?.let(::fontFileLabel) ?: face.displayName
+                text = getString(R.string.font_face_order_and_range, index + 1, name, rangeLabel)
                 textSize = 13f
                 setTextColor(settingsColor(com.google.android.material.R.attr.colorOnSurface))
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -505,13 +511,44 @@ class FontsetEditorActivity : SettingsUiActivity() {
         }
     }
 
+    private fun fontFileLabel(name: String) =
+        if (name in availableFonts) name
+        else getString(R.string.font_file_missing_name, name)
+
     private fun refreshFontFacePreview() {
         if (!::fontFacePreview.isInitialized) return
+        previewJob?.cancel()
         val config = buildSelectedConfig()
-        lifecycleScope.launch {
-            val snapshot = runCatching { FontSets.preview(this@FontsetEditorActivity, config, editingSetName) }.getOrNull() ?: return@launch
+        val setName = editingSetName
+        previewJob = lifecycleScope.launch {
+            val snapshot = try {
+                FontSets.preview(this@FontsetEditorActivity, config, setName)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                toast(error)
+                return@launch
+            }
             fontFacePreview.text = FontFaceSpans.render(getString(R.string.font_face_preview_sample), Typeface.NORMAL, snapshot)
-            fontFacePreview.alpha = if (facesEnabled) 1f else 0.62f
+            fontFacePreview.alpha = if (config.facesEnabled) 1f else 0.62f
+            for (entry in entries) {
+                val role = FontRole.entries.first { it.key == entry.key }
+                val preview = rowViews.getValue(entry.key).preview
+                preview.typeface = FontSets.resolveTypeface(role, Typeface.DEFAULT, snapshot)
+                val sample = if (role == FontRole.Candidate) candidateSample(entry.sample, snapshot) else entry.sample
+                preview.text = FontFaceSpans.render(sample, Typeface.NORMAL, snapshot)
+            }
+        }
+    }
+
+    private fun candidateSample(text: String, snapshot: FontSets.Snapshot) = buildSpannedString {
+        append(text)
+        append(' ')
+        val commentFace = FontSets.resolveTypeface(FontRole.Comment, Typeface.DEFAULT, snapshot)
+        val sp = snapshot.config.sizes[FontRole.Comment.key] ?: FontProviders.DEFAULT_COMMENT_FONT_SIZE
+        val sizePx = (sp * resources.displayMetrics.scaledDensity).roundToInt()
+        inSpans(CustomTypefaceSpan(commentFace), AbsoluteSizeSpan(sizePx)) {
+            append(getString(R.string.fontset_sample_comment))
         }
     }
 
@@ -688,7 +725,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
 
             val preview = TextView(this).apply {
                 text = entry.sample
-                textSize = 20f
+                textSize = selectedFontSizes[entry.key] ?: entry.defaultFontSize
                 setPadding(0, dp(4), 0, 0)
                 setOnClickListener { openPicker() }
             }
@@ -729,14 +766,14 @@ class FontsetEditorActivity : SettingsUiActivity() {
             row.value.text = if (selected.isEmpty()) {
                 ""
             } else {
-                selected.joinToString(", ")
+                selected.joinToString(", ", transform = ::fontFileLabel)
             }
             row.value.visibility = if (selected.isEmpty()) View.GONE else View.VISIBLE
-            row.preview.typeface = buildTypeface(selected)
             
             // Update font size display
             val fontSizeView = fontSizeViews[entry.key]
             val fontSize = selectedFontSizes[entry.key] ?: entry.defaultFontSize
+            row.preview.textSize = fontSize
             fontSizeView?.text = getString(R.string.font_size_value, formatFontSize(fontSize))
         }
         refreshFontSetCard()
@@ -745,15 +782,11 @@ class FontsetEditorActivity : SettingsUiActivity() {
     }
 
     private fun openFontPicker(entry: FontEntry) {
-        if (availableFonts.isEmpty()) {
+        refreshAvailableFonts()
+        val order = FontPickerOrder(selectedFonts[entry.key].orEmpty(), availableFonts)
+        if (order.size == 0) {
             toast(getString(R.string.no_fonts_found))
             return
-        }
-        val current = selectedFonts[entry.key].orEmpty().filter { it in availableFonts }
-        val selectedOrder = current.toMutableList()
-        val allOrdered = mutableListOf<String>().apply {
-            addAll(selectedOrder)
-            addAll(availableFonts.filter { it !in selectedOrder })
         }
 
         class FontItemHolder(
@@ -771,7 +804,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
                     setPadding(0, pv, 0, pv)
                 }
                 val orderLabel = TextView(this@FontsetEditorActivity).apply {
-                    width = dp(24)
+                    minWidth = dp(24)
                 }
                 val checkBox = MaterialCheckBox(this@FontsetEditorActivity)
                 row.addView(orderLabel)
@@ -786,48 +819,29 @@ class FontsetEditorActivity : SettingsUiActivity() {
                 return FontItemHolder(row, orderLabel, checkBox)
             }
 
-            override fun getItemCount(): Int = allOrdered.size
+            override fun getItemCount(): Int = order.size
+
+            fun search(query: String) {
+                val oldCount = itemCount
+                order.filter(query)
+                notifyItemRangeRemoved(0, oldCount)
+                notifyItemRangeInserted(0, itemCount)
+            }
 
             override fun onBindViewHolder(holder: FontItemHolder, position: Int) {
-                val fontName = allOrdered[position]
-                val selectedIndex = selectedOrder.indexOf(fontName)
-                val selected = selectedIndex >= 0
-
-                holder.order.text = if (selected) "${selectedIndex + 1}." else ""
+                val priority = order.priority(position)
+                holder.order.text = priority?.let { "$it." }.orEmpty()
 
                 holder.checkbox.setOnCheckedChangeListener(null)
-                holder.checkbox.text = fontName
-                holder.checkbox.isChecked = selected
+                holder.checkbox.text = fontFileLabel(order.name(position))
+                holder.checkbox.isChecked = priority != null
                 holder.checkbox.setOnCheckedChangeListener { _, checked ->
                     val adapterPos = holder.bindingAdapterPosition
                     if (adapterPos == RecyclerView.NO_POSITION) return@setOnCheckedChangeListener
-                    val name = allOrdered[adapterPos]
-                    val currentlySelected = name in selectedOrder
-                    if (checked) {
-                        if (!currentlySelected) {
-                            allOrdered.removeAt(adapterPos)
-                            val insertPos = selectedOrder.size
-                            selectedOrder.add(name)
-                            allOrdered.add(insertPos, name)
-                            // 精确刷新受影响的 item
-                            notifyItemRemoved(adapterPos)
-                            notifyItemInserted(insertPos)
-                            // 被挤下去的那几项序号都变了，位置移动不会让它们重新绑定
-                            notifyItemRangeChanged(insertPos, adapterPos - insertPos + 1)
-                        }
-                    } else {
-                        if (currentlySelected) {
-                            selectedOrder.remove(name)
-                            allOrdered.removeAt(adapterPos)
-                            allOrdered.add(name)
-                            // 精确刷新受影响的 item
-                            notifyItemRemoved(adapterPos)
-                            notifyItemInserted(allOrdered.size - 1)
-                            // 后面补位的各项序号都减一了
-                            val shifted = allOrdered.size - 1 - adapterPos
-                            if (shifted > 0) notifyItemRangeChanged(adapterPos, shifted)
-                        }
-                    }
+                    val target = order.setChecked(adapterPos, checked)
+                    if (target != adapterPos) notifyItemMoved(adapterPos, target)
+                    val start = minOf(target, adapterPos)
+                    notifyItemRangeChanged(start, maxOf(target, adapterPos) - start + 1)
                 }
             }
         }
@@ -849,16 +863,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
             ): Boolean {
                 val from = viewHolder.bindingAdapterPosition
                 val to = target.bindingAdapterPosition
-                if (from < 0 || to < 0) return false
-
-                val selectedCount = selectedOrder.size
-                if (from >= selectedCount || to >= selectedCount) return false
-
-                val moving = allOrdered.removeAt(from)
-                allOrdered.add(to, moving)
-
-                selectedOrder.clear()
-                selectedOrder.addAll(allOrdered.take(selectedCount))
+                if (!order.move(from, to)) return false
 
                 adapter.notifyItemMoved(from, to)
                 // 只刷新受影响的 item 范围
@@ -898,9 +903,12 @@ class FontsetEditorActivity : SettingsUiActivity() {
 
         MaterialAlertDialogBuilder(this)
             .setTitle(entry.titleRes)
-            .setView(recycler)
+            .setView(ThemeResourcePicker(recycler, R.string.font_picker_search) { query ->
+                adapter.search(query)
+                if (order.size > 0) recycler.scrollToPosition(0)
+            }.root)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                selectedFonts[entry.key] = selectedOrder.toMutableList()
+                selectedFonts[entry.key] = order.selection.toMutableList()
                 updateSaveButtonState()
                 refreshRows()
             }
@@ -934,12 +942,13 @@ class FontsetEditorActivity : SettingsUiActivity() {
         // until the user actually moves it, instead of truncating it on OK.
         var pendingSize = currentSize
         
+        val sample = rowViews.getValue(entry.key).preview
         val previewText = TextView(this).apply {
-            text = entry.sample
+            text = sample.text
             textSize = currentSize
             gravity = android.view.Gravity.CENTER
             setPadding(0, dp(16), 0, dp(8))
-            typeface = buildTypeface(selectedFonts[entry.key].orEmpty())
+            typeface = sample.typeface
         }
         
         val hint = TextView(this).apply {
@@ -969,7 +978,7 @@ class FontsetEditorActivity : SettingsUiActivity() {
         
         MaterialAlertDialogBuilder(this)
             .setTitle(getString(R.string.font_size_editor_title, getString(entry.titleRes)))
-            .setView(container)
+            .setView(ScrollView(this).apply { addView(container) })
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 selectedFontSizes[entry.key] = pendingSize.coerceIn(minSize, maxSize)
                 updateSaveButtonState()
@@ -1354,28 +1363,6 @@ class FontsetEditorActivity : SettingsUiActivity() {
         }
     }
 
-
-    private fun buildTypeface(fontNames: List<String>): Typeface? {
-        val files = fontNames.map { FontSets.fontFile(this, it, editingSetName) }.filter { it.exists() }
-        if (files.isEmpty()) return null
-
-        return runCatching {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val firstFont = Font.Builder(files.first()).build()
-                var builder = Typeface.CustomFallbackBuilder(
-                    FontFamily.Builder(firstFont).build()
-                )
-                files.drop(1).forEach { file ->
-                    val family = FontFamily.Builder(Font.Builder(file).build()).build()
-                    builder = builder.addCustomFallback(family)
-                }
-                builder.build()
-            } else {
-                Typeface.createFromFile(files.first())
-            }
-        }.getOrNull()
-    }
-
     companion object {
         private const val MENU_SAVE_ID = 1001
         private const val STATE_SET_NAME = "fontset_editor_name"
@@ -1388,5 +1375,47 @@ class FontsetEditorActivity : SettingsUiActivity() {
                 .stripTrailingZeros()
                 .toPlainString()
         }
+    }
+}
+
+/** The selected prefix is the complete fallback chain, including unavailable files. */
+internal class FontPickerOrder(selected: List<String>, available: List<String>) {
+    private val files = (selected + available).distinct().toMutableList()
+    private var selectedCount = selected.distinct().size
+    private var query = ""
+    private var slots = files.indices.toList()
+
+    val size: Int get() = slots.size
+    val selection: List<String> get() = files.take(selectedCount)
+    fun name(position: Int): String = files[slots[position]]
+    fun priority(position: Int): Int? = slots[position].takeIf { it < selectedCount }?.plus(1)
+
+    fun filter(text: String) {
+        query = text
+        slots = files.indices.filter { files[it].contains(query, ignoreCase = true) }
+    }
+
+    fun setChecked(position: Int, checked: Boolean): Int {
+        val index = slots[position]
+        if (checked == (index < selectedCount)) return position
+        val name = files.removeAt(index)
+        val target = if (checked) selectedCount else files.size
+        files.add(target, name)
+        selectedCount += if (checked) 1 else -1
+        filter(query)
+        return slots.indexOf(target)
+    }
+
+    fun move(from: Int, to: Int): Boolean {
+        if (from !in slots.indices || to !in slots.indices || from == to) return false
+        if (priority(from) == null || priority(to) == null) return false
+        // Rotate matching slots only. Filtering must not reorder hidden fallback fonts.
+        val step = if (from < to) 1 else -1
+        var index = from
+        while (index != to) {
+            java.util.Collections.swap(files, slots[index], slots[index + step])
+            index += step
+        }
+        return true
     }
 }

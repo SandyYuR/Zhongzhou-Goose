@@ -25,6 +25,94 @@ import java.util.zip.ZipInputStream
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class FontSetIntegrationTest {
+    @Test fun editingAnExistingSetHonorsLegacyBackupsAndPublishesOnlyAfterReplacement() {
+        val context = RuntimeEnvironment.getApplication()
+        val name = "Editing"
+        val original = FontSet(sizes = mapOf("comment_font" to 11f))
+        val edited = FontSet(sizes = mapOf("comment_font" to 15f))
+        FontSets.saveFontSetBlocking(context, name, original)
+        val file = FontSets.configFile(context, name)
+        val backup = File(file.path + ".bak")
+        backup.writeText(original.encode())
+        FontSets.saveFontSetBlocking(context, name, edited)
+        assertFalse(backup.exists())
+        assertEquals(edited, FontSets.readFontSetBlocking(context, name))
+        FontSets.syncThemeBinding(context, boundFontSet = name)
+        val before = FontSets.snapshot
+        val blocked = File(file.path + ".tmp")
+        assertTrue(blocked.mkdir())
+        try {
+            assertThrows(IllegalArgumentException::class.java) {
+                FontSets.saveFontSetBlocking(context, name, original)
+            }
+            assertSame(before, FontSets.snapshot)
+            assertEquals(edited, FontSets.readFontSetBlocking(context, name))
+        } finally {
+            blocked.delete()
+            FontSets.syncThemeBinding(context, boundFontSet = null)
+        }
+    }
+
+    @Test fun keyboardAndPreviewResolveCommentsFromTheSameRolesAcrossFontSetChanges() {
+        val previous = FontProviders.provider
+        val provider = DefaultFontProvider()
+        try {
+            FontProviders.provider = provider
+            fun checkFaces(faces: Map<String, Typeface>, expected: Typeface) {
+                val snapshot = FontSets.Snapshot(typefaces = faces)
+                provider.applySelection(snapshot)
+                assertSame(expected, FontSets.resolveTypeface(FontRole.Comment, Typeface.DEFAULT, snapshot))
+                assertSame(expected, FontProviders.resolveCommentTypeface())
+                assertSame(expected, provider.resolveTypeface("comment_font"))
+            }
+            val base = mapOf("font" to Typeface.SERIF)
+            val candidates = base + ("cand_font" to Typeface.MONOSPACE)
+            checkFaces(candidates + ("comment_font" to Typeface.DEFAULT_BOLD), Typeface.DEFAULT_BOLD)
+            checkFaces(candidates, Typeface.MONOSPACE)
+            checkFaces(base, Typeface.SERIF)
+            checkFaces(emptyMap(), Typeface.DEFAULT)
+            assertSame(Typeface.DEFAULT, FontProviders.resolveCommentTypeface(Typeface.MONOSPACE))
+        } finally {
+            FontProviders.provider = previous
+        }
+    }
+
+    @Test fun previewReadsBoundFontsAndSizesWithoutChangingTheKeyboardCache() = runBlocking {
+        val context = RuntimeEnvironment.getApplication()
+        val sample = FontSets.createFontSet(context, "Preview", FontSet(sizes = mapOf("comment_font" to 31f)))
+        val previous = FontProviders.provider
+        try {
+            FontProviders.provider = object : FontProviderApi {
+                override fun clearCache() = Unit
+                override val fontTypefaceMap = mutableMapOf<String, Typeface?>(
+                    "font" to Typeface.DEFAULT_BOLD, "cand_font" to Typeface.MONOSPACE, "comment_font" to null
+                )
+                override val fontSizeMap = mutableMapOf("comment_font_size" to 12f, "preedit_font_size" to 22f)
+            }
+            fun commentSize() = FontProviders.getFontSize("comment_font", 14f)
+            fun preeditSize() = FontProviders.getFontSize("preedit_font", 16f)
+            fun face() = FontProviders.resolveTypeface("cand_font", Typeface.SERIF)
+            // Warm one cache key, leaving another cold until after the preview.
+            assertEquals(12f, commentSize())
+            assertSame(Typeface.MONOSPACE, face())
+            assertSame(Typeface.MONOSPACE, FontProviders.resolveCommentTypeface())
+            val generation = FontProviders.fontGeneration
+            FontSets.withPreviewFontSet(context, sample) {
+                assertEquals(31f, commentSize())
+                assertEquals(16f, preeditSize())
+                assertSame(Typeface.SERIF, face())
+                assertSame(Typeface.SERIF, FontProviders.resolveCommentTypeface(Typeface.SERIF))
+            }
+            assertNull(FontSets.previewSnapshot)
+            assertEquals(generation, FontProviders.fontGeneration)
+            assertEquals(12f, commentSize())
+            assertEquals(22f, preeditSize())
+            assertSame(Typeface.MONOSPACE, face())
+        } finally {
+            FontProviders.provider = previous
+        }
+    }
+
     @Test fun namedThemeBindingOverridesGlobalAndClearingItRestoresGlobal() = runBlocking {
         val context = RuntimeEnvironment.getApplication()
         val global = FontSets.createFontSet(context, "Global", FontSet(sizes = mapOf("key_main_font" to 18f)))
