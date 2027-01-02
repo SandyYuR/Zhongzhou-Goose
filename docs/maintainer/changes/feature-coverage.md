@@ -105,11 +105,17 @@
 
 ## 增量记录
 
+[2027-01-02 内置 EVO 与按应用输入、方案导入](./2027-01-02-builtin-evo-mobile-sync) 核对内置 EVO 与应用规则、方案补充导入、辅助方式联动的衔接。[提交映射](./commit-map-2027-01-02-builtin-evo-mobile-sync.json)
+
 [2027-01-02 辅助方式联动与 EVO 助手](./2027-01-02-evo-auxiliary-settings) 覆盖 `SchemeSettingsList`、`SchemeSettingsFeedbackTest`、外置 EVO 联动用例及 `assistants/rime-evo`。源码与文档对应关系见[提交映射](./commit-map-2027-01-02-evo-auxiliary-settings.json)。
 
 [2027-01-02 按应用输入、方案管理与网页互导](./2027-01-02-mobile-input-editor) 对应应用规则、候选与键面、方案补充导入、万象高级设置、WebDAV、字体和图标。各项本地提交及源码路径见[提交映射](./commit-map-2027-01-02-mobile-input-editor.json)。
 
+[2027-01-02 内置 EVO 变基复核](./2027-01-02-builtin-evo-rebase) 记录 #148 与默认分支的分工、源码快照与依赖归档。
+
 [2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 对应退格和键盘层、共键标签、辅助候选展示、单行编码、空闲日期、WebDAV 与剪贴板同步。
+
+[2027-01-01 内置 EVO 与源码快照](./2027-01-01-builtin-evo-snapshot) 记录内置引擎来源、两种 ABI 共用的源码清单和设备回归范围。
 
 [2027-01-01 外置 EVO 与辅助候选回归](./2027-01-01-external-evo-panel) 记录 `RimeEngineVariantDeviceTest`、`DirectRimeFrontendTest`、`tools/test-external-evo.sh` 和默认分支的设备检查范围。
 

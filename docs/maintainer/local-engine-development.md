@@ -69,11 +69,11 @@ Windows 解包和插件准备安全复制内部链接内容，不要求开启开
 
 所选 `BUILD_ABI` / `-PbuildABI` 必须包含在开发 SDK 中。Gradle 校验并复制声明文件；缺少 ABI、来源标记、摘要不符或链接越界都会失败。带 `localRimeSdkDir` 的任何 Release 任务在执行前被拒绝。
 
-下次普通构建不传此参数，Gradle 会按 `native/rime-sdk.lock.json` 恢复固定的发行 SDK。开发 SDK 不覆盖正式版本锁和下载缓存。
+以上 Windows 配方用于调试本地普通 librime。要验证内置 EVO，请在 Linux 上准备目标 ABI，将完整 SDK（含隐藏文件）复制到独立目录，并以 `-PreleaseEvoSdkDir=<目录>` 和 `-PevoSourceLock=<目录>/evo-release.lock.json` 一起传入 Gradle。`-PlocalRimeSdkDir` 仅供 Debug 单独使用。[发行 SDK 构建](engine-update.md#内置-evo-与发布来源)
 
 ## 发行与验证边界
 
-不带 `--development` 的配方仍要求源码已提交。发布归档须满足引擎仓库的打包矩阵。中州鹅从中提取 `arm64-v8a` 和 `x86_64`。[归档与应用的 ABI 范围](engine-update.md#三、构建并核对验证范围)
+不带 `--development` 的配方仍要求源码已提交。发布归档须满足引擎仓库的打包矩阵。中州鹅从中提取 `arm64-v8a` 和 `x86_64` 的复用依赖，再按 EVO 源码清单编译内置引擎。[归档与应用的 ABI 范围](engine-update.md#三、构建并核对验证范围)
 
 ```powershell
 . .\tools-env.ps1
