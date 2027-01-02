@@ -22,7 +22,12 @@ internal object ProfileArchive {
         if (Thread.currentThread().isInterrupted) throw InterruptedException("解压已取消")
     }
 
-    fun extract(input: InputStream, staging: File, maxBytes: Long = 512L * 1024 * 1024) {
+    fun extract(
+        input: InputStream,
+        staging: File,
+        maxBytes: Long = 512L * 1024 * 1024,
+        schemaPack: Boolean = false,
+    ) {
         check(!staging.exists() && staging.mkdirs())
         val scratch = File(staging.parentFile, ".${staging.name}-extract-${UUID.randomUUID()}")
         if (!scratch.mkdir()) {
@@ -73,8 +78,14 @@ internal object ProfileArchive {
             val children = checkNotNull(scratch.listFiles())
             val wrapper = singleTopLevelDirectory(children.mapTo(mutableSetOf()) { it.name }, children.any { it.isFile })
             val root = wrapper?.let { File(scratch, it) } ?: scratch
-            require(File(root, "default.yaml").isFile || File(root, "default.custom.yaml").isFile) {
-                "压缩包根目录需含 default.yaml 或 default.custom.yaml"
+            if (schemaPack) {
+                require(root.listFiles()?.any { it.isFile && it.name.endsWith(".schema.yaml") } == true) {
+                    "压缩包根目录需含 .schema.yaml 方案源文件"
+                }
+            } else {
+                require(File(root, "default.yaml").isFile || File(root, "default.custom.yaml").isFile) {
+                    "压缩包根目录需含 default.yaml 或 default.custom.yaml"
+                }
             }
             // Publish the complete payload on the same file system. Keeping scratch beside staging
             // avoids reserved names inside the user's profile and partially promoted child lists.

@@ -476,6 +476,10 @@ extern "C" JNIEXPORT jobjectArray JNICALL JNI_METHOD(sequenceKeys)(JNIEnv* env, 
 extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(schemaSelection)(JNIEnv* env, jobject) {
     try { return string(env, instance().schemaSelection()); } catch (const std::exception& e) { error(env, e); return nullptr; }
 }
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(deploySchema)(JNIEnv* env, jobject, jstring schema) {
+    try { return instance().deploySchema(string(env, schema)); }
+    catch (const std::exception& e) { error(env, e); return false; }
+}
 extern "C" JNIEXPORT jstring JNICALL JNI_METHOD(currentSchema)(JNIEnv* env, jobject) {
     try { return string(env, instance().currentSchema()); } catch (const std::exception& e) { error(env, e); return nullptr; }
 }

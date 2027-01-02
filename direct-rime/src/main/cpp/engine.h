@@ -93,6 +93,7 @@ public:
     // returns empty. The frontend resolves keys/collisions and selects candidate actions.
     std::vector<std::string> sequenceKeys(bool evo);
     std::string schemaSelection();
+    bool deploySchema(const std::string& schema);
     // Schema activated for a new session; falls back to the first enabled schema when no
     // input session exists yet (for example, while the settings page is open).
     std::string currentSchema();

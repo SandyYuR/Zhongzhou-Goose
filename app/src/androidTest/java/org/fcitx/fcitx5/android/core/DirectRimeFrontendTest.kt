@@ -2518,6 +2518,92 @@ end
             instrumentation.waitForIdleSync()
         }
     }
+    @Test fun disabledSchemaWithMissingDictionaryRollsBackAndCanBeRetried(): Unit = runBlocking {
+        val workspace = connection.runOnReady { getAddonSubConfig("rime", "scheme-import-target") }
+        val target = workspace["Target"]
+        val user = File(target["Path"].value)
+        val shared = File(workspace["Shared"].value)
+        val folder = File(context.cacheDir, "rime-import").apply { mkdirs() }
+        val archive = File.createTempFile("profile-", ".zip", folder).canonicalFile
+        val schema = "missing_probe.schema.yaml"
+        val source = user.resolve("direct_smoke.schema.yaml").readText()
+            .replace("schema_id: direct_smoke", "schema_id: missing_probe")
+            .replace("dictionary: direct_smoke", "dictionary: missing_probe_dictionary")
+        try {
+            java.util.zip.ZipOutputStream(archive.outputStream()).use { zip ->
+                zip.putNextEntry(java.util.zip.ZipEntry(schema))
+                zip.write(source.toByteArray())
+                zip.closeEntry()
+            }
+            val plan = org.fcitx.fcitx5.android.data.RimeSchemeAddition.preview(archive, user, shared)
+            val request = RawConfig(arrayOf(target, RawConfig("Archive", archive.absolutePath),
+                RawConfig("Signature", plan.signature)))
+            connection.runOnReady {
+                val before = getAddonSubConfig("rime", "schema-selector")["Items"].value
+                val failure = runCatching { setAddonSubConfig("rime", "add-schemes", request) }.exceptionOrNull()
+                assertTrue(failure.toString(), failure?.message.orEmpty().contains("missing_probe"))
+                assertEquals(before, getAddonSubConfig("rime", "schema-selector")["Items"].value)
+                sendKey('n', KeyState.Virtual.state)
+                sendKey('i', KeyState.Virtual.state)
+                select(0)
+            }
+            assertEquals("你", withTimeout(10_000) { commits.receive() })
+            assertFalse(user.resolve(schema).exists())
+            assertFalse(user.resolve("build/$schema").exists())
+            assertEquals(plan, org.fcitx.fcitx5.android.data.RimeSchemeAddition.preview(archive, user, shared))
+        } finally {
+            archive.delete()
+        }
+    }
+
+    @Test fun schemaPackAddsADisabledChoiceToTheCurrentProfile(): Unit = runBlocking {
+        val target = connection.runOnReady { getAddonSubConfig("rime", "scheme-import-target")["Target"] }
+        assertEquals(profile, target["Profile"].value)
+        val user = File(target["Path"].value)
+        val folder = File(context.cacheDir, "rime-import").apply { mkdirs() }
+        val archive = File.createTempFile("profile-", ".zip", folder).canonicalFile
+        val source = user.resolve("direct_smoke.schema.yaml").readText()
+            .replace("schema_id: direct_smoke", "schema_id: addon_probe").replace("直连测试", "补充测试")
+        val original = user.resolve("direct_smoke.dict.yaml").readBytes()
+        val defaults = user.resolve("default.yaml").readBytes()
+        try {
+            java.util.zip.ZipOutputStream(archive.outputStream()).use { zip ->
+                fun add(name: String, text: String) {
+                    zip.putNextEntry(java.util.zip.ZipEntry("wrapped/$name"))
+                    zip.write(text.toByteArray())
+                    zip.closeEntry()
+                }
+                add("addon_probe.schema.yaml", source)
+                add("direct_smoke.dict.yaml", "keep the original")
+                add("default.custom.yaml", "patch: {schema_list: []}")
+            }
+            val plan = org.fcitx.fcitx5.android.data.RimeSchemeAddition.preview(archive, user)
+            assertEquals(listOf("addon_probe.schema.yaml"), plan.added)
+            assertEquals(listOf("direct_smoke.dict.yaml"), plan.kept)
+            assertEquals(listOf("default.custom.yaml"), plan.excluded)
+            val request = RawConfig(arrayOf(target, RawConfig("Archive", archive.absolutePath),
+                RawConfig("Signature", plan.signature)))
+            connection.runOnReady {
+                fun enabled(items: String) = items.lineSequence().filter { it.startsWith("1\t") }.toSet()
+                val before = getAddonSubConfig("rime", "schema-selector")["Items"].value
+                setAddonSubConfig("rime", "add-schemes", request)
+                val after = getAddonSubConfig("rime", "schema-selector")["Items"].value
+                assertTrue(after.lineSequence().any { it.startsWith("0\taddon_probe\t") })
+                assertEquals(enabled(before), enabled(after))
+                assertEquals(profile, getAddonSubConfig("rime", "profile-manager")["Current"].value)
+                assertTrue(runCatching { setAddonSubConfig("rime", "add-schemes", request) }.isFailure)
+                sendKey('n', KeyState.Virtual.state)
+                sendKey('i', KeyState.Virtual.state)
+                select(0)
+            }
+            assertEquals("你", withTimeout(10_000) { commits.receive() })
+            assertArrayEquals(original, user.resolve("direct_smoke.dict.yaml").readBytes())
+            assertArrayEquals(defaults, user.resolve("default.yaml").readBytes())
+        } finally {
+            archive.delete()
+        }
+    }
+
     @Test fun profileImportSelectionAndMigration(): Unit = runBlocking {
         val folder = File(context.cacheDir, "rime-import").apply { mkdirs() }
         val archive = File(folder, "frontend-valid.zip")

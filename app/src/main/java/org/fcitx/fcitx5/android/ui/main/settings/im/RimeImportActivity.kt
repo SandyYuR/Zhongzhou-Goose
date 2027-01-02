@@ -2,6 +2,7 @@
 package org.fcitx.fcitx5.android.ui.main.settings.im
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -10,6 +11,9 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.view.View
+import android.view.ViewGroup
+import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -21,22 +25,29 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.core.RawConfig
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
+import org.fcitx.fcitx5.android.data.RimeSchemeAddition
 import org.fcitx.fcitx5.android.ui.main.ShareReceiveDirectoryPicker
 import org.fcitx.fcitx5.android.ui.common.SettingsUiActivity
 import org.fcitx.fcitx5.android.ui.common.OperationStatusView
 import org.fcitx.fcitx5.android.ui.common.OperationStatusView.State
+import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorUi
 import org.fcitx.fcitx5.android.utils.ExternalRimeStorage
+import org.fcitx.fcitx5.android.utils.FilePathGuard
+import org.fcitx.fcitx5.android.utils.settingsColor
 import org.fcitx.fcitx5.android.utils.singleTopLevelDirectory
+import splitties.dimensions.dp
 import java.io.File
 import java.util.zip.ZipFile
 
-/** Imports a profile ZIP into a new profile directory chosen by the user. */
+/** Import an entire profile or add missing scheme resources to the active profile. */
 class RimeImportActivity : SettingsUiActivity() {
     private val connection by lazy { FcitxDaemon.connect(javaClass.name) }
     private lateinit var status: OperationStatusView
@@ -48,6 +59,7 @@ class RimeImportActivity : SettingsUiActivity() {
     private var pendingDestinationPath: String? = null
     private var pendingFallbackMessage: String? = null
     private var pendingSelectionStep: String? = null
+    private var canAddSchemes = false
     private val appDirectoryPicker by lazy { ShareReceiveDirectoryPicker(this) }
 
     private val zipPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -108,6 +120,7 @@ class RimeImportActivity : SettingsUiActivity() {
         pendingSelectionStep = if (pendingArchivePath != null) {
             savedInstanceState?.getString(STATE_PENDING_SELECTION_STEP)
         } else null
+        canAddSchemes = savedInstanceState?.getBoolean(STATE_CAN_ADD) == true
         pendingFallbackMessage = if (pendingArchivePath != null) {
             savedInstanceState?.getString(STATE_PENDING_FALLBACK)
         } else null
@@ -127,7 +140,7 @@ class RimeImportActivity : SettingsUiActivity() {
             setPadding(padding, padding, padding, padding)
         }
         content.addView(TextView(this).apply {
-            setText(R.string.direct_rime_import_description)
+            setText(R.string.rime_scheme_zip_description)
             textSize = 16f
         })
         choose = MaterialButton(this).apply {
@@ -166,6 +179,7 @@ class RimeImportActivity : SettingsUiActivity() {
         when {
             pendingFallbackMessage != null -> offerAppDirectoryFallback(pendingFallbackMessage!!)
             pendingSelectionStep == STEP_DESTINATION_CHOICE -> showDestinationChoice()
+            pendingSelectionStep == STEP_ADD_PREVIEW -> previewAddition()
             pendingSelectionStep == STEP_APP_DIRECTORY -> chooseAppDirectory()
         }
     }
@@ -190,7 +204,7 @@ class RimeImportActivity : SettingsUiActivity() {
                                 val count = input.read(buffer)
                                 if (count < 0) break
                                 bytes += count
-                                require(bytes <= MAX_ARCHIVE_BYTES) {
+                                require(bytes <= RimeSchemeAddition.MAX_ARCHIVE_BYTES) {
                                     getString(R.string.direct_rime_archive_too_large)
                                 }
                                 output.write(buffer, 0, count)
@@ -199,9 +213,10 @@ class RimeImportActivity : SettingsUiActivity() {
                     } ?: error("无法读取所选 ZIP")
                 }
                 showStatus(R.string.direct_rime_validating_archive, State.WORKING)
-                withContext(Dispatchers.IO) { validateRimeArchive(copiedArchive) }
+                val contents = withContext(Dispatchers.IO) { validateRimeArchive(copiedArchive) }
                 pendingArchivePath = copiedArchive.absolutePath
-                showDestinationChoice()
+                canAddSchemes = contents.schemas
+                if (contents.profile) showDestinationChoice() else previewAddition()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 archive?.delete()
                 throw e
@@ -223,43 +238,51 @@ class RimeImportActivity : SettingsUiActivity() {
      * when a packer stored the whole folder, inside one wrapper directory. The rule lives in
      * [singleTopLevelDirectory] so this early check never disagrees with the extraction.
      */
-    private fun validateRimeArchive(archive: File) {
-        val hasSchema = runCatching {
+    private fun validateRimeArchive(archive: File): ArchiveContents {
+        val contents = runCatching {
             ZipFile(archive).use { zip ->
+                require(zip.size() <= 20_000)
                 val entries = zip.entries()
                 val topLevel = HashSet<String>()
                 var hasRootFile = false
                 val rootConfigs = HashSet<String>()
+                val schemaRoots = HashSet<String>()
                 while (entries.hasMoreElements()) {
                     val entry = entries.nextElement()
                     val segments = entry.name.split('/').filter { it.isNotEmpty() && it != "." }
                     val safeRootPath = !entry.name.startsWith('/') && '\\' !in entry.name &&
                         '\u0000' !in entry.name && segments.none { it == ".." || ':' in it }
-                    if (!safeRootPath || segments.isEmpty()) return@use false
+                    require(safeRootPath && segments.isNotEmpty())
                     topLevel += segments.first()
                     if (!entry.isDirectory) {
                         if (segments.size == 1) hasRootFile = true
                         if (segments.last() in setOf("default.yaml", "default.custom.yaml")) {
                             rootConfigs += segments.dropLast(1).joinToString("/")
                         }
+                        if (RimeSchemeAddition.isSchema(segments.last())) {
+                            schemaRoots += segments.dropLast(1).joinToString("/")
+                        }
                     }
                 }
                 val root = singleTopLevelDirectory(topLevel, hasRootFile).orEmpty()
-                root in rootConfigs
+                ArchiveContents(root in rootConfigs, root in schemaRoots)
             }
-        }.getOrDefault(false)
-        require(hasSchema) { getString(R.string.direct_rime_archive_not_profile) }
+        }.getOrNull()
+        require(contents != null && (contents.profile || contents.schemas)) { getString(R.string.rime_scheme_zip_required) }
+        return contents
     }
 
     private fun showDestinationChoice() {
         pendingSelectionStep = STEP_DESTINATION_CHOICE
         showStatus(R.string.direct_rime_choose_destination)
+        val destinations = buildList {
+            add(getString(R.string.direct_rime_app_directory))
+            add(getString(R.string.direct_rime_external_directory))
+            if (canAddSchemes) add(getString(R.string.rime_scheme_zip_add))
+        }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.direct_rime_choose_destination)
-            .setItems(arrayOf(
-                getString(R.string.direct_rime_app_directory),
-                getString(R.string.direct_rime_external_directory)
-            )) { _, which ->
+            .setItems(destinations.toTypedArray()) { _, which ->
                 when (which) {
                     0 -> {
                         pendingSelectionStep = STEP_APP_DIRECTORY
@@ -269,7 +292,53 @@ class RimeImportActivity : SettingsUiActivity() {
                         pendingSelectionStep = STEP_EXTERNAL_PICKER
                         destinationPicker.launch(null)
                     }
+                    2 -> previewAddition()
                 }
+            }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> cancelPendingImport() }
+            .setOnCancelListener { cancelPendingImport() }
+            .show()
+    }
+
+    private fun previewAddition() {
+        val archive = pendingArchiveFile() ?: return failPendingImport(getString(R.string.direct_rime_archive_missing))
+        pendingSelectionStep = STEP_ADD_PREVIEW
+        showStatus(R.string.direct_rime_validating_archive, State.WORKING)
+        lifecycleScope.launch {
+            try {
+                val (target, plan) = FcitxDaemon.controlPlaneLease().use {
+                    val workspace = connection.runOnReady { getAddonSubConfig("rime", "scheme-import-target") }
+                    val target = workspace["Target"]
+                    val plan = runInterruptible(Dispatchers.IO) {
+                        RimeSchemeAddition.preview(FilePathGuard.resolveWritePath(archive, cacheDir),
+                            File(target["Path"].value), File(workspace["Shared"].value))
+                    }
+                    target to plan
+                }
+                showAdditionPlan(archive, target, plan)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                failPendingImport(getString(R.string.direct_rime_import_failed, e.message.orEmpty()))
+            }
+        }
+    }
+
+    private fun showAdditionPlan(archive: File, target: RawConfig, plan: RimeSchemeAddition.Plan) {
+        val path = target["Path"].value
+        if (!plan.hasNewSchema) {
+            cancelPendingImport()
+            showStatus(R.string.rime_scheme_zip_nothing, State.IDLE, path)
+            return
+        }
+        showStatus(R.string.rime_scheme_zip_add, State.IDLE, path)
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.rime_scheme_zip_add)
+            .setView(schemeAdditionPreview(target, plan))
+            .setPositiveButton(R.string.rime_scheme_zip_confirm) { _, _ ->
+                val request = RawConfig(arrayOf(target, RawConfig("Archive", archive.absolutePath),
+                    RawConfig("Signature", plan.signature)))
+                importArchive(archive, path, null, request)
             }
             .setNegativeButton(android.R.string.cancel) { _, _ -> cancelPendingImport() }
             .setOnCancelListener { cancelPendingImport() }
@@ -395,7 +464,7 @@ class RimeImportActivity : SettingsUiActivity() {
         importArchive(archive, destination.orEmpty(), appRelativePath)
     }
 
-    private fun importArchive(archive: File, destination: String, appRelativePath: String?) {
+    private fun importArchive(archive: File, destination: String, appRelativePath: String?, addition: RawConfig? = null) {
         pendingArchivePath = null
         pendingDestinationPath = null
         pendingFallbackMessage = null
@@ -406,7 +475,8 @@ class RimeImportActivity : SettingsUiActivity() {
         lifecycleScope.launch {
             try {
                 connection.runOnReady {
-                    setAddonSubConfig(
+                    if (addition != null) setAddonSubConfig("rime", "add-schemes", addition)
+                    else setAddonSubConfig(
                         "rime",
                         "import-profile",
                         RawConfig(arrayOf(
@@ -416,7 +486,8 @@ class RimeImportActivity : SettingsUiActivity() {
                     )
                 }
                 appRelativePath?.let(appDirectoryPicker::rememberDirectory)
-                showStatus(R.string.direct_rime_imported, State.SUCCESS, target)
+                showStatus(if (addition == null) R.string.direct_rime_imported else R.string.rime_scheme_zip_added,
+                    State.SUCCESS, target)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -462,6 +533,7 @@ class RimeImportActivity : SettingsUiActivity() {
         outState.putString(STATE_PENDING_DESTINATION, pendingDestinationPath)
         outState.putString(STATE_PENDING_FALLBACK, pendingFallbackMessage)
         outState.putString(STATE_PENDING_SELECTION_STEP, pendingSelectionStep)
+        outState.putBoolean(STATE_CAN_ADD, canAddSchemes)
         super.onSaveInstanceState(outState)
     }
 
@@ -486,6 +558,64 @@ class RimeImportActivity : SettingsUiActivity() {
         const val STEP_APP_FALLBACK = "app_fallback"
         const val STEP_EXTERNAL_PICKER = "external_picker"
         const val STEP_EXTERNAL_PERMISSION = "external_permission"
-        const val MAX_ARCHIVE_BYTES = 512L * 1024 * 1024
+        const val STATE_CAN_ADD = "rime_import_has_schemas"
+        const val STEP_ADD_PREVIEW = "scheme_addition_preview"
+    }
+}
+
+/** The confirmation stays open while a group displays its paths, with only visible rows inflated. */
+internal fun Context.schemeAdditionPreview(target: RawConfig, plan: RimeSchemeAddition.Plan): ScrollView {
+    val content = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(24), dp(12), dp(24), dp(8))
+    }
+    fun note(value: String) {
+        content.addView(TextView(this).apply {
+            text = value
+            textSize = 14f
+            setTextColor(context.settingsColor(com.google.android.material.R.attr.colorOnSurface))
+        }, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+    }
+    fun group(label: Int, paths: List<String>) {
+        if (paths.isEmpty()) return
+        val title = getString(label, paths.size)
+        val button = EditorUi.button(this, label, tonal = true) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(title)
+                .setAdapter(SchemePathAdapter(paths), null)
+                .setNegativeButton(R.string.rime_scheme_zip_back, null)
+                .show()
+        }
+        button.text = title
+        button.setIconResource(R.drawable.ic_baseline_list_alt_24)
+        content.addView(button, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(8) })
+    }
+    note(target["Profile"].value + "\n" + target["Path"].value)
+    note(getString(R.string.rime_scheme_zip_scope))
+    group(R.string.rime_scheme_zip_new_files, plan.added)
+    group(R.string.rime_scheme_zip_kept_files, plan.kept)
+    if (plan.kept.isNotEmpty()) note(getString(R.string.rime_scheme_zip_conflicts))
+    group(R.string.rime_scheme_zip_excluded_files, plan.excluded)
+    note(getString(R.string.rime_scheme_zip_exclusions))
+    return ScrollView(this).apply { addView(content) }
+}
+
+private data class ArchiveContents(val profile: Boolean, val schemas: Boolean)
+
+private class SchemePathAdapter(private val paths: List<String>) : BaseAdapter() {
+    override fun getCount() = paths.size
+    override fun getItem(position: Int) = paths[position]
+    override fun getItemId(position: Int) = position.toLong()
+    override fun areAllItemsEnabled() = false
+    override fun isEnabled(position: Int) = false
+
+    override fun getView(position: Int, convertView: View?, parent: ViewGroup): TextView {
+        val row = convertView as? TextView ?: TextView(parent.context).apply {
+            textSize = 14f
+            setTextColor(context.settingsColor(com.google.android.material.R.attr.colorOnSurface))
+            setPadding(context.dp(24), context.dp(8), context.dp(24), context.dp(8))
+        }
+        row.text = getItem(position)
+        return row
     }
 }

@@ -3,16 +3,25 @@ package org.fcitx.fcitx5.android.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import org.fcitx.fcitx5.android.utils.FilePathGuard
 import org.fcitx.fcitx5.android.utils.FileUtil
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.file.Files
+import java.security.DigestOutputStream
+import java.security.MessageDigest
 
 /** Called only with the native engine stopped, on its owner thread. */
 internal object WanxiangUpdateTransaction {
     private const val DIRECTORY = ".wanxiang-update"
     internal const val OWNER = "zhongzhou-wanxiang-update-v1\n"
-    @Serializable internal data class Entry(val path: String, val existed: Boolean)
+    @Serializable internal data class Entry(
+        val path: String,
+        val existed: Boolean,
+        val additionHash: String? = null,
+        val newSchemaOutput: Boolean = false,
+    )
     @Serializable internal data class Journal(val entries: List<Entry>, val committed: Boolean = false, val settings: Boolean = false, val overrides: Boolean = false, val generic: Boolean = false)
 
     private fun allowed(path: String, settings: Boolean, overrides: Boolean = false, generic: Boolean = false) = when {
@@ -26,9 +35,32 @@ internal object WanxiangUpdateTransaction {
     private fun transaction(root: File) = WanxiangPayload.child(root, DIRECTORY)
 
     fun hasPending(user: File) = transaction(user.canonicalFile).exists()
-    private fun copy(source: File, target: File) {
+    private fun copy(source: File, target: File, digest: MessageDigest? = null) {
         check(target.parentFile!!.isDirectory || target.parentFile!!.mkdirs())
-        FileOutputStream(target).use { out -> source.inputStream().use { it.copyTo(out) }; out.fd.sync() }
+        FileOutputStream(target).use { out ->
+            val output = if (digest == null) out else DigestOutputStream(out, digest)
+            source.inputStream().use { it.copyTo(output) }
+            out.fd.sync()
+        }
+    }
+
+    private fun rollbackAddition(root: File, tx: File, entry: Entry) {
+        // An unconsumed source means publication never succeeded. The destination could
+        // belong to another writer who created it between confirmation and the move.
+        if (WanxiangPayload.child(tx, "new/${entry.path}").exists()) return
+        val target = File(root, entry.path)
+        if (FilePathGuard.isRedirected(target) || !target.isFile) return
+        if (target.length() > RimeSchemeAddition.MAX_ARCHIVE_BYTES ||
+            WanxiangAdvancedFiles.hash(target, RimeSchemeAddition.MAX_ARCHIVE_BYTES) != entry.additionHash) return
+        // Rime writes the config before compiling its dictionary. Leaving this new output
+        // behind would turn a failed addition into a compiled-only conflict on the next try.
+        if (entry.newSchemaOutput) {
+            val output = File(root, "build/${entry.path}")
+            if (!FilePathGuard.isRedirected(output) && output.isFile) {
+                check(output.delete()) { "无法撤回新增方案的编译结果：${entry.path}" }
+            }
+        }
+        check(target.delete()) { "无法撤回新增文件：${entry.path}" }
     }
 
     /** Before a durable journal exists, preparing backup/new files has not changed any live file. */
@@ -54,7 +86,11 @@ internal object WanxiangUpdateTransaction {
             // Validate the complete journal and backups before making any recovery changes.
             journal.entries.forEach { entry ->
                 require(allowed(entry.path, journal.settings, journal.overrides, journal.generic))
-                if (!journal.committed) {
+                require(!entry.newSchemaOutput || (entry.additionHash != null && RimeSchemeAddition.isSchema(entry.path)))
+                if (entry.additionHash != null) {
+                    require(!entry.existed && journal.generic && !journal.overrides &&
+                        RimeSchemeAddition.resource(entry.path)) { "无效的方案补充记录" }
+                } else if (!journal.committed) {
                     val target = WanxiangPayload.child(root, entry.path)
                     require(!target.exists() || target.isFile) { "Recovery destination is not a file" }
                     if (entry.existed) require(WanxiangPayload.child(tx, "old/${entry.path}").isFile) {
@@ -64,6 +100,10 @@ internal object WanxiangUpdateTransaction {
             }
             if (!journal.committed) {
                 journal.entries.asReversed().forEach { entry ->
+                    if (entry.additionHash != null) {
+                        rollbackAddition(root, tx, entry)
+                        return@forEach
+                    }
                     val target = WanxiangPayload.child(root, entry.path)
                     if (entry.existed) {
                         // Retain backups until the complete rollback is durable, so recovery is repeatable.
@@ -90,12 +130,15 @@ internal object WanxiangUpdateTransaction {
         validateAfterRecovery: () -> Unit = {},
         assistantUndo: RimeAssistantFiles.UndoRecord? = null,
         resourceDeletions: List<String> = emptyList(),
+        additionsOnly: Boolean = false,
+        additionShared: File? = null,
     ) {
         val root = user.canonicalFile
         recover(root)
         // Recovery can change confirmed source files; recheck before preparing a new transaction.
         validateAfterRecovery()
         require(root.isDirectory && payload.isDirectory)
+        require(!additionsOnly || (generic && !settings && !overrides && assistantUndo == null && resourceDeletions.isEmpty()))
         val files = payload.walkTopDown().filter { it.isFile }.map { file ->
             val path = file.relativeTo(payload).invariantSeparatorsPath
             require(allowed(path, settings, overrides, generic)) { "Invalid update resource: $path" }
@@ -114,11 +157,13 @@ internal object WanxiangUpdateTransaction {
         val entries = (files.map { it.first } + removals).map { path ->
             require(allowed(path, settings, overrides, generic)) { "Invalid update resource: $path" }
             val target = WanxiangPayload.child(root, path)
-            require(!target.exists() || target.isFile) { "Update destination is not a file: $path" }
+            val existed = target.exists()
+            if (additionsOnly) require(!existed && RimeSchemeAddition.resource(path)) { "方案文件冲突：$path" }
+            require(!existed || target.isFile) { "Update destination is not a file: $path" }
             // Reject parent file conflicts before touching the profile.
             var parent = target.parentFile!!
             while (parent != root) { require(!parent.exists() || parent.isDirectory); parent = parent.parentFile!! }
-            Entry(path, target.exists())
+            Entry(path, existed)
         }
         val needed = files.sumOf { it.second.length() } + entries.filter { it.existed }.sumOf { File(root, it.path).length() }
         require(root.usableSpace - needed >= 32L * 1024 * 1024) { "Insufficient storage to update and retain recovery files" }
@@ -130,9 +175,20 @@ internal object WanxiangUpdateTransaction {
             entries.forEach { entry ->
                 if (entry.existed) copy(WanxiangPayload.child(root, entry.path), WanxiangPayload.child(tx, "old/${entry.path}"))
             }
-            files.forEach { (path, source) -> copy(source, WanxiangPayload.child(tx, "new/$path")) }
+            val additions = if (additionsOnly) mutableListOf<Entry>() else null
+            val digest = if (additionsOnly) MessageDigest.getInstance("SHA-256") else null
+            files.forEach { (path, source) ->
+                copy(source, WanxiangPayload.child(tx, "new/$path"), digest)
+                if (digest != null) additions?.add(Entry(path, false, digest.digest().toHexString()))
+            }
             val manifest = WanxiangPayload.child(tx, "journal.json")
-            FileUtil.writeAtomically(manifest, Json.encodeToString(Journal(entries, settings = settings, overrides = overrides, generic = generic)))
+            var journal = Journal(additions ?: entries, settings = settings, overrides = overrides, generic = generic)
+            fun persistJournal() {
+                val encoded = Json.encodeToString(journal)
+                require(encoded.toByteArray().size + 32 <= 4 * 1024 * 1024) { "更新文件清单过大" }
+                FileUtil.writeAtomically(manifest, encoded)
+            }
+            persistJournal()
             entries.forEach { entry ->
                 val target = WanxiangPayload.child(root, entry.path)
                 if (entry.path in removals) {
@@ -140,11 +196,28 @@ internal object WanxiangUpdateTransaction {
                     if (target.exists() && !target.delete()) throw IOException("Cannot remove resource: ${entry.path}")
                 } else {
                     check(target.parentFile!!.isDirectory || target.parentFile!!.mkdirs())
-                    FileUtil.replaceAtomically(WanxiangPayload.child(tx, "new/${entry.path}"), target)
+                    val staged = WanxiangPayload.child(tx, "new/${entry.path}")
+                    if (additionsOnly) {
+                        // ATOMIC_MOVE permits replacing an existing file. Request a no-replace move.
+                        Files.move(staged.toPath(), target.toPath())
+                    } else FileUtil.replaceAtomically(staged, target)
                 }
             }
+            if (additions != null) {
+                // Record only schema outputs absent immediately before deployment. Earlier
+                // failures and legacy journals can roll back sources but never touch build/.
+                journal = journal.copy(entries = additions.map { entry ->
+                    if (!RimeSchemeAddition.isSchema(entry.path)) return@map entry
+                    val exists = WanxiangPayload.child(root, "build/${entry.path}").exists()
+                    require(!exists || RimeSchemeAddition.hasSharedSource(additionShared, entry.path)) {
+                        "已有同名方案的编译结果：${entry.path}"
+                    }
+                    entry.copy(newSchemaOutput = !exists)
+                })
+                persistJournal()
+            }
             activate()
-            FileUtil.writeAtomically(manifest, Json.encodeToString(Journal(entries, committed = true, settings = settings, overrides = overrides, generic = generic)))
+            FileUtil.writeAtomically(manifest, Json.encodeToString(journal.copy(committed = true)))
             committed = true
         } catch (error: Throwable) {
             try { deactivate(); recover(root) } catch (recovery: Throwable) { error.addSuppressed(recovery) }

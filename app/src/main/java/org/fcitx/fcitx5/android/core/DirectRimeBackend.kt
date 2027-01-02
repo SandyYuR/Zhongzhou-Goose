@@ -1198,8 +1198,14 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     override suspend fun setAddonState(name: Array<String>, state: BooleanArray) { require(state.all { it }) { "Rime 引擎不可关闭" } }
     override suspend fun getAddonSubConfig(addon: String, path: String): RawConfig {
         if (path == "resource-imports" || path == "resource-imports-refresh") return readResourceCatalog(path == "resource-imports-refresh")
-        if (path == "clean-deploy-target") return onOwner {
+        if (path == "clean-deploy-target" || path == "scheme-import-target") return onOwner {
             check(started && !maintenance && !directBootMode) { "输入引擎正在准备或不可用" }
+            if (path == "scheme-import-target") {
+                engineRepository.requireProfileMutationIdle()
+                engineRepository.requireBuiltinForProfileSwitch()
+                config.requireUpdateTarget(config.current, config.user.canonicalPath)
+                return@onOwner RawConfig(arrayOf(inputTypeOperations.workspaceTarget(), RawConfig("Shared", shared.canonicalPath)))
+            }
             RawConfig(arrayOf(inputTypeOperations.workspaceTarget()))
         }
         if (path.startsWith("runtime-settings/")) return onOwner {
@@ -1360,6 +1366,37 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                     { DirectRimeManagementCommands.externalPath(config) },
                     { DirectRimeManagementCommands.newName(config) })
             }
+            "add-schemes" -> maintenanceCoordinator.runStaged(
+                controlPlaneLease = { org.fcitx.fcitx5.android.daemon.FcitxDaemon.controlPlaneLease() },
+                prologue = {
+                    check(started && !directBootMode) { "输入引擎正在准备或不可用" }
+                    engineRepository.requireProfileMutationIdle()
+                    engineRepository.requireBuiltinForProfileSwitch()
+                    inputTypeOperations.requireWorkspace(config["Target"])
+                    inputTypeOperations.workspaceTarget() to
+                        DirectRimeMaintenanceFiles.prepareSchemeAddition(context, this.config, config, shared)
+                },
+                stage = { (_, addition) -> addition.stage() },
+                revalidate = { (target, _), _ ->
+                    check(started && !directBootMode) { "输入引擎已停止，导入已取消" }
+                    org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireNotShuttingDown()
+                    org.fcitx.fcitx5.android.daemon.FcitxDaemon.requireUserDataAvailable()
+                    inputTypeOperations.requireWorkspace(target)
+                },
+                commit = { (_, addition), plan ->
+                    try {
+                        engineRepository.profileMutationLease().use {
+                            engineRepository.requireBuiltinForProfileSwitch()
+                            RimeProfileUpdateInstaller.install(plan, ::stopNativeForRestart, ::restartNative) {
+                                addition.verifyDeployment(Native.schemaSelection(), Native.deploymentDegraded(), Native::deploySchema)
+                            }
+                        }
+                    } finally {
+                        addition.discard()
+                    }
+                },
+                abandon = { (_, addition) -> addition.discard() },
+            )
             "import-profile" -> maintenanceCoordinator.runStaged(
                 controlPlaneLease = { org.fcitx.fcitx5.android.daemon.FcitxDaemon.controlPlaneLease() },
                 prologue = {

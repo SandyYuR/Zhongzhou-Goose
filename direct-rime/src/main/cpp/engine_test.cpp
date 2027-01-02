@@ -1895,6 +1895,38 @@ void testDeploymentPreservesGeneratedConfig() {
     CHECK(fs::exists(user / "user.yaml") && fs::exists(user / "test.userdb/CURRENT"));
     engine.stop(); CHECK(engine.deploy()); engine.stop();
 }
+void testAddedSchemaCompilation() {
+    f = {};
+    auto a = api();
+    a.user_config_open = [](const char* file, RimeConfig* config) -> Bool {
+        config->ptr = &f.userConfigHandle;
+        return std::strcmp(file, "addon.schema.yaml") == 0;
+    };
+    a.config_get_cstring = [](RimeConfig* config, const char* key) -> const char* {
+        if (std::strcmp(key, "schema/schema_id")) return nullptr;
+        return config->ptr == &f.userConfigHandle ? "addon" : f.schema.c_str();
+    };
+    a.deploy_schema = [](const char* path) -> Bool {
+        f.configChecks.emplace_back(path);
+        return !f.failDeploy;
+    };
+    Engine engine(&a);
+    engine.start("shared", "user");
+    CHECK(!engine.deploySchema("addon")); // mismatching compiled ID
+    f.schema = "addon";
+    CHECK(!engine.deploySchema("../addon"));
+    CHECK(!engine.deploySchema("other"));
+    CHECK(f.configChecks.empty());
+    CHECK(engine.deploySchema("addon"));
+    CHECK(f.configChecks.size() == 1);
+    CHECK(std::filesystem::path(f.configChecks.front()) == std::filesystem::path("user") / "addon.schema.yaml");
+    f.failDeploy = true;
+    CHECK(!engine.deploySchema("addon"));
+    CHECK(f.configChecks.size() == 2 && f.created == 0 && f.userConfigWrites == 0);
+    a.deploy_schema = nullptr;
+    CHECK(!engine.deploySchema("addon"));
+    engine.stop();
+}
 void testSupplementaryConfigsSkipSuccessfulDeployment() {
     namespace fs = std::filesystem;
     const TemporaryDirectory temporary;
@@ -2409,6 +2441,7 @@ int main(int argc, char** argv) {
         testStrokeContract();
         testEvoNativeExtensions();
         testSupplementaryConfigsSkipSuccessfulDeployment();
+        testAddedSchemaCompilation();
         testRejectedSchemaPreservesAsciiMode();
         testPositionedCodeChoices();
         testAuxiliaryPanel();

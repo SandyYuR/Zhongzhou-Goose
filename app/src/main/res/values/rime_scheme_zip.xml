@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="rime_scheme_zip_description">选择含 .schema.yaml 的 ZIP，可向当前工作目录补充缺少的方案文件。完整方案包还可在应用目录或外部目录新建工作目录并切换。</string>
+    <string name="rime_scheme_zip_required">请检查 ZIP 文件。压缩包根目录或唯一外层文件夹内需要 .schema.yaml 方案文件，或 default.yaml、default.custom.yaml 之一。</string>
+    <string name="rime_scheme_zip_add">补充到当前工作目录</string>
+    <string name="rime_scheme_zip_new_files">计划新增 %1$d 个文件</string>
+    <string name="rime_scheme_zip_kept_files">同名跳过 %1$d 个文件</string>
+    <string name="rime_scheme_zip_excluded_files">排除 %1$d 个文件</string>
+    <string name="rime_scheme_zip_conflicts">同名文件沿用本地版本，请确认与新增方案的依赖兼容。</string>
+    <string name="rime_scheme_zip_scope">应用按文件类型筛选，新增项可能包含方案未引用的资源和 Lua 脚本。请仅导入可信来源的方案包，点下方各组核对完整路径和依赖。</string>
+    <string name="rime_scheme_zip_exclusions">自动排除设备信息、用户词典、同步和编译目录、全局设置及个人补丁。部署后请在「输入方案」中手动启用。</string>
+    <string name="rime_scheme_zip_back">返回清单</string>
+    <string name="rime_scheme_zip_confirm">添加并部署</string>
+    <string name="rime_scheme_zip_nothing">当前工作目录没有可新增的方案，已跳过其余文件</string>
+    <string name="rime_scheme_zip_added">补充完成，请到「输入方案」中启用所需方案。</string>
+</resources>

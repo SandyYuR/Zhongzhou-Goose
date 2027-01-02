@@ -1918,6 +1918,27 @@ RimeLeversApi* levers(RimeApi* api) {
     return result;
 }
 }
+bool Engine::deploySchema(const std::string& schema) {
+    owner();
+    if (!started_ || session_ || api_->is_maintenance_mode() || deployFailed_.load() ||
+        deployDegraded_.load() || !safeComponent(schema) || !RIME_API_AVAILABLE(api_, deploy_schema) ||
+        !RIME_API_AVAILABLE(api_, user_config_open) || !RIME_API_AVAILABLE(api_, schema_open) ||
+        !RIME_API_AVAILABLE(api_, config_get_cstring) || !RIME_API_AVAILABLE(api_, config_close))
+        return false;
+
+    // deploy_schema reads the ID from the source and then resolves that ID in the workspace.
+    // Check both the source and the compiled config before letting it choose its output paths.
+    const auto source = schema + ".schema.yaml";
+    auto matches = [&](auto open, const std::string& name) {
+        RimeConfig config{};
+        if (!open(name.c_str(), &config)) return false;
+        ScopeExit close([&] { api_->config_close(&config); });
+        return schema == safe(api_->config_get_cstring(&config, "schema/schema_id"));
+    };
+    if (!matches(api_->user_config_open, source) || !matches(api_->schema_open, schema)) return false;
+    const auto path = std::filesystem::path(user_) / source;
+    return api_->deploy_schema(path.string().c_str());
+}
 std::string Engine::schemaSelection() {
     owner();
     auto* api = started_ ? levers(api_) : nullptr;

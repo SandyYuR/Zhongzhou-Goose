@@ -175,6 +175,8 @@ internal object Native {
      */
     external fun sequenceKeys(evo: Boolean): Array<String>
     external fun schemaSelection(): String
+    /** Compile an added user schema and its dictionary without changing schema selection. */
+    external fun deploySchema(schema: String): Boolean
     /** Schema a new session would activate; empty when no schema is available. */
     external fun currentSchema(): String
     external fun setCodeChoiceReadable(readable: Boolean): Boolean

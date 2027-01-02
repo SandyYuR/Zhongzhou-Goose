@@ -8,6 +8,7 @@ import org.fcitx.fcitx5.android.data.PreparedRimeInstall
 import org.fcitx.fcitx5.android.data.RimeInstallPolicy
 import org.fcitx.fcitx5.android.data.RimeAssistantFiles
 import org.fcitx.fcitx5.android.data.RimeResourceImports
+import org.fcitx.fcitx5.android.data.RimeSchemeAddition
 import org.fcitx.fcitx5.android.data.WanxiangAdvancedFiles
 import org.fcitx.fcitx5.android.data.WanxiangPayload
 import org.fcitx.fcitx5.android.data.WanxiangProtection
@@ -126,6 +127,15 @@ internal object DirectRimeMaintenanceFiles {
             assistantUndo = record,
             onInstalled = record::completed,
         )
+    }
+
+    fun prepareSchemeAddition(context: Context, directConfig: DirectRimeConfig, raw: RawConfig, shared: File): RimeSchemeAddition {
+        val directory = WanxiangPayload.child(context.cacheDir.canonicalFile, "rime-import")
+        val file = FilePathGuard.resolveWritePath(File(raw["Archive"].value), context.cacheDir)
+        require(file.parentFile == directory && file.name.startsWith("profile-") && file.name.endsWith(".zip")) {
+            "无效的方案包路径，请重新选择文件"
+        }
+        return RimeSchemeAddition(file, directConfig.user.canonicalFile, raw["Signature"].value, shared.canonicalFile)
     }
 
     fun prepareCustomUpdate(

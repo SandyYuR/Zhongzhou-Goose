@@ -6,6 +6,7 @@ import java.io.File
 internal enum class RimeInstallPolicy {
     SETTINGS,
     CUSTOM_UPDATE,
+    SCHEME_ADDITION,
     WANXIANG_UPDATE,
     RESOURCE_IMPORT,
 }
@@ -20,6 +21,7 @@ internal data class PreparedRimeInstall(
     val deletions: List<String> = emptyList(),
     val extraMount: RimeResourceImports.ExtraMount? = null,
     val resourceReference: String? = null,
+    val additionShared: File? = null,
 )
 
 /**
@@ -39,7 +41,10 @@ internal object RimeProfileUpdateInstaller {
                 activate = { restart(); validate() },
                 deactivate = stop,
                 settings = plan.policy == RimeInstallPolicy.SETTINGS,
+                additionsOnly = plan.policy == RimeInstallPolicy.SCHEME_ADDITION,
+                additionShared = plan.additionShared,
                 generic = plan.policy == RimeInstallPolicy.CUSTOM_UPDATE || plan.policy == RimeInstallPolicy.RESOURCE_IMPORT ||
+                    plan.policy == RimeInstallPolicy.SCHEME_ADDITION ||
                     (plan.policy == RimeInstallPolicy.WANXIANG_UPDATE && plan.extraMount != null),
                 resourceDeletions = plan.deletions,
                 overrides = plan.policy == RimeInstallPolicy.WANXIANG_UPDATE,
