@@ -507,17 +507,31 @@ class AppPrefs(private val sharedPreferences: SharedPreferences) {
             "auxiliary_alignment",
             AuxiliaryAlignment.Follow
         )
+        val auxiliaryAltShortcuts = switch(
+            R.string.auxiliary_alt_shortcuts, "auxiliary_alt_shortcuts", false, R.string.auxiliary_alt_shortcuts_summary
+        )
         val candidateAccent = enumList(
             R.string.candidate_accent, "candidate_accent", CandidateAccent.ThemeColor
         )
         val auxiliaryGradient = switch(
             R.string.auxiliary_gradient, "auxiliary_gradient", false, R.string.auxiliary_gradient_summary
         )
+        val auxiliaryColors = stringSet(
+            R.string.auxiliary_colors, "auxiliary_colors", emptySet(), R.string.auxiliary_colors_summary,
+            enableUiOn = { auxiliaryGradient.getValue() }
+        )
         val preeditSingleLine = switch(
             R.string.preedit_single_line, "preedit_single_line", false, R.string.preedit_single_line_summary
         )
         val preeditIdleDate = switch(
             R.string.preedit_idle_date, "preedit_idle_date", false, R.string.preedit_idle_date_summary
+        )
+        val statusHints = stringSet(
+            R.string.rime_status_hints, "rime_status_hints", setOf("schema", "ascii_mode")
+        )
+        val statusHintDuration = int(
+            R.string.rime_status_hint_duration, "rime_status_hint_duration", 1500, 300, 5000, "ms", 100,
+            enableUiOn = { statusHints.getValue().isNotEmpty() }
         )
         val horizontalCandidateOverflowScroll = switch(
             R.string.horizontal_candidate_overflow_scroll,

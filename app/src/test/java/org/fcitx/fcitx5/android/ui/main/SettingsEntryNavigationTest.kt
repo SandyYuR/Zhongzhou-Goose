@@ -147,7 +147,7 @@ class SettingsEntryNavigationTest {
             val accent = requireNotNull(page.findPreference<ListPreference>("candidate_accent"))
             assertEquals("跟随主题", accent.summary)
             assertEquals(7, accent.entries.size)
-            for (key in listOf("auxiliary_gradient", "preedit_single_line", "preedit_idle_date")) {
+            for (key in listOf("auxiliary_alt_shortcuts", "auxiliary_gradient", "preedit_single_line", "preedit_idle_date")) {
                 val option = requireNotNull(page.findPreference<SwitchPreferenceCompat>(key))
                 assertFalse(option.isChecked)
                 option.performClick()
@@ -761,7 +761,7 @@ class SettingsEntryNavigationTest {
         assertEquals(breadcrumb, auxiliary.pathRes)
         assertEquals(entries.single { it.titleRes == R.string.horizontal_candidate_style }.route, auxiliary.route)
         assertEquals("auxiliary_alignment", auxiliary.preferenceKey)
-        for (key in listOf("candidate_accent", "auxiliary_gradient", "preedit_single_line", "preedit_idle_date")) {
+        for (key in listOf("auxiliary_alt_shortcuts", "candidate_accent", "auxiliary_gradient", "preedit_single_line", "preedit_idle_date")) {
             val entry = entries.single { it.preferenceKey == key }
             assertEquals(breadcrumb, entry.pathRes)
             assertEquals(auxiliary.route, entry.route)

@@ -622,20 +622,30 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         val symbolMode = t9SymbolMode(value)
         if (release && value.isUnchangedRelease(previous) && symbolMode == inputPanelCached.wanxiangSymbolMode) return
         val newSession = publicationState.isNewSession(value.generation)
-        val modeChanged = !newSession && previous?.ready == true && value.ready &&
-            (previous.schema != value.schema || previous.ascii != value.ascii)
-        if (modeChanged && !directInput) {
-            statusHints.show(value.generation, if (previous!!.schema != value.schema) value.schemaName.ifEmpty { value.schema } else
-                context.getString(if (value.ascii) R.string.direct_rime_ascii_mode else R.string.direct_rime_chinese_mode))
-        } else if (newSession || !value.ready || value.preedit.isNotEmpty() || value.commit.isNotEmpty()) {
-            statusHints.clear()
-        }
+        val previousOptions = optionRows
         val optionsChanged = value.ready && value.optionsRevision != optionsRevision
-        if (value.ready) {
-            if (optionsChanged) {
-                optionRows = Native.options().toList().chunked(4)
-                optionsRevision = value.optionsRevision
+        if (optionsChanged) {
+            optionRows = Native.options().toList().chunked(4)
+            optionsRevision = value.optionsRevision
+        }
+        if (newSession || previous?.ready != true || !value.ready || directInput) {
+            statusHints.clear()
+        } else if (previous.schema != value.schema || previous.ascii != value.ascii ||
+            (optionsChanged && previousOptions != optionRows)) {
+            val prefs = AppPrefs.getInstance().keyboard
+            val enabled = prefs.statusHints.getValue()
+            val message = when {
+                previous.schema != value.schema -> value.schemaName.ifEmpty { value.schema }.takeIf { "schema" in enabled }
+                previous.ascii != value.ascii -> context.getString(
+                    if (value.ascii) R.string.direct_rime_ascii_mode else R.string.direct_rime_chinese_mode
+                ).takeIf { "ascii_mode" in enabled }
+                value.preedit.isNotEmpty() || value.commit.isNotEmpty() -> null
+                else -> DirectRimeStatusMenu.changedOptionLabel(previousOptions, optionRows, enabled)
             }
+            if (message == null) statusHints.clear()
+            else statusHints.show(value.generation, message, prefs.statusHintDuration.getValue().toLong())
+        } else if (value.preedit.isNotEmpty() || value.commit.isNotEmpty()) {
+            statusHints.clear()
         }
         val client = DirectRimePresentation.clientPreedit(value, config.preeditMode)
         val panel = DirectRimePresentation.inputPanel(

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auxiliary_colors">辅助候选渐变配色</string>
+    <string name="auxiliary_colors_summary">分别设置底色、文字和箭头。对比不足时自动调整。</string>
+    <string name="auxiliary_color_start">渐变起始色</string>
+    <string name="auxiliary_color_ink">辅助文字颜色</string>
+    <string name="auxiliary_color_arrow">箭头颜色</string>
+    <string name="auxiliary_color_auto">自动取色</string>
+    <string name="rime_status_hints">Rime 切换提示</string>
+    <string name="rime_status_hint_duration">切换提示显示时长</string>
+    <string-array name="rime_hint_labels">
+        <item>输入方案</item>
+        <item>中英文</item>
+        <item>中英文标点</item>
+        <item>全角与半角</item>
+        <item>其他方案开关</item>
+    </string-array>
+</resources>

@@ -28,11 +28,11 @@ internal class DirectRimeStatusHintScheduler(
         generation = 0
     }
 
-    fun show(generation: Long, text: String) {
+    fun show(generation: Long, text: String, visibleMillis: Long = 1500L) {
         clear()
         this.text = text
         this.generation = generation
-        val id = lifetime.start(uptimeMillis())
+        val id = lifetime.start(uptimeMillis(), visibleMillis)
         scheduleExpiry(generation, id)
     }
 

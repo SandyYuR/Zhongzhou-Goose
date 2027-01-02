@@ -150,6 +150,10 @@ class PreeditLayoutTest {
                 strip.right - 1, strip.top + 1
             ))
             val seamAlpha = Color.alpha(bitmap.getPixel(strip.left + 1, strip.top + 1))
+            val sampleY = strip.top + strip.height / 2
+            val arrowFill = bitmap.getPixel(strip.left + 1, sampleY)
+            val candidateFill = bitmap.getPixel(strip.left + scroller.left + 1, sampleY)
+            assertEquals("marker and candidates share one continuous fill", candidateFill, arrowFill)
             assertTrue("the trailing corner must be clipped by the preedit path", cornerAlpha <= 8)
             assertTrue("the trailing candidate body must remain visible", centerAlpha > 0)
             assertTrue("the encoding-side seam must remain square", seamAlpha > 0)
@@ -400,6 +404,7 @@ class PreeditLayoutTest {
         instrumentation.targetContext,
         theme,
         setupTextView = { setPadding(12, 0, 12, 0) },
+        gradient = false,
         cardTopRadiusProvider = { toolbarRadius },
         cursorStyleProvider = { PreeditCursorStyle.Underline },
         preeditRadiusProvider = { preeditRadius }

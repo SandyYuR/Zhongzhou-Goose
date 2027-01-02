@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auxiliary_alt_shortcuts">辅助候选快捷键</string>
+    <string name="auxiliary_alt_shortcuts_summary">按住实体键盘左 Alt，再按主键区的 1–9 选择对应的辅助候选</string>
+</resources>

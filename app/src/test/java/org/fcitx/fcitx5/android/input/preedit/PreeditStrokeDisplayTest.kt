@@ -3,6 +3,8 @@ package org.fcitx.fcitx5.android.input.preedit
 
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.GradientDrawable
 import android.text.Spanned
 import android.text.style.BackgroundColorSpan
 import android.text.style.CharacterStyle
@@ -33,6 +35,7 @@ import org.fcitx.fcitx5.android.core.TextFormatFlag
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
+import org.fcitx.fcitx5.android.input.candidates.AuxiliaryColor
 import org.fcitx.fcitx5.android.input.font.FontProviderApi
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
@@ -441,6 +444,39 @@ class PreeditStrokeDisplayTest {
         assertFalse(state.isIdleForDate())
     }
 
+    @Test fun gradientColorOverridesCanBeClearedIndividuallyAndRespectContrast() {
+        val colors = AuxiliaryColor.Start.update(emptySet(), 0x18123456)
+        val ink = AuxiliaryColor.Ink.update(colors, Color.WHITE)
+        val all = AuxiliaryColor.Arrow.update(ink, Color.BLUE)
+        val palette = CandidateAccent.ThemeColor.capsule(ThemePreset.PixelLight, Color.WHITE, all)
+        assertEquals(0x18123456, palette.start)
+        assertEquals(Color.BLUE, palette.arrow)
+        assertTrue(ColorUtils.calculateContrast(palette.ink, Color.WHITE) >= 4.5)
+        assertEquals(ink, AuxiliaryColor.Arrow.update(all, null))
+    }
+
+    @Test fun customGradientStaysReadableBetweenContrastingEndpoints() {
+        // Gray text passes at both black and white but disappears between them. Red and
+        // green can both contrast with black even when their mixed color is too dark.
+        for ((base, start, ink) in listOf(
+            Triple(Color.WHITE, Color.BLACK, 0xff757575.toInt()),
+            Triple(Color.RED, 0xff009900.toInt(), Color.BLACK),
+        )) {
+            assertTrue(ColorUtils.calculateContrast(ink, base) >= 4.5)
+            assertTrue(ColorUtils.calculateContrast(ink, start) >= 4.5)
+            val colors = AuxiliaryColor.Ink.update(AuxiliaryColor.Start.update(emptySet(), start), ink)
+            val palette = CandidateAccent.ThemeColor.capsule(ThemePreset.PixelLight, base, colors)
+            assertEquals(ink, palette.ink)
+            assertTrue(Color.alpha(palette.start) in 1..254)
+            for (opacity in 0..Color.alpha(palette.start)) {
+                val surface = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(start, opacity), base)
+                assertTrue(ColorUtils.calculateContrast(palette.ink, surface) >= 4.5)
+                assertTrue(ColorUtils.calculateContrast(palette.error, surface) >= 4.5)
+                assertTrue(ColorUtils.calculateContrast(palette.arrow, surface) >= 3.0)
+            }
+        }
+    }
+
     @Test fun optionalGradientKeepsLegibleTextAndDoesNotChangeDefaultTargets() = fixture { f ->
         for (theme in listOf(ThemePreset.PixelLight, ThemePreset.PixelDark)) {
             for (accent in CandidateAccent.entries) {
@@ -463,8 +499,14 @@ class PreeditStrokeDisplayTest {
                 listOf(AuxiliaryCandidate("emoji", "😀", "", target)))))
             val strip = (ui.root as ViewGroup).descendants.filterIsInstance<AuxiliaryStrip>().single()
             val choice = strip.descendants.filterIsInstance<TextView>().single()
-            assertEquals(gradient, strip.background != null)
-            assertEquals(!gradient, choice.background != null)
+            if (gradient) {
+                assertTrue(strip.background is GradientDrawable)
+            } else {
+                val fill = ColorUtils.setAlphaComponent(ThemePreset.PixelLight.accentKeyBackgroundColor, 24)
+                assertEquals(fill, (strip.background as ColorDrawable).color)
+            }
+            assertEquals(null, strip.getChildAt(0).background)
+            assertEquals(null, choice.background)
             choice.performClick()
             assertEquals(listOf(target), picks)
         }

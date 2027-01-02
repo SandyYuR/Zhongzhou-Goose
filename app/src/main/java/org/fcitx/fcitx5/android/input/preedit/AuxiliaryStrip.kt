@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.drawable.GradientDrawable
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.HorizontalScrollView
@@ -13,6 +14,7 @@ import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import org.fcitx.fcitx5.android.core.AuxiliaryPanel
 import org.fcitx.fcitx5.android.core.AuxiliaryTarget
+import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.candidates.CandidateAccent
 import org.fcitx.fcitx5.android.input.candidates.CapsuleColors
@@ -20,6 +22,7 @@ import org.fcitx.fcitx5.android.input.font.FontFaceSpans
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import org.fcitx.fcitx5.android.input.font.FontRole
 import splitties.dimensions.dp
+import kotlin.math.roundToInt
 
 /** A separate touch surface. Nothing in this row contributes to editor text or cursor offsets. */
 internal class AuxiliaryStrip(
@@ -36,7 +39,7 @@ internal class AuxiliaryStrip(
     private var colors: CapsuleColors? = null
 
     fun configureGradient(accent: CandidateAccent, surface: Int) {
-        val palette = accent.capsule(theme, surface)
+        val palette = accent.capsule(theme, surface, AppPrefs.getInstance().keyboard.auxiliaryColors.getValue())
         if (palette == colors) return
         colors = palette
         background = GradientDrawable(gradientDirection(), intArrayOf(
@@ -61,6 +64,9 @@ internal class AuxiliaryStrip(
     init {
         gravity = Gravity.CENTER_VERTICAL
         visibility = GONE
+        // One fill also covers the full height behind the shorter arrow and the scroll viewport.
+        // configureGradient replaces this drawable for the optional fading style.
+        setBackgroundColor(ColorUtils.setAlphaComponent(theme.accentKeyBackgroundColor, 24))
         // The marker stays at the boundary even if the user scrolls the words.
         // It is not part of the preedit, the selectable list or TalkBack order.
         val marker = object : View(ctx) {
@@ -114,7 +120,6 @@ internal class AuxiliaryStrip(
         for (word in value.candidates) {
             row.addView(label(word.text).apply {
                 if (word.comment.isNotEmpty()) contentDescription = "${word.text} ${word.comment}"
-                if (colors == null) setBackgroundColor(ColorUtils.setAlphaComponent(theme.accentKeyBackgroundColor, 24))
                 setOnClickListener { if (panel === value) select(word.target) }
             })
         }
@@ -129,6 +134,9 @@ internal class AuxiliaryStrip(
         text = value
         FontFaceSpans.apply(this, FontRole.Candidate)
         setSingleLine()
+        // CJK fallback fonts can exceed the encoding font's line box. Let TextView fit
+        // the actual shaped line, including spans, without changing the touch height.
+        setAutoSizeTextTypeUniformWithConfiguration(1, textSize.roundToInt().coerceAtLeast(2), 1, TypedValue.COMPLEX_UNIT_PX)
         gravity = Gravity.CENTER
         layoutParams = LinearLayout.LayoutParams(
             LayoutParams.WRAP_CONTENT,

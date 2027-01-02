@@ -11,11 +11,13 @@ internal class StatusHintLifetime {
     private var deadline = 0L
     private var startedAt = 0L
     private var presented = false
+    private var duration = 1500L
 
-    fun start(now: Long): Long {
+    fun start(now: Long, visibleMillis: Long = 1500L): Long {
         id = sequence.incrementAndGet()
         presented = false
         startedAt = now
+        duration = visibleMillis.coerceIn(300L, 5000L)
         deadline = now + 10_000
         return id
     }
@@ -23,7 +25,7 @@ internal class StatusHintLifetime {
     fun presented(hintId: Long, frameUptime: Long): Boolean {
         if (id == 0L || id != hintId || presented || frameUptime < startedAt || frameUptime >= deadline) return false
         presented = true
-        deadline = frameUptime + 1500
+        deadline = frameUptime + duration
         return true
     }
 

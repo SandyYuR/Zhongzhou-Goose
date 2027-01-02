@@ -19,6 +19,16 @@ class DirectRimeStatusMenuTest {
         listOf("raw_off", "编码关", "0", "raw"),
     )
 
+    @Test fun noticesUseTheSelectedLabelAndIgnoreDisabledGroupMembers() {
+        val after = listOf(listOf("emoji", "表情开 → 表情关", "1", ""))
+        assertNull(DirectRimeStatusMenu.changedOptionLabel(options, after, setOf("schema")))
+        assertEquals("表情开", DirectRimeStatusMenu.changedOptionLabel(options, after, setOf("other")))
+        val disabled = listOf(listOf("comment_off", "注释关", "0", "comment"))
+        assertNull(DirectRimeStatusMenu.changedOptionLabel(options, disabled, setOf("other")))
+        val next = disabled + listOf(listOf("tone_hint", "有声调", "1", "comment"))
+        assertEquals("有声调", DirectRimeStatusMenu.changedOptionLabel(options, next, setOf("other")))
+    }
+
     @Test fun buildsStableSchemaAndOptionMenuStructure() {
         val actions = DirectRimeStatusMenu.build(
             DirectRimeStatusMenu.State("wanxiang", "万象", ascii = false),

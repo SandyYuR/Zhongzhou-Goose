@@ -332,7 +332,7 @@ open class PreeditUi(
                 return super.drawChild(canvas, child, drawingTime)
             }
 
-            // Candidate labels have translucent rectangular backgrounds. Clip only
+            // Both solid and gradient fills cover the entire auxiliary strip. Clip only
             // the strip to the same preedit path as the wrapper background so the
             // encoding-side seam stays straight while the outer trailing edge keeps
             // the configured corner, including RTL and compact-end placement. Let
@@ -481,6 +481,9 @@ open class PreeditUi(
      */
     private var appliedPanel: FcitxEvent.InputPanelEvent.Data? = null
     private var appliedCursorStyle: PreeditCursorStyle? = null
+
+    internal val shownAuxiliary
+        get() = if (strip.isShown && strip.windowVisibility == View.VISIBLE) appliedPanel?.auxiliary else null
 
     fun update(inputPanel: FcitxEvent.InputPanelEvent.Data) {
         pendingHintId = inputPanel.statusHintId.takeIf { inputPanel.auxUp.isNotEmpty() } ?: 0

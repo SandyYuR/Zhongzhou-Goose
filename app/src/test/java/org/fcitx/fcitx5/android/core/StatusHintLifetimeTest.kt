@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class StatusHintLifetimeTest {
+    @Test fun configuredDurationIsMeasuredFromTheFirstActualFrameAndClamped() {
+        val hint = StatusHintLifetime()
+        for ((input, expected) in listOf(-1L to 300L, 2100L to 2100L, 90_000L to 5000L)) {
+            val id = hint.start(1, input)
+            assertTrue(hint.presented(id, 250))
+            assertEquals(expected, hint.remaining(250))
+        }
+    }
+
     @Test fun delayedFirstFrameGetsTheFullVisibleLifetime() {
         val hint = StatusHintLifetime(); val id = hint.start(100)
         assertEquals(6667L, hint.remaining(3433))

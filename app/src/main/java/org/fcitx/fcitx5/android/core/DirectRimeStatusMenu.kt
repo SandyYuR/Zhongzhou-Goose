@@ -26,6 +26,21 @@ internal object DirectRimeStatusMenu {
 
     data class OptionChange(val name: String, val enabled: Boolean)
 
+    /** A grouped switch first disables its previous member. Announce only the new choice. */
+    fun changedOptionLabel(before: List<List<String>>, after: List<List<String>>, enabled: Set<String>): String? {
+        for (row in after) {
+            val key = when (row[0]) {
+                "ascii_mode" -> continue
+                "ascii_punct", "full_shape" -> row[0]
+                else -> "other"
+            }
+            if (key !in enabled || (row[3].isNotEmpty() && row[2] != "1")) continue
+            val previous = before.firstOrNull { it[0] == row[0] } ?: continue
+            if (previous[2] != row[2]) return row[1].substringBefore(" → ").ifBlank { row[0] }
+        }
+        return null
+    }
+
     sealed interface OwnerCommand {
         data object ToggleMode : OwnerCommand
         data class SelectSchema(val schema: String) : OwnerCommand

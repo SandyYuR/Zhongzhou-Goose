@@ -177,6 +177,19 @@ private val NUMPAD_KEYCODE_RANGE = KeyEvent.KEYCODE_NUMPAD_0..KeyEvent.KEYCODE_N
  */
 private const val STANDALONE_MODIFIER_HOLD_MS = 50L
 
+/** Android indexes character bounds by absolute UTF-16 position in the host document. */
+internal fun CursorAnchorInfo.composingAnchor(followCursor: Boolean): android.graphics.RectF? {
+    if (followCursor && insertionMarkerHorizontal.isFinite() && insertionMarkerTop.isFinite() &&
+        insertionMarkerBottom.isFinite()) return null
+    if (composingTextStart < 0) return null
+    val flags = getCharacterBoundsFlags(composingTextStart)
+    if (flags and CursorAnchorInfo.FLAG_HAS_INVISIBLE_REGION != 0 &&
+        flags and CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION == 0) return null
+    return getCharacterBounds(composingTextStart)?.takeIf {
+        it.left.isFinite() && it.right.isFinite() && it.top.isFinite() && it.bottom.isFinite()
+    }
+}
+
 /**
  * A service queue owns the start of every lazy job it still contains. If the queue can no
  * longer deliver one, cancel only a job that has not been started elsewhere. A job already
@@ -478,6 +491,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     private val candidateAppearancePrefs = arrayOf(
         prefs.keyboard.candidateAccent,
         prefs.keyboard.auxiliaryGradient,
+        prefs.keyboard.auxiliaryColors,
         prefs.keyboard.preeditSingleLine,
         prefs.keyboard.preeditIdleDate
     )
@@ -2462,8 +2476,27 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }
     }
 
+    private val auxiliaryAltShortcuts = AuxiliaryAltShortcuts(::selectAuxiliaryShortcut)
+
+    private fun selectAuxiliaryShortcut(position: Int): Boolean {
+        if (!prefs.keyboard.auxiliaryAltShortcuts.getValue() || !canUseTextProcessing() || isPrivateEditor ||
+            showingDialog?.isShowing == true || toolbarFolderPopup.isShowing ||
+            ClipboardSearchController.isActive || textProcessing.needsOrderedKeys ||
+            VoiceInputProviderManager.isActive() || speechVoice.isActive() || speechPreviewComposing) return false
+        val shown = candidatesView?.shownAuxiliary ?: inputView?.shownAuxiliary ?: return false
+        val target = try {
+            fcitx.runImmediately { auxiliaryShortcutTarget(shown, position) }
+        } catch (_: FcitxDisconnectedException) {
+            null
+        } ?: return false
+        postCandidateSelection { selectAuxiliaryIfCurrent(target) }
+        return true
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (auxiliaryAltShortcuts.consumeContinuation(event)) return true
         if (dispatchDialogKeyEvent(event)) return true
+        if (auxiliaryAltShortcuts.onKeyDown(event)) return true
         if (keyCode == KeyEvent.KEYCODE_CAPS_LOCK) {
             simulatedCapsLockPressed = true
             simulatedCapsLockPressedFromMacro = false
@@ -2485,6 +2518,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (auxiliaryAltShortcuts.consumeContinuation(event)) return true
         if (dispatchDialogKeyEvent(event)) return true
         if (keyCode == KeyEvent.KEYCODE_CAPS_LOCK) {
             val old = simulatedCapsLockOn
@@ -2786,13 +2820,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             prefs.candidates.mode.getValue(), inputDeviceManager.isVirtualKeyboard
         )
         val followCursor = position == FloatingCandidatesPosition.FollowCursor
-        val bounds = if (followCursor && info.insertionMarkerHorizontal.isFinite() &&
-            info.insertionMarkerTop.isFinite() && info.insertionMarkerBottom.isFinite()
-        ) {
-            null
-        } else {
-            info.getCharacterBounds(0)
-        }
+        val bounds = info.composingAnchor(followCursor)
         if (bounds != null) {
             // anchor to start of composing span instead of insertion mark if available
             val horizontal =

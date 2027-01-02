@@ -7,6 +7,9 @@ package org.fcitx.fcitx5.android.input.candidates.floating
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -24,6 +27,7 @@ import org.fcitx.fcitx5.android.data.theme.Theme
 import org.fcitx.fcitx5.android.input.font.FontProviders
 import splitties.views.dsl.core.Ui
 import splitties.views.dsl.recyclerview.recyclerView
+import kotlin.math.abs
 
 class PagedCandidatesUi(
     override val ctx: Context,
@@ -40,9 +44,38 @@ class PagedCandidatesUi(
 
     private var data = FcitxEvent.PagedCandidateEvent.Data.Empty
 
-    private var isVertical = false
+    internal var isVertical = false
+        private set
 
     private var isReversed = false
+    private var wheelDelta = 0f
+    private var lastWheelTime = 0L
+    private var lastWheelDevice = 0
+
+    /** Mouse detents and fractional trackpad deltas share the same paging callbacks as the arrows. */
+    internal fun onPageScroll(event: MotionEvent): Boolean {
+        if (event.actionMasked != MotionEvent.ACTION_SCROLL || !KeyEvent.metaStateHasNoModifiers(event.metaState) ||
+            (!event.isFromSource(InputDevice.SOURCE_MOUSE) && !event.isFromSource(InputDevice.SOURCE_TOUCHPAD))) return false
+        val delta = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
+        if (!delta.isFinite() || delta == 0f || data.candidates.isEmpty()) return false
+        val previous = (delta > 0f) != isReversed
+        val canPage = if (previous) data.hasPrev else data.hasNext
+        if (!canPage) {
+            wheelDelta = 0f
+            return false
+        }
+        if (delta * wheelDelta < 0f || event.eventTime - lastWheelTime !in 0L..250L || event.deviceId != lastWheelDevice) {
+            wheelDelta = 0f
+        }
+        lastWheelTime = event.eventTime
+        lastWheelDevice = event.deviceId
+        wheelDelta += delta
+        if (abs(wheelDelta) >= 1f) {
+            wheelDelta = 0f
+            if (previous) onPrevPage() else onNextPage()
+        }
+        return true
+    }
 
     /**
      * 上一次整体重绑时观察到的字体数据版本号（见 [FontProviders.fontGeneration]）。
@@ -151,6 +184,7 @@ class PagedCandidatesUi(
         // 会停在旧字体上，直到候选内容本身变化才肯重绑。
         val fontGeneration = FontProviders.fontGeneration
         val previous = this.data
+        if (previous !== data || isReversed != newIsReversed) wheelDelta = 0f
         this.data = data
         if (previous == data && this.isVertical == newIsVertical &&
             this.isReversed == newIsReversed && fontGeneration == appliedFontGeneration

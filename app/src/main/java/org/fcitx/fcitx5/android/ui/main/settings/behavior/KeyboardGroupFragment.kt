@@ -62,6 +62,8 @@ class KeyboardGroupFragment : ManagedPreferenceFragment(AppPrefs.getInstance().k
         }
         toRemove.forEach { screen.removePreference(it) }
 
+        if (group == GROUP_CANDIDATE) bindCandidateOptions(screen)
+
         // Group 5 extras: keyboard definition tools
         if (group == GROUP_EDITORS) {
             // Kept for a nav state restored from an old build. New UI exposes these tools
@@ -229,8 +231,10 @@ class KeyboardGroupFragment : ManagedPreferenceFragment(AppPrefs.getInstance().k
                 "inline_suggestions", "toolbar_num_row_on_password",
             ),
             GROUP_CANDIDATE to setOf(
-                "horizontal_candidate_style", "auxiliary_alignment", "horizontal_candidate_overflow_scroll",
-                "candidate_accent", "auxiliary_gradient", "preedit_single_line", "preedit_idle_date",
+                "horizontal_candidate_style", "auxiliary_alignment", "auxiliary_alt_shortcuts",
+                "horizontal_candidate_overflow_scroll",
+                "candidate_accent", "auxiliary_gradient", "auxiliary_colors", "preedit_single_line", "preedit_idle_date",
+                "rime_status_hints", "rime_status_hint_duration",
                 "highlight_first_candidate", "show_candidate_index_badge",
                 "candidate_index_badge_position", "candidate_index_badge_content",
                 "expanded_candidate_style",

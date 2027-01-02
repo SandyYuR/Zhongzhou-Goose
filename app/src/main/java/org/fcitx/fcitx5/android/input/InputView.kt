@@ -3500,6 +3500,7 @@ class InputView(
 
     internal fun refreshIdleDate(allow: Boolean = true) = preedit.refreshIdleDate(allow)
     internal val showingIdleDate get() = preedit.ui.showingDate && preedit.canShowDate()
+    internal val shownAuxiliary get() = if (handleEvents) preedit.ui.shownAuxiliary else null
 
     override fun onStartHandleFcitxEvent() {
         val frame = captureDisplayFrame()

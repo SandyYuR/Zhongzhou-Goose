@@ -194,8 +194,12 @@ object SettingsSearchIndex {
         /* 键盘 · 候选栏样式 */
         R.string.horizontal_candidate_style to "horizontal_candidate_style",
         R.string.auxiliary_candidate_bar to "auxiliary_alignment",
+        R.string.auxiliary_alt_shortcuts to "auxiliary_alt_shortcuts",
         R.string.candidate_accent to "candidate_accent",
         R.string.auxiliary_gradient to "auxiliary_gradient",
+        R.string.auxiliary_colors to "auxiliary_colors",
+        R.string.rime_status_hints to "rime_status_hints",
+        R.string.rime_status_hint_duration to "rime_status_hint_duration",
         R.string.preedit_single_line to "preedit_single_line",
         R.string.preedit_idle_date to "preedit_idle_date",
         R.string.horizontal_candidate_overflow_scroll to
@@ -977,7 +981,24 @@ object SettingsSearchIndex {
             route = keyboard(CANDIDATE)
         ),
         SettingsSearchEntry(
+            R.string.auxiliary_alt_shortcuts, P_INPUT,
+            listOf("左 Alt", "Alt+数字", "实体键盘", "物理键盘", "辅助候选", "快捷键"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
             R.string.candidate_accent, P_INPUT, listOf("候选颜色", "高亮色", "accent"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.auxiliary_colors, P_INPUT, listOf("辅助候选", "渐变", "箭头", "底色", "文字颜色"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.rime_status_hints, P_INPUT, listOf("方案", "中英文", "标点", "全半角", "切换提示"),
+            route = keyboard(CANDIDATE)
+        ),
+        SettingsSearchEntry(
+            R.string.rime_status_hint_duration, P_INPUT, listOf("切换提示", "时长", "提示时间"),
             route = keyboard(CANDIDATE)
         ),
         SettingsSearchEntry(

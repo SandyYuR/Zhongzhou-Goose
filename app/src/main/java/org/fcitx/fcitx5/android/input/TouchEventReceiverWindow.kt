@@ -12,7 +12,8 @@ import android.view.View
 import android.widget.PopupWindow
 
 class TouchEventReceiverWindow(
-    private val contentView: View
+    private val contentView: View,
+    private val onScroll: (MotionEvent) -> Boolean = { false },
 ) {
     private val ctx = contentView.context
 
@@ -20,6 +21,11 @@ class TouchEventReceiverWindow(
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(event: MotionEvent?): Boolean {
             return contentView.dispatchTouchEvent(event)
+        }
+
+        override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+            if (event.actionMasked == MotionEvent.ACTION_SCROLL && contentView.isShown) return onScroll(event)
+            return super.onGenericMotionEvent(event)
         }
     }).apply {
         // disable animation

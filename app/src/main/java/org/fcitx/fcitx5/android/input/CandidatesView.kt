@@ -11,6 +11,7 @@ import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.os.Build
+import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -49,6 +50,17 @@ import splitties.views.dsl.core.withTheme
 import splitties.views.dsl.core.wrapContent
 import kotlin.math.roundToInt
 
+/** Allow room for a selection label and a two-character word in an automatic vertical window. */
+internal fun View.floatingCandidateMinWidth(vertical: Boolean): Int {
+    val prefs = AppPrefs.getInstance().candidates
+    val fixed = prefs.windowMinWidth.getValue()
+    if (fixed != 0 || !vertical) return dp(fixed)
+    val fontPx = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP,
+        prefs.fontSize.getValue().toFloat(), resources.displayMetrics)
+    val margins = paddingLeft + paddingRight + 2 * dp(prefs.itemPaddingHorizontal.getValue())
+    return minOf(dp(112), (3 * fontPx).roundToInt() + margins)
+}
+
 @SuppressLint("ViewConstructor")
 class CandidatesView(
     service: FcitxInputMethodService,
@@ -60,7 +72,8 @@ class CandidatesView(
 
     private val candidatesPrefs = AppPrefs.getInstance().candidates
     private val orientation by candidatesPrefs.orientation
-    private val windowMinWidth by candidatesPrefs.windowMinWidth
+    private val fixedMinWidth = dp(candidatesPrefs.windowMinWidth.getValue())
+    private val verticalMinWidth by lazy { floatingCandidateMinWidth(vertical = true) }
     private val windowPadding by candidatesPrefs.windowPadding
     private val windowRadius by candidatesPrefs.windowRadius
     private val fontSize by candidatesPrefs.fontSize
@@ -157,8 +170,6 @@ class CandidatesView(
         true
     }
 
-    private val touchEventReceiverWindow = TouchEventReceiverWindow(this)
-
     private val setupTextView: TextView.() -> Unit = {
         textSize = fontSize.toFloat()
         typeface = org.fcitx.fcitx5.android.input.font.FontProviders.resolveTypeface("cand_font", typeface)
@@ -172,6 +183,8 @@ class CandidatesView(
         candidateSizeSp = { fontSize.toFloat() },
         onAuxiliarySelected = { target -> service.postCandidateSelection { selectAuxiliaryIfCurrent(target) } },
         onStatusHintPresented = { id, frameTime -> fcitx.launchOnReady { it.statusHintPresented(id, frameTime) } })
+
+    internal val shownAuxiliary get() = if (handleEvents) preeditUi.shownAuxiliary else null
 
     private val candidatesUi = PagedCandidatesUi(
         ctx, theme, setupTextView,
@@ -187,6 +200,7 @@ class CandidatesView(
         onBindActionAnchor = ::registerCandidateActionAnchor,
         onRecycleActionAnchor = ::unregisterCandidateActionAnchor,
     )
+    private val touchEventReceiverWindow = TouchEventReceiverWindow(this, candidatesUi::onPageScroll)
 
     override fun onStartHandleFcitxEvent() {
         val frame = captureDisplayFrame()
@@ -284,10 +298,12 @@ class CandidatesView(
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         P4ViewTiming.spanLazy("view.candidates.on_measure", { javaClass.simpleName }, { P4ViewTiming.viewId(this) }) {
-            super.onMeasure(
-                limitMeasureSpec(widthMeasureSpec, cursorViewportWidth),
-                limitMeasureSpec(heightMeasureSpec, cursorViewportHeight)
-            )
+            val widthSpec = limitMeasureSpec(widthMeasureSpec, cursorViewportWidth)
+            val requested = if (candidatesUi.isVertical && paged.candidates.isNotEmpty()) verticalMinWidth else fixedMinWidth
+            val minimum = if (MeasureSpec.getMode(widthSpec) == MeasureSpec.UNSPECIFIED) requested
+                else minOf(requested, MeasureSpec.getSize(widthSpec))
+            if (minWidth != minimum) minWidth = minimum
+            super.onMeasure(widthSpec, limitMeasureSpec(heightMeasureSpec, cursorViewportHeight))
         }
     }
 
@@ -653,12 +669,10 @@ class CandidatesView(
         top: Float,
         gap: Float
     ): Pair<Float, Float> {
-        val tX: Float = if (layoutDirection == LAYOUT_DIRECTION_RTL) {
-            val rtlOffset = parentWidth - horizontal
-            if (rtlOffset + selfWidth > parentWidth) selfWidth - parentWidth else -rtlOffset
-        } else {
-            if (horizontal + selfWidth > parentWidth) parentWidth - selfWidth else horizontal
-        }
+        val maxOffset = (parentWidth - selfWidth).coerceAtLeast(0f)
+        val tX = if (layoutDirection == LAYOUT_DIRECTION_RTL) {
+            (horizontal - parentWidth).coerceIn(-maxOffset, 0f)
+        } else horizontal.coerceIn(0f, maxOffset)
         val bottomLimit = parentHeight - bottomInsets
         val bottomSpace = bottomLimit - bottom
         // move CandidatesView above cursor anchor, only when
@@ -743,7 +757,7 @@ class CandidatesView(
         preeditUi.root.id = View.generateViewId()
         candidatesUi.root.id = View.generateViewId()
 
-        minWidth = dp(windowMinWidth)
+        minWidth = fixedMinWidth
         applyFloatingCandidateWindowStyle(this, theme, dp(windowPadding), dp(windowRadius).toFloat())
         add(preeditUi.root, lParams(wrapContent, wrapContent) {
             topOfParent()
