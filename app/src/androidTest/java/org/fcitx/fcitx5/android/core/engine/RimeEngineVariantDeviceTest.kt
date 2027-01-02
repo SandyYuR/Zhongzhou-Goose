@@ -10,6 +10,7 @@ import org.fcitx.directrime.ProfileArchive
 import org.fcitx.fcitx5.android.core.data.DataManager
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -50,9 +51,11 @@ class RimeEngineVariantDeviceTest {
                 assertTrue(initial.gateMessage, initial.ready)
                 assertEquals("direct_smoke", initial.schema)
                 assertTrue(Native.nativeSettingsAvailable())
-                assertEquals("6", selectedPageSize())
+                assertEquals("6", selectedValue("page_size"))
                 assertTrue(Native.selectRuntimeSetting("direct_smoke", "page_size", arrayOf("3")))
-                assertEquals("3", selectedPageSize())
+                assertEquals("3", selectedValue("page_size"))
+                checkLinkedAuxiliarySettings()
+                assertEquals("3", selectedValue("page_size"))
 
                 Native.key(generation, 'n'.code, 0, false)
                 val panel = Native.key(generation, 'i'.code, 0, false)
@@ -82,10 +85,40 @@ class RimeEngineVariantDeviceTest {
         }
     }
 
-    private fun selectedPageSize(): String {
-        val row = Native.runtimeSettings("direct_smoke").single { it.first() == "page_size" }
+    private fun selectedValue(group: String): String {
+        val row = Native.runtimeSettings("direct_smoke").single { it.first() == group }
         // Four group fields, then (value, label, selected) triples.
         return row.drop(4).chunked(3).single { it[2] == "1" }.first()
+    }
+
+    private fun checkLinkedAuxiliarySettings() {
+        fun select(group: String, value: String) {
+            assertTrue("$group = $value", Native.selectRuntimeSetting("direct_smoke", group, arrayOf(value)))
+            assertEquals(value, selectedValue(group))
+        }
+        fun visible() = Native.runtimeSettings("direct_smoke").map { it.first() }.toSet()
+        val off = setOf("page_size", "aux_input")
+        val indirect = off + setOf("aux_types", "enable_aux_yield")
+        val direct = indirect + "direct_aux_mode"
+        assertEquals(off, visible())
+        select("aux_input", "aux_direct")
+        assertEquals(direct, visible())
+        assertEquals("word", selectedValue("direct_aux_mode"))
+        assertFalse(Native.selectRuntimeSetting("direct_smoke", "direct_aux_mode", arrayOf("char")))
+        assertFalse(Native.selectRuntimeSetting("direct_smoke", "aux_mode", arrayOf("word")))
+        select("aux_types", "moqi")
+        select("enable_aux_yield", "true")
+        select("aux_input", "aux_indirect")
+        assertEquals(indirect, visible())
+        assertEquals("moqi", selectedValue("aux_types"))
+        select("aux_input", "off")
+        assertEquals(off, visible())
+        select("aux_input", "aux_direct")
+        assertEquals(direct, visible())
+        assertEquals("word", selectedValue("direct_aux_mode"))
+        assertEquals("moqi", selectedValue("aux_types"))
+        assertEquals("true", selectedValue("enable_aux_yield"))
+        select("aux_input", "off")
     }
 
     private fun writeEvoProfile(user: File) {
@@ -125,6 +158,28 @@ class RimeEngineVariantDeviceTest {
                 values:
                   - {value: '6', label: '6 个'}
                   - {value: '3', label: '3 个'}
+              aux_input:
+                mode: single
+                default: 'off'
+                values: [{value: aux_direct}, {value: aux_indirect}, {value: 'off'}]
+              aux_types:
+                mode: single
+                visible_if: {aux_input: [aux_direct, aux_indirect]}
+                values: [{value: wanxiang}, {value: moqi}]
+              direct_aux_mode:
+                mode: single
+                visible_if: {aux_input: aux_direct}
+                fixed: word
+                values: [{value: char}, {value: word}]
+              enable_aux_yield:
+                mode: boolean
+                visible_if: {aux_input: [aux_direct, aux_indirect]}
+              aux_mode:
+                derive:
+                  aux_input:
+                    aux_direct: {from: direct_aux_mode}
+                    aux_indirect: char
+                    'off': 'off'
         """.trimIndent() + "\n")
         check(File(user, "data").mkdir())
         File(user, "data/shortcuts.txt").writeText("ni\t你好呀\nni\t你好吗\n")

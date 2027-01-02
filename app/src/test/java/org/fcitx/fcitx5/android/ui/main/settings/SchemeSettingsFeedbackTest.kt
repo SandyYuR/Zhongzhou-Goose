@@ -258,6 +258,89 @@ class SchemeSettingsFeedbackTest {
         assertEquals(listOf("custom"), listOf(size.copy(id = "custom")).inSchemeDisplayOrder().map { it.id })
     }
 
+    @Test fun legacyAuxiliaryRangeKeepsItsOffChoiceWithoutAnAuxiliarySelector() {
+        val range = RuntimeSetting("direct_aux_mode", "直接辅助", multiple = false, fixed = false,
+            values = listOf(SettingValue("char", "逐字辅", false), SettingValue("off", "关闭", true)))
+        val groups = listOf("z_custom", "fuzzy_types", "direct_aux_mode", "a_custom", "aux_types", "page_size", "input_types")
+        val ordered = groups.map { range.copy(id = it) }.inSchemeDisplayOrder()
+        assertEquals(listOf("input_types", "page_size", "aux_types", "direct_aux_mode", "fuzzy_types", "z_custom", "a_custom"),
+            ordered.map { it.id })
+        assertEquals(range, ordered.single { it.id == "direct_aux_mode" })
+    }
+
+    @Test fun auxiliaryRowsFollowTheEngineAfterDirectIndirectAndOffSelections() {
+        var mode = "off"
+        var table = "wanxiang"
+        val writes = mutableListOf<String>()
+        fun group(id: String, selected: String, choices: List<String> = listOf(selected), fixed: Boolean = false) =
+            RawConfig(id, arrayOf(RawConfig("Fixed", fixed), RawConfig("Values", choices.map {
+                RawConfig(it, arrayOf(RawConfig("Selected", it == selected)))
+            }.toTypedArray())))
+
+        // Return the visible groups in a different order from the card. The engine owns visibility.
+        fun settings(): RawConfig {
+            val groups = buildList {
+                add(group("fuzzy_types", "none"))
+                if (mode != "off") {
+                    add(group("enable_aux_yield", "false", listOf("false", "true")))
+                    if (mode == "aux_direct") add(group("direct_aux_mode", "word", fixed = true))
+                    add(group("aux_types", table, listOf("wanxiang", "moqi")))
+                }
+                add(group("aux_input", mode, listOf("aux_direct", "aux_indirect", "off")))
+                add(group("page_size", "6"))
+            }
+            return RawConfig(arrayOf(target, RawConfig("Groups", groups.toTypedArray())))
+        }
+        withSelector(read = { path ->
+            when (path) {
+                "schema-selector" -> selector
+                "runtime-settings/a" -> settings()
+                else -> error("Unexpected scheme query $path")
+            }
+        }, write = { path, command ->
+            assertEquals("runtime-setting", path)
+            assertEquals(target, command["Target"])
+            assertEquals("a", command["Schema"].value)
+            val value = requireNotNull(command["Values"].subItems).single().name
+            when (command["Group"].value) {
+                "aux_input" -> mode = value
+                "aux_types" -> table = value
+                else -> error("Unexpected setting write")
+            }
+            writes += value
+        }) {
+            val direct = listOf("page_size", "aux_input", "aux_types", "direct_aux_mode", "enable_aux_yield", "fuzzy_types")
+            val off = listOf("page_size", "aux_input", "fuzzy_types")
+            fun rows(): List<String> {
+                shadowOf(Looper.getMainLooper()).idle()
+                return requireView().allViews.filterIsInstance<TextView>()
+                    .filter { it.visibility == View.VISIBLE }.map { it.text.toString() }.filter { it in direct }.toList()
+            }
+            fun choose(group: String, index: Int) {
+                find(group).clickableParent().performClick()
+                latestChoices().toggle(index)
+                shadowOf(Looper.getMainLooper()).idle()
+            }
+
+            find("A").clickableParent().performClick()
+            assertEquals(off, rows())
+            choose("aux_input", 0)
+            assertEquals(direct, rows())
+            val fixed = find(getString(R.string.rime_setting_fixed_value, "word"))
+            assertFalse((fixed.parent.parent as View).isClickable)
+            choose("aux_types", 1)
+            choose("aux_input", 1)
+            assertEquals(direct - "direct_aux_mode", rows())
+            find("moqi")
+            choose("aux_input", 2)
+            assertEquals(off, rows())
+            choose("aux_input", 0)
+            assertEquals(direct, rows())
+            find("moqi")
+            assertEquals(listOf("aux_direct", "moqi", "aux_indirect", "off", "aux_direct"), writes)
+        }
+    }
+
     @Test fun failedSchemesAreRemovableButDoNotCountTowardsTheMinimum() {
         val context = android.view.ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.Theme_FcitxSettings_Base_Light)
         val items = listOf(MultiItem(true, "a", "A"), MultiItem(true, "b", "B", failed = true),

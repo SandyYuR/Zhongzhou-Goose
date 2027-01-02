@@ -2,9 +2,10 @@
 # Disposable x86_64 CI emulator only. Test the same external engine with both built-in SDKs.
 set -euo pipefail
 
-asset=librime-evo-ae848cc9-x86_64.so
-sha=891a02aa0a03a162154b9026a4b563d9802ae1823e56bee9f82577f270fb6f1f
-source_url="https://github.com/SandyYuR/rime-plugin-template/releases/download/v2027.01.01.12/$asset"
+# The linked auxiliary settings fixture requires derive and list-valued visible_if.
+asset=librime-evo-a3c64824-x86_64.so
+sha=cedcc5a11f8b44abdceecec6ba382e3ee003068b96578359b7d412c555f6fd4e
+source_url="https://github.com/SandyYuR/rime-plugin-template/releases/download/v2027.01.02.13/$asset"
 engine=$(mktemp)
 device_path="/data/local/tmp/$asset"
 trap 'rm -f "$engine"; adb shell rm -f "$device_path" || true' EXIT
