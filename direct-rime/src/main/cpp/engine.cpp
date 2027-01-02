@@ -765,6 +765,8 @@ void Engine::initialize(bool fullCheck) {
 }
 void Engine::stop() {
     owner();
+    appOptionBaseline_.clear();
+    editorContextSet_ = false;
     deployedSchemaEntries_.reset();
     clearStroke();
     strokeSuppressedReleases_.clear();
@@ -877,12 +879,54 @@ void Engine::readPanel(Snapshot& result) noexcept try {
     result.auxiliaryCandidates.clear();
 }
 
+bool Engine::allowsEditorContext(int64_t generation) const {
+    owner();
+    return gate(generation) == Ready && !sessionNoLearning_ && evoExtensions(api_) &&
+        evoApi(api_).set_editor_context && !api_->get_option(session_, "private_mode") &&
+        !api_->get_option(session_, "_no_learning");
+}
+
+bool Engine::setEditorContext(int64_t generation, uint64_t id, const std::optional<std::string>& before,
+                              const std::optional<std::string>& after, int selection) {
+    owner();
+    if (gate(generation) != Ready || !evoExtensions(api_)) return false;
+    const auto update = evoApi(api_).set_editor_context;
+    if (!update) return false;
+    if (!id || sessionNoLearning_ || api_->get_option(session_, "private_mode") ||
+        api_->get_option(session_, "_no_learning")) {
+        if (editorContextSet_) update(session_, nullptr);
+        editorContextSet_ = false;
+        return false;
+    }
+    RimeEditorContext context{};
+    RIME_STRUCT_INIT(RimeEditorContext, context);
+    context.id = id;
+    if (selection == RIME_EDITOR_SELECTION_CARET) {
+        context.selection = RIME_EDITOR_SELECTION_CARET;
+        if (before && before->size() <= 256) context.text_before = {before->data(), before->size()};
+        if (after && after->size() <= 256) context.text_after = {after->data(), after->size()};
+    } else if (selection == RIME_EDITOR_SELECTION_RANGE) {
+        context.selection = RIME_EDITOR_SELECTION_RANGE;
+    }
+    if (update(session_, &context)) {
+        editorContextSet_ = true;
+        return true;
+    }
+    if (editorContextSet_) update(session_, nullptr);
+    editorContextSet_ = false;
+    return false;
+}
+
 void Engine::clearSession() {
     clearStroke();
     strokeSuppressedReleases_.clear();
     invalidateStatusCache();
     if (!session_) return;
     // Never learn or deliver unfinished input from the previous editor.
+    if (editorContextSet_) {
+        evoApi(api_).set_editor_context(session_, nullptr);
+        editorContextSet_ = false;
+    }
     const bool sensitive = sessionNoLearning_.exchange(true);
     const bool alreadyPrivate = api_->get_option(session_, "private_mode");
     if (!alreadyPrivate) api_->set_option(session_, "private_mode", true);
@@ -896,6 +940,13 @@ void Engine::clearSession() {
         ScopeExit cleanup([&] { api_->free_commit(&commit); });
     }
     tabs_.clear();
+    // Restore only the context options overlaid by this app, before the session
+    // can be reused. These temporary values never go through switcher/save_options.
+    for (const auto& [name, original] : appOptionBaseline_) {
+        if (static_cast<bool>(api_->get_option(session_, name.c_str())) != original)
+            api_->set_option(session_, name.c_str(), original);
+    }
+    appOptionBaseline_.clear();
     if (!sensitive && !alreadyPrivate) api_->set_option(session_, "private_mode", false);
     sessionNoLearning_ = sensitive;
 }
@@ -933,8 +984,62 @@ void Engine::bindSession(bool noLearning, bool reuse, bool resetAscii) {
     active_ = true;
     flushNotifiedSaveOptions();
 }
+void Engine::applyAppOptions(const std::vector<std::string>& initialOptions) {
+    if (initialOptions.empty() || sessionNoLearning_ || gate(generation_) != Ready) return;
+    // Additional switches have to be declared booleans of the active schema. In
+    // particular, a raw override cannot select one member of an exclusive group.
+    std::optional<std::vector<std::string>> declared;
+    for (const auto& option : initialOptions) {
+        if (option.empty()) continue;
+        const bool enabled = option.front() != '!';
+        const auto name = enabled ? option : option.substr(1);
+        if (name.empty() || name.front() == '_' || name == "private_mode") continue;
+        if (name != "ascii_mode" && name != "ascii_punct" && name != "full_shape") {
+            if (!declared) declared = options();
+            bool found = false;
+            for (size_t i = 0; i + 3 < declared->size(); i += 4) {
+                if ((*declared)[i] == name && (*declared)[i + 3].empty()) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) continue;
+        }
+        const bool original = api_->get_option(session_, name.c_str());
+        if (original == enabled) continue;
+        appOptionBaseline_.emplace(name, original);
+        api_->set_option(session_, name.c_str(), enabled);
+    }
+}
+
+// The new schema can reset a switch to the same value as the temporary override.
+// Keep that reset, but restore inherited switches when the editor releases the session.
+void Engine::respectSchemaResets() {
+    if (appOptionBaseline_.empty()) return;
+    RimeConfig config{};
+    if (!openCurrentSchema(config)) return;
+    ScopeExit cleanup([&] { api_->config_close(&config); });
+    const auto count = api_->config_list_size(&config, "switches");
+    for (size_t i = 0; i < count; ++i) {
+        const auto entry = "switches/@" + std::to_string(i);
+        const auto reset = safe(api_->config_get_cstring(&config, (entry + "/reset").c_str()));
+        if (reset.empty() || reset.front() == '-') continue;
+        const auto name = safe(api_->config_get_cstring(&config, (entry + "/name").c_str()));
+        if (!name.empty()) {
+            appOptionBaseline_.erase(name);
+        } else {
+            const auto group = entry + "/options";
+            const auto size = api_->config_list_size(&config, group.c_str());
+            for (size_t j = 0; j < size; ++j) {
+                const auto path = group + "/@" + std::to_string(j);
+                appOptionBaseline_.erase(safe(api_->config_get_cstring(&config, path.c_str())));
+            }
+        }
+    }
+}
+
 Snapshot Engine::begin(int64_t generation, const std::string& program, bool noLearning,
-                       bool reuseAcrossApps, bool resetAscii) {
+                       bool reuseAcrossApps, bool resetAscii, const std::vector<std::string>& initialOptions) {
     Trace trace("rime.direct.bind");
     owner();
     timing_.fill(0);
@@ -956,6 +1061,7 @@ Snapshot Engine::begin(int64_t generation, const std::string& program, bool noLe
             (sameEditorProgram || reuseAcrossApps) && api_->find_session(session_);
         sessionProgram_ = program;
         bindSession(noLearning, reuse, resetAscii);
+        applyAppOptions(initialOptions);
       } }
     return snapshot(generation);
 }
@@ -1005,8 +1111,17 @@ Snapshot Engine::key(int64_t generation, int sym, int mask, bool release, bool s
         clearStroke();
     }
     const int states = rimeMask(mask, release);
+    // Rime's ascii_composer can switch language on a standalone modifier without
+    // writing user.yaml. Inline ASCII during composition still belongs to this editor.
+    const bool languageKey = sym >= 0xffe1 && sym <= 0xffe5; // Shift, Control or Caps Lock
+    const bool trackLanguage = languageKey && appOptionBaseline_.count("ascii_mode") &&
+        RIME_API_AVAILABLE(api_, get_input) && safe(api_->get_input(session_)).empty();
+    const bool wasAscii = trackLanguage && api_->get_option(session_, "ascii_mode");
     bool handled;
     { CoreTrace trace("rime.direct.process_key", timing_); handled = api_->process_key(session_, sym, states); }
+    if (trackLanguage && wasAscii != static_cast<bool>(api_->get_option(session_, "ascii_mode"))) {
+        appOptionBaseline_.erase("ascii_mode");
+    }
     flushNotifiedSaveOptions();
     return snapshot(generation, handled, inputStatistics);
 }
@@ -1098,6 +1213,8 @@ Snapshot Engine::action(int64_t generation, int64_t revision, int action, int in
     case 3:
         handled = api_->select_schema(session_, value.c_str());
         if (handled) {
+            appOptionBaseline_.erase("ascii_mode");
+            respectSchemaResets();
             configurePanel();
             api_->set_option(session_, "ascii_mode", false);
             clearCodeChoices();
@@ -1302,7 +1419,10 @@ Snapshot Engine::snapshot(int64_t generation, bool handled, int64_t inputStatist
         s.strokeEpoch = strokeEpoch_;
         return s; // Gated keys are always swallowed, including release.
     }
-    if (panelSchemaChanged_) configurePanel();
+    if (panelSchemaChanged_) {
+        respectSchemaResets();
+        configurePanel();
+    }
     // A schema switch can reset options inside process_key as well as select_schema.
     if (sessionNoLearning_) {
         if (!api_->get_option(session_, "private_mode")) api_->set_option(session_, "private_mode", true);
@@ -1707,14 +1827,19 @@ std::vector<std::string> Engine::sequenceKeys(bool evo) {
     return result;
 }
 
+bool Engine::openCurrentSchema(RimeConfig& config) const {
+    if (!RIME_API_AVAILABLE(api_, get_current_schema) ||
+        !RIME_API_AVAILABLE(api_, schema_open) || !RIME_API_AVAILABLE(api_, config_close) ||
+        !RIME_API_AVAILABLE(api_, config_get_cstring) || !RIME_API_AVAILABLE(api_, config_list_size)) return false;
+    char schema[1024]{};
+    return api_->get_current_schema(session_, schema, sizeof(schema)) && api_->schema_open(schema, &config);
+}
+
 std::vector<std::string> Engine::options() {
     owner();
     std::vector<std::string> result;
-    if (gate(generation_) != Ready) return result;
-    char schema[1024]{};
-    if (!api_->get_current_schema(session_, schema, sizeof(schema))) return result;
     RimeConfig config{};
-    if (!api_->schema_open(schema, &config)) return result;
+    if (gate(generation_) != Ready || !openCurrentSchema(config)) return result;
     ScopeExit cleanup([&] { api_->config_close(&config); });
     auto get = [&](const std::string& key) { return safe(api_->config_get_cstring(&config, key.c_str())); };
     for (size_t i = 0; i < api_->config_list_size(&config, "switches"); ++i) {
@@ -1745,6 +1870,8 @@ std::vector<std::string> Engine::options() {
     return result;
 }
 void Engine::setOption(const std::string& option, bool value) {
+    // A deliberate switch in the current session supersedes its initial app rule.
+    appOptionBaseline_.erase(option);
     const auto evo = evoApi(api_);
     if (evoExtensions(api_) && evo.select_switch) {
         if (!evo.select_switch(session_, option.c_str(), value))
@@ -1865,6 +1992,7 @@ void Engine::flushNotifiedSaveOptions() {
         // If the baseline could only be established now, it may already include a dirty
         // in-memory write. Converge once by treating this batch as changed; otherwise the
         // delayed prime would mistake that write for persisted state and drop it.
+        if (persisted != current) appOptionBaseline_.erase(option);
         if (persisted != current || primedDuringCall) changed.insert(option);
     }
     // Only a mutation of librime's in-memory user config justifies serializing it.
@@ -2200,6 +2328,8 @@ bool Engine::sync() {
         const bool launched = api_->sync_user_data();
         // RimeSyncUserData cleans up every native session before launching work.
         session_ = 0; active_ = false; sessionProgram_.clear(); tabs_.clear();
+        editorContextSet_ = false;
+        appOptionBaseline_.clear();
         api_->join_maintenance_thread();
         const bool succeeded = launched && maintenanceResult_.load() == MaintenanceResult::Succeeded;
         maintenanceResult_.store(MaintenanceResult::Idle);

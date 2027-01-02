@@ -27,6 +27,8 @@ import org.fcitx.fcitx5.android.data.WanxiangAdvancedFiles
 import org.fcitx.fcitx5.android.data.RimeProfileImportTransaction
 import org.fcitx.fcitx5.android.data.RimeProfileUpdateInstaller
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.prefs.AppInputPreferences
+import org.fcitx.fcitx5.android.input.InputEditorContext
 import org.fcitx.fcitx5.android.utils.LogTag
 import org.fcitx.fcitx5.android.utils.Logx
 import timber.log.Timber
@@ -161,6 +163,13 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     private var activeUid = -1
     private var flags = CapabilityFlags.DefaultFlags
     private var appliedNoLearning: Boolean? = null
+    private val appInputPreferences by lazy { AppInputPreferences(this.context) }
+    private var appPreedit: String? = null
+    private val effectivePreedit get() = appPreedit ?: config.preeditMode
+    @Volatile override var editorContextSession = -1L
+        private set
+    private var contextRequested = false
+    private var appliedContextIdentity: Any? = null
     private var bindingKeys = 0
     private var bindingSelections = 0
     // Written on the owner, read on the caller's dispatcher (select() evaluates its argument
@@ -321,7 +330,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             override val started get() = this@DirectRimeBackend.started
             override val maintenance get() = this@DirectRimeBackend.maintenance
             override val candidateVersion get() = publicationState.candidateVersion
-            override val preeditMode get() = config.preeditMode
+            override val preeditMode get() = effectivePreedit
             override val clientPreeditText get() = clientPreeditCached.toString()
             override fun rawInput(value: Snapshot) = Native.rawInput(value.generation, value.revision)
             override fun restoreClientCursor(generation: Long) {
@@ -397,6 +406,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             keyGate.stop()
         },
         finalize = {
+            clearEditorContext()
             statusHints.clear()
             invalidateDeploymentSettings()
             publishedConfiguration.value = schemaConfigurationRevision
@@ -519,6 +529,12 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         flags = target.flags
         val startedAt = SystemClock.elapsedRealtime()
         val noLearning = directBootMode || flags.flags and CapabilityFlag.PasswordOrSensitive.flag != 0UL
+        // Read the rule once for this binding, before the first frame or key. A fallback
+        // keeps following the live global setting, including changes made while focused.
+        val rule = if (noLearning || forwardsKeysDirectly()) null else appInputPreferences.rule(program)
+        appPreedit = rule?.preedit
+        clearEditorContext()
+        contextRequested = configuredEvoFamily && rule?.editorContext == true
         // Native binding restores Rime's schema/options and can do synchronous I/O.
         // Keep it and the first status read at interactive priority, including failure paths.
         val details = interactivePriority.run {
@@ -533,7 +549,9 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
                 }
             }
             val result = Native.beginInput(
-                generation, program, noLearning, useSingleRimeSession(), startInChineseMode()
+                generation, program, noLearning, useSingleRimeSession(),
+                resetAscii = startInChineseMode() && rule?.options?.containsKey("ascii_mode") != true,
+                initialOptions = rule?.initialOptions()
             )
             val beginDone = SystemClock.elapsedRealtimeNanos()
             val beginTiming = if (BuildConfig.INPUT_DIAGNOSTICS) Native.operationTiming() else null
@@ -569,10 +587,12 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         begin(generation)
     }
     private fun clearBinding(generation: Long) {
+        clearEditorContext()
         assetPrewarmer.invalidate()
         snapshot?.let { if (started) Native.end(it.generation) }
         snapshot = null
         appliedNoLearning = null
+        appPreedit = null
         forwardedKeys.clear()
         statusHints.clear()
         val batch = publicationState.clearBinding(generation)
@@ -624,6 +644,13 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         val newSession = publicationState.isNewSession(value.generation)
         val previousOptions = optionRows
         val optionsChanged = value.ready && value.optionsRevision != optionsRevision
+        if (contextRequested && (newSession || optionsChanged || !value.ready)) {
+            editorContextSession = if (value.ready && Native.allowsEditorContext(value.generation)) value.generation else -1L
+            if (editorContextSession < 0 && appliedContextIdentity != null) {
+                Native.setEditorContext(value.generation, 0, null, null, 0)
+                appliedContextIdentity = null
+            }
+        }
         if (optionsChanged) {
             optionRows = Native.options().toList().chunked(4)
             optionsRevision = value.optionsRevision
@@ -647,10 +674,10 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         } else if (value.preedit.isNotEmpty() || value.commit.isNotEmpty()) {
             statusHints.clear()
         }
-        val client = DirectRimePresentation.clientPreedit(value, config.preeditMode)
+        val client = DirectRimePresentation.clientPreedit(value, effectivePreedit)
         val panel = DirectRimePresentation.inputPanel(
             value,
-            config.preeditMode,
+            effectivePreedit,
             directInput,
             bindingUsable(value),
             statusHints.text,
@@ -667,6 +694,25 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             assetPrewarmer.invalidate()
             requestAssetPrewarm()
         }
+    }
+
+    private fun clearEditorContext() {
+        contextRequested = false
+        editorContextSession = -1L
+        appliedContextIdentity = null
+    }
+
+    private fun applyEditorContext(generation: Long, source: InputEditorContext?) {
+        if (generation != editorContextSession) return
+        val sample = source?.takeIf { it.generation == generation }
+        val text = sample?.text
+        if (appliedContextIdentity === text?.identity) return
+        if (text == null) {
+            Native.setEditorContext(generation, 0, null, null, 0)
+            appliedContextIdentity = null
+        } else if (Native.setEditorContext(generation, sample.id, text.before, text.after, sample.selection.ordinal)) {
+            appliedContextIdentity = text.identity
+        } else appliedContextIdentity = null
     }
 
     private fun requestAssetPrewarm() {
@@ -711,6 +757,7 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
         val statisticsSource = currentCoroutineContext()[InputStatisticsSource]
         val diagnosticTask = if (BuildConfig.INPUT_DIAGNOSTICS)
             currentCoroutineContext()[InputDiagnostics.ServiceTask] else null
+        val editorContext = if (!up && expected == editorContextSession) currentCoroutineContext()[InputEditorContext] else null
         if (maintenance) return
         val queuedAt = if (BuildConfig.INPUT_DIAGNOSTICS) SystemClock.elapsedRealtimeNanos() else 0L
         events.awaitCapacity()
@@ -724,7 +771,10 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
             val collectStatistics = !bypass && shouldCollectStatistics(statisticsSource, previous)
             val wallTime = if (collectStatistics) System.currentTimeMillis() else 0L
             val monotonicTime = if (collectStatistics) SystemClock.elapsedRealtime() else 0L
-            val result = if (bypass) null else interactivePriority.run { Native.key(expected, sym, states.toInt(), up, collectStatistics) }
+            val result = if (bypass) null else interactivePriority.run {
+                if (!up) applyEditorContext(expected, editorContext)
+                Native.key(expected, sym, states.toInt(), up, collectStatistics)
+            }
             val nativeAt = if (BuildConfig.INPUT_DIAGNOSTICS) SystemClock.elapsedRealtimeNanos() else 0L
             if (result != null) {
                 val statistics = if (collectStatistics) statisticsFromResult(statisticsSource!!, previous!!, result, wallTime, monotonicTime) else null
@@ -1020,7 +1070,11 @@ class DirectRimeBackend(context: Context) : InputEngine, FrontendPublicationSnap
     override suspend fun setCapFlags(flags: CapabilityFlags) { onOwner {
         this.flags = flags
         val noLearning = directBootMode || flags.flags and CapabilityFlag.PasswordOrSensitive.flag != 0UL
-        if (noLearning) assetPrewarmer.invalidate()
+        if (noLearning) {
+            appPreedit = null
+            clearEditorContext()
+            assetPrewarmer.invalidate()
+        }
         if (snapshot?.ready == true && appliedNoLearning != noLearning) {
             if (act(18, if (noLearning) 1 else 0)?.ready == true) appliedNoLearning = noLearning
         }

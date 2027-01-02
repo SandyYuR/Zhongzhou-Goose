@@ -65,7 +65,8 @@ public:
                int minLogLevel = 2);
     void stop();
     Snapshot begin(int64_t generation, const std::string& program, bool noLearning = false,
-                   bool reuseAcrossApps = false, bool resetAscii = false);
+                   bool reuseAcrossApps = false, bool resetAscii = false,
+                   const std::vector<std::string>& initialOptions = {});
     Snapshot end(int64_t generation);
     Snapshot key(int64_t generation, int sym, int mask, bool release, bool statistics = false);
     // Candidate/tab indices belong to a particular snapshot, never a later composition.
@@ -78,6 +79,9 @@ public:
     std::vector<std::string> schemas();
     std::vector<std::string> schemaEntries();
     std::vector<std::string> options();
+    bool allowsEditorContext(int64_t generation) const;
+    bool setEditorContext(int64_t generation, uint64_t id, const std::optional<std::string>& before,
+                          const std::optional<std::string>& after, int selection);
     std::vector<std::string> prewarmAssets(Bool (*cancelled)(void*) = nullptr, void* userdata = nullptr);
     bool candidateEditAvailable();
     int candidateEditMask(int64_t generation, int64_t revision, int index, bool global);
@@ -149,6 +153,9 @@ private:
     void readPanel(Snapshot& result) noexcept;
     void clearSession();
     void bindSession(bool noLearning, bool reuse, bool resetAscii = false);
+    void applyAppOptions(const std::vector<std::string>& initialOptions);
+    bool openCurrentSchema(RimeConfig& config) const;
+    void respectSchemaResets();
     void configureLog(bool enable);
     void prepareCodeChoices();
     void clearCodeChoices();
@@ -218,6 +225,8 @@ private:
     int64_t generation_ = 0, revision_ = 0, tabsRevision_ = 0;
     int64_t sessionsCreated_ = 0, sessionsReused_ = 0, sessionsEnded_ = 0;
     std::string sessionProgram_;
+    std::map<std::string, bool> appOptionBaseline_;
+    bool editorContextSet_ = false;
     std::string shared_, user_, version_;
     int minLogLevel_ = 2;
     std::vector<Tab> tabs_;

@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 interface InputEngine : FcitxAPI, FcitxLifecycleOwner {
     /** Dispatcher for the ordered service consumer and its interactive jobs. */
     val interactiveDispatcher: CoroutineDispatcher? get() = null
+    /** Only this opt-in, non-sensitive generation may ask its host for text around the caret. */
+    val editorContextSession: Long get() = -1L
     fun start()
     fun stop()
     /** Invalidate input immediately and queue native shutdown without blocking the caller. */

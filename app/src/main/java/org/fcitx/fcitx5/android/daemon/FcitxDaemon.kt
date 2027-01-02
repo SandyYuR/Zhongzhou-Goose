@@ -129,6 +129,7 @@ object FcitxDaemon {
     private val fcitxImpl by lazy { InputEngineApi(engine) }
 
     val currentInputSession get() = engine.inputSession
+    val editorContextSession get() = engine.editorContextSession
     fun prepareInputSession(generation: Long, program: String, flags: CapabilityFlags, needsRime: Boolean) =
         engine.prepareInputSession(generation, program, flags, needsRime)
     fun requireInputSession(): Boolean = engine.requireInputSession(engine.inputSession)

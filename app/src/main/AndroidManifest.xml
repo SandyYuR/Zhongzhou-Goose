@@ -106,6 +106,10 @@
             android:exported="false"
             android:label="@string/rime_engine_variants_title" />
         <activity
+            android:name=".ui.main.settings.im.AppInputActivity"
+            android:exported="false"
+            android:label="@string/app_input_title" />
+        <activity
             android:name=".ui.main.settings.im.RimeUserDictionariesActivity"
             android:exported="false"
             android:label="@string/user_dictionaries" />

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_input_title">按应用设置输入方式</string>
+    <string name="app_input_summary">为指定应用选择中英文、标点、全半角和预编辑方式</string>
+    <string name="app_input_package">应用包名</string>
+    <string name="app_input_package_help">例如 bin.mt.plus，可在目标应用的输入框中通过编辑器信息查看包名。</string>
+    <string name="app_input_invalid_package">请输入完整的应用包名，例如 bin.mt.plus</string>
+    <string name="app_input_edit">设置输入方式</string>
+    <string name="app_input_rules">已设置的应用</string>
+    <string name="app_input_recent">从最近输入的应用选择</string>
+    <string name="app_input_remember">记住最近输入的包名</string>
+    <string name="app_input_remember_summary">仅在本次运行期间保留最近 12 个普通输入框所属的包名。关闭即清空。</string>
+    <string name="app_input_no_recent">到其他应用输入后，可在这里选择包名。</string>
+    <string name="app_input_clear">清空最近记录</string>
+    <string name="app_input_rule_hint">下次开始输入时生效。跟随全局的选项由输入法或方案决定。</string>
+    <string name="app_input_context">EVO 编辑器上下文</string>
+    <string name="app_input_context_summary">允许当前 EVO 引擎（含外置变体）使用光标两侧各最多 32 个 UTF-16 单元，辅助判断英文空格和符号。密码和隐私输入框自动跳过。</string>
+    <string name="app_input_language">初始输入状态</string>
+    <string name="app_input_punct">初始标点</string>
+    <string name="app_input_width">初始字宽</string>
+    <string name="app_input_extra">其他方案开关（可选）</string>
+    <string name="app_input_extra_help">只应用方案声明的布尔开关。每行一项，例如 simplification=1，0 表示关闭。</string>
+    <string name="app_input_extra_error">请检查开关名和重复项。每行填写 名称=1 或 名称=0，最多 29 项。</string>
+    <string name="app_input_extra_count">%1$d 个方案开关</string>
+    <string name="app_input_option_summary">%1$s · %2$s</string>
+    <string-array name="app_input_languages">
+        <item>@string/rime_keyboard_follow_global</item><item>中文</item><item>英文</item>
+    </string-array>
+    <string-array name="app_input_punctuations">
+        <item>@string/rime_keyboard_follow_global</item><item>中文标点</item><item>英文标点</item>
+    </string-array>
+    <string-array name="app_input_widths">
+        <item>@string/rime_keyboard_follow_global</item><item>半角</item><item>全角</item>
+    </string-array>
+    <item type="id" name="app_input_language_value" />
+    <item type="id" name="app_input_punct_value" />
+    <item type="id" name="app_input_width_value" />
+    <item type="id" name="app_input_preedit_value" />
+    <item type="id" name="app_input_extra_value" />
+</resources>

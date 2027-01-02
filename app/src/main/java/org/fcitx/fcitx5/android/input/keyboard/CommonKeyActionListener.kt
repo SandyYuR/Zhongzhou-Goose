@@ -214,10 +214,10 @@ class CommonKeyActionListener :
                 service.backspaceBoundaryGuard.onUserKeyAction()
             }
             when (action) {
-                is FcitxKeyAction -> service.postFcitxKeyJob {
+                is FcitxKeyAction -> service.postFcitxKeyJob(action.up) {
                     sendKey(action.act, action.states.states, action.code, action.up)
                 }
-                is SymAction -> service.postFcitxKeyJob {
+                is SymAction -> service.postFcitxKeyJob(action.up) {
                     sendKey(action.sym, action.states, up = action.up)
                 }
                 is CommitAction -> service.commitLiteralTextOrdered(action.text, calculatorKey = action.calculatorKey)

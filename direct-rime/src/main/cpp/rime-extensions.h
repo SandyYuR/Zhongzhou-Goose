@@ -148,6 +148,23 @@ typedef struct rime_deployment_result_t {
 } RimeDeploymentResult;
 #endif
 
+#ifndef RIME_EVO_EDITOR_CONTEXT
+// Keep the public ABI available when building with the ordinary librime SDK.
+enum RimeEditorSelection {
+    RIME_EDITOR_SELECTION_UNKNOWN, RIME_EDITOR_SELECTION_CARET, RIME_EDITOR_SELECTION_RANGE,
+};
+struct RimeEditorContext {
+    int data_size;
+    uint64_t id;
+    RimeStringSlice text_before;
+    RimeStringSlice text_after;
+    RimeEditorSelection selection;
+};
+#else
+static_assert(offsetof(RimeApi, set_editor_context) == direct_rime::rimeApiExtensionBase() +
+              direct_rime::kEvoSetEditorContext * sizeof(void*));
+#endif
+
 #ifndef RIME_EVO_PANEL
 // ABI of librime-evo eab6b401. External engines may be newer than the build SDK.
 #define RIME_PANEL_ENABLED 1
@@ -244,7 +261,7 @@ struct EvoApi {
     void (*free_code_choice_graph)(RimeCodeChoiceGraph*);
     Bool (*set_input_with_caret)(RimeSessionId, const char*, size_t);
     Ptr set_log_handler;
-    Ptr set_editor_context;
+    Bool (*set_editor_context)(RimeSessionId, const RimeEditorContext*);
     Bool (*configure_panel)(RimeSessionId, int);
     const RimePanelSnapshot* (*get_panel_snapshot)(RimeSessionId);
     void (*free_panel_snapshot)(const RimePanelSnapshot*);

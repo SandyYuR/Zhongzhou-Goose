@@ -343,6 +343,11 @@ object SettingsSearchIndex {
             route = SettingsRoute.RimeDataUpdates, preferenceKey = "rime_clean_deploy"
         ),
         SettingsSearchEntry(
+            R.string.app_input_title, P_INPUT,
+            listOf("应用偏好", "应用专属", "按应用", "包名", "中英文", "全半角", "标点", "预编辑", "EVO 编辑器上下文", "app", "package"),
+            activityClass = org.fcitx.fcitx5.android.ui.main.settings.im.AppInputActivity::class.java
+        ),
+        SettingsSearchEntry(
             R.string.direct_rime_preedit_mode, P_INPUT, listOf("preedit", "候选预览", "编码"),
             route = groupRoute(SettingsGroupSpecs.ID_INPUT), preferenceKey = "PreeditMode"
         ),

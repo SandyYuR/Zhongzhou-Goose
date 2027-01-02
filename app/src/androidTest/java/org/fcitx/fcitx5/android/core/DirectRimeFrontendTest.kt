@@ -33,6 +33,8 @@ import org.fcitx.fcitx5.android.core.engine.RimeEngineSelection
 import org.fcitx.fcitx5.android.core.engine.RimeEngineStore
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.BundledPresets
+import org.fcitx.fcitx5.android.data.prefs.AppInputPreferences
+import org.fcitx.fcitx5.android.data.prefs.AppInputRule
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.theme.IconTheme
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
@@ -555,6 +557,39 @@ engine:
             }
         } finally {
             instrumentation.runOnMainSync { preference.setValue(previous) }
+        }
+    }
+
+    @Test fun appInputRuleOnlyOverridesTheMatchingEditorsInitialMode(): Unit = runBlocking {
+        org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
+        val rules = AppInputPreferences(context)
+        val app = "frontend.rule.test"
+        val saved = rules.rule(app)
+        val keyboard = AppPrefs.getInstance().keyboard
+        val singleSession = keyboard.useSingleRimeSession.getValue()
+        val startChinese = keyboard.startInChineseMode.getValue()
+        try {
+            instrumentation.runOnMainSync {
+                keyboard.useSingleRimeSession.setValue(true)
+                keyboard.startInChineseMode.setValue(false)
+                rules.save(app, AppInputRule(options = mapOf("ascii_mode" to true)))
+            }
+            connection.runOnReady {
+                startInputSession(invalidateInputSession(), app)
+                expectRimeState("direct_smoke", ascii = true)
+                startInputSession(invalidateInputSession(), "$app.other")
+                expectRimeState("direct_smoke", ascii = false)
+                startInputSession(invalidateInputSession(), app)
+                expectRimeState("direct_smoke", ascii = true)
+                toggleIme()
+                expectRimeState("direct_smoke", ascii = false)
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                rules.save(app, saved ?: AppInputRule())
+                keyboard.startInChineseMode.setValue(startChinese)
+                keyboard.useSingleRimeSession.setValue(singleSession)
+            }
         }
     }
 

@@ -348,9 +348,35 @@ extern "C" JNIEXPORT jobject JNICALL JNI_METHOD(begin)(JNIEnv* env, jobject, jlo
     try { return snapshot(env, instance().begin(generation, string(env, program))); }
     catch (const std::exception& e) { error(env, e); return nullptr; }
 }
-extern "C" JNIEXPORT jobject JNICALL JNI_METHOD(beginInput)(JNIEnv* env, jobject, jlong generation, jstring program, jboolean noLearning, jboolean reuseAcrossApps, jboolean resetAscii) {
-    try { return snapshot(env, instance().begin(generation, string(env, program), noLearning, reuseAcrossApps, resetAscii)); }
+extern "C" JNIEXPORT jobject JNICALL JNI_METHOD(beginInput)(
+        JNIEnv* env, jobject, jlong generation, jstring program, jboolean noLearning,
+        jboolean reuseAcrossApps, jboolean resetAscii, jobjectArray initialOptions) {
+    try {
+        std::vector<std::string> options;
+        if (initialOptions && !noLearning) {
+            const auto count = env->GetArrayLength(initialOptions);
+            for (jsize i = 0; i < count; ++i) {
+                LocalRef<jstring> value(env, static_cast<jstring>(env->GetObjectArrayElement(initialOptions, i)));
+                if (env->ExceptionCheck()) return nullptr;
+                if (value) options.push_back(string(env, value.get()));
+            }
+        }
+        return snapshot(env, instance().begin(generation, string(env, program), noLearning,
+                                               reuseAcrossApps, resetAscii, options));
+    }
     catch (const std::exception& e) { error(env, e); return nullptr; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(allowsEditorContext)(JNIEnv* env, jobject, jlong generation) {
+    try { return instance().allowsEditorContext(generation); }
+    catch (const std::exception& e) { error(env, e); return false; }
+}
+extern "C" JNIEXPORT jboolean JNICALL JNI_METHOD(setEditorContext)(
+        JNIEnv* env, jobject, jlong generation, jlong id, jstring before, jstring after, jint selection) {
+    try {
+        const auto left = before ? std::make_optional(string(env, before)) : std::nullopt;
+        const auto right = after ? std::make_optional(string(env, after)) : std::nullopt;
+        return instance().setEditorContext(generation, static_cast<uint64_t>(id), left, right, selection);
+    } catch (const std::exception& e) { error(env, e); return false; }
 }
 extern "C" JNIEXPORT jlongArray JNICALL JNI_METHOD(sessionStats)(JNIEnv* env, jobject) {
     try {

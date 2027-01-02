@@ -1830,6 +1830,123 @@ void testStartInChineseResetsRestoredAscii() {
     CHECK(!value.ascii && f.savedOptions["var/option/ascii_mode"] && f.userConfigWrites == 5);
     engine.stop();
 }
+void testEditorContextIsBoundedAndScoped() {
+    f = {};
+    auto a = api();
+    rimeApiClearExtensions(&a);
+    rimeApiSetHandler(&a, kEvoGetCodeChoices,
+        [](RimeSessionId, RimeCodeChoice**, size_t*) -> Bool { return False; });
+    rimeApiSetHandler(&a, kEvoFreeCodeChoices, [](RimeCodeChoice*, size_t) {});
+    rimeApiSetHandler(&a, kEvoEditCandidate,
+        [](RimeSessionId, size_t, Bool, const char*) -> Bool { return False; });
+    static int calls, clears;
+    calls = clears = 0;
+    rimeApiSetHandler(&a, kEvoSetEditorContext, [](RimeSessionId id, const RimeEditorContext* ctx) -> Bool {
+        CHECK(id == 7);
+        if (!ctx) { ++clears; return True; }
+        ++calls;
+        if (ctx->id == 7) {
+            CHECK(ctx->selection == RIME_EDITOR_SELECTION_CARET);
+            CHECK(std::string(ctx->text_before.str, ctx->text_before.length) == "abc");
+            CHECK(ctx->text_after.str && ctx->text_after.length == 0);
+        } else {
+            CHECK(!ctx->text_before.str && !ctx->text_after.str);
+        }
+        return True;
+    });
+    Engine engine(&a);
+    engine.start("shared", "user");
+    engine.begin(1, "app.one");
+    CHECK(engine.allowsEditorContext(1));
+    CHECK(engine.setEditorContext(1, 7, "abc", "", 1));
+    CHECK(engine.setEditorContext(1, 8, "no selection contents", "", 2));
+    CHECK(engine.setEditorContext(1, 9, std::string(257, 'x'), std::nullopt, 1));
+    f.noLearning = true;
+    CHECK(!engine.allowsEditorContext(1));
+    CHECK(!engine.setEditorContext(1, 10, "ignored", "", 1));
+    CHECK(clears == 1);
+    f.noLearning = false;
+    CHECK(engine.setEditorContext(1, 7, "abc", "", 1));
+    engine.begin(2, "app.two", false, true);
+    CHECK(clears == 2 && !engine.setEditorContext(1, 7, "abc", "", 1));
+    f.privateMode = true;
+    CHECK(!engine.allowsEditorContext(2));
+    CHECK(!engine.setEditorContext(2, 7, "abc", "", 1));
+    engine.begin(3, "password", true, true);
+    CHECK(!engine.allowsEditorContext(3));
+    CHECK(!engine.setEditorContext(3, 7, "abc", "", 1));
+    CHECK(calls == 4);
+    engine.stop();
+}
+void testScopedAppOptions() {
+    f = {}; f.saveOptions = {"ascii_mode", "ascii_punct"};
+    auto a = api(); Engine engine(&a); engine.start("shared", "user");
+    auto first = engine.begin(1, "chat.app", false, true);
+    CHECK(!first.ascii);
+    const auto work = engine.begin(2, "work.app", false, true, false,
+                                   {"ascii_mode", "_no_learning", "private_mode", "undeclared"});
+    CHECK(work.ascii && !f.noLearning && !f.privateMode && f.userConfigWrites == 0);
+    CHECK(!engine.begin(3, "chat.app", false, true).ascii && f.created == 1);
+    CHECK(engine.begin(4, "work.app", false, true, false, {"ascii_mode"}).ascii);
+    engine.end(4);
+    CHECK(!engine.begin(5, "chat.app", false, true).ascii && f.userConfigWrites == 0);
+    CHECK(!engine.begin(6, "work.app", true, true, false, {"ascii_mode", "!private_mode"}).ascii);
+    CHECK(f.privateMode && f.noLearning && f.userConfigWrites == 0);
+    engine.stop();
+}
+void testAppLanguageOverrideYieldsToStandaloneShift() {
+    for (bool composing : {false, true}) {
+        f = {};
+        auto a = api();
+        Engine engine(&a);
+        engine.start("shared", "user");
+        CHECK(engine.begin(1, "work.app", false, true, false, {"ascii_mode"}).ascii);
+        f.rawInput = composing ? "ni" : "";
+        for (int i = 0; i < 2; ++i) {
+            engine.key(1, 0xffe1, 0, false);
+            f.runtimeOptionOnNextKey = true;
+            CHECK(engine.key(1, 0xffe1, 0, true).ascii == (i == 1));
+        }
+        CHECK(engine.begin(2, "chat.app", false, true).ascii == !composing);
+        CHECK(f.created == 1 && f.userConfigWrites == 0);
+        engine.stop();
+    }
+}
+
+void testAppDefaultsYieldToUserSwitchesAndSchemaResets() {
+    for (const bool shortcut : {false, true}) {
+        f = {};
+        f.genericInputOptions = true;
+        f.inputOptions = {{"full_shape", "width"}, {"ascii_punct", "punct"}};
+        f.schemaValues["switches/@0/name"] = "full_shape";
+        auto a = candidateSequenceApi();
+        a.config_list_size = [](RimeConfig*, const char* key) -> size_t {
+            return !std::strcmp(key, "switches") ? 1 : 0;
+        };
+        Engine engine(&a);
+        engine.start("shared", "user");
+        const auto work = engine.begin(1, "work.app", false, true, false, {"full_shape", "ascii_punct"});
+        CHECK(f.inputTypeValues["full_shape"] && f.inputTypeValues["ascii_punct"]);
+        // The second schema resets full_shape to its existing value. ascii_punct is inherited.
+        f.schemaValues["switches/@0/reset"] = "1";
+        if (shortcut) {
+            f.schema = "next";
+            f.callback(f.context, 7, "schema", "next");
+            engine.key(1, 'a', 0, false);
+        } else {
+            CHECK(engine.action(1, work.revision, 3, 0, "next").handled);
+        }
+        engine.begin(2, "other.app", false, true);
+        CHECK(f.inputTypeValues["full_shape"] && !f.inputTypeValues["ascii_punct"]);
+        auto value = engine.begin(3, "work.app", false, true, false, {"ascii_mode"});
+        CHECK(value.ascii);
+        value = engine.action(3, value.revision, 6, 0, "");
+        CHECK(!value.ascii);
+        CHECK(engine.action(3, value.revision, 6, 0, "").ascii);
+        CHECK(engine.begin(4, "other.app", false, true).ascii);
+        engine.stop();
+    }
+}
 void testSchemaPrivacySurvivesOrdinaryEditors() {
     f = {}; f.schemaPrivateByDefault = true; f.saveOptions = {"private_mode"};
     auto a = api(); Engine engine(&a); engine.start("shared", "user");
@@ -2438,6 +2555,10 @@ int main(int argc, char** argv) {
         }
         if (argc != 1) { std::cerr << "usage: engine-test [--statistics|--stroke]\n"; return 2; }
         testSchemaPrivacySurvivesOrdinaryEditors(); testStartInChineseResetsRestoredAscii();
+        testScopedAppOptions();
+        testAppLanguageOverrideYieldsToStandaloneShift();
+        testAppDefaultsYieldToUserSwitchesAndSchemaResets();
+        testEditorContextIsBoundedAndScoped();
         testStrokeContract();
         testEvoNativeExtensions();
         testSupplementaryConfigsSkipSuccessfulDeployment();

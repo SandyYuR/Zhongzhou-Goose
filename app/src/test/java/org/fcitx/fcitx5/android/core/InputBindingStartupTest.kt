@@ -12,6 +12,9 @@ import org.fcitx.directrime.Snapshot
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.R
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.prefs.AppInputPreferences
+import org.fcitx.fcitx5.android.data.prefs.AppInputRule
+import org.fcitx.fcitx5.android.input.InputEditorContext
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.After
 import org.junit.Assert.*
@@ -233,6 +236,59 @@ class InputBindingStartupTest {
         } finally {
             singleSession.setValue(true)
         }
+    }
+
+    @Test fun appRulesUseTheCurrentBindingAndYieldToSensitiveEditors() = runBlocking {
+        val prefs = AppInputPreferences(RuntimeEnvironment.getApplication())
+        prefs.save("work.app", AppInputRule("ComposingText", mapOf("ascii_mode" to true, "full_shape" to false)))
+        AppPrefs.getInstance().keyboard.startInChineseMode.setValue(true)
+        createBackend()
+        bind("work.app")
+        assertEquals(listOf("ascii_mode", "!full_shape"), BindingNativeShadow.lastInitialOptions)
+        assertFalse(BindingNativeShadow.lastResetAscii)
+        backend.sendKey('N', 1u, 0, false, 1)
+        assertEquals("N", backend.clientPreeditCached.toString())
+        assertTrue(backend.inputPanelCached.preedit.isEmpty())
+
+        bind("work.app.other")
+        assertTrue(BindingNativeShadow.lastInitialOptions.isEmpty())
+        assertTrue(BindingNativeShadow.lastResetAscii)
+        backend.sendKey('N', 1u, 0, false, 1)
+        assertTrue(backend.clientPreeditCached.isEmpty())
+        assertEquals("N", backend.inputPanelCached.preedit.toString())
+        bind("work.app", CapabilityFlags(CapabilityFlag.Sensitive))
+        assertTrue(BindingNativeShadow.lastInitialOptions.isEmpty())
+        assertTrue(BindingNativeShadow.noLearning)
+    }
+
+    @Test fun editorContextNeedsAppConsentAnEvoEndpointAndTheSameOrdinarySession() = runBlocking {
+        val prefs = AppInputPreferences(RuntimeEnvironment.getApplication())
+        prefs.save("work.app", AppInputRule(editorContext = true))
+        createBackend()
+        bind("work.app")
+        assertEquals(-1L, backend.editorContextSession)
+        ReflectionHelpers.setField(backend, "configuredEvoFamily", true)
+        bind("work.app")
+        assertEquals(-1L, backend.editorContextSession)
+        BindingNativeShadow.acceptEditorContext = true
+        bind("work.app")
+        val session = backend.inputSession
+        assertEquals(session, backend.editorContextSession)
+        val captured = InputEditorContext(session, 1, InputEditorContext.Selection.Caret).apply {
+            text = InputEditorContext.Text("x", "y")
+        }
+        suspend fun type() = withContext(captured) { backend.sendKey('N', 1u, 0, false, 1) }
+        type()
+        type()
+        assertEquals(listOf(1L), BindingNativeShadow.contextUpdates)
+        captured.text = null
+        type()
+        assertEquals(listOf(1L, 0L), BindingNativeShadow.contextUpdates)
+        bind("other.app")
+        assertEquals(-1L, backend.editorContextSession)
+        bind("work.app", CapabilityFlags(CapabilityFlag.Password))
+        assertEquals(-1L, backend.editorContextSession)
+        assertEquals(listOf(1L, 0L), BindingNativeShadow.contextUpdates)
     }
 
     @Test fun startInChineseModeResetsReusedAndRestoredAscii() = runBlocking {
@@ -478,6 +534,10 @@ internal class BindingNativeShadow : NativeTestDelegate {
         var failOptions = false
         var initialSchema = "initial"
         var initialAscii = false
+        var lastInitialOptions = emptyList<String>()
+        var lastResetAscii = false
+        var acceptEditorContext = false
+        val contextUpdates = mutableListOf<Long>()
         var created = 0L
         var reused = 0L
         private var generation = 0L
@@ -490,6 +550,8 @@ internal class BindingNativeShadow : NativeTestDelegate {
 
         fun reset() {
             calls.clear(); gate = 0; noLearning = false; failOptions = false
+            acceptEditorContext = false
+            contextUpdates.clear()
             initialSchema = "initial"; initialAscii = false
             created = 0; reused = 0; generation = 0; revision = 0; schema = "initial"; ascii = false
             preedit = ""; currentProgram = ""; inlineAscii = false
@@ -506,7 +568,20 @@ internal class BindingNativeShadow : NativeTestDelegate {
     }
 
     override fun sessionStats() = longArrayOf(created, reused, 0)
+    override fun allowsEditorContext(generation: Long) = acceptEditorContext
+    override fun setEditorContext(generation: Long, id: Long, before: String?, after: String?, selection: Int): Boolean {
+        check(generation == Companion.generation)
+        check(if (id == 0L) before == null && after == null else before == "x" && after == "y")
+        contextUpdates += id
+        return true
+    }
     override fun operationTiming() = LongArray(16)
+    override fun beginInput(value: Long, program: String, sensitive: Boolean, reuseAcrossApps: Boolean,
+                            resetAscii: Boolean, initialOptions: Array<String>?): Snapshot {
+        lastInitialOptions = initialOptions.orEmpty().toList()
+        lastResetAscii = resetAscii
+        return beginInput(value, program, sensitive, reuseAcrossApps, resetAscii)
+    }
     override fun beginInput(value: Long, program: String, sensitive: Boolean, reuseAcrossApps: Boolean): Snapshot =
         beginInput(value, program, sensitive, reuseAcrossApps, resetAscii = false)
     override fun beginInput(value: Long, program: String, sensitive: Boolean, reuseAcrossApps: Boolean, resetAscii: Boolean): Snapshot {

@@ -97,6 +97,7 @@ import org.fcitx.fcitx5.android.data.InputFeedbacks
 import org.fcitx.fcitx5.android.data.stats.InputStats
 import org.fcitx.fcitx5.android.data.stats.StatsLayout
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
+import org.fcitx.fcitx5.android.data.prefs.AppInputPreferences
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesMode
 import org.fcitx.fcitx5.android.input.candidates.floating.FloatingCandidatesPosition
 import org.fcitx.fcitx5.android.data.prefs.ManagedPreference
@@ -232,6 +233,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     internal val stickyModifiers = StickyModifierController()
 
     private fun endEditorWork() {
+        surroundings.invalidate()
         textProcessing.detach()
         statisticsStore?.endSession()
         jsAppDismiss?.invoke()
@@ -388,8 +390,43 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         )
     }
     private var capabilityFlags = CapabilityFlags.DefaultFlags
+    private val appInputPreferences by lazy { AppInputPreferences(this) }
+    private var recordedEditor = -1
+    private val surroundings = EditorContextReader()
+
+    private fun noteInput() {
+        RecentInput.mark()
+        if (Looper.myLooper() != Looper.getMainLooper() || recordedEditor == inputSessionGeneration ||
+            isPrivateEditor || !editorSession.isActive) return
+        val info = currentInputEditorInfo ?: return
+        if (info.isTypeNull()) return
+        recordedEditor = inputSessionGeneration
+        appInputPreferences.remember(info.packageName.orEmpty(), capabilityFlags)
+    }
 
     private val selection = CursorTracker()
+
+    private fun acceptsEditorContext(generation: Long): Boolean =
+        generation == FcitxDaemon.editorContextSession && FcitxDaemon.isCurrentInputSession(generation) &&
+            !isPrivateEditor && canUseTextProcessing() && !textProcessing.needsOrderedKeys && !speechPreviewComposing
+
+    private fun captureEditorContext(generation: Long, initial: EditorInfo? = null): InputEditorContext? {
+        if (Looper.myLooper() != Looper.getMainLooper() || !acceptsEditorContext(generation)) return null
+        val connection = applicationInputConnection ?: return null
+        if (composing.isNotEmpty() || backspaceGuardPanelPreeditNotEmpty) {
+            return surroundings.existing(generation, connection)
+        }
+        val (start, end) = selection.latest
+        return surroundings.capture(lifecycleScope, generation, connection, start, end, initial) {
+            acceptsEditorContext(generation) && applicationInputConnection === connection &&
+                composing.isEmpty() && !backspaceGuardPanelPreeditNotEmpty && selection.latest.rangeEquals(start, end)
+        }
+    }
+
+    private fun prefetchEditorContext(generation: Long, initial: EditorInfo? = null) {
+        if (generation != FcitxDaemon.editorContextSession) return
+        lifecycleScope.launch(Dispatchers.Main.immediate) { captureEditorContext(generation, initial) }
+    }
 
     private val isPrivateEditor: Boolean
         get() = capabilityFlags.flags and CapabilityFlag.PasswordOrSensitive.flag != 0UL ||
@@ -673,6 +710,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private fun postFcitxKeyJobWithTicket(
         category: String,
+        release: Boolean = false,
         block: suspend FcitxAPI.(org.fcitx.fcitx5.android.core.InputKeyGate.Ticket) -> Unit
     ): Job {
         // Showing an inherited keyboard window on a TYPE_NULL/non-editor focus
@@ -684,14 +722,23 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         val ticket = FcitxDaemon.captureInputKey() ?: return Job().apply { complete() }
         val statisticsSource = captureStatisticsSource(ticket.generation)
         val orderedText = textProcessing.needsOrderedKeys
+        if (!release) {
+            if (orderedText) RecentInput.mark() else noteInput()
+        }
+        val context = if (category == "key" && !release && !orderedText) captureEditorContext(ticket.generation) else null
+        val source = when {
+            context == null -> statisticsSource
+            statisticsSource == null -> context
+            else -> statisticsSource + context
+        }
         return postFcitxJob(category, if (orderedText || category == "literal") null else fcitx.interactiveDispatcher) {
             if (FcitxDaemon.canDeliverInputKey(ticket)) {
                 // Text capture awaits Main's editor delivery outside the native owner.
                 // This remains the same FIFO, admission ticket and single native owner.
                 val api = if (orderedText) textProcessing.orderedApi(this) else this
                 if (orderedText) awaitTextProcessingEvents(this)
-                if (statisticsSource == null) block(api, ticket)
-                else withContext(statisticsSource) { block(api, ticket) }
+                if (source == null) block(api, ticket)
+                else withContext(source) { block(api, ticket) }
                 if (orderedText) awaitTextProcessingEvents(this)
             }
         }.also { job -> job.invokeOnCompletion { failure ->
@@ -700,7 +747,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         } }
     }
 
-    fun postFcitxKeyJob(block: suspend FcitxAPI.() -> Unit): Job = postFcitxKeyJob("key", block)
+    fun postFcitxKeyJob(up: Boolean = false, block: suspend FcitxAPI.() -> Unit): Job =
+        postFcitxKeyJobWithTicket("key", release = up) { block() }
 
     /** Literal keys, clipboard text and final voice results share the admitted input FIFO. */
     fun commitLiteralTextOrdered(
@@ -745,8 +793,10 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         }.also { job -> job.invokeOnCompletion { onResult?.invoke(accepted) } }
     }
 
-    internal fun postTextProcessingJob(block: suspend FcitxAPI.() -> Unit): Job =
-        postFcitxKeyJob("text-processing", block)
+    internal fun postTextProcessingJob(block: suspend FcitxAPI.() -> Unit): Job {
+        surroundings.invalidate()
+        return postFcitxKeyJob("text-processing", block)
+    }
 
     /** A marker in the same native event FIFO confirms that every earlier effect reached Main. */
     internal suspend fun awaitTextProcessingEvents(api: FcitxAPI) {
@@ -1077,6 +1127,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             startInputSession(engineGeneration, program)
             setCapFlags(flags)
             if (shouldFocus) focus(true)
+            prefetchEditorContext(engineGeneration)
             refreshIdleDateAfterFocus(inputSessionGeneration)
         }
     }
@@ -1182,7 +1233,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 backspaceBoundaryGuard.onCommit()
                 val mainEditor = jsAppInputConnection == null
                 val requestResult = androidx.tracing.trace("rime.direct.commit") {
-                    dispatchCommitText(event.data.text, event.data.cursor)
+                    dispatchCommitText(event.data.text, event.data.cursor, fromEngine = true)
                 }
                 recordStatisticsCommit(event, mainEditor && requestResult == CommitRequestResult.REQUEST_ACCEPTED)
                 if (requestResult == CommitRequestResult.NO_CONNECTION || requestResult == CommitRequestResult.REQUEST_REJECTED)
@@ -1238,6 +1289,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                     // KeyEvent from physical keyboard (or input method engine forwardKey)
                     // use cached event if available
                     cachedKeyEvents.remove(it.timestamp)?.let { keyEvent ->
+                        if (keyEvent.action == KeyEvent.ACTION_DOWN) surroundings.onForwardedKey(keyEvent.keyCode)
                         /**
                          * intercept the KeyEvent which would cause the default [android.text.method.QwertyKeyListener]
                          * to show a Gingerbread-style CharacterPickerDialog
@@ -1337,6 +1389,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private fun handleDeleteSurrounding(before: Int, after: Int) {
         val ic = currentInputConnection ?: return
+        surroundings.invalidate()
         if (jsAppInputConnection == null && before > 0) {
             selection.predictOffset(-before)
         }
@@ -1348,6 +1401,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     private fun handleBackspaceKey() {
+        surroundings.invalidate()
         // 退格保护：到达这里说明引擎没有消费这次退格。
         // - 有码可删时 Rime 会 accept，根本走不到这里；
         // - "删空之后紧接着的这次"由 guard 吞掉（桌面 Lua 吃掉的那一次）；
@@ -1363,6 +1417,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun handleBackspaceDirectly() {
+        surroundings.invalidate()
         // A backspace during dictation edits the composing region the preview lives in. Turn
         // the preview permanent first, so the deletion hits real text and the session's
         // committed prefix stays in step with the editor.
@@ -1432,6 +1487,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     private fun handleArrowKey(keyCode: Int) {
+        surroundings.invalidate()
         if (jsAppInputConnection != null) { sendDownUpKeyEvents(keyCode); return }
         val ic = currentInputConnection ?: run {
             sendDownUpKeyEvents(keyCode)
@@ -1471,6 +1527,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun commitText(text: String, cursor: Int = -1) {
+        noteInput()
         if (textProcessing.needsOrderedKeys) commitLiteralTextOrdered(text, cursor)
         else dispatchCommitText(text, cursor)
     }
@@ -1487,7 +1544,8 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             !org.fcitx.fcitx5.android.FcitxApplication.getInstance().isDirectBootMode &&
             !prefs.advanced.disableAnimation.getValue()
 
-    private fun dispatchCommitText(text: String, cursor: Int): CommitRequestResult {
+    private fun dispatchCommitText(text: String, cursor: Int, fromEngine: Boolean = false): CommitRequestResult {
+        surroundings.invalidate(discontinuity = !fromEngine)
         // A keyboard/Rime commit while a speech preview is composing accepts the preview;
         // otherwise the commit would replace the composing region and delete the preview.
         acceptSpeechPreview()
@@ -1537,6 +1595,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun setVoiceComposingText(text: String) {
+        surroundings.invalidate()
         if (textProcessing.voice(text, final = false)) return
         val ic = currentInputConnection ?: return
         if (text.isBlank()) return
@@ -1587,6 +1646,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      * keyboard input accepts it instead of replacing it.
      */
     fun setSpeechComposingText(text: String) {
+        surroundings.invalidate()
         if (textProcessing.voice(text, final = false)) return
         val ic = currentInputConnection ?: return
         if (text.isBlank()) return
@@ -1730,6 +1790,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
 
     private fun sendDownKeyEvent(eventTime: Long, keyEventCode: Int, metaState: Int = 0) {
         val ic = currentInputConnection ?: return
+        surroundings.onForwardedKey(keyEventCode)
         val scanCode = getCachedScancode(keyEventCode)
         ic.sendKeyEvent(
             KeyEvent(
@@ -1774,6 +1835,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun deleteSelection() {
+        surroundings.invalidate()
         if (textProcessing.directBackspace(selectionOnly = true)) return
         if (jsAppInputConnection != null) {
             (jsAppInputConnection as? JsAppInputConnection)?.deleteSelection()
@@ -1851,6 +1913,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun applySelectionOffset(offsetStart: Int, offsetEnd: Int = 0) {
+        surroundings.invalidate()
         if (jsAppInputConnection != null) {
             (jsAppInputConnection as? JsAppInputConnection)?.offsetSelection(offsetStart, offsetEnd)
             return
@@ -1941,6 +2004,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     fun cancelSelection() {
+        surroundings.invalidate()
         if (jsAppInputConnection != null) {
             (jsAppInputConnection as? JsAppInputConnection)?.cancelSelection()
             return
@@ -2017,6 +2081,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onWindowHidden() {
+        surroundings.invalidate()
         toolbarFolderPopup.dismiss()
         textProcessing.detach()
         inputView?.clearTypingEffects()
@@ -2185,7 +2250,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }
             val adjustedSym = adjustAlphabetSymForCaps(sym, states)
             val up = forwardedEvent.action == KeyEvent.ACTION_UP
-            postFcitxKeyJob {
+            postFcitxKeyJob(up) {
                 sendKey(adjustedSym, states, forwardedEvent.scanCode, up, timestamp)
             }
             return true
@@ -2338,6 +2403,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
      * shortcuts and modifier-composed macros carry the correct metaState to the app.
      */
     public fun sendSimulatedKeyEventOrFallback(keyCode: Int, isDown: Boolean) {
+        if (isDown) surroundings.onForwardedKey(keyCode)
         val action = if (isDown) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP
         updateSimulatedModifierCount(keyCode, action)
         val eventTime = SystemClock.uptimeMillis()
@@ -2497,6 +2563,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
         if (auxiliaryAltShortcuts.consumeContinuation(event)) return true
         if (dispatchDialogKeyEvent(event)) return true
         if (auxiliaryAltShortcuts.onKeyDown(event)) return true
+        if (event.isPrintingKey || keyCode == KeyEvent.KEYCODE_DEL) noteInput()
         if (keyCode == KeyEvent.KEYCODE_CAPS_LOCK) {
             simulatedCapsLockPressed = true
             simulatedCapsLockPressedFromMacro = false
@@ -2514,7 +2581,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             }
             forceShowSelf()
         }
-        return forwardKeyEvent(event) || super.onKeyDown(keyCode, event)
+        if (forwardKeyEvent(event)) return true
+        surroundings.onForwardedKey(keyCode)
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
@@ -2646,6 +2715,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     fun stopClipboardSearch() { ClipboardSearchController.stop() }
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        surroundings.invalidate()
         toolbarFolderPopup.dismiss()
         textProcessing.detach()
         inputView?.onEditorInputSessionStarting()
@@ -2680,6 +2750,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 setCapFlags(flags)
                 if (!isNullType) {
                     focus(true)
+                    prefetchEditorContext(engineGeneration, attribute)
                 }
             }
         } finally {
@@ -2706,6 +2777,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
                 // Keep paged candidate mode enabled so candidate cursor/highlight is available.
                 applyCandidatePagingModeIfNeeded(1)
                 refreshIdleDateAfterFocus(inputSessionGeneration)
+                prefetchEditorContext(inputSession)
             }
             if (inputDeviceManager.evaluateOnStartInputView(info, this) ||
                 inputDeviceManager.isPhysicalCandidateBarMode
@@ -2790,6 +2862,9 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             candidatesEnd,
             cursorUpdateIndex
         )
+        if (candidatesStart < 0 && selection.latest.rangeEquals(newSelStart, newSelEnd)) {
+            prefetchEditorContext(FcitxDaemon.currentInputSession)
+        }
         inputView?.updateSelection(newSelStart, newSelEnd)
     }
 
@@ -2875,6 +2950,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
             return // do nothing if prediction matches
         } else {
             // cursor update can't match any prediction: it's treated as a user input
+            surroundings.invalidate()
             selection.resetTo(newSelStart, newSelEnd)
         }
         val captureWasActive = textProcessing.isActive
@@ -3097,6 +3173,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        surroundings.invalidate()
         toolbarFolderPopup.dismiss()
         textProcessing.detach()
         // A gesture may still be initializing its App before a window is attached.
@@ -3196,6 +3273,7 @@ class FcitxInputMethodService : LifecycleInputMethodService() {
     internal var jsAppInputConnection: android.view.inputmethod.InputConnection? = null
         set(value) {
             if (field !== value) {
+                surroundings.invalidate()
                 textProcessing.detach()
                 statisticsStore?.endSession()
                 inputView?.clearTypingEffects()
