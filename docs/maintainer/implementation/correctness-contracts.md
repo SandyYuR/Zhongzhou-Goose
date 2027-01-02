@@ -553,6 +553,7 @@ EVO 方案解包后按主方案的 YAML 引用检查归档内容。构建清单�
 - 两次保护过滤均可能清空暂存文件。`NO_CHANGES` 结果与完成标记保留此区别，页面显示未写入／未部署，进程恢复不能把它改成部署成功。`WanxiangDictionaryConverter.lite` 使用上游固定声调字符映射，保留 `ê` 等无关字符；不能用 NFD 归一化后一律删除组合标记替代该映射。
 - `WanxiangUpdateActivity` 重新读取目录时清除过期目标，读取失败提供页面内重试，恢复成功清除对应加载错误。任务排队且尚无目标进度时显示等待说明，不能拿当前新目录代替已锁定的任务目录；写入前的目标校验继续保留。
 - `WanxiangGithub` 使用现有设备密钥加密 Token，只向 `amzxyz/rime-wanxiang` 和 `amzxyz/rime-wanxiang-data` 的 GitHub HTTPS API 附带授权头。普通下载及重定向到其他主机的请求不携带该 Token。GitHub LTS 模型的发布元数据和直接下载都使用 `rime-wanxiang-data`。目录、保护规则与网络配置可收起，适用范围提示和当前主要操作保持明确，不能以“已保存密钥”代替联网成功。
+- `WanxiangSelection.githubProxyPrefix` 默认为空，旧偏好与旧任务按直连读取。万象从 `UpdatePrefs` 的镜像规则中提取保留完整示例链接的 HTTPS 前缀，用户确认后将地址写入万象选择。任务按入队时的前缀下载，修改代理后不能继承原任务的断点。Worker 在解析发布资源链接后添加前缀，附加词库目录刷新共用同一规则。EVO 共用归档、模型回退及跳过资源的来源判断均使用原地址。CNB 与 GitHub API 直连。[使用说明](../../features/rime-scheme-updates#github-前缀代理)
 - `WanxiangAdvancedFiles.snapshot` 只读源配置、补丁与现有编译配置，不删除 `build/` 或隐式重建。共享默认配置可以读取；修复部署是单独的显式操作。草稿经指纹和目标核验后才进入保存事务，失败保留草稿并恢复被替换文件。
 - 取消短语／简码关联须写入空 `dictionary` 引用。只调用 `reset` 删除补丁会重新露出源文件默认关联，导致取消勾选无效；这一点不能照搬上游相同的删除补丁逻辑。`WanxiangCommonSettingsTest` 覆盖补丁和直写模式下取消、重载及重新关联。
 - `WanxiangYaml.fields` 除源文件字段外还枚举本地补丁新增路径，保持原有指令和注释处理。否则“添加配置项”保存后会从列表消失；`WanxiangAdvancedSettingsTest` 覆盖保存、重新打开和再次编辑。

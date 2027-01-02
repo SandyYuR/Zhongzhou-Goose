@@ -24,6 +24,14 @@
 
 使用新版九键分词键时，更新「方案」即可取得 `wanxiang_9key.schema.yaml` 和配套预编辑 Lua。勾选「词库」可另外取得 EVO 分支的最新词条。两项可在一次部署中应用。
 
+### GitHub 前缀代理
+
+万象更新默认直连。展开「GitHub 连接（可选）」，点「GitHub 前缀代理」，填写可信的 HTTPS 前缀并确认。例如填入 `https://proxy.example.com/gh/` 后，下载地址会以 `https://proxy.example.com/gh/https://github.com/` 开头。末尾的斜杠会自动补齐。清空输入框并确认即可恢复直连。
+
+如果[应用更新的镜像规则](./update-checker)能在完整 GitHub 链接前添加 HTTPS 前缀，弹窗会显示「从应用更新选取」。选取后先核对填入的地址，再点确定。万象单独保存前缀，应用更新的镜像选择和已排队任务各自独立。
+
+前缀用于 GitHub 上的方案、词库、模型、EVO 分支归档、附加词库和目录刷新。EVO 模型优先从 CNB 下载，回退到 GitHub 时使用前缀。CNB 和 GitHub API 直连。「检查 GitHub API」检查的是 API 连接及配额，代理下载效果请用实际更新确认。GitHub 令牌只发给受支持的 GitHub API。
+
 ### 附加词库与下载状态
 
 点「选择词库」可勾选条目，点对话框中的「刷新词库目录」重新载入上游目录。下方卡片中的「防覆盖保护」和「GitHub 连接（可选）」可展开编辑。

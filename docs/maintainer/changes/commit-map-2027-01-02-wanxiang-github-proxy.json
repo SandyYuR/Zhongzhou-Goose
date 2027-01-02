@@ -1,0 +1,32 @@
+{
+  "base": "0e10adb138bffdc308d1dbddc740b57d11f404e0",
+  "head": "c2b7f41a1584178cb4e979c0f5462e07d7ffe4ef",
+  "code_tree": "1c242ee0967d21dfb6972f1da91371b919ad75a2",
+  "documentation_baseline": "603b9a59b4a80f9410307b92f744da4af566bf7b",
+  "generated": "2027-01-02",
+  "commits": [
+    {
+      "sha": "c2b7f41a1584178cb4e979c0f5462e07d7ffe4ef",
+      "subject": "功能(万象更新): 支持可选 GitHub 前缀代理并复用应用更新镜像",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangExtraDictionaries.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangGithub.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangPackages.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateForm.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorker.kt",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangGithubTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateActivityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateFormTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorkerTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/changes/2027-01-02-wanxiang-github-proxy.md"
+      ]
+    }
+  ]
+}
