@@ -523,6 +523,8 @@ class RimeAssistantWorkspaceTest {
         val system = workspace.systemPrompt()
         assertTrue(system.contains("librime-evo"))
         assertTrue(system.contains("references/configuration.md"))
+        assertTrue(system.contains("visible_if: {aux_input: [aux_direct, aux_indirect]}"))
+        assertTrue(system.contains("{from: aux_types, suffix: _indirect}"))
         val snapshot = workspace.capture()
         val page = workspace.read(JsonArray(listOf(knowledge("SKILL.md"))), snapshot)
             .getValue("knowledge").jsonArray.single().jsonObject

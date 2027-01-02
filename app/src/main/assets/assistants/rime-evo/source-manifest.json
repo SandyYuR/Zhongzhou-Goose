@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "source": "amzxyz/librime-evo@2073e667bdcdccf6cf7aaffb95aee791e42cd9ac:.agents/skills/rime-evo",
-  "repositoryHead": "9de1a889dc269c25e0ee14ddc696da19b33e8464",
+  "source": "amzxyz/librime-evo@a3c648249e71d29595b06c21307db2b45783b10f:.agents/skills/rime-evo",
+  "repositoryHead": "a3c648249e71d29595b06c21307db2b45783b10f",
   "license": "BSD-3-Clause",
   "files": {
     "agents/openai.yaml": "aae04e9a0e50b29dc5a3a4cdb36606ac2a372979d3a5cbcdca29630a413331e6",
@@ -17,7 +17,7 @@
     "assets/example/notes.txt": "86dd5095c26cbcb13d01f608ad398e70d86b98b7f22b68fcbec8f6089e776a5d",
     "assets/example/shortcuts.txt": "a9916c399c70d3ded7d23ce4f362541e07f4b1e47fe7fb20ae723bfcfd65e7f3",
     "LICENSE": "f67d27a6d2d586fcfed4b4c886a83747095396a39b6641e18e855086be2ec400",
-    "references/configuration.md": "44d504501e67b296afe81450f02c78d5b509f74812ab2a7f4cf57d3e5e74834f",
+    "references/configuration.md": "8d46b099796ffa016fd085f634e06ea9679371619ba84e9715afdc5857145141",
     "references/deployment.md": "8760d31991f7e07aff94ea7974bb64d85d2575a15981fa4a5a480399083663ea",
     "references/diagnosis.md": "c7934834011c7685e5ac08c439956fde33cd5b28e4bd67704660dde568bdbd6d",
     "references/evolution.md": "78999df177d075f54177438de8dfcc1b69a2f0395ed99ad567b3dbc20e7661ba",

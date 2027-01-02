@@ -12,7 +12,7 @@ offset/limit/totalCharacters 为 UTF-16 code units，offset 从 0 起。使用�
 
 | 主题 | read_knowledge 精确 path | 字节 | UTF-16 | 页数 4096 / 16384 |
 | --- | --- | ---: | ---: | ---: |
-| 方案与词典、补丁、runtime_settings、词典编译与 Prism | `references/configuration.md` | 6063 | 3433 | 1 / 1 |
+| 方案与词典、补丁、runtime_settings、derive、多值 visible_if、词典编译与 Prism | `references/configuration.md` | 6391 | 3609 | 1 / 1 |
 | 资源编译、插件部署流程、原生构建与前端 API | `references/deployment.md` | 5339 | 2657 | 1 / 1 |
 | 排查与验证、日志、回放原码、性能比较 | `references/diagnosis.md` | 6288 | 3122 | 1 / 1 |
 | EVO 演进、迁移旧配置、独立维护后的能力与取舍 | `references/evolution.md` | 4728 | 2582 | 1 / 1 |

@@ -71,7 +71,7 @@ class RimeAssistantKnowledgeTest {
         fun asset(path: String) = context.assets.open("${RimeAssistantKnowledge.EVO_ROOT}/$path").use { it.readBytes() }
         val manifest = Json.parseToJsonElement(asset("source-manifest.json").toString(Charsets.UTF_8)).jsonObject
         assertEquals(
-            "amzxyz/librime-evo@2073e667bdcdccf6cf7aaffb95aee791e42cd9ac:.agents/skills/rime-evo",
+            "amzxyz/librime-evo@a3c648249e71d29595b06c21307db2b45783b10f:.agents/skills/rime-evo",
             manifest.getValue("source").jsonPrimitive.content
         )
         assertEquals("BSD-3-Clause", manifest.getValue("license").jsonPrimitive.content)
