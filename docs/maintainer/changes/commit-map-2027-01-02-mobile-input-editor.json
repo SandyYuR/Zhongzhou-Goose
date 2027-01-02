@@ -1,0 +1,307 @@
+{
+  "base": "c2b7f41a1584178cb4e979c0f5462e07d7ffe4ef",
+  "head": "0dacf6078dec91a404b50015cbfd00a8c8bdb8d0",
+  "code_tree": "877d3da2fa75819c605100cc9905999dd79dc7e3",
+  "documentation_baseline": "4a97b0d472bdcbf9a96303f172aa5bd251debdc5",
+  "generated": "2027-01-02",
+  "commits": [
+    {
+      "sha": "efedc6a840fde4edfc4cd71c40c4daf12f6b7ae9",
+      "subject": "修复(万象配置): 允许在空 YAML 补丁中保存设置和挂载资源",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeResourceImports.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangAdvancedSession.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangYaml.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeResourceImportsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/WanxiangAdvancedSettingsTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "615fbb76a23d4562e85a82449244026692365d59",
+      "subject": "修复(键盘): 合成态复用按键时同步滑动动作、标签与图标",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/BaseKeyboard.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/KeyView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/TextKeyboard.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/ComposeKeyFaceGeometryTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/CustomGestureViewSwipeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/keyboard/LetterIconKeyTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/compose-override.md",
+        "features/theme/icon-themes.md",
+        "features/online-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "6fa13a3c6409b03b93b70d64da9f18600980a8f5",
+      "subject": "修复(单手键盘): 同步收窄停靠卡片和触摸范围并保留常规边距",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/floating/InputViewFloatingTest.kt"
+      ],
+      "documentation": [
+        "features/keyboard/one-handed.md",
+        "maintainer/implementation/design-system.md",
+        "features/keyboard/keyboard-modes.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "330e4cd4b5ea387b07560df9d8f2e13daddf043a",
+      "subject": "功能(方案导入): 向当前目录补充方案并逐项验证部署与回滚",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeMaintenanceFiles.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeProfileUpdateInstaller.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeSchemeAddition.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/WanxiangUpdateTransaction.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeImportActivity.kt",
+        "app/src/main/res/values/rime_scheme_zip.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeSchemeAdditionTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeImportArchiveTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/ProfileArchive.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp"
+      ],
+      "documentation": [
+        "guide/quick-start.md",
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "92fd0144a37a9c5dd00ad5ec6c8dc06660275f30",
+      "subject": "功能(方案管理): 补充安装引导并按方案就地更新选项和资源列表",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/GenericMultiSelectFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsList.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/setup/SetupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/setup/SetupSchemeGuide.kt",
+        "app/src/main/res/layout/fragment_setup.xml",
+        "app/src/main/res/values/resource_import_strings.xml",
+        "app/src/main/res/values/rime_scheme_options.xml",
+        "app/src/main/res/values/setup_schemes.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/SchemeSettingsFeedbackTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeResourceImportsActivityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/setup/SetupSchemeGuideTest.kt"
+      ],
+      "documentation": [
+        "guide/quick-start.md",
+        "features/rime-enhancements.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "9e9deaba94dc6108996a10ed6a78c64a3fca7d25",
+      "subject": "功能(候选): 统一辅助栏着色并支持实体键选词、滚轮翻页和切换提示",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/input/preedit/PreeditLayoutTest.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeStatusHintScheduler.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeStatusMenu.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/StatusHintLifetime.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppPrefs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/AuxiliaryAltShortcuts.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/CandidatesView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/InputView.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/TouchEventReceiverWindow.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/CandidateAccent.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/candidates/floating/PagedCandidatesUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/AuxiliaryStrip.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/preedit/PreeditUi.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/CandidateOptions.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/KeyboardGroupFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/values/auxiliary_shortcut_strings.xml",
+        "app/src/main/res/values/input_panel_options.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/DirectRimeStatusMenuTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/StatusHintLifetimeTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/AuxiliaryAltShortcutsTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/CandidateAdapterIdentityTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/candidates/CandidatesPositionPreferenceTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/preedit/PreeditStrokeDisplayTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/SettingsEntryNavigationTest.kt"
+      ],
+      "documentation": [
+        "features/candidate-window.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "a0ae891f849c8c244cd76945b81868deb82b3d6f",
+      "subject": "功能(输入): 按应用设置初始状态并按需提供 EVO 编辑器上下文",
+      "files": [
+        "app/src/androidTest/java/org/fcitx/fcitx5/android/core/DirectRimeFrontendTest.kt",
+        "app/src/main/AndroidManifest.xml",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/InputEngine.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/daemon/FcitxDaemon.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/prefs/AppInputPreferences.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/EditorContextReader.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/FcitxInputMethodService.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/RecentInput.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/keyboard/CommonKeyActionListener.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/group/SettingsGroupSpecs.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/AppInputActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/search/SettingsSearchIndex.kt",
+        "app/src/main/res/layout/activity_app_input.xml",
+        "app/src/main/res/layout/dialog_app_input.xml",
+        "app/src/main/res/values/app_input.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/InputBindingStartupTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/EditorContextReaderTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/im/AppInputActivityTest.kt",
+        "direct-rime/src/engine/java/org/fcitx/directrime/Snapshot.kt",
+        "direct-rime/src/main/cpp/bridge.cpp",
+        "direct-rime/src/main/cpp/engine.cpp",
+        "direct-rime/src/main/cpp/engine.h",
+        "direct-rime/src/main/cpp/engine_test.cpp",
+        "direct-rime/src/main/cpp/rime-extensions.h",
+        "native/README.md"
+      ],
+      "documentation": [
+        "features/rime-enhancements.md",
+        "features/backup-restore.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "fd87c04c3bca20947d7c1ef85e44fb03af4a7857",
+      "subject": "修复(万象更新): 安装前复核输入状态并等待当前输入结束",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorker.kt",
+        "app/src/main/res/values/wanxiang.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/wanxiang/WanxiangUpdateWorkerTest.kt"
+      ],
+      "documentation": [
+        "features/rime-scheme-updates.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "849ad2ce9776f4a0be06ec1f572be394e4c5435f",
+      "subject": "功能(WebDAV): 复核同步目标、延后忙时操作并恢复缺失的定时任务",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/core/DirectRimeBackend.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/core/FcitxAPI.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/RimeUserDictionaries.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/UserDictionarySnapshotValidator.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavClient.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfig.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavRimeSync.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSchedule.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncEngine.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncPreferences.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncScheduler.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStore.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorker.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/MainActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavScheduleActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavSyncActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/im/RimeUserDictionariesActivity.kt",
+        "app/src/main/res/values/webdav_mobile.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/MaintenanceSaveTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/core/NativeTestShadow.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/daemon/FcitxDaemonControlPlaneLeaseTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/RimeUserDictionariesTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavClientTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavConfigTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavScheduleTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncEngineTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncStateStoreTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/webdav/WebDavSyncWorkerTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webdav/WebDavSyncActivityTest.kt"
+      ],
+      "documentation": [
+        "features/webdav-sync.md",
+        "features/rime-user-dictionaries.md",
+        "features/backup-restore.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "018c7da1557473287a9bb0822fdffb7868044f45",
+      "subject": "功能(主题): 预览和导入候选配色并统一图标与字体选择",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/DefaultFontProvider.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontProviders.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/input/font/FontSets.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontsetEditorActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CandidatePaletteYaml.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CustomThemeActivity.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeCandidatePreview.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeFragment.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeResourcePicker.kt",
+        "app/src/main/res/values/candidate_palette.xml",
+        "app/src/main/res/values/strings.xml",
+        "app/src/main/res/values/theme_resource_picker.xml",
+        "app/src/test/java/org/fcitx/fcitx5/android/data/theme/ThemeResourceBindingTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/input/font/FontSetIntegrationTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/FontPickerTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/CandidatePaletteTest.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/theme/ThemeLibraryUiTest.kt"
+      ],
+      "documentation": [
+        "features/editor/fontset-editor.md",
+        "features/theme/theme-editor.md",
+        "maintainer/implementation/design-system.md",
+        "features/online-editor.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    },
+    {
+      "sha": "0dacf6078dec91a404b50015cbfd00a8c8bdb8d0",
+      "subject": "修复(网页直连): 校验图标图片与文件引用并保留主题扩展字段",
+      "files": [
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/IconThemeManager.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/data/theme/ThemeStoragePaths.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webeditor/BridgeSessionAccess.kt",
+        "app/src/main/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webeditor/ImeWebEditorBridgeServer.kt",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/behavior/webeditor/BridgeThemePrefsTest.kt"
+      ],
+      "documentation": [
+        "features/online-editor.md",
+        "features/theme/icon-themes.md",
+        "manual/DIRECT_RIME_USER_GUIDE_zh-CN.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-mobile-input-editor.md"
+      ]
+    }
+  ]
+}

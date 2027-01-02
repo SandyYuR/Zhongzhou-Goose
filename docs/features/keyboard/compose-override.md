@@ -51,7 +51,7 @@ composing = !preeditEmpty || !candidateEmpty
 | 外层类型 | composeOverride 里的按键定义字段 |
 |----------|-------------------------------|
 | `AlphabetKey` | `type` / `main` / `alt` / `displayText` / 颜色字段 |
-| `MacroKey` | `type` / `label` / `tap` / `altLabel` / `swipe` / `longPress` / 颜色字段 |
+| `MacroKey` | `type` / `label` / `tap` / `swipeUp` / `swipeDown` / `swipeUpLabel` / `swipeDownLabel` / `longPress` / 颜色字段 |
 | `SymbolKey` | `type` / `label` / 颜色字段 |
 | `LayoutSwitchKey` | `type` / `label` / `subLabel` / 颜色字段 |
 
@@ -63,6 +63,14 @@ composing = !preeditEmpty || !candidateEmpty
 |------|------|
 | `false`（默认） | 继承外层按键的颜色；其余显示和行为来自 composeOverride 的按键定义 |
 | `true` | 让 composeOverride 里的颜色字段独立生效，与外层不混 |
+
+### 上滑和下滑标签
+
+支持[上下滑分别配置](./swipe-actions)的按键在合成中使用覆盖键自己的标签和动作。例如，普通状态的宏键只有「编辑」主标签，合成中可以给它设置「下页」下滑标签和对应的翻页动作。组字时「下页」显示在键面下方，结束组字后恢复普通键面。
+
+退格键也可以分别设置普通和合成状态的下滑动作。已经左右滑动选择删除范围时，即使组字状态改变，这次手势仍按滑动选区处理。[退格键](../keys/backspace-key)
+
+标签方向与 `independentColor` 的取值无关。跨行键在切换时沿用原来的网格位置和跨度。关闭「显示按键副标签」后，已配置的上滑和下滑动作仍然可用。
 
 ### 字段约束
 

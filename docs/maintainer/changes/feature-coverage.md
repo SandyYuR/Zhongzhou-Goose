@@ -105,6 +105,8 @@
 
 ## 增量记录
 
+[2027-01-02 按应用输入、方案管理与网页互导](./2027-01-02-mobile-input-editor) 对应应用规则、候选与键面、方案补充导入、万象高级设置、WebDAV、字体和图标。各项本地提交及源码路径见[提交映射](./commit-map-2027-01-02-mobile-input-editor.json)。
+
 [2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 对应退格和键盘层、共键标签、辅助候选展示、单行编码、空闲日期、WebDAV 与剪贴板同步。
 
 [2027-01-01 外置 EVO 与辅助候选回归](./2027-01-01-external-evo-panel) 记录 `RimeEngineVariantDeviceTest`、`DirectRimeFrontendTest`、`tools/test-external-evo.sh` 和默认分支的设备检查范围。

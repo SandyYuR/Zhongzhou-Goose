@@ -64,6 +64,16 @@ Kotlin 的 `DirectRimeInputMethodEntryCache` 只保留最后一个不可变展�
 
 `core/DirectRimeAssetPrewarmer` 只预读文件页，不进入服务队列或 owner：键盘显示后延迟 200 ms，在 owner 上经 `Native.prewarmAssets` 取得生效方案的 `build/<translator/dictionary>.table.bin` 与 `<grammar/language>.gram` 相对路径，优先 profile、缺失时回退共享目录，再在单线程低优先级 IO 上按 `mincore` 读取缺失页（最大 512 MiB，Android 8.1 以下不执行）。Direct Boot、维护中、未就绪、ASCII、已有 preedit、直接输入及密码／敏感输入框不预热；真实按键或触摸、键盘隐藏、会话失效、方案或中英状态变化都会取消，低内存、省电或高热时预算为零。预热失败只记日志，不影响输入。
 
+### 按应用设置与编辑器上下文
+
+`AppInputPreferences` 以输入框的完整包名匹配规则。输入法无需查询已安装应用。用户启用最近包名记录后，普通输入的包名在主线程去重，只在进程内保留最近 12 个，自身、内部编辑和受保护输入跳过。手动保存的规则进入默认偏好，最近包名列表不落盘。
+
+`DirectRimeBackend.begin` 在 owner 内读取本次绑定规则。指定语言的应用优先于全局 `resetAscii`。普通内置和外置变体都在 `Native.beginInput` 的首次快照前临时应用开关。除三个常用开关外，只允许当前方案可见的独立二态开关。应用初始值直接使用会话的 `set_option`，结束时恢复被覆盖的旧值。用户后续主动切换、新方案显式重置的值优先。状态区和按键触发的方案切换都要核对新方案的 `reset`。敏感、禁学习和首次解锁前的输入跳过应用规则。
+
+只有包名对应的规则明确开启上下文、活动 EVO 扩展表提供完整的 `set_editor_context` 槽、且引擎允许普通输入时，后端才发布可读的输入代次。主线程校验代次、输入连接、光标与内部编辑状态。优先用 `EditorInfo` 初始窗口，缺失时由 `EditorContextReader` 在单并发 IO 中补读，owner 按原按键队列处理。光标两侧分别截取最多 32 个 UTF-16 代码单元，避开截断的代理对。非零位置的空前文按未知处理。选区只传存在标记。离焦、换连接、外部移动或进入内部编辑时旧样本失效。原生交付前再核输入代次及隐私状态，清理会话时一并清除引擎上下文。
+
+普通输入中，独立 Shift 等修饰键实际改变中英文模式时，撤销该项临时恢复记录。组字期间的行内英文仍由方案处理。向编辑器透传非修饰按键的按下事件或执行周围文本删除时，丢弃此前的上下文样本，即使光标坐标相同也要重新读取。
+
 ### 维护与绑定恢复协调
 
 `core/DirectRimeMaintenanceCoordinator<B>` 唯一持有维护 Mutex，通过固定 `Owner<Binding>` 投影调用后端当次状态和实际动作。Backend 继续持有 private Binding、epoch／bindingLock、started／Snapshot、keyGate／events 和原 native owner；协调器不创建 owner、scope、dispatcher 或线程，不取得实时输入绑定或 native session 的所有权。
@@ -96,7 +106,9 @@ Exception 恢复继续 `withContext(NonCancellable)` 再进入原 owner，先处
 
 `core/DirectRimeStatusHintScheduler` 持有提示文本、提示 generation、Job 和既有 `StatusHintLifetime`，复用 Backend 的 engineScope、owner 与 uptime clock。它不创建新 scope、dispatcher 或线程，不取得输入绑定或 native session 的所有权，也不保存 native Snapshot、候选版本或发布缓存。`statusHintPresented` 继续先进入原 owner，再将提示 ID 与实际帧时间交给调度器。
 
-show 先取消旧任务并清文本、提示 ID 与 generation，再启动未呈现时 10 秒的兜底。首次有效 presented 将帧时间夹到不超过 owner 当前 uptime，截止时间改为该帧加 1,500 毫秒；早于 start、已过兜底期、重复呈现及旧提示 ID 均拒绝。owner 迟到处理呈现回调时保留原帧时间，已到截止时间便立即过期，不重新延长可见寿命。
+默认只提示方案和中英文变化。附加的标点、全半角和其他开关提示读取已发布的可见开关标签，互斥组选取新启用的成员，组字或上屏时让位。
+
+show 先取消旧任务并清文本、提示 ID 与 generation，再启动未呈现时 10 秒的兜底。首次有效 presented 将帧时间限制到 owner 当前 uptime 以内，截止时间为该帧加本次选择的 300–5,000 毫秒，默认 1,500 毫秒。早于 start、已过兜底期、重复呈现及旧提示 ID 均拒绝。owner 迟到处理呈现回调时保留原帧时间，已到截止时间便立即过期。
 
 expiry 先核提示 ID，匹配时先清 Job、文本与 lifetime，再检查引擎 started 及提示 generation 是否仍等于当前输入代次，决定是否更新面板。expiry 保留提示 generation，显式 clear 才归零；旧任务不能清新提示。finalize、clearBinding、真实 DOWN 与 publish 沿原条件调用 clear／show。纯过期回调继续使用 `DirectRimePublicationState.expireStatusHint`，只清面板 auxUp／statusHintId 并交付原同代次单面板事件，不调用 Native、不重放 commit、不推进候选版本、native revision 或 tabsRevision。
 
@@ -154,9 +166,11 @@ JNI 分配失败后停止后续构造，只做允许的引用释放，已有 Jav
 
 划动笔画在 `DOWN` 读取灵敏度。长按时限前任一轴的有效位移达到系统触摸容差后，追踪器继续等待所选档位的接管距离。实际发生的长按优先，取消后的抬手不派发笔画。未设置和无效值都回退到中档。旧滑杆整数在 0–100 范围内按 0–33、34–66、67–100 分别映射为低、中、高档；超出范围时取最近端点。有效档位和更高的迁移版本号均保留。[三档触发距离](../../features/keyboard/swipe-actions#键盘划动笔画筛选)
 
-候选高亮默认继承主题，带高亮贴图的候选保留配套前景色。可选渐变只作用于辅助栏，按书写方向从接缝渐隐。浅色和深色主题均检查两端文字与箭头的对比度。默认自动换行，开启单行时只有实际组字的上行进入横向视口，布局完成后按 UTF-16 光标和实际字形位置跟随。提示和辅助选项保留各自的布局及滚动位置。
+候选高亮默认继承主题，带高亮贴图的候选保留配套前景色。可选渐变只作用于辅助栏，按书写方向从接缝渐隐。渐变配色使用整段合成颜色范围校验对比度，文字至少 4.5∶1，箭头至少 3∶1。默认自动换行，开启单行时只有实际组字的上行进入横向视口，布局完成后按 UTF-16 光标和实际字形位置跟随。提示和辅助选项保留各自的布局及滚动位置。
 
 空闲日期默认关闭，仅在停靠的虚拟键盘、可输入的普通编辑器和就绪的空闲引擎中显示。Rime 在没有菜单时也可能返回 `is_last_page=false`，因此首页没有候选时，以实际编码、提示和候选内容判断是否空闲。键盘尺寸调整、语音会话及文字处理期间隐藏日期，退出时重新检查。原生任务排队后等待先前输入事件交付，再次核对编辑器、连接、按键票据和空闲状态。日期独立于引擎编码。点击不得确认或重置排队期间新出现的组合。
+
+`AuxiliaryStrip` 统一绘制箭头和滚动区的底色，启用渐变时整栏换用同一渐变。辅助文字按编码区行高适配。可选实体键盘快捷键只认左 Alt 与主键区数字 1–9，匹配实际显示的辅助栏和选择目标。只读提示不占序号。已消费的数字按下对应其重复及抬起，面板更新后也要保持配对。浮动候选窗按 `CursorAnchorInfo.composingTextStart` 的绝对 UTF-16 位置取组合起点，选择跟随光标时优先使用有效插入标记。
 
 ### 交互目标校验与光标操作
 
@@ -200,7 +214,7 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 
 ### 设置与资源更新
 
-高级设置保存、自定义方案更新和万象更新继续在 `withContext(NonCancellable) { maintain { … } }` 内执行。`core/DirectRimeMaintenanceFiles` 在 owner 上、停止引擎前完成既有目标与文件校验，生成含目标目录、payload 和安装策略的 `PreparedRimeInstall`。空自定义／万象 payload 在停机前返回；高级设置的空 payload 仍交由安装事务报错。各入口的文件保护规则见下文[万象更新](#万象方案更新与配置编辑)与[自定义更新](#自定义方案更新)。
+高级设置保存、自定义方案更新和万象安装均通过维护协调器进入不可取消的提交阶段。`WanxiangUpdateWorker` 遇未上屏编码或最近 1.5 秒内的输入时先保留暂存、等待空闲，等待期间可取消。空闲后重验原目标。owner 在进入维护前再核输入状态，竞争时以 `RimeInstallDeferred` 退回等待。`core/DirectRimeMaintenanceFiles` 在停止引擎前校验目标与文件，生成含目标目录、payload 和安装策略的 `PreparedRimeInstall`。空自定义／万象 payload 在停机前返回，高级设置的空 payload 仍交由安装事务报错。[万象更新](#万象方案更新与配置编辑) · [自定义更新](#自定义方案更新)
 
 `data/RimeProfileUpdateInstaller` 先停止 native，再调用 `WanxiangUpdateTransaction`。初次停止失败不在安装器内恢复或重启；安装失败则在底层恢复之外再次调用恢复，恢复成功后才重启，并将恢复或重启异常附加到原错误。这层恢复也覆盖底层事务进入自身恢复段前的校验失败，不能因底层已有恢复而移除。停止和重启继续沿用后端维护回调，由 `DirectRimeEngineOperations` 在原 owner 上协调外部引擎启动守卫及 watchdog。
 
@@ -209,6 +223,10 @@ rename／delete 先检查 profile 未被引用。活动 profile 的 rename 首�
 `DirectRimeMaintenanceFilesTest` 检查三种安装策略、空资源边界及 EVO 自动挂载安装；`RimeProfileUpdateInstallerTest` 检查替换前停止、激活失败回滚、事务前校验失败、初次停止失败和恢复异常。既有 `WanxiangUpdateTransactionTest`、更新 Worker 测试及 `MaintenanceSaveTest` 继续分别守护底层事务、任务状态和维护绑定恢复。
 
 ### 方案 ZIP 导入
+
+补充方案前同时核对用户目录、共享源和仅存的编译结果。仅有编译结果的同名方案跳过。安装时在事务内逐项核对源文件与编译配置的方案 ID，调用 `deploy_schema` 单独编译新增方案及其词库。失败时依据事务记录撤回新增文件和本批新生成的方案配置，保留已有编译结果。
+
+内置引擎可用 `add-schemes` 向当前目录补充方案。`RimeSchemeAddition` 按路径和类型划分新增、同名跳过及排除项，确认页提供分组和完整路径。预览与暂存均要求至少一个待新增的根级方案源文件。`runStaged` 在 owner 捕获工作目录与部署修订，IO 重新核对清单摘要和压缩包内容，提交前再核原目标、保护规则和同名路径。安装复用 `WanxiangUpdateTransaction`，校验部署结果，失败时按实际新增记录回滚。成功后由用户选择启用方案。
 
 普通方案 ZIP 的 `import-profile` 通过 `runStaged` 复用维护 Mutex 与控制面 lease。prologue 完成 Direct Boot、repository idle、builtin 和字段／注册表捕获；stage 在可中断 IO 中 canonicalize parent、prepare transaction、先将 transaction 登记到 preparation holder，再解压到隐藏 staging。进入屏障后的 revalidate+commit 在同一 owner critical section 复查 started、daemon shutdown、user-data IO、repository idle 和 builtin。
 
@@ -320,6 +338,12 @@ WebDAV 的**用户词典通道**只枚举各设备目录下完整的用户词典
 
 WebDAV 快照比较记录按远端集合、账号、本机规范同步目录和同步 ID 隔离。仅有远端身份的旧记录缺少归属，升级时重新建立比较基线。首轮遇到本机 ID 下的同名文件或发现该远端文件变化时，核对实际内容。已知只有本机变化时可条件上传。远端缺少可靠版本和时间时回读摘要，下载再次核对选定内容。上传后复查同一路径、长度和版本，缺少可比的强 ETag 时回读。逐文件保存版本和待合并状态后才报告进度。Rime 再次同步后核对目录和 ID，成功才清除标记。[同步说明](../../features/webdav-sync)
 
+WebDAV 连接测试使用表单草稿，手动任务校验已保存的目标与请求 ID。协议、主机、实际端口和账号共同决定可否复用密码。跨设备无法解密时要求重新输入。上传读取校验过的快照副本，文件名大小写有歧义时停止处理，单项失败保留其他项的进度。手动与定时结果按目标独立记录。
+
+`WebDavRimeSync` 为导出和下载后合并保留同一份预检状态。每次取得维护锁后、进入 `Native.sync` 前，owner 复核工作目录、同步目录、本机同步 ID 及组字状态。定时任务还要复查最近 30 秒的输入活动，在控制面租约内写回下次时间。备份拒绝、取消或输入延期时保留原时间。
+
+完整备份包含同步偏好，WorkManager 在设备本机保存任务数据库。`MainActivity` 首次进入和 WebDAV 保存连接后，`WebDavSyncScheduler.ensureScheduled` 检查已启用且连接可用的计划。已有活跃任务时沿用原 ID 与执行时间，缺失时用 `KEEP` 补建唯一周期任务。[定时同步说明](../../features/webdav-sync.md#配置与运行)
+
 ## 键盘形态与渲染
 
 `KeyboardWindow` 在重新挂载、开始输入和收到图标变更通知时比较 `IconThemeManager.iconRevision`。修订改变后刷新缓存按键，再应用当前回车动作图标。同名主题修改也能更新，重复选择同一内容时复用原图标。`DirectRimeFrontendTest.retainedKeyboardRefreshesIconThemeAfterPicker` 覆盖切到符号盘、返回键盘、退格键像素及继续触摸输入。[图标主题](../../features/theme/icon-themes)
@@ -422,6 +446,10 @@ WebDAV 快照比较记录按远端集合、账号、本机规范同步目录和�
 目标回归为 `StickyModifierControllerTest`、`StickyModifierPressLifecycleTest`、`StickyModifierCompositionTest`、`StickyModifierAppearanceTest`、`StickyModifierDispatchTest`、`CustomGestureView*Test`、`MacroKeyReleaseTest`、`KeyEditorFormTest`、`KeyEditorPendingResultsTest`、`LayoutJsonUtilsTest`、`LayoutKeyUiTest`、`WaterRippleOcclusionTest`。设备检查另核按下只回显与抬手点亮、取消与多修饰组合、单键长按与弹窗、方向 / 长按附加动作、隐藏后清除、点亮配色与真实目标应用收到的快捷键；JVM 事件队列与原生绘制结果不能代替真实 InputConnection 与真机外观验证。用户配置见[粘滞修饰键](/features/keys/sticky-modifier-key)。
 
 ## 设置与主题
+
+配对网页编辑器经 `/api/v1/icon-theme` 读写图标主题。手机以 `capabilities.iconThemeMetadata` 声明支持工具栏、按键和空格缩放、禁用分类与 `dark_icons`。表单上传的 `_uploads` 与 `icons` 必须逐槽一致。手机在解码后、持有图标注册表锁时复核当前主题和已有图片路径，确认资源有效再发布。写入失败只撤回本次创建且未被引用的图片。
+
+`ThemeStoragePaths.requireIconFile` 为图片预览、网页保存和手机分享 ZIP 核对目录、文件和类型。旧绝对引用在保存时转成相对路径。分享 ZIP 时，`file:` 后的路径对应实际归档条目。网页撤销若恢复了已清理的旧图片引用，整次保存会被拒绝。`BridgeThemePrefsTest` 覆盖配对写入、旧引用重放、图片损坏及 ZIP 内的路径与字节。[图标互导](../../features/online-editor.md#和手机端互导)
 
 应用自带界面使用简体中文。`res/values` 提供默认文案，APK 的应用语言配置只登记 `zh-CN`。Application、设置 Activity 和 IME 固定实际窗口资源的语言和从左到右的排版方向。IME 在初始化窗口和收到系统配置更新时重新应用语言，保留存储上下文和显示配置。单独切换系统语言时保留当前输入会话。
 
@@ -556,6 +584,7 @@ EVO 方案解包后按主方案的 YAML 引用检查归档内容。构建清单�
 - `WanxiangSelection.githubProxyPrefix` 默认为空，旧偏好与旧任务按直连读取。万象从 `UpdatePrefs` 的镜像规则中提取保留完整示例链接的 HTTPS 前缀，用户确认后将地址写入万象选择。任务按入队时的前缀下载，修改代理后不能继承原任务的断点。Worker 在解析发布资源链接后添加前缀，附加词库目录刷新共用同一规则。EVO 共用归档、模型回退及跳过资源的来源判断均使用原地址。CNB 与 GitHub API 直连。[使用说明](../../features/rime-scheme-updates#github-前缀代理)
 - `WanxiangAdvancedFiles.snapshot` 只读源配置、补丁与现有编译配置，不删除 `build/` 或隐式重建。共享默认配置可以读取；修复部署是单独的显式操作。草稿经指纹和目标核验后才进入保存事务，失败保留草稿并恢复被替换文件。
 - 取消短语／简码关联须写入空 `dictionary` 引用。只调用 `reset` 删除补丁会重新露出源文件默认关联，导致取消勾选无效；这一点不能照搬上游相同的删除补丁逻辑。`WanxiangCommonSettingsTest` 覆盖补丁和直写模式下取消、重载及重新关联。
+- `WanxiangYaml.patch` 将 YAML 空值视作待创建的补丁映射。万象高级设置与资源挂载共用此判断，保留注释和其他根字段。序列、带引号的空串和 `'null'` 仍会触发类型校验。`WanxiangAdvancedSettingsTest` 和 `RimeResourceImportsTest` 覆盖这两条写入路径。
 - `WanxiangYaml.fields` 除源文件字段外还枚举本地补丁新增路径，保持原有指令和注释处理。否则“添加配置项”保存后会从列表消失；`WanxiangAdvancedSettingsTest` 覆盖保存、重新打开和再次编辑。
 - `WanxiangYaml` 在构造值之前先校验节点图，拒绝循环引用；最大路径深度为 40，唯一节点和按别名重复计算的展开节点各不超过 100000，图边不超过 200000。输入文本、重复引用展开后的标量字符总量，以及包含注释和格式的序列化输出，分别限制为 2097152 个 UTF-16 代码单元（Kotlin `String.length`）；序列化在追加超限片段之前拒绝。编辑后生成的节点和等价比较遵守同样的图与文本预算，`WanxiangYamlBudgetTest` 覆盖共享别名、深链、循环和输出限额。这些限制适用于万象配置编辑路径，不代表 librime 通用 YAML 加载器采用相同预算。
 - 恢复高级设置草稿时先校验已有指纹，再补载在保存实例状态时尚未完成的文件选择；已有编辑不能被重载覆盖。移除 `/=`、嵌套替换或映射合并覆盖须保留相邻字段的含义，复杂祖先补丁无法安全拆分时明确拒绝并保留整份草稿；后来的父字段编辑应移除已有子路径覆盖，不能依赖 YAML 插入顺序绕过 Rime 自身的路径排序。
