@@ -254,6 +254,12 @@ class DirectRimePresentationTest {
         assertSame(first.tabs, second.tabs)
     }
 
+    @Test fun emptyMenuDoesNotAdvertisePaginationWhenLastPageIsUnset() {
+        val value = snapshot(candidates = emptyArray(), page = 0, lastPage = false, highlighted = 0)
+        val event = DirectRimePresentation.candidateEvent(value, 1, DirectRimePresentation.candidates(value))
+        assertEquals(FcitxEvent.PagedCandidateEvent.Data.Empty, (event as FcitxEvent.PagedCandidateEvent).data)
+    }
+
     @Test fun mapsCandidateMetadataWithoutBindingSelectionVersions() {
         val value = snapshot()
         val candidates = DirectRimePresentation.candidates(value)

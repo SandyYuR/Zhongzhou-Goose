@@ -100,8 +100,10 @@ internal object DirectRimePresentation {
         snapshot: Snapshot,
         pagingMode: Int,
         candidates: Array<CandidateWord>,
-    ): FcitxEvent<*> = if (pagingMode != 0) {
-        FcitxEvent.PagedCandidateEvent(
+    ): FcitxEvent<*> = when {
+        pagingMode == 0 -> FcitxEvent.CandidateListEvent(FcitxEvent.CandidateListEvent.Data(-1, candidates))
+        candidates.isEmpty() -> FcitxEvent.PagedCandidateEvent(FcitxEvent.PagedCandidateEvent.Data.Empty)
+        else -> FcitxEvent.PagedCandidateEvent(
             FcitxEvent.PagedCandidateEvent.Data(
                 candidates,
                 snapshot.highlighted,
@@ -110,8 +112,6 @@ internal object DirectRimePresentation {
                 !snapshot.lastPage,
             )
         )
-    } else {
-        FcitxEvent.CandidateListEvent(FcitxEvent.CandidateListEvent.Data(-1, candidates))
     }
 
     private fun panelPreedit(snapshot: Snapshot): FormattedText {
