@@ -29,6 +29,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.input.config.ButtonIconFile
 import org.fcitx.fcitx5.android.utils.FileNames
+import org.fcitx.fcitx5.android.utils.FilePathGuard
 import org.fcitx.fcitx5.android.utils.WeakHashSet
 import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.utils.appContext
@@ -36,7 +37,6 @@ import timber.log.Timber
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
 import java.nio.charset.Charset
@@ -721,7 +721,7 @@ object IconThemeManager {
         return isSvgMonochrome(value)
     }
 
-    private fun normalizeXmlContent(raw: String): String {
+    internal fun normalizeXmlContent(raw: String): String {
         return raw
             .removePrefix("\uFEFF")
             .replaceFirst(
@@ -967,6 +967,51 @@ object IconThemeManager {
 
     fun saveTheme(theme: IconTheme) = saveTheme(theme, requireNewName = false)
 
+    /** Publish one paired editor request, including its files, under the registry lock. */
+    internal fun saveUploadedTheme(
+        theme: IconTheme,
+        previous: IconTheme?,
+        uploads: Map<String, Pair<String, ByteArray>>,
+    ) {
+        ThemeStoragePaths.requireName(theme.name)
+        require(theme.name != builtinDefault.name && sanitizeFileName(theme.name).isNotBlank())
+        require(uploads.size <= MAX_IMPORT_ENTRIES)
+        val root = checkNotNull(appContext.getExternalFilesDir(null))
+        val created = mutableListOf<File>()
+        synchronized(selectionLock) {
+            check(installedTheme(theme.name) == previous) { "图标主题已更新，请重新读取" }
+            // Undo can restore a reference that a previous save has already retired.
+            // Resolve it before writing any new files or replacing the current theme.
+            val icons = portableIcons(theme, root)
+            try {
+                if (uploads.isNotEmpty()) {
+                    val dir = File(root, "${ButtonIconFile.DIR}/${sanitizeFileName(theme.name)}")
+                    FilePathGuard.resolveWritePath(dir, root)
+                    check(dir.isDirectory || dir.mkdirs())
+                    for ((slot, upload) in uploads) {
+                        val (extension, bytes) = upload
+                        val target = File.createTempFile("icon-", ".$extension", dir)
+                        created.add(target)
+                        target.outputStream().use { out ->
+                            out.write(bytes)
+                            out.fd.sync()
+                        }
+                        icons[slot] = ButtonIconFile.PREFIX + target.relativeTo(root).invariantSeparatorsPath
+                    }
+                }
+                saveTheme(theme.copy(icons = icons), requireNewName = previous == null)
+            } catch (error: Throwable) {
+                // A listener may fail after publication. Never remove a published resource.
+                val used = collectAllFileReferences()
+                created.forEach { file ->
+                    val ref = "${ButtonIconFile.PREFIX}${ButtonIconFile.DIR}/${file.parentFile!!.name}/${file.name}"
+                    if (ref !in used) file.delete()
+                }
+                throw error
+            }
+        }
+    }
+
     /** 写失败向调用方报告；新建或改名时还须防止覆盖扫描尚未发布的同名文件。 */
     internal fun saveTheme(theme: IconTheme, requireNewName: Boolean) {
         require(theme.name != builtinDefault.name) { "内置图标名称不可用" }
@@ -1045,16 +1090,35 @@ object IconThemeManager {
         theme.icons.values.filter(ButtonIconFile::isFileIcon).toSet()
 
     /** Collect all `file:` references across all installed themes. */
-    private fun collectAllFileReferences(): Set<String> =
-        installedThemes.flatMap { collectFileReferences(it) }.toSet()
+    private fun collectAllFileReferences(): Set<String> = buildSet {
+        for (theme in installedThemes) {
+            for (ref in collectFileReferences(theme)) {
+                add(ref)
+                // Older themes can share the same file through an absolute path.
+                add(ButtonIconFile.toRelative(ref.replace('\\', '/')))
+            }
+        }
+    }
+
+    private fun portableIcons(theme: IconTheme, root: File): MutableMap<String, String> {
+        val base = root.canonicalFile
+        val roots = listOf(File(base, ButtonIconFile.DIR), File(base, "icon_themes"))
+        return theme.icons.mapValuesTo(linkedMapOf()) { (_, value) ->
+            if (!ButtonIconFile.isFileIcon(value)) return@mapValuesTo value
+            val path = requireNotNull(ButtonIconFile.resolvePath(value)) { "图标文件已失效，请重新选择图片" }
+            val file = ThemeStoragePaths.requireIconFile(File(path), roots)
+            ButtonIconFile.PREFIX + file.relativeTo(base).invariantSeparatorsPath
+        }
+    }
 
     /**
      * Clean up PNG files in [themeName]'s directory that are NOT referenced
      * by any installed theme. Call after save or delete.
      */
-    fun cleanupOrphanedPngs(themeName: String) {
+    fun cleanupOrphanedPngs(themeName: String): Unit = synchronized(selectionLock) {
+        if (sanitizeFileName(themeName).isBlank()) return
         val dir = pngDirForTheme(themeName)
-        if (!dir.isDirectory) return
+        if (!dir.isDirectory || FilePathGuard.isRedirected(dir)) return
         val used = collectAllFileReferences()
         dir.listFiles()?.forEach { file ->
             if (file.isFile) {
@@ -1076,48 +1140,19 @@ object IconThemeManager {
     fun exportThemeToZip(theme: IconTheme, dest: java.io.OutputStream) =
         runCatching {
             val safeName = sanitizeFileName(theme.name)
-            val fileRefs = collectFileReferences(theme)
-            val extDir = appContext.getExternalFilesDir(null) ?: appContext.filesDir
-            val btnIconsBase = File(extDir, ButtonIconFile.DIR)
-
-            // Build normalized icons map with portable (relative) paths
-            val portableIcons = theme.icons.mapValues { (_, value) ->
-                if (ButtonIconFile.isFileIcon(value)) {
-                    ButtonIconFile.PREFIX + value.removePrefix(ButtonIconFile.PREFIX)
-                        .split("/").takeLast(2).joinToString("/")
-                        .let { "${ButtonIconFile.DIR}/$it" }
-                        .let { ButtonIconFile.PREFIX + it }
-                } else value
-            }
-
+            val root = appContext.getExternalFilesDir(null) ?: appContext.filesDir
             ZipOutputStream(dest.buffered()).use { zip ->
-                // Write JSON
+                val portable = theme.copy(icons = portableIcons(theme, root))
                 zip.putNextEntry(ZipEntry("$safeName.json"))
-                val exportTheme = theme.copy(icons = portableIcons)
-                val jsonBytes = json.encodeToString(exportTheme).toByteArray(Charsets.UTF_8)
-                zip.write(jsonBytes)
+                zip.write(json.encodeToString(portable).toByteArray(Charsets.UTF_8))
                 zip.closeEntry()
 
-                // Write each referenced PNG
-                fileRefs.forEach { ref ->
-                    runCatching {
-                        val raw = ref.removePrefix(ButtonIconFile.PREFIX)
-                        val file = File(btnIconsBase, raw)
-                        val file2 = File(extDir, raw)
-                        val resolved = when {
-                            file.isFile -> file
-                            file2.isFile -> file2
-                            else -> null
-                        }
-                        if (resolved != null) {
-                            val entryName = ref.removePrefix(ButtonIconFile.PREFIX)
-                                .split("/").takeLast(2).joinToString("/")
-                                .let { "${ButtonIconFile.DIR}/$it" }
-                            zip.putNextEntry(ZipEntry(entryName))
-                            FileInputStream(resolved).use { it.copyTo(zip) }
-                            zip.closeEntry()
-                        }
-                    }.onFailure { Timber.w(it, "Failed to pack PNG for export: $ref") }
+                // Share exactly the files named by the JSON. A missing asset fails the export.
+                for (ref in collectFileReferences(portable)) {
+                    val relative = ref.removePrefix(ButtonIconFile.PREFIX)
+                    zip.putNextEntry(ZipEntry(relative))
+                    File(root, relative).inputStream().use { it.copyTo(zip) }
+                    zip.closeEntry()
                 }
             }
         }

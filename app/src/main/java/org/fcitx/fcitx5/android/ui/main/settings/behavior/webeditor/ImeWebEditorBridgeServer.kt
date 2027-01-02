@@ -5,8 +5,8 @@
 package org.fcitx.fcitx5.android.ui.main.settings.behavior.webeditor
 
 import android.content.res.Configuration
+import android.graphics.BitmapFactory
 import android.os.Looper
-import android.util.Base64
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -18,6 +18,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.float
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -30,6 +33,7 @@ import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePrefs
 import org.fcitx.fcitx5.android.data.theme.IconTheme
 import org.fcitx.fcitx5.android.data.theme.IconThemeManager
+import org.fcitx.fcitx5.android.data.theme.InlinePngIcon
 import org.fcitx.fcitx5.android.input.config.ButtonIconFile
 import org.fcitx.fcitx5.android.input.config.ConfigProviders
 import org.fcitx.fcitx5.android.input.config.UserConfigFiles
@@ -45,6 +49,7 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
+import java.util.Base64
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.Executors
 import java.util.concurrent.RejectedExecutionException
@@ -560,6 +565,7 @@ object ImeWebEditorBridgeServer {
                     writeJson(output, buildJsonObject {
                         put("themes", themesArray)
                         put("activeThemeName", JsonPrimitive(active.name))
+                        put("capabilities", buildJsonObject { put("iconThemeMetadata", JsonPrimitive(true)) })
                     })
                 }
                 request.method == "GET" && path == "/api/v1/icon-theme/preview" -> {
@@ -587,6 +593,9 @@ object ImeWebEditorBridgeServer {
                             else -> "application/octet-stream"
                         }
                         writeBinaryResponse(output, 200, "OK", mime, bytes, extraHeaders = securityHeaders())
+                    } else if (InlinePngIcon.isPngData(value)) {
+                        val (_, bytes) = decodeIcon(value)
+                        writeBinaryResponse(output, 200, "OK", "image/png", bytes, extraHeaders = securityHeaders())
                     } else if (value.isNotBlank()) {
                         // SVG or XML inline value
                         val bytes = value.toByteArray(Charsets.UTF_8)
@@ -601,58 +610,7 @@ object ImeWebEditorBridgeServer {
                     val body = parseBodyJson(request)
                     val name = body["name"]?.jsonPrimitive?.contentOrNull
                         ?: throw IllegalArgumentException("icon theme name is required")
-                    val author = body["author"]?.jsonPrimitive?.contentOrNull ?: ""
-                    val version = body["version"]?.jsonPrimitive?.intOrNull ?: 1
-                    val thumbnailSvg = body["thumbnailSvg"]?.jsonPrimitive?.contentOrNull
-                    val iconsObj = body["icons"]?.jsonObject ?: kotlinx.serialization.json.JsonObject(emptyMap())
-                    // Save new binary files from base64 data URIs in the payload
-                    val fileUploads = body["_uploads"]?.jsonObject
-                    if (fileUploads != null) {
-                        val pngDir = IconThemeManager.pngDirForTheme(name)
-                        fileUploads.forEach { (slotKey, fileValue) ->
-                            val base64 = fileValue.jsonPrimitive.contentOrNull ?: return@forEach
-                            val (mime, data) = parseBase64DataUri(base64) ?: return@forEach
-                            val ext = when {
-                                mime.contains("png") -> "png"
-                                mime.contains("jpeg") || mime.contains("jpg") -> "jpg"
-                                mime.contains("webp") -> "webp"
-                                mime.contains("svg") -> "svg"
-                                else -> "png"
-                            }
-                            val cleanSlot = slotKey.replace(".", "_").replace("/", "_")
-                            var fileName = "${cleanSlot}.$ext"
-                            var counter = 1
-                            while (java.io.File(pngDir, fileName).exists()) {
-                                fileName = "${cleanSlot}_${counter}.$ext"
-                                counter++
-                            }
-                            val target = java.io.File(pngDir, fileName)
-                            pngDir.mkdirs()
-                            target.writeBytes(data)
-                        }
-                    }
-                    val icons = iconsObj.mapValues { (_, v) -> v.jsonPrimitive.contentOrNull ?: "" }
-                        .filterValues { it.isNotBlank() }
-                    val theme = IconTheme(
-                        name = name,
-                        author = author,
-                        version = version,
-                        thumbnailSvg = thumbnailSvg,
-                        icons = icons
-                    )
-                    val save = { IconThemeManager.saveTheme(theme) }
-                    if (Looper.myLooper() == Looper.getMainLooper()) {
-                        save()
-                    } else {
-                        val done = java.util.concurrent.CountDownLatch(1)
-                        var failure: Throwable? = null
-                        android.os.Handler(Looper.getMainLooper()).post {
-                            runCatching { save() }.onFailure { failure = it }
-                            done.countDown()
-                        }
-                        done.await()
-                        failure?.let { throw it }
-                    }
+                    saveIconTheme(name, body)
                     writeJson(output, buildJsonObject {
                         put("ok", JsonPrimitive(true))
                         put("name", JsonPrimitive(name))
@@ -691,23 +649,74 @@ object ImeWebEditorBridgeServer {
         <button type="submit" style="font-size:1rem;padding:.5rem 2rem">连接 / Connect</button></form></main></body></html>
     """.trimIndent()
 
-    /**
-     * Parse a data URI (`data:<mime>;base64,<data>`) into (mime, bytes) pair.
-     * Returns null if the input is not a valid base64 data URI.
-     */
-    private fun parseBase64DataUri(raw: String): Pair<String, ByteArray>? {
-        if (!raw.startsWith("data:", ignoreCase = true)) return null
-        val commaIdx = raw.indexOf(',')
-        if (commaIdx < 0) return null
-        val header = raw.substring(0, commaIdx)
-        val mime = header.substringAfter(":").substringBefore(";").ifBlank { "application/octet-stream" }
-        if (!header.contains("base64", ignoreCase = true)) return null
-        val b64 = raw.substring(commaIdx + 1)
-        return try {
-            mime to Base64.decode(b64, Base64.DEFAULT)
-        } catch (_: Exception) {
-            null
+    private fun decodeIcon(raw: String): Pair<String, ByteArray> {
+        val header = raw.substringBefore(',').lowercase()
+        require(header.startsWith("data:") && header.endsWith(";base64")) { "图片编码无效" }
+        val mime = header.substringAfter(':').substringBefore(';')
+        val extension = when (mime) {
+            "image/png" -> "png"
+            "image/jpeg", "image/jpg" -> "jpg"
+            "image/webp" -> "webp"
+            "image/svg+xml" -> "svg"
+            else -> throw IllegalArgumentException("不支持的图标格式")
         }
+        val bytes = Base64.getDecoder().decode(raw.substringAfter(',', "").trim())
+        if (extension == "svg") {
+            com.caverock.androidsvg.SVG.getFromInputStream(bytes.inputStream())
+        } else {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            val expected = if (extension == "jpg") "image/jpeg" else mime
+            require(bounds.outMimeType == expected && bounds.outWidth > 0 && bounds.outHeight > 0 &&
+                bounds.outWidth.toLong() * bounds.outHeight <= 1024 * 1024) { "图标格式或尺寸无效" }
+            requireNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size)) { "图片解码失败" }.recycle()
+        }
+        return extension to bytes
+    }
+
+    private fun saveIconTheme(name: String, body: JsonObject) {
+        val installed = IconThemeManager.iconThemes.firstOrNull { it.name == name }
+        val previous = installed ?: IconTheme(name)
+        val icons = body.getValue("icons").jsonObject.mapValues { (_, value) ->
+            value.jsonPrimitive.contentOrNull.orEmpty()
+        }.filterValues { it.isNotBlank() }
+        // The browser duplicates uploaded data in icons. Validate the entire batch before writing.
+        val uploads = mutableMapOf<String, Pair<String, ByteArray>>()
+        for ((slot, data) in body["_uploads"]?.jsonObject.orEmpty()) {
+            val raw = requireNotNull(data.jsonPrimitive.contentOrNull)
+            require(slot.isNotBlank() && raw == icons[slot]) { "上传图片与图标槽位不一致" }
+            val image = decodeIcon(raw)
+            // Inline-only letter groups and PNG tint flags depend on the original data URI.
+            if (InlinePngIcon.isPngData(raw) && (slot.startsWith("keys.") || slot.startsWith("text_editor.") ||
+                    InlinePngIcon.shouldTint(raw) || previous.icons[slot] == raw)) continue
+            uploads[slot] = image
+        }
+        fun scale(key: String, fallback: Float): Float {
+            val value = body[key]?.jsonPrimitive?.float ?: return fallback
+            require(value.isFinite() && value in 0.25f..2f) { "图标缩放超出范围" }
+            return value
+        }
+        val theme = previous.copy(
+            author = body["author"]?.jsonPrimitive?.contentOrNull ?: previous.author,
+            version = body["version"]?.jsonPrimitive?.intOrNull ?: previous.version,
+            thumbnailSvg = if ("thumbnailSvg" in body) body["thumbnailSvg"]?.jsonPrimitive?.contentOrNull else previous.thumbnailSvg,
+            icons = icons,
+            toolbarIconScale = scale("toolbarIconScale", previous.toolbarIconScale),
+            keyIconScale = scale("keyIconScale", previous.keyIconScale),
+            spaceIconScale = when (body["spaceIconScale"]) {
+                null -> previous.spaceIconScale
+                JsonNull -> null
+                else -> scale("spaceIconScale", 1f)
+            },
+            disabledCategories = body["disabledCategories"]?.let { json.decodeFromJsonElement<Set<String>>(it) }
+                ?: previous.disabledCategories,
+            darkIcons = body["dark_icons"]?.let { dark ->
+                json.decodeFromJsonElement<Map<String, String>>(dark).mapValues { (_, svg) ->
+                    IconThemeManager.normalizeXmlContent(svg.trimStart().removePrefix("svg:").trimStart())
+                }
+            } ?: previous.darkIcons.filterKeys { previous.icons[it] == icons[it] },
+        )
+        IconThemeManager.saveUploadedTheme(theme, installed, uploads)
     }
 
     private fun iconThemeToJson(theme: IconTheme): JsonObject {
@@ -722,6 +731,11 @@ object ImeWebEditorBridgeServer {
             put("author", JsonPrimitive(theme.author))
             put("version", JsonPrimitive(theme.version))
             put("builtin", JsonPrimitive(theme.name == IconTheme.default().name))
+            put("toolbarIconScale", JsonPrimitive(theme.toolbarIconScale))
+            put("keyIconScale", JsonPrimitive(theme.keyIconScale))
+            put("spaceIconScale", theme.spaceIconScale?.let(::JsonPrimitive) ?: JsonNull)
+            put("disabledCategories", json.encodeToJsonElement(theme.disabledCategories))
+            put("dark_icons", json.encodeToJsonElement(theme.darkIcons))
             theme.thumbnailSvg?.let { put("thumbnailSvg", JsonPrimitive(it)) }
             put("icons", iconsObj)
         }
