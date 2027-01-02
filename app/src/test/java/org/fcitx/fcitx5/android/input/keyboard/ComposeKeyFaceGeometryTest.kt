@@ -14,9 +14,11 @@ import org.fcitx.fcitx5.android.FcitxApplication
 import org.fcitx.fcitx5.android.core.InputMethodEntry
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
 import org.fcitx.fcitx5.android.data.prefs.SplitKeyboardStateManager
+import org.fcitx.fcitx5.android.data.theme.ThemeManager
 import org.fcitx.fcitx5.android.data.theme.ThemePreset
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.editor.EditorApplicationShadow
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -32,6 +34,65 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [30, 35], application = FcitxApplication::class, shadows = [EditorApplicationShadow::class])
 class ComposeKeyFaceGeometryTest {
+    @Test fun gridSwipeHintsFollowTheOverrideAcrossStyleRefreshAndReturn() {
+        val layout = Json.parseToJsonElement("""{
+          "preview":{"sections":[{"type":"grid","columns":2,"rows":2,"keys":[
+            {"type":"LayoutSwitchKey","label":"切换","column":0,"row":0,"rowSpan":2,
+             "composeOverride":{"type":"LayoutSwitchKey","label":"选字","swipeDownLabel":"下页",
+               "swipeDown":{"macro":[{"type":"tap","keys":[{"fcitx":"Page_Down"}]}]}}},
+            {"type":"MacroKey","label":"编辑","column":1,"row":0,
+             "tap":{"macro":[{"type":"text","text":"a"}]},
+             "composeOverride":{"type":"MacroKey","independentColor":true,"label":"撤销",
+               "tap":{"macro":[{"type":"text","text":"b"}]},"swipeUpLabel":"上页",
+               "swipeUp":{"macro":[{"type":"tap","keys":[{"fcitx":"Page_Up"}]}]}}},
+            {"type":"BackspaceKey","column":1,"row":1}
+          ]}]}
+        }""").jsonObject
+        val context = RuntimeEnvironment.getApplication()
+        SplitKeyboardStateManager.init(context)
+        val labels = ThemeManager.prefs.showKeyAltLabels
+        val previous = labels.getValue()
+        TextKeyboard.withPreviewLayout(layout) {
+            val ime = InputMethodEntry("preview")
+            val keyboard = TextKeyboard(context, ThemePreset.PixelLight, ime, isPreview = true)
+            try {
+                labels.setValue(true)
+                keyboard.setLayoutVariantOverride(LayoutVariant.Docked)
+                keyboard.onInputMethodUpdate(ime)
+                keyboard.measure(View.MeasureSpec.makeMeasureSpec(600, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY))
+                keyboard.layout(0, 0, 600, 360)
+                val base = keyboard.allViews.filterIsInstance<AltTextKeyView>().map { it.def }.toList()
+                assertEquals(2, base.size)
+                repeat(2) {
+                    keyboard.onCompositionStateChanged(true)
+                    keyboard.refreshStyleLight()
+                    val keys = keyboard.allViews.filterIsInstance<AltTextKeyView>().toList()
+                    val down = keys.single { it.mainText.text.toString() == "选字" }
+                    val up = keys.single { it.mainText.text.toString() == "撤销" }
+                    assertEquals("下页", down.altText1.text.toString())
+                    assertEquals(View.VISIBLE, down.altText1.visibility)
+                    assertEquals("上页", up.altText.text.toString())
+                    assertEquals(View.VISIBLE, up.altText.visibility)
+                    assertTrue(down.shouldTriggerAltBySwipe(10, SwipeSymbolDirection.Up))
+                    assertFalse(down.shouldTriggerAltBySwipe(-10, SwipeSymbolDirection.Up))
+                    assertTrue(up.shouldTriggerAltBySwipe(-10, SwipeSymbolDirection.Down))
+                    assertFalse(up.shouldTriggerAltBySwipe(10, SwipeSymbolDirection.Down))
+                    assertTrue(base.none { it.directionalSwipeLabels })
+                    keyboard.onCompositionStateChanged(false)
+                    keyboard.allViews.filterIsInstance<AltTextKeyView>().forEach { key ->
+                        assertFalse(key.renderedAppearance.directionalSwipeLabels)
+                        assertEquals(View.GONE, key.altText.visibility)
+                        assertEquals(View.GONE, key.altText1.visibility)
+                    }
+                }
+            } finally {
+                labels.setValue(previous)
+                keyboard.onDetach()
+            }
+        }
+    }
+
     private fun faceWidths(keys: List<AltTextKeyView>) = keys.map { key ->
         key.measure(View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.EXACTLY))

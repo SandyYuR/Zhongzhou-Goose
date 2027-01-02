@@ -2635,79 +2635,9 @@ abstract class BaseKeyboard(
                         else -> false
                     }
                 }
-            } else if (def is BackspaceKey) {
-                swipeEnabled = true
-                swipeRepeatEnabled = true
-                swipeThresholdX = selectionSwipeThreshold
-                swipeThresholdY = if (
-                    def.swipe != null || def.swipeUp != null || def.swipeDown != null
-                ) inputSwipeThreshold else disabledSwipeThreshold
-                var backspaceSwipeAxis: SwipeAxis? = null
-                onGestureListener = OnGestureListener { view, event ->
-                    when (event.type) {
-                        GestureType.Down -> {
-                            // 转发"退格键被按下"给退格边界保护：长按删空抬手后极短时间内
-                            // 又开始的新按压是抬手抖动/回弹，不应删掉正文（见
-                            // BackspaceBoundaryGuard.onBackspacePressStarted）。
-                            getService()?.backspaceBoundaryGuard?.onBackspacePressStarted()
-                            false
-                        }
-                        GestureType.Move -> {
-                            val countX = event.countX
-                            val countY = event.countY
-                            if (backspaceSwipeAxis == null && (countX != 0 || countY != 0)) {
-                                backspaceSwipeAxis = if (kotlin.math.abs(countX) >= kotlin.math.abs(countY)) {
-                                    SwipeAxis.X
-                                } else {
-                                    SwipeAxis.Y
-                                }
-                            }
-                            if (backspaceSwipeAxis == SwipeAxis.X && countX != 0) {
-                                dispatchKeyAction(KeyAction.MoveSelectionAction(countX))
-                                if (hapticOnRepeat) InputFeedbacks.hapticFeedback(view)
-                                true
-                            } else false
-                        }
-                        GestureType.Up -> {
-                            dismissBackspaceClearPopup()
-                            // 本次按住期间是否刚执行过清空。用完立即复位：移植版本只在
-                            // 下一次长按弹出提示条时才复位，标志会一直留着，导致此后
-                            // 普通点击退格的抬手也不再发 DeleteSelectionAction ——
-                            // 那正是退格保护序列（BackspaceBoundaryGuard）的结束信号。
-                            val clearedThisPress = backspaceClearTriggered
-                            backspaceClearTriggered = false
-                            val swipeAxis = backspaceSwipeAxis ?: if (
-                                kotlin.math.abs(event.totalY) > kotlin.math.abs(event.totalX)
-                            ) SwipeAxis.Y else SwipeAxis.X
-                            backspaceSwipeAxis = null
-                            val swipeAction = selectSwipeAction(
-                                view,
-                                event.totalY,
-                                KeyDef.Behavior.Swipe(
-                                    upMacro = def.swipeUp,
-                                    downMacro = def.swipeDown,
-                                    legacyMacro = def.swipe,
-                                    overrideDefaults = true
-                                )
-                            )
-                            if (
-                                !event.cancelled && !clearedThisPress && swipeAxis == SwipeAxis.Y &&
-                                kotlin.math.abs(event.totalY) > kotlin.math.abs(event.totalX) &&
-                                swipeAction != null
-                            ) {
-                                dispatchKeyAction(swipeAction)
-                                true
-                            } else {
-                                // 清空已经执行过时不再补一次滑删：否则抬手会被当成
-                                // 一次普通滑动退格，多删一个字/一段选区。
-                                if (!clearedThisPress) {
-                                    dispatchKeyAction(KeyAction.DeleteSelectionAction(event.totalX, event.cancelled))
-                                }
-                                false
-                            }
-                        }
-                    }
-                }
+            } else if (activeDef is BackspaceKey) {
+                // 保留本次按压锁定的方向，动作与阈值由每次重绑时的按键定义决定。
+                onGestureListener = BackspaceGesture()
             }
             val baseline = GestureBaseline(
                 swipeEnabled = swipeEnabled,
@@ -2727,27 +2657,6 @@ abstract class BaseKeyboard(
             // 空格键的「长按重复输入」在 applyBehaviorPopupBindings 内部按视图重绑
             // （它会先清空 repeat 回调，所以由它自己收尾最稳），这里不再单独调用。
             applyBehaviorPopupBindings(this, baseline, activeDef)
-            if (def is BackspaceKey) {
-                // 长按退格进入连删时弹出"上滑清空"提示条；手指滑进提示条区域即清空。
-                // 必须在 applyBehaviorPopupBindings 之后绑定：它会先把这两个回调清空。
-                this.onRepeatStartListener = { v ->
-                    showBackspaceClearPopup(v)
-                }
-                this.onRepeatMoveListener = { v, x, y ->
-                    if (!backspaceClearTriggered && checkBackspaceClearPopupHit(x, y)) {
-                        backspaceClearTriggered = true
-                        InputFeedbacks.hapticFeedback(v, true)
-                        if (composing) {
-                            // 合成中：上滑只清掉正在打的码（发 Escape，等同引擎取消当前
-                            // 编码区），不动已上屏正文；非合成时才清空整个输入框。
-                            dispatchKeyAction(KeyAction.SymAction(KeySym(FcitxKeyMapping.FcitxKey_Escape)))
-                        } else {
-                            executeClearAll()
-                        }
-                        dismissBackspaceClearPopup()
-                    }
-                }
-            }
             if (registerComposeAware && def.composeOverride != null) {
                 composeAwareKeys += ComposeAwareKey(def, this, baseline)
             }
@@ -3043,6 +2952,8 @@ abstract class BaseKeyboard(
             // 外观开关连的是"这个键长什么样"，不是配色也不是字号：无论覆盖键自带配色与否，
             // 都必须跟着**基础键**走（见 inheritPresentationFlagsFrom 的说明）。
             .inheritPresentationFlagsFrom(baseDef.appearance)
+        // 副标签来自当前按键，方向也跟着标签切换，与颜色和字号的继承无关。
+        appearance.directionalSwipeLabels = overrideDef.appearance.directionalSwipeLabels
         return overrideDef to appearance
     }
 
@@ -3062,7 +2973,6 @@ abstract class BaseKeyboard(
 
     private fun KeyDef.Appearance.withTextMetricsFrom(source: KeyDef.Appearance): KeyDef.Appearance {
         val sourceText = source as? KeyDef.Appearance.Text ?: return this
-        val directionalLabels = directionalSwipeLabels
         return when (this) {
             // ToolbarText must never be rebuilt as plain Text: that would drop it back into
             // the text-scale pipeline and can shrink toolbar digits to invisibility.
@@ -3128,8 +3038,6 @@ abstract class BaseKeyboard(
                 shadowColorMonet = shadowColorMonet
             )
             else -> this
-        }.apply {
-            directionalSwipeLabels = directionalLabels
         }
     }
 
@@ -3231,11 +3139,7 @@ abstract class BaseKeyboard(
             backgroundColorMonet = backgroundColorMonet,
             shadowColor = shadowColor,
             shadowColorMonet = shadowColorMonet
-        ).apply {
-            directionalSwipeLabels = source.directionalSwipeLabels
-        }
-    }.apply {
-        directionalSwipeLabels = source.directionalSwipeLabels
+        )
     }
 
     private fun KeyDef.Appearance.withColorsFrom(source: KeyDef.Appearance): KeyDef.Appearance = when (this) {
@@ -3336,11 +3240,8 @@ abstract class BaseKeyboard(
             backgroundColorMonet = source.backgroundColorMonet,
             shadowColor = source.shadowColor,
             shadowColorMonet = source.shadowColorMonet
-        ).apply {
-            directionalSwipeLabels = source.directionalSwipeLabels
-        }
+        )
     }.apply {
-        directionalSwipeLabels = source.directionalSwipeLabels
         activeBackgroundColor = source.activeBackgroundColor
         activeBackgroundColorMonet = source.activeBackgroundColorMonet
         activeTextColor = source.activeTextColor
@@ -3348,12 +3249,14 @@ abstract class BaseKeyboard(
     }
 
     private fun applyAppearance(view: KeyView, appearance: KeyDef.Appearance) {
+        // 按住时可能推迟换键型，旧视图继续绘制上一份兼容外观。
+        if (!isAppearanceCompatible(view, appearance)) return
+        view.renderedAppearance = appearance
         when (view) {
             is AltTextKeyView -> if (appearance is KeyDef.Appearance.AltText) {
                 view.mainText.text = appearance.displayText
                 view.altText.text = appearance.altText
                 view.altText1.text = appearance.altText1 ?: ""
-                view.def.directionalSwipeLabels = appearance.directionalSwipeLabels
                 view.refreshAltTextLayout()
             }
             is ImageAltTextKeyView -> if (appearance is KeyDef.Appearance.ImageAltText) {
@@ -3361,7 +3264,6 @@ abstract class BaseKeyboard(
                 view.reapplyIconThemeOverride()
                 view.altText.text = appearance.altText
                 view.altText1.text = appearance.altText1 ?: ""
-                view.def.directionalSwipeLabels = appearance.directionalSwipeLabels
                 view.refreshAltTextLayout()
             }
             is ImageTextKeyView -> if (appearance is KeyDef.Appearance.ImageText) {
@@ -3382,6 +3284,74 @@ abstract class BaseKeyboard(
             is ImageKeyView -> if (appearance is KeyDef.Appearance.Image) {
                 view.img.setImageResource(appearance.src)
                 view.reapplyIconThemeOverride()
+            }
+        }
+    }
+
+    private inner class BackspaceGesture : OnGestureListener {
+        private var axis: SwipeAxis? = null
+        private var swipe: KeyDef.Behavior.Swipe? = null
+
+        fun bind(view: KeyView, def: BackspaceKey) {
+            swipe = if (def.swipe != null || def.swipeUp != null || def.swipeDown != null) {
+                KeyDef.Behavior.Swipe(
+                    upMacro = def.swipeUp,
+                    downMacro = def.swipeDown,
+                    legacyMacro = def.swipe,
+                    overrideDefaults = true
+                )
+            } else null
+            view.swipeEnabled = true
+            view.swipeRepeatEnabled = true
+            view.swipeThresholdX = selectionSwipeThreshold
+            view.swipeThresholdY = if (swipe != null) inputSwipeThreshold else disabledSwipeThreshold
+            view.onRepeatStartListener = ::showBackspaceClearPopup
+            view.onRepeatMoveListener = { current, x, y ->
+                if (!backspaceClearTriggered && checkBackspaceClearPopupHit(x, y)) {
+                    backspaceClearTriggered = true
+                    InputFeedbacks.hapticFeedback(current, true)
+                    if (composing) {
+                        dispatchKeyAction(KeyAction.SymAction(KeySym(FcitxKeyMapping.FcitxKey_Escape)))
+                    } else {
+                        executeClearAll()
+                    }
+                    dismissBackspaceClearPopup()
+                }
+            }
+        }
+
+        override fun onGesture(view: View, event: CustomGestureView.Event): Boolean = when (event.type) {
+            GestureType.Down -> {
+                axis = null
+                getService()?.backspaceBoundaryGuard?.onBackspacePressStarted()
+                false
+            }
+            GestureType.Move -> {
+                if (axis == null && (event.countX != 0 || event.countY != 0)) {
+                    axis = if (event.countX.absoluteValue >= event.countY.absoluteValue) SwipeAxis.X else SwipeAxis.Y
+                }
+                if (axis == SwipeAxis.X && event.countX != 0) {
+                    dispatchKeyAction(KeyAction.MoveSelectionAction(event.countX))
+                    if (hapticOnRepeat) InputFeedbacks.hapticFeedback(view)
+                    true
+                } else false
+            }
+            GestureType.Up -> {
+                dismissBackspaceClearPopup()
+                val vertical = axis != SwipeAxis.X && event.totalY.absoluteValue > event.totalX.absoluteValue
+                axis = null
+                val clearedThisPress = backspaceClearTriggered
+                backspaceClearTriggered = false
+                val action = if (vertical && !event.cancelled && !clearedThisPress) {
+                    swipe?.let { selectSwipeAction(view, event.totalY, it) }
+                } else null
+                if (action != null) {
+                    dispatchKeyAction(action)
+                } else if (!clearedThisPress) {
+                    // 普通抬手结束退格保护，取消时撤回选区。滑入清空提示后不能再补删。
+                    dispatchKeyAction(KeyAction.DeleteSelectionAction(event.totalX, event.cancelled))
+                }
+                action != null
             }
         }
     }
@@ -3465,6 +3435,9 @@ abstract class BaseKeyboard(
         // （那样缓存行会带着旧值，改设置不生效）。方法开头刚清空过 repeat 回调，
         // 这里统一重绑：创建、compose 重绑、行复用之外的路径都经过本方法。
         refreshSpaceRepeatBinding(view, reference != null)
+        if (def is BackspaceKey && baseline.onGestureListener is BackspaceGesture) {
+            baseline.onGestureListener.bind(view, def)
+        }
         if (stickyAction != null || view.stickyModifierGesture != null) {
             bindStickyModifierGesture(view, stickyAction)
         }
@@ -4426,7 +4399,7 @@ abstract class BaseKeyboard(
      * 任何编辑器一致生效（移植自 boomker 的实现，见其提交 5dcdf17a）。
      *
      * 尾部对退格保护的复位是**本仓库特有**的必要处理：本条路径在抬手时会跳过
-     * `DeleteSelectionAction`（见 [createKeyView] 的 Up 分支），而那个动作正是退格保护
+     * `DeleteSelectionAction`（见 [BackspaceGesture] 的 Up 分支），而那个动作正是退格保护
      * 序列的结束信号。不复位的话，一旦清空发生在受保护的按住序列内
      * （[BackspaceBoundaryGuard] 的 protecting 态），保护会一直残留到空闲超时，
      * 清空后紧接着的退格会被白吞掉。`onCommit()` 同时抑制随后的空 composing 事件

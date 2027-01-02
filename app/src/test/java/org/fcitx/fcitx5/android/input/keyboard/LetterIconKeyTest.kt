@@ -251,6 +251,25 @@ class LetterIconKeyTest {
         }
     }
 
+    @Test fun missingThemeSlotDoesNotOverwriteAnAssignedActionIcon() = withIconTheme(emptyMap()) {
+        val src = org.fcitx.fcitx5.android.R.drawable.ic_baseline_keyboard_return_24
+        val action = org.fcitx.fcitx5.android.R.drawable.ic_baseline_search_24
+        val theme = ThemePreset.PixelLight
+        val slot = "keys.return.default"
+        val plain = ImageKeyView(context, theme, KeyDef.Appearance.Image(src), iconSlot = slot)
+        val alt = ImageAltTextKeyView(context, theme, KeyDef.Appearance.ImageAltText(src, "发送"), iconSlot = slot)
+        val text = ImageTextKeyView(context, theme, KeyDef.Appearance.ImageText(",", 16f, src = src), iconSlot = slot)
+        val images = listOf(plain.img, alt.img, text.img)
+        val assigned = images.map { image ->
+            image.setImageResource(action)
+            image.drawable
+        }
+        plain.reapplyIconThemeOverride()
+        alt.reapplyIconThemeOverride()
+        text.reapplyIconThemeOverride()
+        images.forEachIndexed { index, image -> assertSame(assigned[index], image.drawable) }
+    }
+
     @Test fun missingIconKeepsTheLetterLabel() = withIconTheme(emptyMap()) {
         val key = letterKey("A")
         layout(key)

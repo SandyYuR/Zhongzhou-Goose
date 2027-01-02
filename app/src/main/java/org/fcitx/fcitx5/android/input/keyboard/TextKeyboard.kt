@@ -2122,7 +2122,7 @@ class TextKeyboard private constructor(
     private fun updateAlphabetKeys() {
         val displayUppercase = isDisplayCapsOn()
         textKeys.forEach {
-            val keyDef = it.def
+            val keyDef = it.renderedAppearance
             // 纯外观键（空白占位键）：文字是用户指定的装饰内容，不参与任何状态改写。
             // 放在最前面短路，键面上写 "G" 就恒定是 "G"，不跟着 Shift/Caps 变。
             if (keyDef.staticDisplay) return@forEach
@@ -2188,14 +2188,13 @@ class TextKeyboard private constructor(
     /** Rebind layout-owned symbol labels after style refresh, without changing sent keys. */
     private fun refreshSymbolKeyLabels() {
         textKeys.forEach {
-            if (it.def.staticDisplay) return@forEach
-            if (it is AltTextKeyView) {
-                it.def as KeyDef.Appearance.AltText
-                it.altText.text = it.def.altText
-                it.altText1.text = it.def.altText1 ?: ""
-            } else {
-                it.def as KeyDef.Appearance.Text
-                it.mainText.text = it.def.displayText.let { str ->
+            val appearance = it.renderedAppearance
+            if (appearance.staticDisplay) return@forEach
+            if (it is AltTextKeyView && appearance is KeyDef.Appearance.AltText) {
+                it.altText.text = appearance.altText
+                it.altText1.text = appearance.altText1 ?: ""
+            } else if (appearance is KeyDef.Appearance.Text) {
+                it.mainText.text = appearance.displayText.let { str ->
                     val first = str.firstOrNull() ?: return@forEach
                     if (first.run { isLetter() || isWhitespace() }) return@forEach
                     str

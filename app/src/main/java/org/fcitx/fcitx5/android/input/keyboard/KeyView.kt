@@ -82,6 +82,9 @@ abstract class KeyView(
 ) :
     CustomGestureView(ctx) {
 
+    // def 是构造时传入的布局定义，普通态和合成态复用视图时只更新实际绘制的外观。
+    internal var renderedAppearance = def
+
     /**
      * 构造时绑定的主题图标槽位，由持有图层的子类覆盖。
      *
@@ -191,7 +194,7 @@ abstract class KeyView(
         if (cornerScale == scale) return
         cornerScale = scale
         updateSurfaceRadii()
-        if (hasPatchHintArea && def.directionalSwipeLabels) requestLayout()
+        if (hasPatchHintArea && renderedAppearance.directionalSwipeLabels) requestLayout()
     }
 
     private fun updateSurfaceRadii() {
@@ -370,7 +373,7 @@ abstract class KeyView(
     }
 
     protected fun punctuationPositionForKey(): PunctuationPosition {
-        val character = (def as? KeyDef.Appearance.AltText)?.character?.singleOrNull()
+        val character = (renderedAppearance as? KeyDef.Appearance.AltText)?.character?.singleOrNull()
         return if (character != null && (character in 'a'..'z' || character in 'A'..'Z')) {
             ThemeManager.prefs.punctuationPosition.getValue()
         } else {
@@ -551,7 +554,11 @@ abstract class KeyView(
 
     /** Keep the existing edge and corner anchors while fitting the hint into the keycap's content. */
     protected fun fitNinePatchHint(label: AutoScaleTextView, area: NinePatchHintArea?, twoLabels: Boolean) {
-        if (def.directionalSwipeLabels && label !in directionalHints) directionalHints.add(label)
+        if (renderedAppearance.directionalSwipeLabels) {
+            if (label !in directionalHints) directionalHints.add(label)
+        } else if (directionalHints.remove(label)) {
+            label.sharedHintSizePx = null
+        }
         if (area == null) {
             label.sharedHintSizePx = null
             if (label.maxHeight != Int.MAX_VALUE) label.maxHeight = Int.MAX_VALUE
@@ -563,7 +570,7 @@ abstract class KeyView(
         val top = maxOf(bounds.top, params.topMargin)
         val bottom = minOf(bounds.bottom, keyHeight - params.bottomMargin)
         val laneHeight = when {
-            def.directionalSwipeLabels -> (bounds.height() / 3).coerceAtLeast(1)
+            renderedAppearance.directionalSwipeLabels -> (bounds.height() / 3).coerceAtLeast(1)
             twoLabels -> bounds.height() / 2
             else -> bounds.height()
         }
@@ -1579,7 +1586,7 @@ class AltTextKeyView(
      */
     private fun resolveGestureLayoutMode(keyHeight: Int): AltTextLayoutMode {
         val pref = punctuationPositionForKey()
-        if (def.directionalSwipeLabels) {
+        if (renderedAppearance.directionalSwipeLabels) {
             // 方向性标签（上滑/下滑标签）的位置只由标签自己的方向决定：上滑标签在上面、
             // 下滑标签在下面。**刻意不读主题的「标点位置」**——那个设置是给字母键的标点
             // 副标签用的；一旦让方向性标签跟随它，用户换个主题就会把按键的划动方向与
@@ -1831,7 +1838,6 @@ class ImageAltTextKeyView(
     horizontalGapScale: Float = 1f,
     private val iconSlot: String? = null
 ) : KeyView(ctx, theme, def, horizontalGapScale), SwipeHintAwareKeyView {
-    private val defaultSrc = def.src
     override val themedIconSlot: String? get() = iconSlot
     private enum class AltTextLayoutMode {
         TopRight,
@@ -1961,7 +1967,10 @@ class ImageAltTextKeyView(
         if (iconSlot == null) return
         val iconInfo = IconThemeManager.resolveIconDrawableInfo(iconSlot, dark = theme.isDark)
         if (iconInfo == null) {
-            img.setImageResource(defaultSrc)
+            // 仅撤回实际生效过的主题图标，保留搜索、发送等由编辑器状态指定的图标。
+            if (iconThemeTintWithTheme != null) {
+                img.setImageResource((renderedAppearance as KeyDef.Appearance.ImageAltText).src)
+            }
             iconThemeTintWithTheme = null
             applyIconTint(theme)
             return
@@ -2227,7 +2236,7 @@ class ImageAltTextKeyView(
      */
     private fun resolveGestureLayoutMode(keyHeight: Int): AltTextLayoutMode {
         val pref = punctuationPositionForKey()
-        if (def.directionalSwipeLabels) {
+        if (renderedAppearance.directionalSwipeLabels) {
             // 方向性标签的位置只由标签方向决定（上标签在上、下标签在下），刻意不读
             // 主题的「标点位置」——见 AltTextKeyView.resolveGestureLayoutMode 的同一说明。
             val hasUpLabel = !altText.text.isNullOrBlank()
@@ -2514,7 +2523,6 @@ class ImageKeyView(
     KeyView(ctx, theme, def, horizontalGapScale) {
     private var iconThemeTintWithTheme: Boolean? = null
     override val displaysExplicitImage: Boolean get() = hasExplicitIconSlot && iconThemeTintWithTheme != null
-    private val defaultSrc: Int = def.src
     private var asciiMode = false
     override val themedIconSlot: String? get() = iconSlot
     val img = imageView { configureIcon(def.src) }
@@ -2545,10 +2553,12 @@ class ImageKeyView(
         val iconInfo = explicit?.let { IconThemeManager.resolveIconDrawableInfo(it, dark = theme.isDark) }
             ?: IconThemeManager.resolveIconDrawableInfo(slot, dark = theme.isDark)
         if (iconInfo == null) {
+            // 语言键即使没有主题图标也需要在中英文状态之间换图。
+            if (iconThemeTintWithTheme != null || iconSlotAlt != null) {
+                val src = (renderedAppearance as KeyDef.Appearance.Image).src
+                img.imageResource = if (asciiMode) srcAlt ?: src else src
+            }
             iconThemeTintWithTheme = null
-            // 主题没有该槽位时回落到内置图标。ASCII 态有自己的一枚，不能沿用中文态那枚，
-            // 所以这里必须显式重设，而不能依赖构造时已经设好的 def.src。
-            img.imageResource = if (asciiMode) srcAlt ?: defaultSrc else defaultSrc
             applyIconTint(theme)
             return
         }
@@ -2583,7 +2593,6 @@ class ImageTextKeyView(
     private val iconSlot: String? = null
 ) :
     TextKeyView(ctx, theme, def, horizontalGapScale) {
-    private val defaultSrc = def.src
     private var iconThemeTintWithTheme: Boolean? = null
     override val themedIconSlot: String? get() = iconSlot
     val img = imageView { configureIcon(def.src) }
@@ -2610,7 +2619,9 @@ class ImageTextKeyView(
         if (iconSlot == null) return
         val iconInfo = IconThemeManager.resolveIconDrawableInfo(iconSlot, dark = theme.isDark)
         if (iconInfo == null) {
-            img.setImageResource(defaultSrc)
+            if (iconThemeTintWithTheme != null) {
+                img.setImageResource((renderedAppearance as KeyDef.Appearance.ImageText).src)
+            }
             iconThemeTintWithTheme = null
             applyIconTint(theme)
             return

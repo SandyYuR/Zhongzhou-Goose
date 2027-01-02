@@ -366,7 +366,10 @@ class CustomGestureViewSwipeTest {
             val activity = controller.get()
             SplitKeyboardStateManager.init(activity)
             val macro = MacroAction(listOf(MacroStep.Text("上滑")))
-            val rows = listOf(listOf(BackspaceKey(percentWidth = 1f, swipeUp = macro)))
+            val backspace = BackspaceKey(percentWidth = 1f, swipeUp = macro).apply {
+                composeOverride = BackspaceKey(percentWidth = 1f)
+            }
+            val rows = listOf(listOf(backspace))
             val actions = mutableListOf<KeyAction>()
             val keyboard = object : BaseKeyboard(activity, ThemePreset.PixelLight, { rows }) {
                 override fun currentLayoutSignature() = "backspace-swipe-cancel"
@@ -377,6 +380,11 @@ class CustomGestureViewSwipeTest {
                 View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY))
             keyboard.layout(0, 0, 360, 240)
             val key = keyboard.allViews.filterIsInstance<KeyView>().single { it.def.viewId == R.id.button_backspace }
+            val enabledThreshold = key.swipeThresholdY
+            keyboard.onCompositionStateChanged(true)
+            assertTrue(key.swipeThresholdY > enabledThreshold)
+            keyboard.onCompositionStateChanged(false)
+            assertEquals(enabledThreshold, key.swipeThresholdY)
             fun swipe(finish: Int) {
                 val down = SystemClock.uptimeMillis()
                 fun touch(type: Int, y: Float) {
@@ -394,6 +402,75 @@ class CustomGestureViewSwipeTest {
             actions.clear()
             swipe(MotionEvent.ACTION_UP)
             assertEquals(listOf(KeyAction.CommitAction("上滑"), KeyAction.MacroConsumedAction), actions)
+        } finally {
+            controller.pause().stop().destroy()
+        }
+    }
+
+    @Test fun reusedBackspaceFollowsComposeActionsAndKeepsTheHeldSwipeAxis() {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java).setup().visible()
+        try {
+            val activity = controller.get()
+            SplitKeyboardStateManager.init(activity)
+            fun backspace(label: String) = BackspaceKey(
+                percentWidth = 1f,
+                swipeDownLabel = label,
+                swipeDown = MacroAction(listOf(MacroStep.Text(label)))
+            )
+            val base = backspace("A").apply { composeOverride = backspace("B") }
+            val rows = listOf(listOf(base))
+            val keyboard = object : BaseKeyboard(activity, ThemePreset.PixelLight, { rows }) {
+                override fun currentLayoutSignature() = "backspace-compose"
+            }
+            val actions = mutableListOf<KeyAction>()
+            keyboard.keyActionListener = KeyActionListener { action, _ -> actions += action }
+            activity.setContentView(keyboard)
+            keyboard.measure(View.MeasureSpec.makeMeasureSpec(360, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(240, View.MeasureSpec.EXACTLY))
+            keyboard.layout(0, 0, 360, 240)
+            fun key() = keyboard.allViews.filterIsInstance<ImageAltTextKeyView>().single()
+            val original = key()
+            fun touch(type: Int, dx: Float = 0f, dy: Float = 0f) {
+                val now = SystemClock.uptimeMillis()
+                val x = original.width / 2f + dx * original.swipeThresholdX
+                val y = original.height / 2f + dy * original.swipeThresholdY
+                val event = MotionEvent.obtain(now, now, type, x, y, 0)
+                try { assertTrue(original.dispatchTouchEvent(event)) } finally { event.recycle() }
+            }
+            fun swipeDown(label: String) {
+                assertSame(original, key())
+                assertEquals(label, original.altText1.text.toString())
+                actions.clear()
+                touch(MotionEvent.ACTION_DOWN)
+                touch(MotionEvent.ACTION_MOVE, dy = 1.2f)
+                touch(MotionEvent.ACTION_UP, dy = 1.2f)
+                shadowOf(Looper.getMainLooper()).idle()
+                assertEquals(listOf(KeyAction.CommitAction(label), KeyAction.MacroConsumedAction), actions)
+            }
+            swipeDown("A")
+            keyboard.onCompositionStateChanged(true)
+            swipeDown("B")
+
+            actions.clear()
+            touch(MotionEvent.ACTION_DOWN)
+            touch(MotionEvent.ACTION_MOVE, dx = -1.2f)
+            keyboard.onCompositionStateChanged(false)
+            touch(MotionEvent.ACTION_MOVE, dx = -1.2f, dy = 2.2f)
+            touch(MotionEvent.ACTION_UP, dx = -1.2f, dy = 2.2f)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(listOf(KeyAction.MoveSelectionAction(-1), KeyAction.DeleteSelectionAction(-1)), actions)
+            swipeDown("A")
+
+            keyboard.onCompositionStateChanged(true)
+            touch(MotionEvent.ACTION_DOWN)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(CustomGestureView.longPressDelay + 50L))
+            val popup = ReflectionHelpers.getField<PopupWindow>(keyboard, "backspaceClearPopup")
+            assertEquals("Esc", (popup.contentView as TextView).text)
+            keyboard.onCompositionStateChanged(false)
+            assertNull(ReflectionHelpers.getField<PopupWindow?>(keyboard, "backspaceClearPopup"))
+            actions.clear()
+            touch(MotionEvent.ACTION_CANCEL)
+            assertEquals(listOf(KeyAction.DeleteSelectionAction(cancelled = true)), actions)
         } finally {
             controller.pause().stop().destroy()
         }
