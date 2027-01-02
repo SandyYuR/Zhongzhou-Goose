@@ -29,10 +29,13 @@
 | librime 1.19.2 与 Android SDK 发布 | [2027-01-01 核对记录](./2027-01-01-librime-sdk) · [引擎提交映射](./commit-map-2027-01-01-librime-sdk.json) |
 | 退格与键盘层、候选显示、词典及剪贴板同步 | [2027-01-02 核对记录](./2027-01-02-input-and-sync) · [提交映射](./commit-map-2027-01-02-input-and-sync.json) |
 | 候选空窗与短版本识别 | [2027-01-02 核对记录](./2027-01-02-candidate-window-update-version) · [提交映射](./commit-map-2027-01-02-candidate-window-update-version.json) |
+| EVO 助手输入面板与辅助候选示例 | [2027-01-02 核对记录](./2027-01-02-evo-skill-panel) · [提交映射](./commit-map-2027-01-02-evo-skill-panel.json) |
 
 ## 各轮对照与核对记录
 
 ### 2027-01
+
+- [2027-01-02 EVO 助手输入面板与辅助候选示例](./2027-01-02-evo-skill-panel) 记录随包资料来源、独立面板专题、简码示例和分页验证。
 
 - [2027-01-02 键盘输入、候选显示与同步](./2027-01-02-input-and-sync) 记录滑删取消、键盘层恢复、共键热力图、候选样式和同步冲突处理。
 

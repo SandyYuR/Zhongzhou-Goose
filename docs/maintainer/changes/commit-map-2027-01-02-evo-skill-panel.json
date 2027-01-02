@@ -1,0 +1,40 @@
+{
+  "base": "f849cd68fc33c1af9fa7f8ff3130481a2a233d59",
+  "head": "0e10adb138bffdc308d1dbddc740b57d11f404e0",
+  "code_tree": "065702626b0d983f36e4a2349d59f711a034c576",
+  "documentation_baseline": "c24308678853bbe07768f64c739c4e727a515906",
+  "generated": "2027-01-02",
+  "commits": [
+    {
+      "sha": "0e10adb138bffdc308d1dbddc740b57d11f404e0",
+      "subject": "更新(EVO助手): 同步输入面板专题与辅助候选示例",
+      "files": [
+        "app/src/main/assets/assistants/rime-evo/SKILL.md",
+        "app/src/main/assets/assistants/rime-evo/agents/openai.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/evo-lua-types.lua",
+        "app/src/main/assets/assistants/rime-evo/assets/example/evo_example.schema.yaml",
+        "app/src/main/assets/assistants/rime-evo/assets/example/shortcuts.txt",
+        "app/src/main/assets/assistants/rime-evo/index.md",
+        "app/src/main/assets/assistants/rime-evo/references/configuration.md",
+        "app/src/main/assets/assistants/rime-evo/references/deployment.md",
+        "app/src/main/assets/assistants/rime-evo/references/diagnosis.md",
+        "app/src/main/assets/assistants/rime-evo/references/evolution.md",
+        "app/src/main/assets/assistants/rime-evo/references/gears.md",
+        "app/src/main/assets/assistants/rime-evo/references/lua.md",
+        "app/src/main/assets/assistants/rime-evo/references/panel.md",
+        "app/src/main/assets/assistants/rime-evo/references/spelling.md",
+        "app/src/main/assets/assistants/rime-evo/references/translation.md",
+        "app/src/main/assets/assistants/rime-evo/references/weasel.md",
+        "app/src/main/assets/assistants/rime-evo/source-manifest.json",
+        "app/src/main/assets/assistants/rime-evo/system.md",
+        "app/src/test/java/org/fcitx/fcitx5/android/ui/main/settings/assistant/rime/RimeAssistantKnowledgeTest.kt"
+      ],
+      "documentation": [
+        "about/credits.md",
+        "features/configuration-assistants.md",
+        "maintainer/implementation/correctness-contracts.md",
+        "maintainer/changes/2027-01-02-evo-skill-panel.md"
+      ]
+    }
+  ]
+}
