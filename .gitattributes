@@ -2,6 +2,12 @@
 patches/*.patch -whitespace
 app/src/main/assets/clearurls/* text eol=lf
 
+# Windows imports verify these byte-for-byte against the Linux EVO SDK build record.
+native/rime-sdk.lock.json text eol=lf
+native/evo-release.lock.json text eol=lf
+tools/prepare-evo-sdk.py text eol=lf
+tools/build-evo-sdk.py text eol=lf
+
 # The stroke generator and APK verifier hash these exact bytes.
 tools/stroke-data/sources/stroke.dict.yaml text eol=lf
 tools/stroke-data/sources/stroke-order.tsv text eol=lf

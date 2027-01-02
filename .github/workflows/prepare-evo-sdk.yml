@@ -1,0 +1,50 @@
+name: Build EVO SDKs
+
+on:
+  workflow_call:
+    inputs:
+      abis:
+        type: string
+        required: true
+      snapshot:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Prepare EVO SDK (${{ matrix.abi }})
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: ${{ fromJSON(inputs.abis) }}
+    env:
+      BUILD_ABI: ${{ matrix.abi }}
+      EVO_SOURCE_SNAPSHOT: ${{ inputs.snapshot }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@v6
+      - run: python3 tools/prepare-ci-ndk.py
+      - run: ./gradlew prepareRimeSdk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: evo-sdk-${{ matrix.abi }}
+          path: native/rime-sdk/
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true

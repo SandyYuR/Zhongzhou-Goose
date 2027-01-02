@@ -16,7 +16,9 @@ import android.view.WindowManager
 import android.view.inspector.WindowInspector
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
+import android.widget.Button
 import android.widget.ImageView
+import android.widget.ListView
 import android.widget.RadioButton
 import android.widget.TextView
 import androidx.core.view.allViews
@@ -33,6 +35,7 @@ import org.fcitx.fcitx5.android.core.engine.RimeEngineSelection
 import org.fcitx.fcitx5.android.core.engine.RimeEngineStore
 import org.fcitx.fcitx5.android.daemon.FcitxDaemon
 import org.fcitx.fcitx5.android.data.BundledPresets
+import org.fcitx.fcitx5.android.data.WanxiangYaml
 import org.fcitx.fcitx5.android.data.prefs.AppInputPreferences
 import org.fcitx.fcitx5.android.data.prefs.AppInputRule
 import org.fcitx.fcitx5.android.data.prefs.AppPrefs
@@ -57,6 +60,7 @@ import org.fcitx.fcitx5.android.ui.main.MainActivity
 import org.fcitx.fcitx5.android.ui.main.settings.SettingsRoute
 import org.fcitx.fcitx5.android.ui.main.settings.behavior.manager.SubModeManager
 import org.fcitx.fcitx5.android.ui.main.settings.im.RimeImportActivity
+import org.fcitx.fcitx5.android.ui.main.settings.im.RimeResourceImportsActivity
 import org.fcitx.fcitx5.android.utils.config.ConfigDescriptor
 import org.junit.Assert.*
 import org.junit.Before
@@ -64,8 +68,12 @@ import org.junit.After
 import org.junit.Test
 import org.junit.Rule
 import org.junit.rules.TestName
+import org.yaml.snakeyaml.nodes.ScalarNode
 import kotlinx.serialization.json.Json
 import org.fcitx.fcitx5.android.data.RimeResourceImports
+import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangSelection
+import org.fcitx.fcitx5.android.ui.main.wanxiang.WanxiangUpdates
+import java.util.UUID
 import java.io.File
 import java.io.FileInputStream
 
@@ -141,20 +149,54 @@ class DirectRimeFrontendTest {
                 instrumentation.context.assets.open("smoke/$name").use { input -> File(directory, name).outputStream().use { input.copyTo(it) } }
             }
             if (testName.methodName == "schemaCommentsAndSwitchGroupsMatchRime") writeCommentFixture(directory)
+            if (testName.methodName in setOf("candidatePageSizeChangesWithoutRedeployment", "evoSchemeCardSavesCandidatePageSize")) {
+                writePageSizeFixture(directory)
+            }
             if (testName.methodName == "replayPerformanceWorkload" && longStringFixture) writeLongStringFixture(directory)
             if (testName.methodName == "replayPerformanceWorkload" && heavyAlgebraFixture) writeHeavyAlgebraFixture(directory)
             if (testName.methodName == "schemaSwitchPreferencesSurviveNewSessionsAndRestart") writeSavedOptionsFixture(directory)
             if (testName.methodName == "preeditCursorUsesRawCoordinates") writeCursorFixture(directory)
+            if (testName.methodName == "evoAuxiliarySelectionCommitsOnlyTheCurrentPanel") {
+                val schema = File(directory, "direct_smoke.schema.yaml")
+                val original = schema.readLines().joinToString("\n").replace("engine:\n", "engine:\n  filters: [rewriter@shortcuts]\n")
+                schema.writeText(original.trimEnd() + "\n" + """
+                      ${'$'}shortcuts:
+                        type: rewrite
+                        files: [data/shortcuts.txt]
+                    shortcuts:
+                      data: ${'$'}shortcuts
+                      mode: lookup
+                      option: true
+                      match_source: input
+                      output: aux_menu
+                      candidate_type: shortcut
+                """.trimIndent() + "\n")
+                File(directory, "data").mkdirs()
+                File(directory, "data/shortcuts.txt").writeText("ni\t你好呀\nni\t你好吗\n")
+            }
+            if (testName.methodName == "candidateActionMenuCannotOutliveItsEditor") {
+                val candidateSchema = File(directory, "direct_smoke.schema.yaml")
+                candidateSchema.writeText(candidateSchema.readText()
+                    .replace("enable_user_dict: false", "enable_user_dict: true")
+                    .replace("user_dict_mode: off", "user_dict_mode: auto")
+                    .replace("dictionary: direct_smoke", "dictionary: direct_smoke\n  user_dict: direct_smoke"))
+                candidateSchema.appendText("""
+                    editor:
+                      bindings:
+                        Control+F10: manual_up
+                        Control+F11: manual_down
+                        Shift+Delete: manual_delete
+                        Control+Delete: auto_delete
+                """.trimIndent())
+            }
             if (testName.methodName == "symbolKeysAndPopupsUseRimePunctuation") writePunctuationFixture(directory)
-            if (testName.methodName in setOf("newSessionsKeepRimeSavedAscii", "modeMenuRemembersBothDirections",
-                    "modeMenuWithoutSaveOptionsStaysSessionLocal")) {
+            if (testName.methodName in setOf("newSessionsKeepRimeSavedAscii", "modeMenuRemembersBothDirections")) {
                 val schema = File(directory, "direct_smoke.schema.yaml")
                 val text = schema.readText().replace("\r\n", "\n")
                 val reset = "  - name: ascii_mode\n    reset: 0\n"
                 check(text.contains(reset))
                 schema.writeText(text.replace(reset, "  - name: ascii_mode\n"))
-                val options = if (testName.methodName == "modeMenuWithoutSaveOptionsStaysSessionLocal") "[]" else "[ascii_mode]"
-                File(directory, "default.yaml").appendText("\nswitcher:\n  save_options: $options\n")
+                File(directory, "default.yaml").appendText("\nswitcher:\n  save_options: [ascii_mode]\n")
             }
             if (testName.methodName == "newApplicationDoesNotInheritInlineAscii") {
                 File(directory, "direct_smoke.schema.yaml").appendText("\nascii_composer:\n  inline_uppercase: true\n")
@@ -188,6 +230,13 @@ class DirectRimeFrontendTest {
                     check(parentFile!!.isDirectory || parentFile!!.mkdirs())
                     writeText("{")
                 }
+            }
+            if (testName.methodName in setOf("evoExtraMountAndDisableUseTheDeployedDictionary", "resourceLibraryDetachesAnOrphanedDictionary")) {
+                val schema = File(directory, "direct_smoke.schema.yaml")
+                schema.writeText(schema.readText().replace("dictionary: direct_smoke", "dictionary: wanxiang")
+                    .replace("\$direct_smoke:", "\$wanxiang:"))
+                val source = File(directory, "direct_smoke.dict.yaml").readText()
+                File(directory, "wanxiang.dict.yaml").writeText(source.replace("name: direct_smoke", "name: wanxiang"))
             }
             if (testName.methodName == "redeployReloadsLuaAndSchema") writeReloadFixture(directory, "部署前", "before")
         }
@@ -269,6 +318,141 @@ class DirectRimeFrontendTest {
         failure?.let { throw it }
     }
 
+    private fun writePageSizeFixture(directory: File) {
+        File(directory, "direct_smoke.schema.yaml").appendText(buildString {
+            append("\nmenu:\n  page_size: ${'$'}{page_size}\n")
+            append("runtime_settings:\n  page_size:\n    label: 候选数量\n")
+            append("    mode: single\n    default: '6'\n    values:\n")
+            for (size in 1..10) append("      - {value: '$size', label: '$size 个'}\n")
+        })
+        File(directory, "direct_smoke.dict.yaml").appendText(buildString {
+            append('\n')
+            listOf("妮", "尼", "倪", "霓", "腻", "匿", "溺", "昵").forEachIndexed { index, word ->
+                append("$word\tni\t${600 - index}\n")
+            }
+        })
+    }
+
+    private suspend fun FcitxAPI.expectPageSize(size: Int, schema: String = "direct_smoke"): RawConfig {
+        val settings = getAddonSubConfig("rime", "runtime-settings/$schema")
+        val group = DirectRimeInputTypeOperations.decodeRuntimeSettings(settings).single { it.id == "page_size" }
+        assertEquals((1..10).map(Int::toString), group.values.map { it.id })
+        assertEquals(size.toString(), group.values.single { it.selected }.id)
+        return settings["Target"]
+    }
+
+    @Test fun candidatePageSizeChangesWithoutRedeployment(): Unit = runBlocking {
+        org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
+        val pages = Channel<FcitxEvent.PagedCandidateEvent>(Channel.UNLIMITED)
+        val flow = connection.runImmediately { eventFlow }
+        val collector = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            flow.collect { if (it is FcitxEvent.PagedCandidateEvent) pages.send(it) }
+        }
+        try {
+            connection.runOnReady {
+                val target = expectPageSize(6)
+                val session = inputSession
+                setCandidatePagingMode(1)
+                sendKey('n', KeyState.Virtual.state)
+                sendKey('i', KeyState.Virtual.state)
+                val words = getCandidates(0, 20).map { it.text }
+                assertEquals(12, words.size)
+
+                suspend fun expectPage(size: Int, offset: Int = 0) {
+                    val expected = candidateActionContext
+                    val page = withTimeout(10_000) {
+                        var event = pages.receive()
+                        while (event.candidateActionContext != expected) event = pages.receive()
+                        event.data
+                    }
+                    assertEquals(session, inputSession)
+                    assertEquals("ni", inputPanelCached.preedit.toString())
+                    assertEquals("Page of $size candidates at offset $offset", words.drop(offset).take(size),
+                        page.candidates.map { it.text })
+                    assertEquals(offset > 0, page.hasPrev)
+                    assertEquals(offset + size < words.size, page.hasNext)
+                }
+
+                expectPage(6)
+                for (size in (1..10).toList() + listOf(1, 6)) {
+                    setAddonSubConfig("rime", "runtime-setting", RawConfig(arrayOf(
+                        RawConfig("Schema", "direct_smoke"), RawConfig("Group", "page_size"), target,
+                        RawConfig("Values", arrayOf(RawConfig(size.toString(), ""))),
+                    )))
+                    assertEquals(target, expectPageSize(size))
+                    expectPage(size)
+                    offsetCandidatePage(1)
+                    expectPage(size, size)
+                    offsetCandidatePage(-1)
+                    expectPage(size)
+                }
+            }
+            assertFalse(File(context.getExternalFilesDir(null), "data/$profile/direct_smoke.custom.yaml").exists())
+        } finally {
+            collector.cancelAndJoin()
+            pages.close()
+        }
+    }
+
+    @Test fun evoSchemeCardSavesCandidatePageSize(): Unit = runBlocking {
+        org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
+        val target = connection.runOnReady { expectPageSize(6) }
+        var needNotifications by AppPrefs.getInstance().internal.needNotifications
+        val originalNeedNotifications = needNotifications
+        val main = try {
+            needNotifications = false
+            instrumentation.startActivitySync(Intent(context, MainActivity::class.java)
+                .setAction(Intent.ACTION_RUN).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(MainActivity.EXTRA_SETTINGS_ROUTE, SettingsRoute.Index)) as MainActivity
+        } finally {
+            needNotifications = originalNeedNotifications
+        }
+        fun text(label: String) = main.window.decorView.allViews.filterIsInstance<TextView>()
+            .firstOrNull { it.isShown && it.text.toString() == label }
+        fun clickRow(label: String) = onVisible("Expected a clickable $label row") {
+            val view = text(label) ?: return@onVisible false
+            generateSequence<View>(view) { it.parent as? View }
+                .firstOrNull { it.isClickable && it.isEnabled }?.performClick() == true
+        }
+        try {
+            clickRow(main.getString(R.string.rime_schema_selector_title))
+            clickRow("直连测试")
+            onVisible("The schema card shows its current page size") { text("6 个") != null }
+            clickRow("候选数量")
+            onVisible("Select 10 candidates on the live scheme card") {
+                val choices = WindowInspector.getGlobalWindowViews().asSequence()
+                    .filter { it !== main.window.decorView }.flatMap { it.allViews }.filterIsInstance<ListView>()
+                    .firstOrNull { it.isShown && it.count == 10 } ?: return@onVisible false
+                val adapter = choices.adapter ?: return@onVisible false
+                val index = (0 until adapter.count).single { adapter.getItem(it).toString() == "10 个" }
+                val child = choices.getChildAt(index - choices.firstVisiblePosition)
+                if (child == null) {
+                    choices.setSelection(index)
+                    return@onVisible false
+                }
+                choices.performItemClick(child, index, adapter.getItemId(index))
+            }
+            onVisible("The card reflects the new value after readback") { text("10 个") != null }
+            connection.runOnReady {
+                assertEquals(target, expectPageSize(10))
+                assertEquals(target, expectPageSize(6, "second"))
+            }
+            instrumentation.waitForIdleSync()
+            shell("screencap -p /data/local/tmp/direct-frontend-scheme-options.png")
+        } finally {
+            instrumentation.runOnMainSync { main.finish() }
+            instrumentation.waitForIdleSync()
+        }
+    }
+
+    private fun onVisible(message: String, action: () -> Boolean) {
+        await(message) {
+            var result = false
+            instrumentation.runOnMainSync { result = action() }
+            result
+        }
+    }
+
     private fun writeCursorFixture(directory: File) {
         val schema = File(directory, "direct_smoke.schema.yaml")
         val text = schema.readText().replace("\r\n", "\n")
@@ -294,6 +478,219 @@ class DirectRimeFrontendTest {
             val retried = read()
             assertEquals(first.revision, retried.revision)
             assertEquals(corrected, retried.manifest)
+        }
+    }
+
+    @Test fun evoExtraMountAndDisableUseTheDeployedDictionary(): Unit = runBlocking {
+        val id = UUID.randomUUID()
+        val update = WanxiangUpdates.directory(context, id)
+        val resourceId = UUID.randomUUID()
+        val resource = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), resourceId)
+        val directory = File(context.getExternalFilesDir(null), "data/$profile").canonicalFile
+        val file = "probe_extra.dict.yaml"
+        val bytes = "---\nname: probe_extra\nversion: '1'\nsort: by_weight\n...\n挂载回归\tzz\t10000\n".toByteArray()
+        try {
+            check(update.mkdirs() && resource.mkdirs())
+            File(update, "selection.json").writeText(Json.encodeToString(WanxiangSelection(
+                scheme = WanxiangSelection.Scheme.EVO, evoComponents = emptyList(),
+                extraDictionaries = listOf("probe_extra"), autoMountExtras = true)))
+            File(update, "payload/wanxiang_abbrev.dict.yaml").apply {
+                check(parentFile!!.mkdirs()); writeText("---\nname: wanxiang_abbrev\n...\n")
+            }
+            File(update, "payload/dicts/$file").apply { check(parentFile!!.mkdirs()); writeBytes(bytes) }
+            connection.runOnReady {
+                suspend fun catalog() = Json.decodeFromString<RimeResourceImports.Catalog>(
+                    getAddonSubConfig("rime", "resource-imports")["Catalog"].value)
+                suspend fun candidatesForProbe(): List<String> {
+                    reset(); setRimeOption("ascii_mode", false); sendKey('z'); sendKey('z')
+                    return getCandidates(0, 20).map { it.text }.also { reset() }
+                }
+                setAddonSubConfig("rime", "wanxiang-update", RawConfig(arrayOf(RawConfig("Profile", profile),
+                    RawConfig("Path", directory.path), RawConfig("RequestId", id.toString()))))
+                val mounted = catalog()
+                assertTrue(mounted.schemes.single { it.id == "direct_smoke" }.resources.any { it.symbol == "\$wanxiang" })
+                assertTrue(mounted.manifest.bindings.single { it.file == file }.enabled)
+                assertTrue(File(directory, "wanxiang_abbrev.dict.yaml").isFile)
+                assertArrayEquals(bytes, File(directory, "dicts/$file").readBytes())
+                assertTrue("The downloaded word must be usable after deployment", "挂载回归" in candidatesForProbe())
+                val target = RimeResourceImports.Target(profile, directory.path, "direct_smoke", "\$wanxiang",
+                    RimeResourceImports.Kind.DICTIONARY, mounted.revision)
+                val request = RimeResourceImports.Request(target, RimeResourceImports.Action.DISABLE, file)
+                File(resource, "request.json").writeText(Json.encodeToString(request))
+                val command = RawConfig(arrayOf(RawConfig("RequestId", resourceId.toString())))
+                setAddonSubConfig("rime", "resource-imports-apply", command)
+                val disabled = catalog()
+                assertNotEquals(mounted.revision, disabled.revision)
+                assertFalse(disabled.manifest.bindings.single { it.file == file }.enabled)
+                assertFalse("An unmounted dictionary must disappear from live candidates", "挂载回归" in candidatesForProbe())
+                val built = File(directory, "build/direct_smoke.schema.yaml")
+                assertTrue("The deployed schema must have a compiled artifact", built.isFile)
+                val builtAt = built.lastModified()
+                val removeId = UUID.randomUUID()
+                val removeJob = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), removeId)
+                try {
+                    check(removeJob.mkdirs())
+                    File(removeJob, "request.json").writeText(Json.encodeToString(RimeResourceImports.Request(
+                        RimeResourceImports.Target(profile, directory.path, "direct_smoke", "\$wanxiang",
+                            RimeResourceImports.Kind.DICTIONARY, disabled.revision),
+                        RimeResourceImports.Action.DELETE, file)))
+                    setAddonSubConfig("rime", "resource-imports-apply", RawConfig(arrayOf(RawConfig("RequestId", removeId.toString()))))
+                } finally {
+                    removeJob.deleteRecursively()
+                }
+                val removed = catalog()
+                assertNotEquals(disabled.revision, removed.revision)
+                assertTrue(removed.manifest.bindings.isEmpty())
+                assertEquals(listOf(file), removed.manifest.assets.map { it.file })
+                assertArrayEquals(bytes, File(directory, "dicts/$file").readBytes())
+                assertEquals("Removing an unused attachment must not recreate compiled files", builtAt, built.lastModified())
+                assertFalse("A removed attachment must stay unmounted", "挂载回归" in candidatesForProbe())
+                val deleteId = UUID.randomUUID()
+                val deleteJob = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), deleteId)
+                try {
+                    check(deleteJob.mkdirs())
+                    File(deleteJob, "request.json").writeText(Json.encodeToString(RimeResourceImports.Request(
+                        RimeResourceImports.Target(profile, directory.path, "", "",
+                            RimeResourceImports.Kind.DICTIONARY, removed.revision),
+                        RimeResourceImports.Action.DELETE_ASSET, file)))
+                    setAddonSubConfig("rime", "resource-imports-apply", RawConfig(arrayOf(RawConfig("RequestId", deleteId.toString()))))
+                } finally {
+                    deleteJob.deleteRecursively()
+                }
+                val deleted = catalog()
+                assertTrue(deleted.manifest.assets.isEmpty())
+                assertFalse(File(directory, "dicts/$file").exists())
+                assertTrue(runCatching { setAddonSubConfig("rime", "resource-imports-apply", command) }.isFailure)
+            }
+        } finally {
+            update.deleteRecursively(); resource.deleteRecursively()
+        }
+    }
+
+    @Test fun resourceLibraryDetachesAnOrphanedDictionary(): Unit = runBlocking {
+        val directory = File(context.getExternalFilesDir(null), "data/$profile").canonicalFile
+        val scheme = "direct_smoke"
+        val symbol = "\$wanxiang"
+        val firstName = "orphan_first"
+        val secondName = "orphan_second"
+        val firstFile = "$firstName.dict.yaml"
+        val secondFile = "$secondName.dict.yaml"
+        fun dictionaryBytes(name: String, word: String) =
+            "---\nname: $name\nversion: '1'\nsort: by_weight\n...\n$word\tzz\t10000\n".toByteArray()
+        val firstBytes = dictionaryBytes(firstName, "清理甲")
+        val secondBytes = dictionaryBytes(secondName, "清理乙")
+        val firstAsset = File(directory, "${RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, firstFile)}.dict.yaml")
+        val secondAsset = File(directory, "${RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, secondFile)}.dict.yaml")
+        val custom = File(directory, "$scheme.custom.yaml")
+        var activity: RimeResourceImportsActivity? = null
+        suspend fun catalog() = connection.runOnReady {
+            Json.decodeFromString<RimeResourceImports.Catalog>(getAddonSubConfig("rime", "resource-imports")["Catalog"].value)
+        }
+        suspend fun catalogWhenReady(): RimeResourceImports.Catalog? = try {
+            catalog()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: IllegalStateException) {
+            null
+        }
+        suspend fun importDictionary(file: String, bytes: ByteArray) {
+            val id = UUID.randomUUID()
+            val job = RimeResourceImports.job(File(context.noBackupFilesDir, "resource-import-jobs"), id)
+            try {
+                check(job.mkdirs())
+                File(job, "input").writeBytes(bytes)
+                val target = RimeResourceImports.Target(profile, directory.path, scheme, symbol,
+                    RimeResourceImports.Kind.DICTIONARY, catalog().revision)
+                File(job, "request.json").writeText(Json.encodeToString(
+                    RimeResourceImports.Request(target, RimeResourceImports.Action.IMPORT, file)))
+                connection.runOnReady {
+                    setAddonSubConfig("rime", "resource-imports-apply", RawConfig(arrayOf(RawConfig("RequestId", id.toString()))))
+                }
+            } finally {
+                job.deleteRecursively()
+            }
+        }
+        fun activityViews() = requireNotNull(activity).window.decorView.allViews.filter { it.isShown }
+        fun dialogWindows() = WindowInspector.getGlobalWindowViews().filter { it !== activity?.window?.decorView }.asReversed()
+        fun clickDialogButton(expectedBody: String, buttonText: String) = onVisible("Dialog button $buttonText is available") {
+            val window = dialogWindows().firstOrNull { root ->
+                root.allViews.filterIsInstance<TextView>().any { it.isShown && expectedBody in it.text }
+            } ?: return@onVisible false
+            window.allViews.filterIsInstance<Button>().firstOrNull { it.isShown && it.isEnabled && it.text.toString() == buttonText }
+                ?.performClick() == true
+        }
+        fun detachInOpenLibrary(name: String, file: String) {
+            onVisible("Imported dictionary $file appears in the resource library") {
+                val list = dialogWindows().asSequence().flatMap { it.allViews }.filterIsInstance<ListView>()
+                    .firstOrNull { it.isShown } ?: return@onVisible false
+                val adapter = list.adapter ?: return@onVisible false
+                val index = (0 until adapter.count).firstOrNull { adapter.getItem(it).toString().startsWith("$name\n$file") }
+                    ?: return@onVisible false
+                val child = list.getChildAt(index - list.firstVisiblePosition) ?: return@onVisible false
+                list.performItemClick(child, index, adapter.getItemId(index))
+            }
+            val orphanLabel = context.getString(R.string.resource_import_orphan_label, symbol)
+            val detach = context.getString(R.string.resource_import_detach_orphan)
+            clickDialogButton(orphanLabel, detach)
+            val confirmation = context.getString(R.string.resource_import_detach_orphan_confirm, name, symbol)
+            clickDialogButton(confirmation, detach)
+        }
+        try {
+            importDictionary(firstFile, firstBytes)
+            importDictionary(secondFile, secondBytes)
+            assertEquals(listOf(firstFile, secondFile), catalog().manifest.bindings.map { it.file })
+            assertTrue(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, firstFile)))
+            assertTrue(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, secondFile)))
+            assertArrayEquals(firstBytes, firstAsset.readBytes())
+            assertArrayEquals(secondBytes, secondAsset.readBytes())
+
+            // The updated schema no longer owns $wanxiang; its custom patch still references both imported packs.
+            val source = File(directory, "$scheme.schema.yaml")
+            source.writeText(source.readText().replace("dictionary: wanxiang", "dictionary: direct_smoke")
+                .replace("$symbol:", "\$direct_smoke:"))
+            connection.runOnReady { setAddonSubConfig("rime", "deploy", RawConfig()) }
+            assertEquals(listOf(firstFile, secondFile), catalog().orphanedBindings.map { it.file })
+            assertTrue(connection.runOnReady { Native.deploymentDegraded() })
+
+            activity = instrumentation.startActivitySync(Intent(context, RimeResourceImportsActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as RimeResourceImportsActivity
+            val library = context.getString(R.string.resource_import_library)
+            onVisible("Resource library action is available") {
+                activityViews().firstOrNull { it.contentDescription == library && it.isEnabled }?.performClick() == true
+            }
+            detachInOpenLibrary(firstName, firstFile)
+
+            val noticeTitle = context.getString(R.string.resource_import_orphan_section)
+            val oneRemaining = context.getString(R.string.resource_import_orphan_summary, 1)
+            onVisible("Main screen orphan notice opens the resource library") {
+                val summaryView = activityViews().filterIsInstance<TextView>().firstOrNull { it.text.toString() == oneRemaining }
+                    ?: return@onVisible false
+                val row = (summaryView.parent as? View)?.parent as? View ?: return@onVisible false
+                val button = row.allViews.firstOrNull { it.contentDescription == library && it.isEnabled }
+                (if (row.isClickable && row.isEnabled) row else button)?.performClick() == true
+            }
+            detachInOpenLibrary(secondName, secondFile)
+
+            val after = withTimeout(30_000L) {
+                var current = catalogWhenReady()
+                while (current == null || current.manifest.bindings.isNotEmpty()) {
+                    delay(75)
+                    current = catalogWhenReady()
+                }
+                current
+            }
+            onVisible("Main screen orphan notice disappears after cleanup") {
+                activityViews().filterIsInstance<TextView>().none { it.text.toString() == noticeTitle }
+            }
+            assertTrue(after.orphanedBindings.isEmpty())
+            assertEquals(listOf(firstFile, secondFile), after.manifest.assets.map { it.file })
+            assertArrayEquals(firstBytes, firstAsset.readBytes())
+            assertArrayEquals(secondBytes, secondAsset.readBytes())
+            assertFalse(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, firstFile)))
+            assertFalse(custom.readText().contains(RimeResourceImports.reference(RimeResourceImports.Kind.DICTIONARY, secondFile)))
+            assertFalse(connection.runOnReady { Native.deploymentDegraded() })
+        } finally {
+            activity?.let { instrumentation.runOnMainSync { it.finish() } }
         }
     }
 
@@ -384,7 +781,7 @@ return function(input, env)
     local comment = ""
     if context:get_option("tone_hint") then comment = "nǐ"
     elseif context:get_option("toneless_hint") then comment = "ni" end
-    yield(ShadowCandidate(candidate, candidate.type, candidate.text, comment))
+    yield(ShadowCandidate(candidate, candidate.type, candidate.text, comment, false))
   end
 end
 """.trimIndent())
@@ -408,16 +805,17 @@ end
     private fun writeHeavyAlgebraFixture(directory: File) {
         val schema = File(directory, "direct_smoke.schema.yaml")
         val text = schema.readText().replace("\r\n", "\n")
-        val speller = "speller:\n  alphabet: abcdefghijklmnopqrstuvwxyz\n"
-        check(text.contains(speller))
+        val resource = "build:\n  ${'$'}direct_smoke:\n    type: dictionary\n"
+        check(text.contains(resource))
         val rules = buildString {
-            append("speller:\n  alphabet: abcdefghijklmnopqrstuvwxyz\n  algebra:\n")
+            append(resource)
+            append("    prism:\n")
             // Identity xlit exercises reverse-map construction without changing the
             // smoke dictionary's accepted input or committed words.
-            append("    - xlit/abcdefghijklmnopqrstuvwxyz/abcdefghijklmnopqrstuvwxyz/\n")
-            repeat(128) { index -> append("    - xform/^fixture${index}$/fixture${index}/\n") }
+            append("      - xlit/abcdefghijklmnopqrstuvwxyz/abcdefghijklmnopqrstuvwxyz/\n")
+            repeat(128) { index -> append("      - xform/^fixture${index}$/fixture${index}/\n") }
         }
-        schema.writeText(text.replace(speller, rules))
+        schema.writeText(text.replace(resource, rules))
     }
     private fun writeSavedOptionsFixture(directory: File) {
         File(directory, "default.yaml").appendText("\nswitcher:\n  save_options: [remembered, radio_a, radio_b, reset_preference]\n")
@@ -431,6 +829,7 @@ end
     reset: 1
     states: [关闭, 开启]
   - name: local_only
+    reset: 0
     states: [关闭, 开启]
 engine:
 """.trimStart('\n')))
@@ -473,16 +872,10 @@ engine:
         selectRadio("radio_a")
         newSession("frontend.options.disabled")
         expect(remembered = false, radio = "radio_a")
-
-        val default = File(context.getExternalFilesDir(null), "data/$profile/default.yaml")
-        default.writeText(default.readText().replace("[remembered, radio_a", "[local_only, radio_a"))
+        // Reopen from disk to check that the false value and first radio item were saved.
         connection.runOnReady { activateAction(11) }
-        toggle("local_only")
-        toggle("remembered")
-        // Redeployment is the fresh-session boundary now that ordinary clients share one native session.
-        connection.runOnReady { activateAction(11) }
-        newSession("frontend.options.new-whitelist")
-        expect(remembered = false, radio = "radio_a", local = true)
+        newSession("frontend.options.restored-disabled")
+        expect(remembered = false, radio = "radio_a")
     }
 
     private suspend fun FcitxAPI.expectRimeState(schema: String, ascii: Boolean) {
@@ -491,6 +884,16 @@ engine:
         val selected = SubModeManager.resolveSelectedSchemaAction(actions)
         assertEquals("Actual Rime schema", schema, menu.first { it.id == selected }.name)
         assertEquals("Actual Rime ASCII option", ascii, menu.first { it.name == "ascii_mode" }.isChecked)
+    }
+
+    private fun savedAsciiMode(): String? {
+        val file = File(context.getExternalFilesDir(null), "data/$profile/user.yaml")
+        if (!file.isFile) return null
+        val yaml = WanxiangYaml()
+        val root = yaml.parse(file.readText())
+        val selected = yaml.get(root, "var/schema_options/direct_smoke/ascii_mode")
+            ?: yaml.get(root, "var/option/ascii_mode")
+        return (selected as? ScalarNode)?.value
     }
 
     private suspend fun FcitxAPI.selectTestSchema(schema: String) {
@@ -597,7 +1000,7 @@ engine:
         org.junit.Assume.assumeTrue("Uses the disposable smoke fixture", fixtureArchive == null)
         connection.runOnReady {
             expectRimeState("direct_smoke", ascii = false)
-            // This fixture declares save_options without an ascii_mode reset.
+            // An ASCII switch without a reset can restore its last selection.
             activateAction(statusArea().first { it.name == "ascii_mode" }.id)
             expectRimeState("direct_smoke", ascii = true)
             startInputSession(invalidateInputSession(), "frontend.saved-ascii.other")
@@ -618,6 +1021,7 @@ engine:
             assertEquals(english, mode().shortText)
             activateAction(mode().id)
             expectRimeState("direct_smoke", true)
+            assertEquals("Menu must persist the enabled value", "true", savedAsciiMode())
             assertEquals(english, inputPanelCached.auxUp.toString())
             assertEquals(chinese, mode().shortText)
             assertEquals(english, statusArea().first { it.name == "rime" }.shortText)
@@ -632,15 +1036,14 @@ engine:
 
             startInputSession(invalidateInputSession(), "frontend.mode-menu.chinese")
             expectRimeState("direct_smoke", false)
-            val config = File(context.getExternalFilesDir(null), "data/$profile/user.yaml").readText()
-            assertTrue("Menu must persist the disabled value", Regex("(?m)^\\s+ascii_mode: false\\s*$").containsMatchIn(config))
+            assertEquals("Menu must persist the disabled value", "false", savedAsciiMode())
             activateAction(11) // Rebuild the engine and restore the saved disabled value.
             expectRimeState("direct_smoke", false)
             assertEquals(english, mode().shortText)
         }
     }
 
-    @Test fun modeMenuWithoutSaveOptionsStaysSessionLocal(): Unit = runBlocking {
+    @Test fun modeMenuWithResetStaysSessionLocal(): Unit = runBlocking {
         connection.runOnReady {
             val mode = statusArea().first { it.name == "rime" }.menu!!.first { it.name == "ascii_mode" }
             activateAction(mode.id)
@@ -651,9 +1054,7 @@ engine:
             expectRimeState("direct_smoke", true)
             activateAction(11)
             expectRimeState("direct_smoke", false)
-            val file = File(context.getExternalFilesDir(null), "data/$profile/user.yaml")
-            val config = if (file.exists()) file.readText() else ""
-            assertFalse("An unlisted option must not be saved", Regex("(?m)^\\s+ascii_mode:").containsMatchIn(config))
+            assertNull("A reset-managed option must stay session-local", savedAsciiMode())
         }
     }
 
@@ -720,7 +1121,8 @@ engine:
         File(directory, "lua").mkdirs()
         File(directory, "lua/redeploy_probe.lua").writeText("""
 local label = "$label"
-local software = rime_api.get_distribution_code_name() .. " " .. rime_api.get_distribution_version()
+local software = rime_api.get_distribution_name() .. " " .. rime_api.get_distribution_code_name()
+    .. " " .. rime_api.get_distribution_version()
 return function(input, env)
   for candidate in input:iter() do
     local result = ShadowCandidate(candidate, candidate.type, candidate.text, label .. ":" .. software)
@@ -740,8 +1142,8 @@ end
                 sendKey('n', KeyState.Virtual.state); sendKey('i', KeyState.Virtual.state)
                 val words = getCandidates(0, 10)
                 assertEquals(listOf("你", "泥", "拟", "逆"), words.map { it.text })
-                assertTrue("Lua must see the new source and the APK's Chinese distribution/version",
-                    words.all { it.comment == "$label:中州鹅 ${BuildConfig.VERSION_NAME}" })
+                assertTrue("Lua must see the distribution name, scheme-recognized code and APK version",
+                    words.all { it.comment == "$label:中州鹅 中州鹅 ${BuildConfig.VERSION_NAME}" })
                 assertTrue(selectGlobal(0))
             }
             assertEquals("你", withTimeout(10_000) { commits.receive() })
@@ -1000,11 +1402,13 @@ end
                 candidates.send(it.data.candidates) }
         }
         suspend fun expectComment(comment: String) {
-            withTimeout(10_000) {
+            val actual = connection.runOnReady { getCandidates(0, 10) }.first { it.text == "你" }.comment
+            assertEquals("Expanded candidates must show the schema comment", comment, actual)
+            val delivered = withTimeoutOrNull(10_000) {
                 while (candidates.receive().firstOrNull { it.text == "你" }?.comment != comment) { }
+                true
             }
-            assertEquals("Expanded candidates must show the same schema comment", comment,
-                connection.runOnReady { getCandidates(0, 10) }.first { it.text == "你" }.comment)
+            assertEquals("The visible page must receive the schema comment '$comment'", true, delivered)
         }
         try {
             connection.runOnReady {
@@ -1062,6 +1466,27 @@ end
             assertTrue(select(0))
         }
         assertEquals("你", withTimeout(10_000) { commits.receive() })
+    }
+
+    @Test fun evoAuxiliarySelectionCommitsOnlyTheCurrentPanel(): Unit = runBlocking {
+        connection.runOnReady {
+            suspend fun compose(): List<AuxiliaryCandidate> {
+                sendKey('n', KeyState.Virtual.state)
+                sendKey('i', KeyState.Virtual.state)
+                val entries = requireNotNull(inputPanelCached.auxiliary).candidates
+                assertEquals(listOf("你好呀", "你好吗"), entries.map { it.text })
+                assertEquals("你", getCandidates(0, 1).single().text)
+                return entries
+            }
+            val first = compose()
+            assertTrue(selectAuxiliaryIfCurrent(first.last().target))
+            assertNull(inputPanelCached.auxiliary)
+            val second = compose()
+            assertFalse(selectAuxiliaryIfCurrent(first.first().target))
+            assertTrue(selectAuxiliaryIfCurrent(second.first().target))
+        }
+        assertEquals("你好吗", withTimeout(10_000) { commits.receive() })
+        assertEquals("你好呀", withTimeout(10_000) { commits.receive() })
     }
 
     @Test fun candidateSchemaAndEditorContracts(): Unit = runBlocking {
@@ -1475,7 +1900,7 @@ end
             var visible = false
             instrumentation.runOnMainSync {
                 visible = WindowInspector.getGlobalWindowViews().asSequence().flatMap(::descendants)
-                    .filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "忘记此词" }
+                    .filterIsInstance<android.widget.TextView>().any { it.isShown && it.text.toString() == "前移一位" }
             }
             return visible
         }
@@ -1534,7 +1959,7 @@ end
                     val anchor = descendants(view)
                         .filterIsInstance<RecyclerView>()
                         .filter { it.adapter is HorizontalCandidateViewAdapter }
-                        .firstNotNullOfOrNull { visibleCandidateHolder(it, "你")?.ui?.root }
+                        .firstNotNullOfOrNull { visibleCandidateHolder(it, "泥")?.ui?.root }
                         ?: return@runOnMainSync
                     assertTrue("Candidate view must handle events", view.handleEvents)
                     assertTrue("The original view must own the service", view.service.inputView === view)
@@ -1543,7 +1968,7 @@ end
                     assertEquals("Candidate preparation must not rebind the settled editor", generation, menuGeneration)
                     assertEquals("Candidate producer must belong to the active editor", menuGeneration, producerContext.inputSession)
                     assertEquals("Displayed candidates must keep their producer context", producerContext, field.get(view))
-                    view.showCandidateActionMenu(0, "你", anchor)
+                    view.showCandidateActionMenu(1, "泥", anchor)
                     opened = true
                 }
                 opened
@@ -1555,7 +1980,7 @@ end
                 assertTrue("Candidate actions must keep the editor window focused", activity!!.hasWindowFocus())
                 assertTrue(editor.hasFocus())
                 val menu = WindowInspector.getGlobalWindowViews().asSequence().flatMap(::descendants)
-                    .filterIsInstance<android.widget.TextView>().first { it.isShown && it.text.toString() == "忘记此词" }
+                    .filterIsInstance<android.widget.TextView>().first { it.isShown && it.text.toString() == "前移一位" }
                 val flags = (menu.rootView.layoutParams as WindowManager.LayoutParams).flags
                 assertTrue(flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE != 0)
                 assertEquals(0, flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
@@ -2564,6 +2989,7 @@ end
         val source = user.resolve("direct_smoke.schema.yaml").readText()
             .replace("schema_id: direct_smoke", "schema_id: missing_probe")
             .replace("dictionary: direct_smoke", "dictionary: missing_probe_dictionary")
+            .replace("\$direct_smoke:", "\$missing_probe_dictionary:")
         try {
             java.util.zip.ZipOutputStream(archive.outputStream()).use { zip ->
                 zip.putNextEntry(java.util.zip.ZipEntry(schema))
